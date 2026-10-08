@@ -1,7 +1,9 @@
 import type { Appearance } from '../../src/main/Domain/Preferences/Appearance';
 import type { Language } from '../../src/main/Domain/Preferences/Language';
 import type { AppearanceControl } from '../../src/main/Presentation/Native/AppearanceControl';
+import type { RowMenuId } from '../../src/contract/channels';
 import type { AppLifecycle } from '../../src/main/Presentation/Native/AppLifecycle';
+import type { ContextMenu, ContextMenuItem } from '../../src/main/Presentation/Native/ContextMenu';
 import type { Dialogs, OpenPurpose, SavePurpose } from '../../src/main/Presentation/Native/Dialogs';
 import type { MenuControl } from '../../src/main/Presentation/Native/MenuControl';
 import type { Native } from '../../src/main/Presentation/Native/Native';
@@ -80,10 +82,25 @@ export class FakeMenu implements MenuControl {
     }
 }
 
+export class FakeContextMenu implements ContextMenu {
+    readonly shown: (readonly ContextMenuItem[])[] = [];
+    private readonly answers: (RowMenuId | null)[] = [];
+
+    answer(id: RowMenuId | null): void {
+        this.answers.push(id);
+    }
+
+    popup(items: readonly ContextMenuItem[]): Promise<RowMenuId | null> {
+        this.shown.push(items);
+        return Promise.resolve(this.answers.shift() ?? null);
+    }
+}
+
 export class FakeNative implements Native {
     readonly dialogs = new FakeDialogs();
     readonly shell = new FakeShell();
     readonly lifecycle = new FakeLifecycle();
     readonly appearance = new FakeAppearance();
     readonly menu = new FakeMenu();
+    readonly contextMenu = new FakeContextMenu();
 }

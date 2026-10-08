@@ -163,6 +163,7 @@ import type { TrustPolicy } from './Presentation/Ipc/SenderGuard';
 import { choosePathsChannel } from './Presentation/Ipc/Shell/ChoosePathsChannel';
 import { openDataFolderChannel } from './Presentation/Ipc/Shell/OpenDataFolderChannel';
 import { openExternalChannel } from './Presentation/Ipc/Shell/OpenExternalChannel';
+import { showContextMenuChannel } from './Presentation/Ipc/Shell/ShowContextMenuChannel';
 import { openLicencesChannel } from './Presentation/Ipc/Shell/OpenLicencesChannel';
 import { openLinkedFileChannel } from './Presentation/Ipc/Shell/OpenLinkedFileChannel';
 import { revealLinkedFileChannel } from './Presentation/Ipc/Shell/RevealLinkedFileChannel';
@@ -490,6 +491,7 @@ export class Kernel {
             backUpNowChannel(handlers.backUpNow),
             exportDataChannel(handlers.exportData, native.dialogs),
             restoreFromExportChannel(handlers.restoreFromExport, native.dialogs, native.lifecycle),
+            showContextMenuChannel(native.contextMenu),
         ];
 
         const windowState = new JsonWindowStateStore(join(config.userDataDir, 'window-state.json'));

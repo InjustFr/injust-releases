@@ -149,6 +149,7 @@ export interface CurrentStageView {
     key: string | null;
     title: string | null;
     status: WorkStatus;
+    position: number;
 }
 
 export interface SongSummaryView {
@@ -158,6 +159,7 @@ export interface SongSummaryView {
     released: boolean;
     progress: number;
     currentStage: CurrentStageView | null;
+    stageCount: number;
     durationSeconds: number | null;
     releases: ReleaseRefView[];
     neededBy: NeededByView | null;

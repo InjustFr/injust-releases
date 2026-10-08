@@ -64,7 +64,16 @@ export const SongViews = {
             released: releases.some((release) => release.isOut(today)),
             progress: song.progress(),
             currentStage:
-                current === null ? null : { id: current.id(), key: current.key(), title: current.title(), status: current.status() },
+                current === null
+                    ? null
+                    : {
+                          id: current.id(),
+                          key: current.key(),
+                          title: current.title(),
+                          status: current.status(),
+                          position: current.position(),
+                      },
+            stageCount: song.stages().length,
             durationSeconds: song.traits().durationSeconds,
             releases: releases.map((release) => releaseRef(release, today)),
             neededBy: open === null ? null : neededByView(open, song, today),

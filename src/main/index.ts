@@ -12,6 +12,7 @@ import { Kernel, type KernelConfig } from './Kernel';
 import { SenderGuard } from './Presentation/Ipc/SenderGuard';
 import { ElectronAppearance } from './Presentation/Native/ElectronAppearance';
 import { ElectronAppLifecycle } from './Presentation/Native/ElectronAppLifecycle';
+import { ElectronContextMenu } from './Presentation/Native/ElectronContextMenu';
 import { ElectronDialogs } from './Presentation/Native/ElectronDialogs';
 import { ElectronShell } from './Presentation/Native/ElectronShell';
 import { AppProtocol } from './Presentation/Protocol/AppProtocol';
@@ -117,6 +118,7 @@ function boot(): void {
         shell,
         lifecycle: new ElectronAppLifecycle(env.e2e),
         appearance,
+        contextMenu: new ElectronContextMenu(currentWindow),
         menu: {
             rebuild: (next: typeof language) => {
                 language = next;

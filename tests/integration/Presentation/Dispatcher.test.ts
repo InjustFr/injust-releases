@@ -196,4 +196,35 @@ describe('Kernel channels', () => {
         expect((await app.invoke('open-licences', { which: '/etc/passwd' })).ok).toBe(false);
         expect((await app.invoke('open-licences', { which: 'electron', path: '/etc/passwd' })).ok).toBe(false);
     });
+
+    it('shows a native context menu built from known ids and returns the chosen one', async () => {
+        app.native.contextMenu.answer('delete-release');
+        const items = [
+            { id: 'open', label: 'Open', enabled: true, separator: false },
+            { id: 'separator', label: '', enabled: true, separator: true },
+            { id: 'delete-release', label: '  Delete release…  ', enabled: true, separator: false },
+        ];
+        expect(await app.invoke('show-context-menu', { items })).toEqual({ ok: true, data: { chosen: 'delete-release' } });
+        expect(app.native.contextMenu.shown).toEqual([
+            [
+                { id: 'open', label: 'Open', enabled: true, separator: false },
+                { id: 'separator', label: '', enabled: true, separator: true },
+                { id: 'delete-release', label: 'Delete release…', enabled: true, separator: false },
+            ],
+        ]);
+        expect(await app.invoke('show-context-menu', { items: [items[0]] })).toEqual({ ok: true, data: { chosen: null } });
+    });
+
+    it('refuses context menus with unknown ids, long labels or too many items', async () => {
+        const item = { id: 'open', label: 'Open', enabled: true, separator: false };
+        for (const items of [
+            [{ ...item, id: 'rm -rf' }],
+            [{ ...item, label: 'x'.repeat(81) }],
+            [{ ...item, path: '/etc/passwd' }],
+            Array.from({ length: 25 }, () => item),
+        ]) {
+            expect(await app.invoke('show-context-menu', { items })).toMatchObject({ ok: false, error: { type: 'validation' } });
+        }
+        expect(app.native.contextMenu.shown).toHaveLength(0);
+    });
 });

@@ -1,5 +1,6 @@
 import type { AppearanceControl } from './AppearanceControl';
 import type { AppLifecycle } from './AppLifecycle';
+import type { ContextMenu } from './ContextMenu';
 import type { Dialogs } from './Dialogs';
 import type { MenuControl } from './MenuControl';
 import type { Shell } from './Shell';
@@ -10,4 +11,5 @@ export interface Native {
     lifecycle: AppLifecycle;
     appearance: AppearanceControl;
     menu: MenuControl;
+    contextMenu: ContextMenu;
 }

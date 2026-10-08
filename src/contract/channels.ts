@@ -49,6 +49,70 @@ export interface AcceptedSuggestionRequest {
     target: { type: 'song' | 'release'; id: string };
 }
 
+export const ROW_MENU_IDS = [
+    'separator',
+    'open',
+    'open-release',
+    'open-in-plan',
+    'open-song',
+    'open-single',
+    'open-file',
+    'show-in-finder',
+    'show-folder',
+    'copy-path',
+    'set-release-date',
+    'change-release-date',
+    'edit-release',
+    'change-type',
+    'attach-single',
+    'detach-single',
+    'restore-template',
+    'delete-release',
+    'mark-in-progress',
+    'mark-done',
+    'mark-todo',
+    'skip',
+    'reopen',
+    'edit-step',
+    'move-step',
+    'pin-step',
+    'unpin-step',
+    'delete-step',
+    'link-files',
+    'rename',
+    'remove-stage',
+    'mark-single',
+    'remove-track',
+    'add-to-release',
+    'shelve-song',
+    'unshelve-song',
+    'delete-song',
+    'play',
+    'play-as-b',
+    'compare',
+    'mark-final',
+    'use-as-artwork',
+    'attach-stage',
+    'attach-song',
+    'change-kind',
+    'set-version',
+    'locate',
+    'add-folder-to-library',
+    'unlink',
+] as const;
+
+export type RowMenuId = (typeof ROW_MENU_IDS)[number];
+
+export const CONTEXT_MENU_MAX_ITEMS = 24;
+export const CONTEXT_MENU_LABEL_MAX = 80;
+
+export interface ContextMenuItemRequest {
+    id: RowMenuId;
+    label: string;
+    enabled: boolean;
+    separator: boolean;
+}
+
 export interface ChannelMap {
     'show-session': { request: Record<string, never>; response: SessionView };
     'show-settings': { request: Record<string, never>; response: SettingsView };
@@ -140,6 +204,7 @@ export interface ChannelMap {
     'back-up-now': { request: Record<string, never>; response: BackupReportView };
     'export-data': { request: Record<string, never>; response: ExportReportView };
     'restore-from-export': { request: Record<string, never>; response: RestoreRequestView };
+    'show-context-menu': { request: { items: ContextMenuItemRequest[] }; response: { chosen: RowMenuId | null } };
 }
 
 export const CHANNELS = {
@@ -212,6 +277,7 @@ export const CHANNELS = {
     'back-up-now': 'command',
     'export-data': 'action',
     'restore-from-export': 'action',
+    'show-context-menu': 'action',
 } as const satisfies Record<keyof ChannelMap, ChannelKind>;
 
 export type ChannelName = keyof ChannelMap;
