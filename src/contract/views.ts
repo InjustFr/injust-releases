@@ -15,6 +15,21 @@ export type LinkTargetType = 'song' | 'stage' | 'release' | 'plan_step';
 export type SongState = 'idea' | 'in_progress' | 'finished' | 'shelved';
 export type GatedStage = 'mixing' | 'mastering';
 export type StageLock = 'lyrics_before_melody' | 'lyrics_done_before_melody';
+export type PlanPhase = 'production' | 'visuals' | 'distribution' | 'pitching' | 'promotion' | 'release' | 'review';
+export type WarningCode =
+    | 'not_friday'
+    | 'type_mismatch'
+    | 'durations_missing'
+    | 'no_tracks'
+    | 'single_too_close'
+    | 'releases_too_close'
+    | 'single_after_slot'
+    | 'final_master_missing'
+    | 'final_master_not_found'
+    | 'open_stages_after_release'
+    | 'isrc_to_reuse'
+    | 'pitch_window_closed'
+    | 'upload_too_late';
 
 export interface CreatedView {
     id: string;
@@ -62,6 +77,40 @@ export interface ReleaseRefView {
     tone: Tone;
     releaseOn: DayString | null;
     out: boolean;
+}
+
+export interface SongRefView {
+    id: string;
+    title: string;
+}
+
+export interface WarningView {
+    code: WarningCode;
+    severity: 'warning' | 'info';
+    params: Record<string, string | number>;
+}
+
+export interface PlanCountsView {
+    total: number;
+    closed: number;
+    overdue: number;
+    nextDeadline: DayString | null;
+}
+
+export interface ReleaseSummaryView extends ReleaseRefView {
+    daysToGo: number | null;
+    parent: ReleaseRefView | null;
+    trackCount: number;
+    singleCount: number;
+    planCounts: PlanCountsView;
+    coverLinkId: string | null;
+    warningCount: number;
+}
+
+export interface ReleasesView {
+    today: DayString;
+    overdueCount: number;
+    releases: ReleaseSummaryView[];
 }
 
 export interface NeededByView {
@@ -148,4 +197,70 @@ export interface SongDetailView extends SongSummaryView {
     masters: FileLinkView[];
     files: FileLinkView[];
     finalMasterId: string | null;
+}
+
+export interface TrackView {
+    position: number;
+    song: SongSummaryView;
+    single: ReleaseRefView | null;
+}
+
+export interface GatedSongView {
+    id: string;
+    title: string;
+    status: WorkStatus | null;
+}
+
+export type GateView =
+    | { kind: 'stage'; stage: GatedStage; satisfied: boolean; songs: GatedSongView[] }
+    | { kind: 'single'; rank: number; satisfied: boolean; single: ReleaseRefView | null };
+
+export interface PlanStepView {
+    id: string;
+    templateKey: string | null;
+    title: string | null;
+    notes: string | null;
+    phase: PlanPhase;
+    offsetDays: number;
+    deadline: DayString | null;
+    pinnedOn: DayString | null;
+    moved: boolean;
+    status: WorkStatus;
+    overdue: boolean;
+    dueSoon: boolean;
+    deletable: boolean;
+    gate: GateView | null;
+    files: FileLinkView[];
+}
+
+export interface PlanView {
+    scheduled: boolean;
+    overdueCount: number;
+    steps: PlanStepView[];
+}
+
+export interface ReusedIsrcView {
+    song: SongRefView;
+    isrc: string | null;
+    firstRelease: ReleaseRefView;
+}
+
+export interface ReleaseDetailView extends ReleaseSummaryView {
+    today: DayString;
+    upc: string | null;
+    notes: string | null;
+    celebratedAt: InstantString | null;
+    createdAt: InstantString;
+    durationSeconds: number | null;
+    durationsKnown: boolean;
+    tracks: TrackView[];
+    singles: ReleaseSummaryView[];
+    nextSingleDate: DayString | null;
+    nextSingleSlot: number | null;
+    pitchCandidates: SongRefView[];
+    reusedIsrcs: ReusedIsrcView[];
+    deliveredToDistributor: boolean;
+    plan: PlanView;
+    files: FileLinkView[];
+    warnings: WarningView[];
 }

@@ -81,6 +81,27 @@ export class CatalogRows {
         return id;
     }
 
+    root(name: string, path: string): string {
+        const id = newId<'LibraryRoot'>();
+        this.database.run('INSERT INTO library_roots (id, name, path, position, created_at) VALUES (:id, :name, :path, 0, :createdAt)', {
+            id,
+            name,
+            path,
+            createdAt: CREATED_AT,
+        });
+        return id;
+    }
+
+    rootedLink(row: Omit<LinkRow, 'path'> & { rootId: string; relativePath: string }): string {
+        const id = newId<'FileLink'>();
+        this.database.run(
+            `INSERT INTO file_links (id, root_id, relative_path, is_directory, kind, ${TARGET_COLUMNS[row.target.type]}, added_at)
+                VALUES (:id, :root, :relative, 0, :kind, :target, :addedAt)`,
+            { id, root: row.rootId, relative: row.relativePath, kind: row.kind, target: row.target.id, addedAt: CREATED_AT },
+        );
+        return id;
+    }
+
     linkTarget(linkId: string): { songId: string | null; stageId: string | null } | null {
         const row = this.database.get<{ song_id: string | null; stage_id: string | null }>(
             'SELECT song_id, stage_id FROM file_links WHERE id = :id',
@@ -93,7 +114,23 @@ export class CatalogRows {
         this.database.run('DELETE FROM file_links WHERE id = :id', { id: linkId });
     }
 
-    count(table: 'songs' | 'stages' | 'tracks' | 'file_links' | 'releases'): number {
+    stepStatus(releaseId: string, key: string, status: string): void {
+        this.database.run('UPDATE plan_steps SET status = :status WHERE release_id = :release AND template_key = :key', {
+            status,
+            release: releaseId,
+            key,
+        });
+    }
+
+    planSteps(releaseId: string): number {
+        return (
+            this.database.get<{ count: number }>('SELECT count(*) AS count FROM plan_steps WHERE release_id = :release', {
+                release: releaseId,
+            })?.count ?? 0
+        );
+    }
+
+    count(table: 'songs' | 'stages' | 'tracks' | 'file_links' | 'releases' | 'plan_steps'): number {
         return this.database.get<{ count: number }>(`SELECT count(*) AS count FROM ${table}`)?.count ?? 0;
     }
 }

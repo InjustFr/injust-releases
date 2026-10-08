@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { NotFound } from '../../../src/main/Domain/Shared/Exception/NotFound';
 import { newId, type Id } from '../../../src/main/Domain/Shared/Id';
-import { Instant } from '../../../src/main/Domain/Shared/Instant';
 import { Isrc } from '../../../src/main/Domain/Studio/Isrc';
 import { MusicalKey } from '../../../src/main/Domain/Studio/MusicalKey';
 import type { Song } from '../../../src/main/Domain/Studio/Song';
@@ -10,9 +9,7 @@ import { Migrator } from '../../../src/main/Infrastructure/Persistence/Sqlite/Mi
 import { SCHEMA_MIGRATIONS } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
 import { SqliteDatabase } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase';
 import { SqliteSongLinks } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteSongLinks';
-import { SqliteSongReleases } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteSongReleases';
 import { SqliteSongRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteSongRepository';
-import { SqliteSongTracklists } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteSongTracklists';
 import { SqliteTransaction } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteTransaction';
 import { CatalogRows } from '../../support/CatalogRows';
 import { FrozenClock } from '../../support/FrozenClock';
@@ -151,48 +148,6 @@ describe('Studio persistence', () => {
         ).toThrow('boom');
         expect(rows.count('songs')).toBe(0);
         expect(rows.count('stages')).toBe(0);
-    });
-
-    it('reads the releases of each song, scheduled ones first', () => {
-        const song = newSong();
-        songs.add(song);
-        const later = rows.release({ title: 'Later', type: 'album', releaseOn: null });
-        const ep = rows.release({ title: 'Untitled EP', type: 'ep', releaseOn: '2027-09-17' });
-        const single = rows.release({ title: 'She Needs Help', type: 'single', releaseOn: '2027-07-30', parentId: ep });
-        rows.tracks(later, [song.id()]);
-        rows.tracks(ep, [song.id()]);
-        rows.tracks(single, [song.id()]);
-        const releases = new SqliteSongReleases(database);
-        expect(releases.of(song.id()).map((release) => [release.title, release.type, release.releaseOn?.toString() ?? null])).toEqual([
-            ['She Needs Help', 'single', '2027-07-30'],
-            ['Untitled EP', 'ep', '2027-09-17'],
-            ['Later', 'album', null],
-        ]);
-        expect(
-            releases
-                .bySong()
-                .get(song.id())
-                ?.map((release) => release.id),
-        ).toEqual([single, ep, later]);
-        expect(releases.of(newId<'Song'>())).toEqual([]);
-    });
-
-    it('removes a song from every tracklist and renumbers the rest', () => {
-        const [a, b, c] = [newSong('A'), newSong('B'), newSong('C')];
-        for (const song of [a, b, c]) {
-            songs.add(song);
-        }
-        const album = rows.release({ title: 'Album', type: 'album', releaseOn: null });
-        const single = rows.release({ title: 'B', type: 'single', releaseOn: null });
-        rows.tracks(album, [a.id(), b.id(), c.id()]);
-        rows.tracks(single, [b.id()]);
-        new SqliteSongTracklists(database).removeEverywhere(b.id(), Instant.of('2026-10-09T08:00:00Z'));
-        expect(rows.tracklist(album)).toEqual([
-            { songId: a.id(), position: 1 },
-            { songId: c.id(), position: 2 },
-        ]);
-        expect(rows.tracklist(single)).toEqual([]);
-        expect(rows.releaseFacts(album)?.updatedAt).toBe('2026-10-09T08:00:00.000Z');
     });
 
     it('reads a link target and moves stage links to the song', () => {

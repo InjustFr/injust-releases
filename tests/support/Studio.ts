@@ -1,4 +1,4 @@
-import type { SongDetailView, StageView, WorkStatus } from '../../src/contract/views';
+import type { ReleaseDetailView, ReleaseType, SongDetailView, StageView, WorkStatus } from '../../src/contract/views';
 import type { TestKernel } from './TestKernel';
 
 export class Studio {
@@ -22,5 +22,35 @@ export class Studio {
 
     async setStage(songId: string, key: string, status: WorkStatus): Promise<SongDetailView> {
         return this.app.data('set-stage-status', { stageId: (await this.stage(songId, key)).id, status });
+    }
+
+    async createRelease(title: string, type: ReleaseType, releaseOn: string | null = null): Promise<string> {
+        return (await this.app.data('create-release', { title, type, releaseOn, tone: null })).id;
+    }
+
+    release(id: string): Promise<ReleaseDetailView> {
+        return this.app.data('show-release', { id });
+    }
+
+    async addTrack(releaseId: string, songId: string): Promise<ReleaseDetailView> {
+        return this.app.data('add-track', { releaseId, songId });
+    }
+
+    async addSongs(releaseId: string, titles: readonly string[]): Promise<string[]> {
+        const ids: string[] = [];
+        for (const title of titles) {
+            const id = await this.createSong(title);
+            await this.addTrack(releaseId, id);
+            ids.push(id);
+        }
+        return ids;
+    }
+
+    async promote(releaseId: string, songId: string, releaseOn: string | null = null): Promise<string> {
+        return (await this.app.data('promote-track-to-single', { releaseId, songId, releaseOn })).id;
+    }
+
+    async attach(id: string, parentId: string): Promise<ReleaseDetailView> {
+        return this.app.data('attach-single', { id, parentId });
     }
 }

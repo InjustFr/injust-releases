@@ -1,4 +1,18 @@
-import type { Appearance, CreatedView, Language, SessionView, SettingsView, SongDetailView, SongsView, WorkStatus } from './views';
+import type {
+    Appearance,
+    CreatedView,
+    DayString,
+    Language,
+    ReleaseDetailView,
+    ReleasesView,
+    ReleaseType,
+    SessionView,
+    SettingsView,
+    SongDetailView,
+    SongsView,
+    Tone,
+    WorkStatus,
+} from './views';
 
 export type ChannelKind = 'query' | 'scan' | 'command' | 'action';
 
@@ -9,6 +23,28 @@ export interface ChannelMap {
     'show-settings': { request: Record<string, never>; response: SettingsView };
     'choose-language': { request: { language: Language | null }; response: SessionView };
     'choose-appearance': { request: { appearance: Appearance }; response: SessionView };
+    'list-releases': { request: Record<string, never>; response: ReleasesView };
+    'show-release': { request: { id: string }; response: ReleaseDetailView };
+    'create-release': {
+        request: { title: string; type: ReleaseType; releaseOn: DayString | null; tone: Tone | null };
+        response: CreatedView;
+    };
+    'edit-release': {
+        request: { id: string; title: string; upc: string | null; notes: string | null; tone: Tone };
+        response: ReleaseDetailView;
+    };
+    'reschedule-release': { request: { id: string; releaseOn: DayString | null; shiftSingles: boolean }; response: ReleaseDetailView };
+    'change-release-type': { request: { id: string; type: ReleaseType }; response: ReleaseDetailView };
+    'delete-release': { request: { id: string }; response: null };
+    'add-track': { request: { releaseId: string; songId: string }; response: ReleaseDetailView };
+    'add-new-song-to-release': { request: { releaseId: string; title: string }; response: ReleaseDetailView };
+    'remove-track': { request: { releaseId: string; songId: string }; response: ReleaseDetailView };
+    'reorder-tracks': { request: { releaseId: string; songIds: string[] }; response: ReleaseDetailView };
+    'promote-track-to-single': { request: { releaseId: string; songId: string; releaseOn: DayString | null }; response: CreatedView };
+    'attach-single': { request: { id: string; parentId: string }; response: ReleaseDetailView };
+    'detach-single': { request: { id: string }; response: ReleaseDetailView };
+    'choose-cover': { request: { releaseId: string; linkId: string | null }; response: ReleaseDetailView };
+    'acknowledge-release-day': { request: { id: string }; response: ReleaseDetailView };
     'list-songs': { request: Record<string, never>; response: SongsView };
     'show-song': { request: { id: string }; response: SongDetailView };
     'create-song': { request: { title: string }; response: CreatedView };
@@ -45,6 +81,22 @@ export const CHANNELS = {
     'show-settings': 'query',
     'choose-language': 'command',
     'choose-appearance': 'command',
+    'list-releases': 'query',
+    'show-release': 'query',
+    'create-release': 'command',
+    'edit-release': 'command',
+    'reschedule-release': 'command',
+    'change-release-type': 'command',
+    'delete-release': 'command',
+    'add-track': 'command',
+    'add-new-song-to-release': 'command',
+    'remove-track': 'command',
+    'reorder-tracks': 'command',
+    'promote-track-to-single': 'command',
+    'attach-single': 'command',
+    'detach-single': 'command',
+    'choose-cover': 'command',
+    'acknowledge-release-day': 'command',
     'list-songs': 'query',
     'show-song': 'query',
     'create-song': 'command',

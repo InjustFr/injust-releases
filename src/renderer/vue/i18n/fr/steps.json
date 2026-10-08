@@ -1,0 +1,118 @@
+{
+    "mix_approved": {
+        "title": "Mixes finaux validés",
+        "hint": "L’étape Mixage de chaque titre est faite ou ignorée. Envoie les mixes et les instrumentales à l’ingé mastering en un seul lot, avec les références. Réserve le créneau tôt."
+    },
+    "master_delivered": {
+        "title": "Masters livrés",
+        "hint": "L’étape Mastering de chaque titre est faite. Demande du WAV 24 bits. Spotify joue à −14 LUFS et baisse les masters plus forts ; un master plus fort demande un true peak sous −2 dBTP (−1 dBTP sinon). Un titre déjà sorti garde le master de son single : un nouveau master impose un nouvel ISRC. Envoie ce master comme référence pour les autres titres. Choisis chaque master comme master final du titre."
+    },
+    "instrumental_bounced": {
+        "title": "Versions instrumentales exportées",
+        "hint": "Exporte-les avec le mix final et envoie-les à l’ingé mastering dans le même lot. Pour la synchro, le live et les vidéos courtes."
+    },
+    "visual_brief": {
+        "title": "Brief visuel rédigé",
+        "hint": "Ambiance, couleurs et références pour la pochette et les posts : sombre, sincère, cinématographique. Pour un EP ou un album, rédige-le avant la pochette du premier single."
+    },
+    "photo_shoot": {
+        "title": "Séance photo faite",
+        "hint": "Photos pour le dossier de presse et les réseaux, nécessaires dès le premier single."
+    },
+    "artwork_ready": {
+        "title": "Pochette prête",
+        "hint": "3000 × 3000 px, JPG ou PNG, RVB. Ni URL, ni pseudo, ni texte promotionnel, et lisible en miniature."
+    },
+    "lead_single_out": {
+        "title": "Premier single sorti",
+        "hint": "Sors le premier single six à huit semaines avant. Choisis le titre qui représente le mieux l’EP ; celui que tu pitches pour l’EP doit être un autre, pas encore sorti."
+    },
+    "second_single_out": {
+        "title": "Deuxième single sorti",
+        "hint": "Environ quatre semaines après le premier single, pour que chacun puisse être pitché."
+    },
+    "metadata_ready": {
+        "title": "Métadonnées et crédits prêts",
+        "hint": "Titres, crédits d’auteur, genre, langue, paroles et mention explicite (un titre grossier compte). Laisse l’ISRC et l’UPC vides pour les nouveaux titres : DistroKid les génère. Pour un titre déjà sorti, reprends les mêmes titre, artistes, crédits et audio que sa première sortie. Fige l’ordre des titres maintenant."
+    },
+    "distribution_submitted": {
+        "title": "Envoyé sur DistroKid",
+        "hint": "Envoie cinq semaines avant pour un single, six pour un EP, sept pour un album : la sortie doit apparaître dans Music > Upcoming de Spotify for Artists (environ trois jours après la livraison) avant de pouvoir la pitcher. Choisir la date de sortie demande DistroKid Musician Plus ou Ultimate. Ensuite, recopie chaque ISRC et l’UPC dans l’app. Pour un titre déjà sorti, saisis son ISRC existant et laisse le single en ligne. Décide dès maintenant pour YouTube Money (Content ID) : si tu l’actives, mets ta propre chaîne en liste blanche."
+    },
+    "sacem_declared": {
+        "title": "Œuvres déclarées à la Sacem",
+        "hint": "Déclare chaque nouveau titre une fois titre et crédits figés, et avant de publier un extrait ou de l’envoyer. Les titres déjà déclarés pour une sortie précédente sont ignorés."
+    },
+    "press_kit_updated": {
+        "title": "Dossier de presse à jour",
+        "hint": "Bio, photo, liens et la nouvelle musique."
+    },
+    "spotify_pitch": {
+        "title": "Pitch éditorial Spotify envoyé",
+        "hint": "Dans Spotify for Artists, Music, Upcoming. Spotify n’accepte qu’un pitch à la fois, et seulement pour un titre pas encore sorti : attends que le titre pitché avant soit en ligne, et ne pitche jamais un single déjà sorti. Sept jours avant la sortie est le minimum ; quatre semaines est la cible."
+    },
+    "media_outreach": {
+        "title": "Blogs et médias contactés",
+        "hint": "Blogs, webzines et radios rock et prog indépendants, ciblés. Pour un premier single, propose une exclusivité."
+    },
+    "curators_contacted": {
+        "title": "Curateurs contactés (5 ou plus)",
+        "hint": "Groover, playlists communautaires, curateurs rock et prog de niche."
+    },
+    "presave_live": {
+        "title": "Lien de pré-sauvegarde en ligne",
+        "hint": "Utilise le lien HyperFollow de DistroKid et mets-le dans chaque bio et chaque story. La pré-sauvegarde de Spotify (Countdown Pages) demande 3 000 auditeurs actifs mensuels et n’existe pas pour les singles."
+    },
+    "teasers_ready": {
+        "title": "Teasers prêts",
+        "hint": "Extrait de riff, coulisses, un bout de refrain."
+    },
+    "cover_reveal": {
+        "title": "Pochette dévoilée",
+        "hint": "Publie la pochette avec la date de sortie et le lien de pré-sauvegarde, le jour où la pré-sauvegarde ouvre."
+    },
+    "tracklist_reveal": {
+        "title": "Tracklist dévoilée",
+        "hint": "Titres et ordre des morceaux."
+    },
+    "snippet_posted": {
+        "title": "Extrait publié",
+        "hint": "Quinze à trente secondes du moment le plus fort."
+    },
+    "countdown_posted": {
+        "title": "Compte à rebours publié",
+        "hint": "Compte à rebours en story avec le lien de pré-sauvegarde."
+    },
+    "canvas_uploaded": {
+        "title": "Canvas Spotify envoyé",
+        "hint": "Dans Spotify for Artists, Music, Upcoming : une boucle verticale de 3 à 8 secondes (9:16, 720 px de haut minimum, MP4, sans son, sans texte promotionnel) sur le titre pitché. Elle passe en ligne avec la sortie."
+    },
+    "profiles_updated": {
+        "title": "Liens et bios à jour",
+        "hint": "Linktree, Spotify (Artist Pick), Apple Music for Artists, Instagram, TikTok et YouTube."
+    },
+    "release_day_posts": {
+        "title": "Posts du jour de sortie",
+        "hint": "Post, story et un merci à celles et ceux qui ont pré-sauvegardé."
+    },
+    "replies_48h": {
+        "title": "Réponse à chaque commentaire",
+        "hint": "Réponds aux commentaires et partages sous 48 heures : les algorithmes regardent les premiers jours."
+    },
+    "youtube_checked": {
+        "title": "YouTube Music vérifié",
+        "hint": "L’Art Track et la page Topic apparaissent après la sortie : relie-les à ta chaîne et ajoute ta propre vidéo. Si YouTube Money (Content ID) est activé, fais lever toute revendication sur tes clips."
+    },
+    "video_posted": {
+        "title": "Clip ou vidéo live publié",
+        "hint": "Une deuxième vague d’attention une semaine après la sortie."
+    },
+    "second_wave": {
+        "title": "Deuxième vague de curateurs",
+        "hint": "De nouveaux curateurs, avec les premières écoutes comme preuve."
+    },
+    "stats_reviewed": {
+        "title": "Stats analysées, leçons notées",
+        "hint": "Sources, villes et sauvegardes dans Spotify for Artists ; la Release Radar dure environ quatre semaines. Ce qui a marché ; décide la prochaine sortie."
+    }
+}

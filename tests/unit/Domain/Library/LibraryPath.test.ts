@@ -16,6 +16,14 @@ describe('LibraryPath', () => {
         expect(LibraryPath.isInside('/Users/louis/music/Injust/Song', '/Users/louis/Music/Injust')).toBe(false);
     });
 
+    it('resolves a path relative to a root, with . for the root itself', () => {
+        expect(LibraryPath.resolve('/Users/louis/Music/Injust', 'Break Me/Break Me.logicx')).toBe(
+            '/Users/louis/Music/Injust/Break Me/Break Me.logicx',
+        );
+        expect(LibraryPath.resolve('/Users/louis/Music/Injust', '.')).toBe('/Users/louis/Music/Injust');
+        expect(LibraryPath.resolve('/', 'Volumes')).toBe('/Volumes');
+    });
+
     it('displays paths under the home folder with a tilde', () => {
         expect(LibraryPath.display('/Users/louis/Library/Application Support/Injust Releases', '/Users/louis')).toBe(
             '~/Library/Application Support/Injust Releases',

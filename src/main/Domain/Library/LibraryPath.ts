@@ -8,6 +8,13 @@ export const LibraryPath = {
         return path === folder || path.startsWith(folder === '/' ? '/' : `${folder}/`);
     },
 
+    resolve(rootPath: string, relativePath: string): string {
+        if (relativePath === '.') {
+            return rootPath;
+        }
+        return rootPath === '/' ? `/${relativePath}` : `${rootPath}/${relativePath}`;
+    },
+
     display(path: string, home: string): string {
         const normalizedHome = LibraryPath.normalize(home);
         if (normalizedHome === '/' || !LibraryPath.isInside(path, normalizedHome)) {

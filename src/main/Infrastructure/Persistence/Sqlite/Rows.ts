@@ -35,20 +35,53 @@ export interface StageRow {
     completed_at: string | null;
 }
 
-export interface SongReleaseRow {
-    song_id: string;
+export interface ReleaseRow {
     id: string;
     title: string;
     type: string;
-    tone: string;
     release_on: string | null;
+    parent_id: string | null;
+    tone: string;
+    upc: string | null;
+    cover_link_id: string | null;
+    notes: string | null;
+    celebrated_at: string | null;
+    created_at: string;
+    updated_at: string;
 }
 
-export interface LinkTargetRow {
+export interface TrackRow {
+    release_id: string;
+    song_id: string;
+    position: number;
+    added_at: string;
+}
+
+export interface PlanStepRow {
+    id: string;
+    release_id: string;
+    template_key: string | null;
+    title: string | null;
+    notes: string | null;
+    phase: string;
+    offset_days: number;
+    pinned_on: string | null;
+    moved: number;
+    status: string;
+    position: number;
+    completed_at: string | null;
+    created_at: string;
+}
+
+export interface LinkPathRow {
     id: string;
     kind: string;
     song_id: string | null;
     stage_id: string | null;
     release_id: string | null;
     plan_step_id: string | null;
+    is_directory: number;
+    absolute_path: string | null;
+    relative_path: string | null;
+    root_path: string | null;
 }

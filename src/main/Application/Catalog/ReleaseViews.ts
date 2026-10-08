@@ -1,0 +1,149 @@
+import type { ReleaseDetailView, ReleaseSummaryView, ReusedIsrcView, SongRefView, TrackView, WarningView } from '../../../contract/views';
+import { ReleaseChecks } from '../../Domain/Catalog/Check/ReleaseChecks';
+import type { ReleaseWarning } from '../../Domain/Catalog/Check/ReleaseWarning';
+import type { Release } from '../../Domain/Catalog/Release';
+import { ReleaseTypes } from '../../Domain/Catalog/ReleaseType';
+import { ReleaseTypeClassifier } from '../../Domain/Catalog/ReleaseTypeClassifier';
+import { SingleSchedule } from '../../Domain/Catalog/SingleSchedule';
+import { StepKey } from '../../Domain/Planning/Template/StepKey';
+import type { Day } from '../../Domain/Shared/Day';
+import type { Id } from '../../Domain/Shared/Id';
+import { WorkStatus } from '../../Domain/Shared/WorkStatus';
+import type { Song } from '../../Domain/Studio/Song';
+import { PlanViews, type StepReading } from '../Planning/PlanViews';
+import { SongViews } from '../Studio/SongViews';
+import type { CatalogIndex } from './CatalogIndex';
+import { releaseRef } from './ReleaseRef';
+
+const songRef = (song: Song): SongRefView => ({ id: song.id(), title: song.title() });
+
+const warningView = (warning: ReleaseWarning): WarningView => ({
+    code: warning.code,
+    severity: warning.severity,
+    params: { ...warning.params },
+});
+
+export class ReleaseViews {
+    private readonly readingsCache = new Map<string, StepReading[]>();
+    private readonly warningsCache = new Map<string, ReleaseWarning[]>();
+
+    constructor(
+        private readonly index: CatalogIndex,
+        private readonly today: Day,
+        private readonly missing: ReadonlySet<Id<'FileLink'>>,
+        private readonly checks: ReleaseChecks = ReleaseChecks.standard(),
+    ) {}
+
+    overdueCount(): number {
+        return this.index.releases().reduce((sum, release) => sum + this.readings(release).filter((reading) => reading.overdue).length, 0);
+    }
+
+    summary(release: Release): ReleaseSummaryView {
+        const parent = this.index.parentOf(release);
+        const cover = release.coverLinkId();
+        return {
+            ...releaseRef(release, this.today),
+            daysToGo: release.daysToGo(this.today),
+            parent: parent === null ? null : releaseRef(parent, this.today),
+            trackCount: release.tracks().length,
+            singleCount: this.index.childrenOf(release).length,
+            planCounts: PlanViews.counts(this.readings(release), this.today),
+            coverLinkId: cover === null || this.missing.has(cover) ? null : cover,
+            warningCount: this.warnings(release).length,
+        };
+    }
+
+    detail(release: Release): ReleaseDetailView {
+        const { today } = this;
+        const songs = this.index.songsOf(release);
+        const durations = songs.map((song) => song.traits().durationSeconds);
+        const fit = ReleaseTypeClassifier.acceptable(durations);
+        const readings = this.readings(release);
+        const nextSingle = ReleaseTypes.canHaveSingles(release.type())
+            ? SingleSchedule.defaultDate(release, this.index.planOf(release), this.index.childrenOf(release), today)
+            : null;
+        return {
+            ...this.summary(release),
+            today: today.toString(),
+            upc: release.upc()?.toString() ?? null,
+            notes: release.notes(),
+            celebratedAt: release.celebratedAt()?.toString() ?? null,
+            createdAt: release.createdAt().toString(),
+            durationSeconds: fit.durationsKnown ? ReleaseTypeClassifier.totalSeconds(durations) : null,
+            durationsKnown: fit.durationsKnown,
+            tracks: this.tracks(release, songs),
+            singles: this.index.childrenOf(release).map((single) => this.summary(single)),
+            nextSingleDate: nextSingle?.day.toString() ?? null,
+            nextSingleSlot: nextSingle?.slot ?? null,
+            pitchCandidates: songs.filter((song) => !this.isReleased(song)).map(songRef),
+            reusedIsrcs: songs.flatMap((song) => this.reusedIsrc(release, song)),
+            deliveredToDistributor: readings.some(
+                (reading) => reading.step.key() === StepKey.DistributionSubmitted && reading.status === WorkStatus.Done,
+            ),
+            plan: PlanViews.view(readings, release, today),
+            files: [],
+            warnings: this.warnings(release).map(warningView),
+        };
+    }
+
+    private tracks(release: Release, songs: readonly Song[]): TrackView[] {
+        const byId = new Map(songs.map((song) => [song.id(), song]));
+        return release.tracks().flatMap((track) => {
+            const song = byId.get(track.songId);
+            if (song === undefined) {
+                return [];
+            }
+            const single = this.index.singleCarrying(release, song.id());
+            return [
+                {
+                    position: track.position,
+                    song: SongViews.summary(song, this.index.releasesOf(song.id()), this.today),
+                    single: single === null ? null : releaseRef(single, this.today),
+                },
+            ];
+        });
+    }
+
+    private isReleased(song: Song): boolean {
+        return this.index.releasesOf(song.id()).some((release) => release.isOut(this.today));
+    }
+
+    private reusedIsrc(release: Release, song: Song): ReusedIsrcView[] {
+        const first = this.index.releasesOf(song.id()).find((candidate) => candidate.id() !== release.id() && candidate.isOut(this.today));
+        if (first === undefined) {
+            return [];
+        }
+        return [{ song: songRef(song), isrc: song.isrc()?.toString() ?? null, firstRelease: releaseRef(first, this.today) }];
+    }
+
+    private readings(release: Release): StepReading[] {
+        let readings = this.readingsCache.get(release.id());
+        if (readings === undefined) {
+            readings = PlanViews.read(this.index.planOf(release), release, {
+                songs: this.index.songsOf(release),
+                singles: this.index.childrenOf(release),
+                today: this.today,
+            });
+            this.readingsCache.set(release.id(), readings);
+        }
+        return readings;
+    }
+
+    private warnings(release: Release): ReleaseWarning[] {
+        let warnings = this.warningsCache.get(release.id());
+        if (warnings === undefined) {
+            warnings = this.checks.warnings({
+                release,
+                songs: this.index.songsOf(release),
+                parent: this.index.parentOf(release),
+                singles: this.index.childrenOf(release),
+                plan: this.index.planOf(release),
+                others: this.index.others(release),
+                today: this.today,
+                missingLinks: this.missing,
+            });
+            this.warningsCache.set(release.id(), warnings);
+        }
+        return warnings;
+    }
+}

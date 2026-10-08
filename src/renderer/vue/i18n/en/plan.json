@@ -1,0 +1,11 @@
+{
+    "phases": {
+        "production": "Production",
+        "visuals": "Visuals",
+        "distribution": "Distribution",
+        "pitching": "Pitching",
+        "promotion": "Promotion",
+        "release": "Release week",
+        "review": "Review"
+    }
+}

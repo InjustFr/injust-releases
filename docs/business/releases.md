@@ -1,0 +1,102 @@
+# Releases
+
+> Every day below is a calendar day in the **computer's time zone** (`Today`). "D" is the release date.
+
+- **R1** A release has a **title** (1–120 characters after trimming and collapsing spaces) and a **type**: Single, EP or Album. — `Release::create()`, `Release::rename()`, `Title`, `EmptyReleaseTitle`
+- **R2** The **release date D** is optional. A release without one is **unscheduled**: only its **pinned** steps have deadlines (P2), and the release itself is never overdue. — `Release::reschedule()`, `Day`
+- **R3** A release is **out** once D ≤ today. Nothing else marks a release as released: moving D into the future makes it upcoming again. — `Release::isOut()`
+- **R4** The countdown is the number of days from today to D (0 = release day; negative = out; none without D). — `Release::daysToGo()`
+- **R5** Each release has a **tone** from the 8-colour palette (berry, honey, moss, fjord, heather, blossom, lichen, rust). A new release takes the next colour in palette order, counted from the number of releases; one can also be given. A single promoted from a release takes its parent's tone. The tone is stored but not shown (design amendment S6). — `ReleaseTones::next()`, `CreateReleaseHandler`, `PromoteTrackToSingleHandler`
+- **R6** The **UPC** is optional: 12 or 13 digits, spaces removed. A UPC identifies one product, so **two releases cannot share one**: an EP that contains songs from earlier singles has a UPC of its own. An empty value clears it. — `Upc`, `InvalidUpc`, `EditReleaseHandler`, `DuplicateUpc`, unique index `releases_upc`
+- **R7** The **cover** is a link of kind artwork or visual **attached to the release**, with a previewable image type (PNG, JPEG, WebP, GIF). Unlinking it clears the cover. A cover whose file is missing on disk is not offered to the views (`coverLinkId` is null), and the choice is kept. — `Release::chooseCover()`, `FileTypes`, `CoverMustBeAnImage`, `CoverNotLinkedToRelease`, `ReleaseViews`, FK `releases.cover_link_id ON DELETE SET NULL`
+- **R8** **Release day** is celebrated once:
+  - The first What's next view on or after D announces the release; acknowledging it records `celebratedAt`. Acknowledging a release that is not out is refused, and acknowledging it again keeps the first record.
+  - A release **created with a D before today** (back catalogue) is recorded as celebrated at creation and starts with an empty plan (P1). D = today is release day: the plan is generated and the celebration is shown.
+  - Rescheduling to a future day clears the record.
+  — `Release::celebrate()`, `Release::reschedule()`, `ReleaseLaunch`, `AcknowledgeReleaseDayHandler`, `ReleaseNotOut`
+- **R9** **Deleting a release** deletes its tracklist, its plan and its file links (**never the files on disk**). Its songs are kept, and its singles become standalone singles that keep their date, plan and track. — `DeleteReleaseHandler`, FKs `tracks/plan_steps/file_links ON DELETE CASCADE`, `releases.parent_id ON DELETE SET NULL`
+- **R10** **Changing the type** is refused when it would break K6 or K9. Otherwise it reconciles the plan (P5). — `ChangeReleaseTypeHandler`, `Plan::reconcile()`
+
+## Tracklist and singles
+
+A song belongs to the catalogue, not to a release. An album and its singles share the same song, with the same stages, files, final master and ISRC.
+
+- **K1** A **tracklist** numbers its tracks 1..n without gaps. A song appears **at most once** per release; adding appends it at the end. — `Release::addTrack()`, PK `tracks(release_id, song_id)`, `SongAlreadyOnRelease`
+- **K2** A song can be on **any number of releases** (album, its single, a later live EP). — `Track`, `ReleaseRepository::containing()`
+- **K3** Reordering must list exactly the current songs: the same number of ids, **no duplicates**, and the same set. Otherwise it is refused. — `Release::reorderTracks()`, `TracklistMismatch`
+- **K4** Adding a **shelved** song to a release unshelves it, whether it is added, created on the release or promoted to a single. — `AddTrackHandler`, `AddNewSongToReleaseHandler`, `PromoteTrackToSingleHandler`
+- **K5** Removing a track renumbers the rest. It is **refused when a single attached to this release carries the song**: detach or delete the single first. — `Release::removeTrack()`, `RemoveTrackHandler`, `TrackIsASingle`, `SongNotOnRelease`
+- **K6** Only a **single** can have a **parent release**, and the parent must be an **EP or album**. Singles have no singles. — `Release::attachTo()`, `SingleParentMustBeEpOrAlbum`, `OnlySinglesHaveParents`, CHECK `parent_id IS NULL OR type = 'single'`
+- **K7** **Promote to single** creates a Single titled like the song, with the parent's tone, the parent as parent, the song as its only track, and a plan launched like any new release (P1).
+  - A date given by Louis is used as is. A date before today enters a back-catalogue single: celebrated, with an empty plan.
+  - The **default date** is the deadline of the parent's next unfilled single slot (X4). When every slot is filled, it is the Friday on or before the **latest scheduled single's day + 28**, pulled back to the Friday on or before **the parent's D − 28** when it would fall later than that. With no slot and no scheduled single, it is the Friday on or before the parent's D − 28.
+  - There is **no default** (the single is created unscheduled, and the dialog asks for a date) when the parent has no D, or when the default would fall before today.
+  - The release page shows the default as `nextSingleDate`, with `nextSingleSlot` (the slot's rank, or null for the fallback) so the dialog can say where it comes from.
+  - A song is promoted **at most once** per parent: no other single of that parent may carry it.
+  — `PromoteTrackToSingleHandler`, `SingleSchedule::defaultDate()`, `ReleaseLaunch`, `SongAlreadyASingle`, `SongNotOnRelease`, `SingleParentMustBeEpOrAlbum`
+- **K8** A single's D is **strictly before** its parent's D when both are set. This is enforced on both sides:
+  - scheduling the single on or after the parent's day is refused;
+  - moving the parent to a day on or before one of its singles is refused, unless "move the singles too" shifts every scheduled single **that is not out** by the same number of days (their plans follow through P3);
+  - a shift that would move a single that is not out to today or earlier is refused, and nothing moves: it would count as released (R3) and be celebrated without having happened;
+  - clearing the parent's D and setting it again shifts nothing, because there is no old D to measure from: move the singles first.
+  — `SingleSchedule::ensureBefore()`, `SingleSchedule::shift()`, `RescheduleReleaseHandler`, `PromoteTrackToSingleHandler`, `AttachSingleHandler`, `SingleNotBeforeParent`, `SingleShiftedIntoThePast`
+- **K9** A single with a parent cannot become an EP or album (`OnlySinglesHaveParents`). An EP or album with singles cannot become a single (`ReleaseHasSingles`). — `ChangeReleaseTypeHandler`, `Release::retype()`
+- **K10** **Detaching** a single makes it standalone. It keeps its D, its plan and its track. Detaching a standalone single changes nothing. — `Release::detach()`, `DetachSingleHandler`
+- **K11** **Attaching** a single to an EP or album (back catalogue, or a single created on its own) is allowed when:
+  - its first track's song is on the parent's tracklist and no other single of that parent carries it;
+  - its D is before the parent's D, or either D is missing.
+  - Attaching a single that already has a parent moves it to the new one.
+  — `AttachSingleHandler`, `Release::attachTo()`, `SingleParentMustBeEpOrAlbum`, `OnlySinglesHaveParents`, `SingleHasNoTracks`, `SongNotOnRelease`, `SongAlreadyASingle`, `SingleNotBeforeParent`
+- **K12** Removing the **last track of a single attached to a parent** is refused: detach or delete the single instead. Otherwise the same song could be promoted twice, and a trackless single would fill a slot. — `RemoveTrackHandler`, `SingleNeedsItsSong`
+
+## Checks
+
+Checks are computed on every read and never stored. They never block anything. A check that needs a D, a plan step or a single that the release does not have says nothing.
+
+- **W1** D is not a **Friday** (the industry release day). — `NotFridayCheck`
+- **W2** The **type does not match the tracklist** under the streaming thresholds:
+  - Single: 1–3 tracks, each under 10 min, total under 30 min.
+  - EP: 4–6 tracks with a total under 30 min, or 1–3 tracks with one of 10 min or more and a total under 30 min.
+  - Album: 7 or more tracks, or a total of 30 min or more.
+  - With unknown durations, only the track counts are compared (1–3 Single, 4–6 EP, 7 or more Album). An empty tracklist is not judged (W4).
+  — `ReleaseTypeClassifier`, `TypeMismatchCheck`
+- **W3** Some tracks have **no duration**. This is information only; W2 then uses counts. — `DurationsMissingCheck`
+- **W4** The release has **no tracks**. — `NoTracksCheck`
+- **W5** The **lead single** (the parent's earliest scheduled single) comes out less than **42 days** (6 weeks) before its parent. Later singles are judged by W6 and W7 instead. — `SingleTooCloseCheck`
+- **W6** Two releases that are **not out** and have a D are less than **28 days** apart, whatever their type or parent. Spotify takes one pitch at a time and only for an unreleased song, so a release can be pitched only once the previous one is live; four weeks is also the usual spacing of waterfall singles. The warning is shown on the later release, and on both when they share a day. — `ReleasesTooCloseCheck`
+- **W7** The single filling slot *n* is scheduled **after the slot's deadline** (X4). The warning is shown on the parent. — `SingleAfterSlotCheck`
+- **W8** A track's song has its Mastering stage done but **no final master** linked, or its chosen final master is **missing on disk** (F7). — `FinalMasterMissingCheck`, `MissingLinks`
+- **W9** The release is out but some of its songs still have **open stages**. This is information only and offers "Complete stages" (G7). — `OpenStagesAfterReleaseCheck`
+- **W10** An EP or album includes a song that is already **out as a single** (any single release that is out and carries it) and has **no ISRC recorded**. Copy it from DistroKid so the release reuses it and the streams stay together. — `IsrcToReuseCheck`
+- **W11** The release is not out, **less than 7 days away**, and its Spotify pitch step is still open: Spotify no longer takes the pitch. — `PitchWindowClosedCheck`
+- **W12** The release is not out, **less than 21 days away**, and its DistroKid upload step is still open: DistroKid asks for a release date at least three weeks out for playlist consideration. — `UploadTooLateCheck`
+
+The thresholds (42, 28, 7, 21) are constants in their check classes, each tested on both sides of the boundary.
+
+The warning codes, their severity and the parameters each one sends (the renderer translates `warnings.<code>`; `{expected}` is the type key, translated with `releases.types.<type>`, and `{weekday}` is the ISO weekday, 1 = Monday, sent with the `{day}` itself):
+
+| Code | Rule | Severity | Params |
+|---|---|---|---|
+| `not_friday` | W1 | warning | `weekday`, `day` |
+| `type_mismatch` | W2 | warning | `expected`, `count`, `minutes` |
+| `durations_missing` | W3 | info | `count` |
+| `no_tracks` | W4 | warning | — |
+| `single_too_close` | W5 | warning | `single`, `days` |
+| `releases_too_close` | W6 | warning | `first`, `second`, `days` |
+| `single_after_slot` | W7 | warning | `single`, `deadline` |
+| `final_master_missing` | W8 | warning | `song` |
+| `final_master_not_found` | W8 | warning | `song` |
+| `open_stages_after_release` | W9 | info | `count` |
+| `isrc_to_reuse` | W10 | warning | `song`, `single` |
+| `pitch_window_closed` | W11 | warning | — |
+| `upload_too_late` | W12 | warning | — |
+
+## Release views
+
+- The **Releases** list is ordered like the shelves: releases without a date (newest first), then upcoming releases (furthest first), then releases that are out (most recent first). `overdueCount` counts the late plan steps of every release. Each summary counts the plan's steps, the closed ones (gates included, X2), the overdue ones (D2), and gives the next open deadline from today on. — `ListReleasesHandler`, `PlanViews`
+- A release page lists its tracks with their songs, the single carrying each track, its singles, its plan (P9 order, with gates), and:
+  - `pitchCandidates`: the tracks whose song is on no release that is out;
+  - `reusedIsrcs`: the tracks whose song is also on another release that is out, with the recorded ISRC (or none) and the first such release;
+  - `deliveredToDistributor`: the DistroKid upload step is done (P13);
+  - `durationSeconds` only when every track has a duration.
+  — `ShowReleaseHandler`, `ReleaseViews`, `CatalogIndex`

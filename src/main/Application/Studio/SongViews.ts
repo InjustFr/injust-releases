@@ -1,18 +1,10 @@
-import type { ReleaseRefView, SongDetailView, SongSummaryView, StageView } from '../../../contract/views';
+import type { SongDetailView, SongSummaryView, StageView } from '../../../contract/views';
+import type { Release } from '../../Domain/Catalog/Release';
 import type { Day } from '../../Domain/Shared/Day';
 import type { Song } from '../../Domain/Studio/Song';
 import { SongStates } from '../../Domain/Studio/SongState';
 import type { Stage } from '../../Domain/Studio/Stage';
-import { isOut, type ReleaseOfSong } from './SongReleases';
-
-const releaseRef = (release: ReleaseOfSong, today: Day): ReleaseRefView => ({
-    id: release.id,
-    title: release.title,
-    type: release.type,
-    tone: release.tone,
-    releaseOn: release.releaseOn?.toString() ?? null,
-    out: isOut(release, today),
-});
+import { releaseRef } from '../Catalog/ReleaseRef';
 
 const stageView = (song: Song, stage: Stage): StageView => ({
     id: stage.id(),
@@ -29,13 +21,13 @@ const stageView = (song: Song, stage: Stage): StageView => ({
 });
 
 export const SongViews = {
-    summary(song: Song, releases: readonly ReleaseOfSong[], today: Day): SongSummaryView {
+    summary(song: Song, releases: readonly Release[], today: Day): SongSummaryView {
         const current = song.currentStage();
         return {
             id: song.id(),
             title: song.title(),
             state: SongStates.of(song),
-            released: releases.some((release) => isOut(release, today)),
+            released: releases.some((release) => release.isOut(today)),
             progress: song.progress(),
             currentStage:
                 current === null ? null : { id: current.id(), key: current.key(), title: current.title(), status: current.status() },
@@ -47,7 +39,7 @@ export const SongViews = {
         };
     },
 
-    detail(song: Song, releases: readonly ReleaseOfSong[], today: Day): SongDetailView {
+    detail(song: Song, releases: readonly Release[], today: Day): SongDetailView {
         const traits = song.traits();
         return {
             ...SongViews.summary(song, releases, today),

@@ -76,6 +76,10 @@ export function int(min: number, max: number) {
     );
 }
 
+export function flag() {
+    return v.boolean(ValidationKey.InvalidChoice);
+}
+
 export function number() {
     return v.pipe(v.number(ValidationKey.InvalidNumber), v.finite(ValidationKey.InvalidNumber));
 }

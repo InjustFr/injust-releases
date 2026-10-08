@@ -1,0 +1,101 @@
+import type { GateView, PlanCountsView, PlanStepView, PlanView } from '../../../contract/views';
+import type { Release } from '../../Domain/Catalog/Release';
+import { GateKind } from '../../Domain/Planning/Gate';
+import { GateEvaluator, type GateContext, type GateResult } from '../../Domain/Planning/GateEvaluator';
+import type { Plan } from '../../Domain/Planning/Plan';
+import type { PlanStep } from '../../Domain/Planning/PlanStep';
+import type { Day } from '../../Domain/Shared/Day';
+import { WorkStatuses, type WorkStatus } from '../../Domain/Shared/WorkStatus';
+import { releaseRef } from '../Catalog/ReleaseRef';
+
+export const DUE_SOON_DAYS = 7;
+
+export interface StepReading {
+    readonly step: PlanStep;
+    readonly status: WorkStatus;
+    readonly deadline: Day | null;
+    readonly gate: GateResult | null;
+    readonly overdue: boolean;
+    readonly dueSoon: boolean;
+}
+
+function gateView(gate: GateResult, today: Day): GateView {
+    if (gate.kind === GateKind.Stage) {
+        return {
+            kind: GateKind.Stage,
+            stage: gate.stage,
+            satisfied: gate.satisfied,
+            songs: gate.songs.map(({ song, status }) => ({ id: song.id(), title: song.title(), status })),
+        };
+    }
+    return {
+        kind: GateKind.Single,
+        rank: gate.rank,
+        satisfied: gate.satisfied,
+        single: gate.single === null ? null : releaseRef(gate.single, today),
+    };
+}
+
+function stepView(reading: StepReading, today: Day): PlanStepView {
+    const { step } = reading;
+    return {
+        id: step.id(),
+        templateKey: step.key(),
+        title: step.title(),
+        notes: step.notes(),
+        phase: step.phase(),
+        offsetDays: step.offsetDays(),
+        deadline: reading.deadline?.toString() ?? null,
+        pinnedOn: step.pinnedOn()?.toString() ?? null,
+        moved: step.isMoved(),
+        status: reading.status,
+        overdue: reading.overdue,
+        dueSoon: reading.dueSoon,
+        deletable: !step.isTemplate(),
+        gate: reading.gate === null ? null : gateView(reading.gate, today),
+        files: [],
+    };
+}
+
+export const PlanViews = {
+    read(plan: Plan, release: Release, context: GateContext): StepReading[] {
+        const releaseOn = release.releaseOn();
+        const { today } = context;
+        return plan.ordered(releaseOn).map((step) => {
+            const rule = step.gate();
+            const gate = rule === null ? null : GateEvaluator.evaluate(rule, context);
+            const status = step.effectiveStatus(gate?.satisfied ?? null);
+            const deadline = plan.deadlineOf(step, releaseOn);
+            const open = WorkStatuses.isOpen(status);
+            return {
+                step,
+                status,
+                deadline,
+                gate,
+                overdue: open && deadline?.isBefore(today) === true,
+                dueSoon: open && deadline !== null && !deadline.isBefore(today) && !deadline.isAfter(today.plus(DUE_SOON_DAYS)),
+            };
+        });
+    },
+
+    counts(readings: readonly StepReading[], today: Day): PlanCountsView {
+        const upcoming = readings.flatMap((reading) =>
+            WorkStatuses.isOpen(reading.status) && reading.deadline !== null && !reading.deadline.isBefore(today) ? [reading.deadline] : [],
+        );
+        const next = upcoming.reduce<Day | null>((earliest, day) => (earliest === null || day.isBefore(earliest) ? day : earliest), null);
+        return {
+            total: readings.length,
+            closed: readings.filter((reading) => WorkStatuses.isClosed(reading.status)).length,
+            overdue: readings.filter((reading) => reading.overdue).length,
+            nextDeadline: next?.toString() ?? null,
+        };
+    },
+
+    view(readings: readonly StepReading[], release: Release, today: Day): PlanView {
+        return {
+            scheduled: release.releaseOn() !== null,
+            overdueCount: readings.filter((reading) => reading.overdue).length,
+            steps: readings.map((reading) => stepView(reading, today)),
+        };
+    },
+};

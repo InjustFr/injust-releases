@@ -1,3 +1,8 @@
 {
-    "title": "Sorties"
+    "title": "Sorties",
+    "types": {
+        "single": "Single",
+        "ep": "EP",
+        "album": "Album"
+    }
 }

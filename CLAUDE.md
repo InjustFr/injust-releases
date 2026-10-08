@@ -29,6 +29,7 @@ No Docker: tests run on the host, on Electron's own Node (`ELECTRON_RUN_AS_NODE`
 - Wire types in `src/contract/` (views, channels, envelope, events, bridge). The renderer imports them as types only.
 - Errors: domain exceptions carry a key and params, the dispatcher maps them to `{type, params, violations}`, and the renderer translates `errors.<type>` (`translateError`). Validation keys come from the valibot issue messages (`Presentation/Ipc/Payload.ts`).
 - After a successful command the renderer re-runs the queries it follows (`useApi().change`).
+- Query handlers that need facts from several aggregates read one `CatalogReader.snapshot()` (releases, songs, plans) and index it (`Application/Catalog/CatalogIndex`); files are probed afterwards through the `MissingLinks` port, so a view is one consistent snapshot.
 - `electron` is imported at runtime only in `Presentation/Native/Electron*.ts`, `Presentation/Window/` and `Presentation/Protocol/`. `Kernel.ts` never imports it; `TestKernel` boots it with `FakeNative`.
 - Appearance is `system | light | dark` (design amendment S1): main sets `nativeTheme.themeSource`, Chromium flips `prefers-color-scheme`, and `tokens.css` follows. There is no theme class or attribute on `<html>`.
 

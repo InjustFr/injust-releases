@@ -19,8 +19,8 @@
   - else **in progress**.
   - **Released** is a separate flag: the song is on an out release (D ≤ today).
   — `SongStates`, `SongViews`
-- **S5** **Shelving** hides a song from the default lists. It is refused while the song is on a release that is not out (an unscheduled release counts as not out). Unshelving is always allowed. Shelving or unshelving twice changes nothing. — `Song::shelve()`, `ShelveSongHandler`, `SongOnUpcomingRelease`
-- **S6** **Deleting a song** removes it from every tracklist, **singles included**, and renumbers them, then deletes its stages and links (**never the files**). A single left without tracks keeps its parent and shows W4. This bypasses K5 and K12 on purpose. — `DeleteSongHandler`, `SongTracklists`, FKs `ON DELETE CASCADE`
+- **S5** **Shelving** hides a song from the default lists. It is refused while the song is on a release that is not out (an unscheduled release counts as not out). Unshelving is always allowed, and adding the song to a release unshelves it (K4). Shelving or unshelving twice changes nothing. — `Song::shelve()`, `ShelveSongHandler`, `SongOnUpcomingRelease`
+- **S6** **Deleting a song** removes it from every tracklist, **singles included**, and renumbers them, then deletes its stages and links (**never the files**). A single left without tracks keeps its parent and shows W4. This bypasses K5 and K12 on purpose. — `DeleteSongHandler`, `Release::removeTrack()`, FKs `ON DELETE CASCADE`
 - **S7** The **final master** is a link of kind master attached to the song. Choosing another link (another kind, a stage's link, another song's link) is refused, and unlinking it clears the choice. When none is chosen, the UI suggests the highest version. — `Song::chooseFinalMaster()`, `ChooseFinalMasterHandler`, `FinalMasterNotOfSong`, FK `songs.final_master_link_id ON DELETE SET NULL`
 - **S8** **Master versions** are parsed from the file name when the link is created ("Mastering03" → 3, "Master02" → 2, "Mix 7" → 7) and can be edited. Masters are listed by version (highest first), then by date added (newest first). — `MasterVersion`, `SongViews`
 

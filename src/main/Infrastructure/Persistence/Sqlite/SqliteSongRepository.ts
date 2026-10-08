@@ -1,7 +1,6 @@
 import { NotFound, NotFoundSubject } from '../../../Domain/Shared/Exception/NotFound';
 import type { Id } from '../../../Domain/Shared/Id';
 import { Instant } from '../../../Domain/Shared/Instant';
-import { WORK_STATUSES, type WorkStatus } from '../../../Domain/Shared/WorkStatus';
 import { Isrc } from '../../../Domain/Studio/Isrc';
 import { MusicalKey } from '../../../Domain/Studio/MusicalKey';
 import { Song, type SongData } from '../../../Domain/Studio/Song';
@@ -10,13 +9,12 @@ import { SongTraits } from '../../../Domain/Studio/SongTraits';
 import type { StageData } from '../../../Domain/Studio/Stage';
 import { isStageKey, type StageKey } from '../../../Domain/Studio/StageKey';
 import type { SongRow, StageRow } from './Rows';
+import { RowValues } from './RowValues';
 import type { SqliteDatabase, SqlParams } from './SqliteDatabase';
 
 const SONG_SELECT =
     'SELECT id, title, bpm, musical_key, tuning, duration_seconds, isrc, notes, final_master_link_id, shelved_at, created_at, updated_at FROM songs';
 const STAGE_SELECT = 'SELECT id, song_id, template_key, title, position, status, notes, started_at, completed_at FROM stages';
-
-const instantOrNull = (value: string | null): Instant | null => (value === null ? null : Instant.of(value));
 
 function stageKey(raw: string): StageKey {
     if (!isStageKey(raw)) {
@@ -25,24 +23,16 @@ function stageKey(raw: string): StageKey {
     return raw;
 }
 
-function workStatus(raw: string): WorkStatus {
-    const status = WORK_STATUSES.find((candidate) => candidate === raw);
-    if (status === undefined) {
-        throw new Error(`Unknown stage status in the database: ${raw}`);
-    }
-    return status;
-}
-
 function stageData(row: StageRow): StageData {
     return {
         id: row.id as Id<'Stage'>,
         key: row.template_key === null ? null : stageKey(row.template_key),
         title: row.title,
         position: row.position,
-        status: workStatus(row.status),
+        status: RowValues.workStatus(row.status),
         notes: row.notes,
-        startedAt: instantOrNull(row.started_at),
-        completedAt: instantOrNull(row.completed_at),
+        startedAt: RowValues.instantOrNull(row.started_at),
+        completedAt: RowValues.instantOrNull(row.completed_at),
     };
 }
 
@@ -59,7 +49,7 @@ function songOf(row: SongRow, stages: readonly StageRow[]): Song {
         isrc: row.isrc === null ? null : Isrc.of(row.isrc),
         notes: row.notes,
         finalMasterLinkId: row.final_master_link_id as Id<'FileLink'> | null,
-        shelvedAt: instantOrNull(row.shelved_at),
+        shelvedAt: RowValues.instantOrNull(row.shelved_at),
         createdAt: Instant.of(row.created_at),
         updatedAt: Instant.of(row.updated_at),
         stages: stages.map(stageData),

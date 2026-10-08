@@ -1,0 +1,25 @@
+import type { ReleaseDetailView } from '../../../../contract/views';
+import type { ReleaseRepository } from '../../../Domain/Catalog/ReleaseRepository';
+import type { Today } from '../../Today';
+import type { Transaction } from '../../Transaction';
+import type { ShowReleaseHandler } from '../ShowRelease/ShowReleaseHandler';
+import type { ReorderTracks } from './ReorderTracks';
+
+export class ReorderTracksHandler {
+    constructor(
+        private readonly releases: ReleaseRepository,
+        private readonly transaction: Transaction,
+        private readonly today: Today,
+        private readonly show: ShowReleaseHandler,
+    ) {}
+
+    handle(command: ReorderTracks): Promise<ReleaseDetailView> {
+        const now = this.today.now();
+        this.transaction.run(() => {
+            const release = this.releases.get(command.releaseId);
+            release.reorderTracks(command.songIds, now);
+            this.releases.save(release);
+        });
+        return this.show.handle(command.releaseId);
+    }
+}

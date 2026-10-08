@@ -1,0 +1,118 @@
+{
+    "mix_approved": {
+        "title": "Final mixes approved",
+        "hint": "Every track’s Mixing stage is done or skipped. Send the mixes and the instrumentals to the mastering engineer in one batch, with references. Book the slot early."
+    },
+    "master_delivered": {
+        "title": "Masters delivered",
+        "hint": "Every track’s Mastering stage is done. Ask for 24-bit WAV. Spotify plays at −14 LUFS and lowers louder masters; a master louder than that needs a true peak under −2 dBTP (−1 dBTP otherwise). A song already out keeps its single master: a new master means a new ISRC. Send that master as the reference for the other tracks. Choose each master as the song’s final master."
+    },
+    "instrumental_bounced": {
+        "title": "Instrumental versions bounced",
+        "hint": "Bounce them with the final mix and send them to the mastering engineer in the same batch. For sync licensing, live shows and short videos."
+    },
+    "visual_brief": {
+        "title": "Visual brief written",
+        "hint": "Mood, colours and references for the cover and posts: dark, honest, cinematic. For an EP or album, write it before the lead single’s cover."
+    },
+    "photo_shoot": {
+        "title": "Photo shoot done",
+        "hint": "Press kit and social photos, needed from the lead single onwards."
+    },
+    "artwork_ready": {
+        "title": "Cover artwork ready",
+        "hint": "3000 × 3000 px, JPG or PNG, RGB. No URLs, handles or promotional text, and readable as a thumbnail."
+    },
+    "lead_single_out": {
+        "title": "Lead single out",
+        "hint": "Release the lead single six to eight weeks before. Pick the song that best represents the EP; the song you pitch for the EP must be another one, still unreleased."
+    },
+    "second_single_out": {
+        "title": "Second single out",
+        "hint": "About four weeks after the lead single, so that each one can be pitched."
+    },
+    "metadata_ready": {
+        "title": "Metadata and credits ready",
+        "hint": "Titles, songwriter credits, genre, language, lyrics and the explicit flag (a profane title counts). Leave ISRC and UPC empty for new songs: DistroKid generates them. For a song already out, use the same title, artists, credits and audio as its first release. Fix the track order now."
+    },
+    "distribution_submitted": {
+        "title": "Uploaded to DistroKid",
+        "hint": "Upload five weeks before for a single, six for an EP, seven for an album: the release must show under Music > Upcoming in Spotify for Artists (about three days after delivery) before you can pitch it. Choosing the release date needs DistroKid Musician Plus or Ultimate. Afterwards copy every ISRC and the UPC into the app. For a song already out, enter its existing ISRC and keep the single live. Decide on YouTube Money (Content ID) now: if you turn it on, whitelist your own channel."
+    },
+    "sacem_declared": {
+        "title": "Works declared to SACEM",
+        "hint": "Declare each new song once its title and credits are final, and before you post any snippet or upload it. Songs already declared with an earlier release are skipped."
+    },
+    "press_kit_updated": {
+        "title": "Press kit updated",
+        "hint": "Bio, photo, links and the new music."
+    },
+    "spotify_pitch": {
+        "title": "Spotify editorial pitch sent",
+        "hint": "In Spotify for Artists, Music, Upcoming. Spotify takes one pitch at a time, and only for a song that is not out yet: wait until the previously pitched song is live, and never pitch a single that is already out. Seven days before release is the minimum; four weeks is the target."
+    },
+    "media_outreach": {
+        "title": "Blogs and media contacted",
+        "hint": "Targeted independent rock and prog blogs, webzines and radios. For a lead single, offer a premiere."
+    },
+    "curators_contacted": {
+        "title": "Curators contacted (5+)",
+        "hint": "Groover, community playlists, niche rock and prog curators."
+    },
+    "presave_live": {
+        "title": "Pre-save link live",
+        "hint": "Use the DistroKid HyperFollow link and put it in every bio and story. Spotify’s own pre-save (Countdown Pages) needs 3,000 monthly active listeners and does not exist for singles."
+    },
+    "teasers_ready": {
+        "title": "Teaser clips ready",
+        "hint": "Riff clip, behind the scenes, a piece of the chorus."
+    },
+    "cover_reveal": {
+        "title": "Cover revealed",
+        "hint": "Post the cover with the release date and the pre-save link, the day the pre-save goes live."
+    },
+    "tracklist_reveal": {
+        "title": "Tracklist revealed",
+        "hint": "Titles and running order."
+    },
+    "snippet_posted": {
+        "title": "Snippet posted",
+        "hint": "Fifteen to thirty seconds of the strongest moment."
+    },
+    "countdown_posted": {
+        "title": "Countdown posted",
+        "hint": "Story countdown with the pre-save link."
+    },
+    "canvas_uploaded": {
+        "title": "Spotify Canvas uploaded",
+        "hint": "In Spotify for Artists, Music, Upcoming: a 3 to 8 second vertical loop (9:16, at least 720 px tall, MP4, no sound, no promotional text) on the song you pitched. It goes live with the release."
+    },
+    "profiles_updated": {
+        "title": "Links and bios updated",
+        "hint": "Linktree, Spotify (Artist Pick), Apple Music for Artists, Instagram, TikTok and YouTube."
+    },
+    "release_day_posts": {
+        "title": "Release day posts",
+        "hint": "Feed post, story and a thank-you to everyone who pre-saved."
+    },
+    "replies_48h": {
+        "title": "Every comment answered",
+        "hint": "Answer comments and shares within 48 hours: the algorithms watch the first days."
+    },
+    "youtube_checked": {
+        "title": "YouTube Music checked",
+        "hint": "The Art Track and Topic page appear after release: link them to your channel and add your own video. If YouTube Money (Content ID) is on, clear any claim on your clips."
+    },
+    "video_posted": {
+        "title": "Clip or live video posted",
+        "hint": "A second wave of attention one week after release."
+    },
+    "second_wave": {
+        "title": "Second wave of curators",
+        "hint": "New curators, now with the first streams as proof."
+    },
+    "stats_reviewed": {
+        "title": "Stats reviewed, learnings noted",
+        "hint": "Spotify for Artists sources, cities and saves; Release Radar runs about four weeks. What worked; decide the next release."
+    }
+}

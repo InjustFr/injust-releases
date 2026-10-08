@@ -1,0 +1,15 @@
+{
+    "not_friday": "Les sorties ont généralement lieu un vendredi ; celle-ci tombe un {weekday}.",
+    "type_mismatch": "Avec {count} titres et {minutes} min, les plateformes la traiteront comme {expected}.",
+    "durations_missing": "{count} titre n’a pas encore de durée : la vérification du type ne compte que les titres. | {count} titres n’ont pas encore de durée : la vérification du type ne compte que les titres.",
+    "no_tracks": "Aucun titre pour l’instant.",
+    "single_too_close": "Le premier single « {single} » sort seulement {days} jours avant ; vise six à huit semaines.",
+    "releases_too_close": "« {first} » et « {second} » ne sont espacées que de {days} jours. Spotify n’accepte qu’un pitch à la fois : laisse au moins quatre semaines.",
+    "single_after_slot": "« {single} » est prévu après son créneau ({deadline}).",
+    "final_master_missing": "« {song} » est masterisé mais n’a pas de master final lié.",
+    "final_master_not_found": "Le master final de « {song} » est introuvable sur le disque.",
+    "open_stages_after_release": "{count} titre a encore des étapes ouvertes alors que la sortie est parue. | {count} titres ont encore des étapes ouvertes alors que la sortie est parue.",
+    "isrc_to_reuse": "« {song} » est déjà sorti en « {single} » mais son ISRC n’est pas noté ici. Copie-le depuis DistroKid pour que cette sortie le réutilise et que les écoutes restent réunies.",
+    "pitch_window_closed": "Moins de 7 jours avant la sortie : Spotify n’accepte plus de pitch pour cette sortie.",
+    "upload_too_late": "Cette sortie n’est pas encore sur DistroKid et elle est à moins de trois semaines. Envoie-la maintenant ou décale la date : les playlists demandent trois semaines."
+}

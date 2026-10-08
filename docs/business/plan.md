@@ -1,0 +1,135 @@
+# Plan
+
+> D is the release date. Offsets are days relative to D (negative = before). Days are in the computer's time zone.
+
+> Rules P4, P6–P8, P10–P13, D3, D4, X3 and X5 (editing steps, catch-up, the What's next agenda and needed-by days) are added with the plan editing feature; the numbers below are final.
+
+- **P1** Creating a release **launches its plan**: with a D before today (back catalogue) the plan is empty and the release is celebrated (R8); otherwise the plan is generated from the template of its type (see the tables below), even without D. Promoting a single (K7) follows the same rule. — `ReleaseLaunch`, `Plan::generate()`, `CreateReleaseHandler`, `PromoteTrackToSingleHandler`, `PlanTemplates`
+- **P2** A step's **deadline** = its pinned day if pinned, else D + offset. An unpinned step has no deadline without D; a pinned step keeps its day (a booked photo shoot is real). — `Plan::deadlineOf()`, `PlanStep::deadline()`
+- **P3** **Rescheduling D** moves every unpinned step and keeps its offset (template or custom). Done and skipped steps keep their status. Pinned steps do not move. — `Plan::deadlineOf()` (deadlines are derived, never stored)
+- **P5** **Changing the release type** reconciles the plan with the new template:
+  - custom steps, and template steps that Louis touched (started, done, skipped, moved, pinned, retitled or annotated), are kept;
+  - untouched template steps (to do, never moved, no title or notes) whose key is not in the new template are removed;
+  - keys present in both take the new offset and phase unless moved;
+  - missing keys are added.
+  - An empty plan (back catalogue, P1) stays empty.
+  — `Plan::reconcile()`, `PlanStep::isUntouched()`, `ChangeReleaseTypeHandler`
+- **P9** Steps are ordered by deadline (none last), then offset, then position, then id. — `Plan::ordered()`
+
+## Dates
+
+- **D1** "Today" is the computer's current date in its time zone, as the app process sees it; a change of the system time zone applies after a restart. — `Today`, `SystemClock`
+- **D2** A step is **overdue** when it is open (to do or in progress) and its deadline is before today. Done or skipped steps, and steps without a deadline, are never overdue. Pinned steps of an unscheduled release can be overdue. Gated steps are judged on their effective status (X2). — `PlanViews`
+- **D5** A step is **due soon** when it is open and its deadline is from today to today + 7. — `PlanViews`
+
+## Production gates
+
+The plan of a release watches the stages of its songs and its singles.
+
+- **X1** The template steps **Final mixes approved** and **Masters delivered** are **gates** on the stages Mixing and Mastering.
+  - A gate is satisfied when every track's song has that stage done or skipped; a song without that stage counts as satisfied.
+  - A release with no tracks never satisfies a gate.
+  — `GateEvaluator`, `StepCatalogue`
+- **X2** A gated step is **done** when its gate is satisfied. It cannot be completed or started by hand; it can only be skipped or reopened, so its stored status is to do or skipped, and a skipped gated step stays skipped. — `PlanStep::effectiveStatus()`, `PlanViews`
+- **X4** **Single slots** on EP and album plans:
+  - **Lead single out** (rank 1: EP D−49, album D−63) and **Second single out** (rank 2: album D−35) are satisfied when the release has at least *rank* singles that are out.
+  - Only singles with a D fill slots: the *rank*-th scheduled single by date fills slot *rank*. Unscheduled singles fill no slot and are ignored by W5, W6, W7 and K7.
+  - A third single is outside the slots and gets K7's fallback date.
+  — `GateEvaluator`, `Plan::slotSteps()`, `SingleAfterSlotCheck`, `SingleSchedule`
+
+## Phases
+
+| Key | EN | FR |
+|---|---|---|
+| `production` | Production | Production |
+| `visuals` | Visuals | Visuels |
+| `distribution` | Distribution | Distribution |
+| `pitching` | Pitching | Démarchage |
+| `promotion` | Promotion | Promotion |
+| `release` | Release week | Semaine de sortie |
+| `review` | Review | Bilan |
+
+## Step catalogue
+
+Position = row order. A step's phase and gate come from this catalogue; its offset comes from the template of the release type. Keys are stable: they are stored in `plan_steps.template_key` and used as i18n keys (`steps.<key>.title`, `steps.<key>.hint`); a key is never renamed, a new one is added instead. The French columns write the no-break space before `: ; ? !` as a normal space.
+
+- SubmitHub is deliberately absent.
+- Distribution is placed **before** the Spotify pitch: a pitch is made from Spotify for Artists > Music > Upcoming, which shows a release only once the distributor has delivered it.
+- Spotify takes **one pitch at a time** and **only for a song that is not out yet**. The plan, W6 and `pitchCandidates` encode it.
+- **Choosing the release date needs DistroKid Musician Plus or Ultimate.** The `distribution_submitted` hint says so.
+
+| # | Key | Phase | Gate | EN title | FR title | EN hint | FR hint |
+|---|---|---|---|---|---|---|---|
+| 1 | `mix_approved` | production | stage `mixing` | Final mixes approved | Mixes finaux validés | Every track’s Mixing stage is done or skipped. Send the mixes and the instrumentals to the mastering engineer in one batch, with references. Book the slot early. | L’étape Mixage de chaque titre est faite ou ignorée. Envoie les mixes et les instrumentales à l’ingé mastering en un seul lot, avec les références. Réserve le créneau tôt. |
+| 2 | `master_delivered` | production | stage `mastering` | Masters delivered | Masters livrés | Every track’s Mastering stage is done. Ask for 24-bit WAV. Spotify plays at −14 LUFS and lowers louder masters; a master louder than that needs a true peak under −2 dBTP (−1 dBTP otherwise). A song already out keeps its single master: a new master means a new ISRC. Send that master as the reference for the other tracks. Choose each master as the song’s final master. | L’étape Mastering de chaque titre est faite. Demande du WAV 24 bits. Spotify joue à −14 LUFS et baisse les masters plus forts ; un master plus fort demande un true peak sous −2 dBTP (−1 dBTP sinon). Un titre déjà sorti garde le master de son single : un nouveau master impose un nouvel ISRC. Envoie ce master comme référence pour les autres titres. Choisis chaque master comme master final du titre. |
+| 3 | `instrumental_bounced` | production | — | Instrumental versions bounced | Versions instrumentales exportées | Bounce them with the final mix and send them to the mastering engineer in the same batch. For sync licensing, live shows and short videos. | Exporte-les avec le mix final et envoie-les à l’ingé mastering dans le même lot. Pour la synchro, le live et les vidéos courtes. |
+| 4 | `visual_brief` | visuals | — | Visual brief written | Brief visuel rédigé | Mood, colours and references for the cover and posts: dark, honest, cinematic. For an EP or album, write it before the lead single’s cover. | Ambiance, couleurs et références pour la pochette et les posts : sombre, sincère, cinématographique. Pour un EP ou un album, rédige-le avant la pochette du premier single. |
+| 5 | `photo_shoot` | visuals | — | Photo shoot done | Séance photo faite | Press kit and social photos, needed from the lead single onwards. | Photos pour le dossier de presse et les réseaux, nécessaires dès le premier single. |
+| 6 | `artwork_ready` | visuals | — | Cover artwork ready | Pochette prête | 3000 × 3000 px, JPG or PNG, RGB. No URLs, handles or promotional text, and readable as a thumbnail. | 3000 × 3000 px, JPG ou PNG, RVB. Ni URL, ni pseudo, ni texte promotionnel, et lisible en miniature. |
+| 7 | `lead_single_out` | promotion | single rank 1 | Lead single out | Premier single sorti | Release the lead single six to eight weeks before. Pick the song that best represents the EP; the song you pitch for the EP must be another one, still unreleased. | Sors le premier single six à huit semaines avant. Choisis le titre qui représente le mieux l’EP ; celui que tu pitches pour l’EP doit être un autre, pas encore sorti. |
+| 8 | `second_single_out` | promotion | single rank 2 | Second single out | Deuxième single sorti | About four weeks after the lead single, so that each one can be pitched. | Environ quatre semaines après le premier single, pour que chacun puisse être pitché. |
+| 9 | `metadata_ready` | distribution | — | Metadata and credits ready | Métadonnées et crédits prêts | Titles, songwriter credits, genre, language, lyrics and the explicit flag (a profane title counts). Leave ISRC and UPC empty for new songs: DistroKid generates them. For a song already out, use the same title, artists, credits and audio as its first release. Fix the track order now. | Titres, crédits d’auteur, genre, langue, paroles et mention explicite (un titre grossier compte). Laisse l’ISRC et l’UPC vides pour les nouveaux titres : DistroKid les génère. Pour un titre déjà sorti, reprends les mêmes titre, artistes, crédits et audio que sa première sortie. Fige l’ordre des titres maintenant. |
+| 10 | `distribution_submitted` | distribution | — | Uploaded to DistroKid | Envoyé sur DistroKid | Upload five weeks before for a single, six for an EP, seven for an album: the release must show under Music > Upcoming in Spotify for Artists (about three days after delivery) before you can pitch it. Choosing the release date needs DistroKid Musician Plus or Ultimate. Afterwards copy every ISRC and the UPC into the app. For a song already out, enter its existing ISRC and keep the single live. Decide on YouTube Money (Content ID) now: if you turn it on, whitelist your own channel. | Envoie cinq semaines avant pour un single, six pour un EP, sept pour un album : la sortie doit apparaître dans Music > Upcoming de Spotify for Artists (environ trois jours après la livraison) avant de pouvoir la pitcher. Choisir la date de sortie demande DistroKid Musician Plus ou Ultimate. Ensuite, recopie chaque ISRC et l’UPC dans l’app. Pour un titre déjà sorti, saisis son ISRC existant et laisse le single en ligne. Décide dès maintenant pour YouTube Money (Content ID) : si tu l’actives, mets ta propre chaîne en liste blanche. |
+| 11 | `sacem_declared` | distribution | — | Works declared to SACEM | Œuvres déclarées à la Sacem | Declare each new song once its title and credits are final, and before you post any snippet or upload it. Songs already declared with an earlier release are skipped. | Déclare chaque nouveau titre une fois titre et crédits figés, et avant de publier un extrait ou de l’envoyer. Les titres déjà déclarés pour une sortie précédente sont ignorés. |
+| 12 | `press_kit_updated` | pitching | — | Press kit updated | Dossier de presse à jour | Bio, photo, links and the new music. | Bio, photo, liens et la nouvelle musique. |
+| 13 | `spotify_pitch` | pitching | — | Spotify editorial pitch sent | Pitch éditorial Spotify envoyé | In Spotify for Artists, Music, Upcoming. Spotify takes one pitch at a time, and only for a song that is not out yet: wait until the previously pitched song is live, and never pitch a single that is already out. Seven days before release is the minimum; four weeks is the target. | Dans Spotify for Artists, Music, Upcoming. Spotify n’accepte qu’un pitch à la fois, et seulement pour un titre pas encore sorti : attends que le titre pitché avant soit en ligne, et ne pitche jamais un single déjà sorti. Sept jours avant la sortie est le minimum ; quatre semaines est la cible. |
+| 14 | `media_outreach` | pitching | — | Blogs and media contacted | Blogs et médias contactés | Targeted independent rock and prog blogs, webzines and radios. For a lead single, offer a premiere. | Blogs, webzines et radios rock et prog indépendants, ciblés. Pour un premier single, propose une exclusivité. |
+| 15 | `curators_contacted` | pitching | — | Curators contacted (5+) | Curateurs contactés (5 ou plus) | Groover, community playlists, niche rock and prog curators. | Groover, playlists communautaires, curateurs rock et prog de niche. |
+| 16 | `presave_live` | promotion | — | Pre-save link live | Lien de pré-sauvegarde en ligne | Use the DistroKid HyperFollow link and put it in every bio and story. Spotify’s own pre-save (Countdown Pages) needs 3,000 monthly active listeners and does not exist for singles. | Utilise le lien HyperFollow de DistroKid et mets-le dans chaque bio et chaque story. La pré-sauvegarde de Spotify (Countdown Pages) demande 3 000 auditeurs actifs mensuels et n’existe pas pour les singles. |
+| 17 | `teasers_ready` | promotion | — | Teaser clips ready | Teasers prêts | Riff clip, behind the scenes, a piece of the chorus. | Extrait de riff, coulisses, un bout de refrain. |
+| 18 | `cover_reveal` | promotion | — | Cover revealed | Pochette dévoilée | Post the cover with the release date and the pre-save link, the day the pre-save goes live. | Publie la pochette avec la date de sortie et le lien de pré-sauvegarde, le jour où la pré-sauvegarde ouvre. |
+| 19 | `tracklist_reveal` | promotion | — | Tracklist revealed | Tracklist dévoilée | Titles and running order. | Titres et ordre des morceaux. |
+| 20 | `snippet_posted` | promotion | — | Snippet posted | Extrait publié | Fifteen to thirty seconds of the strongest moment. | Quinze à trente secondes du moment le plus fort. |
+| 21 | `countdown_posted` | promotion | — | Countdown posted | Compte à rebours publié | Story countdown with the pre-save link. | Compte à rebours en story avec le lien de pré-sauvegarde. |
+| 22 | `canvas_uploaded` | release | — | Spotify Canvas uploaded | Canvas Spotify envoyé | In Spotify for Artists, Music, Upcoming: a 3 to 8 second vertical loop (9:16, at least 720 px tall, MP4, no sound, no promotional text) on the song you pitched. It goes live with the release. | Dans Spotify for Artists, Music, Upcoming : une boucle verticale de 3 à 8 secondes (9:16, 720 px de haut minimum, MP4, sans son, sans texte promotionnel) sur le titre pitché. Elle passe en ligne avec la sortie. |
+| 23 | `profiles_updated` | release | — | Links and bios updated | Liens et bios à jour | Linktree, Spotify (Artist Pick), Apple Music for Artists, Instagram, TikTok and YouTube. | Linktree, Spotify (Artist Pick), Apple Music for Artists, Instagram, TikTok et YouTube. |
+| 24 | `release_day_posts` | release | — | Release day posts | Posts du jour de sortie | Feed post, story and a thank-you to everyone who pre-saved. | Post, story et un merci à celles et ceux qui ont pré-sauvegardé. |
+| 25 | `replies_48h` | release | — | Every comment answered | Réponse à chaque commentaire | Answer comments and shares within 48 hours: the algorithms watch the first days. | Réponds aux commentaires et partages sous 48 heures : les algorithmes regardent les premiers jours. |
+| 26 | `youtube_checked` | release | — | YouTube Music checked | YouTube Music vérifié | The Art Track and Topic page appear after release: link them to your channel and add your own video. If YouTube Money (Content ID) is on, clear any claim on your clips. | L’Art Track et la page Topic apparaissent après la sortie : relie-les à ta chaîne et ajoute ta propre vidéo. Si YouTube Money (Content ID) est activé, fais lever toute revendication sur tes clips. |
+| 27 | `video_posted` | promotion | — | Clip or live video posted | Clip ou vidéo live publié | A second wave of attention one week after release. | Une deuxième vague d’attention une semaine après la sortie. |
+| 28 | `second_wave` | pitching | — | Second wave of curators | Deuxième vague de curateurs | New curators, now with the first streams as proof. | De nouveaux curateurs, avec les premières écoutes comme preuve. |
+| 29 | `stats_reviewed` | review | — | Stats reviewed, learnings noted | Stats analysées, leçons notées | Spotify for Artists sources, cities and saves; Release Radar runs about four weeks. What worked; decide the next release. | Sources, villes et sauvegardes dans Spotify for Artists ; la Release Radar dure environ quatre semaines. Ce qui a marché ; décide la prochaine sortie. |
+
+## Offsets per template
+
+Days from D; — means the step is not in that template.
+
+| Key | Single | EP | Album |
+|---|---|---|---|
+| `mix_approved` | −56 | −70 | −84 |
+| `master_delivered` | −42 | −56 | −70 |
+| `instrumental_bounced` | −56 | −70 | −84 |
+| `visual_brief` | −49 | −98 | −112 |
+| `photo_shoot` | — | −84 | −98 |
+| `artwork_ready` | −42 | −49 | −63 |
+| `lead_single_out` | — | −49 | −63 |
+| `second_single_out` | — | — | −35 |
+| `metadata_ready` | −37 | −44 | −51 |
+| `distribution_submitted` | −35 | −42 | −49 |
+| `sacem_declared` | −42 | −56 | −70 |
+| `press_kit_updated` | −28 | −35 | −42 |
+| `spotify_pitch` | −28 | −28 | −28 |
+| `media_outreach` | −28 | −28 | −35 |
+| `curators_contacted` | −21 | −21 | −21 |
+| `presave_live` | −21 | −28 | −28 |
+| `teasers_ready` | −21 | −21 | −21 |
+| `cover_reveal` | −21 | −28 | −28 |
+| `tracklist_reveal` | — | −14 | −14 |
+| `snippet_posted` | −7 | −7 | −7 |
+| `countdown_posted` | −3 | −3 | −3 |
+| `canvas_uploaded` | −7 | −7 | −7 |
+| `profiles_updated` | 0 | 0 | 0 |
+| `release_day_posts` | 0 | 0 | 0 |
+| `replies_48h` | 2 | 2 | 2 |
+| `youtube_checked` | 3 | 3 | 3 |
+| `video_posted` | 7 | 7 | 7 |
+| `second_wave` | 7 | 7 | 7 |
+| `stats_reviewed` | 28 | 28 | 28 |
+| **Steps** | **25** | **28** | **29** |
+
+- D is a Friday, so −42, −35, −28, −21, −7 and 0 are Fridays; −44 and −37 are Wednesdays, which keeps two days of slack before each upload. No offset is outside −730..365.
+- **Single**, in time order: mix and instrumentals −56, brief −49, master, SACEM and artwork −42, metadata −37, upload −35, press kit, pitch and outreach −28. The artwork comes after the mix; only the brief is earlier.
+- **EP**: brief −98 (the lead single's brief day, so one brief serves both), shoot −84, mix −70, master and SACEM −56, artwork and lead single −49, metadata −44, upload −42, pitch −28. The EP pitch comes 21 days after the lead single is live, so the one-pitch queue is free.
+- **Album**: brief −112, shoot −98, mix −84, master and SACEM −70, artwork and lead single −63, metadata −51, upload −49, second single −35, pitch −28. The second single's pitch window opens at −63 and the album's at −35, each with a week of slack, and W5 (42 days) still holds.
+
+`docs/business/plan.md`, the code templates and the English step titles are checked against each other by `tests/unit/Docs/TemplatesDoc.test.ts`.
