@@ -42,3 +42,33 @@
 - **L3** Adding a root converts the absolute links inside it to links relative to it. — `AddLibraryRootHandler`, `FileLink::rebase()`
 - **L4** Removing a root converts its links to absolute paths. Nothing is deleted. — `RemoveLibraryRootHandler`, `FileLink::rebase()`, FK `ON DELETE RESTRICT`
 - **L5** `Music/Injust` and `Nextcloud/Injust` under the user's home folder (`os.homedir()`, which follows `$HOME`) are **suggested** when they exist and overlap no root yet. Nothing is added without confirmation. — `ShowLibraryHandler`
+
+## Import
+
+- **I1** **Import song folders** reads the **direct subfolders** of the chosen folder. It skips hidden folders, packages (`.logicx`, `.band`, `.app`, `.bundle`, …) and the backup folder (B2), and lists at most **500** subfolders, in French alphabetical order with numbers compared as numbers. It only lists and reads. — `PreviewSongFolderImportHandler`, `SongFolderScanner`
+- **I2** Each subfolder is classified, in this order:
+  - **unreadable**: it cannot be listed;
+  - **already imported**: a song already links this folder, or, for a variant, its Logic project;
+  - **matched**: a song without a folder link has the same title, ignoring case, accents and punctuation;
+  - **variant**: the name is "<another song folder> - <suffix>", for example "Don't know how to live my life - mix test" (the longest such folder wins). Its Logic project is linked to that folder's song, with the folder name as label;
+  - **song**: it holds a `.logicx` package, a `.musicapps-project-folder` marker, or audio files (directly or in `Bounces/`);
+  - **collection**: it holds none of those, but some of its subfolders are song folders. It is offered as a separate import of that folder;
+  - otherwise **empty**.
+  New songs, matched folders and variants are selected by default.
+  — `SongFolderClassifier`, `ImportCatalogues`
+- **I3** Import is **idempotent**. The selection is scanned again (the preview is not trusted). Folders already imported are counted and skipped, matched folders are linked to the existing song without creating one, and links that already exist are not added again. — `ImportSongFoldersHandler`
+- **I4** Each new or matched song gets links to:
+  - the **folder**;
+  - its **newest Logic project** (by the newest `Alternatives/*/ProjectData`, else the package date);
+  - its **newest audio bounce** from `Bounces/`, else from the folder itself. `Audio Files/` and package contents are ignored. When two bounces are less than **120 s** apart, lossless (WAV, AIFF, CAF, FLAC) wins. The kind and version come from the name (F4, S8).
+  A new song starts with **Ideation in progress** (S3).
+  — `NewestFiles`, `FileKindPolicy`, `MasterVersion`, `CachedFileProbe`
+- **I5** The song **title** is the folder name, trimmed, with spaces collapsed and a leading track number ("01 - ", "1. ", "07_") removed, up to 120 characters. — `FolderTitle`
+- **I6** The import reports the counts: created, matched, already imported, variants, skipped (collections and empty folders), links added, and the ids of the new songs. Failures (an unreadable folder, a variant whose base song is neither imported nor selected) are listed with a reason and do not stop the import. — `ImportReportView`, `ImportSongFoldersHandler`
+- **I7** **Link suggestions** walk a root (at most **4** levels and **50 000** entries; hidden folders, `.obsidian`, packages and the backup folder skipped) and propose, **never apply**:
+  - a folder named "<release title>" or "<release title> Release" → a folder link on that release;
+  - images inside it → visuals, or artwork when the name says artwork, cover or pochette;
+  - audio whose name contains "master" and whose words start with a song title (the longest title wins) → a master link on that song, with its version.
+  Names are compared word by word, ignoring case, accents and punctuation. Paths already linked to that target are not proposed.
+  — `LinkSuggester`, `ScanLinkSuggestionsHandler`, `FolderWalker`
+- **I8** Suggestions are applied only after Louis selects them, and are checked again when applied (F3, F6). — `AcceptLinkSuggestionsHandler`, `LinkWriter`

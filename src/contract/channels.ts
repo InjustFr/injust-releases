@@ -4,10 +4,13 @@ import type {
     DayString,
     DialogResultView,
     FileKind,
+    ImportPreviewView,
+    ImportReportView,
     FileLinkView,
     Language,
     LibraryView,
     LinkReportView,
+    LinkSuggestionsView,
     LinkTargetType,
     LocateView,
     NextView,
@@ -34,6 +37,13 @@ export type ChoosePathsPurpose = 'link-files' | 'logic-project' | 'folder' | 're
 export interface LinkTargetRequest {
     type: LinkTargetType;
     id: string;
+}
+
+export interface AcceptedSuggestionRequest {
+    path: string;
+    kind: FileKind;
+    version: number | null;
+    target: { type: 'song' | 'release'; id: string };
 }
 
 export interface ChannelMap {
@@ -112,6 +122,10 @@ export interface ChannelMap {
     'edit-file-link': { request: { linkId: string; label: string | null; kind: FileKind; version: number | null }; response: FileLinkView };
     'unlink-file': { request: { linkId: string }; response: null };
     'locate-missing-file': { request: { linkId: string }; response: LocateView };
+    'preview-song-folder-import': { request: { folder: string }; response: ImportPreviewView };
+    'import-song-folders': { request: { folder: string; names: string[] }; response: ImportReportView };
+    'scan-link-suggestions': { request: { rootId: string }; response: LinkSuggestionsView };
+    'accept-link-suggestions': { request: { items: AcceptedSuggestionRequest[] }; response: LinkReportView };
     'open-linked-file': { request: { linkId: string }; response: null };
     'reveal-linked-file': { request: { linkId: string }; response: null };
     'choose-paths': { request: { purpose: ChoosePathsPurpose }; response: DialogResultView };
@@ -175,6 +189,10 @@ export const CHANNELS = {
     'edit-file-link': 'command',
     'unlink-file': 'command',
     'locate-missing-file': 'scan',
+    'preview-song-folder-import': 'scan',
+    'import-song-folders': 'command',
+    'scan-link-suggestions': 'scan',
+    'accept-link-suggestions': 'command',
     'open-linked-file': 'action',
     'reveal-linked-file': 'action',
     'choose-paths': 'action',

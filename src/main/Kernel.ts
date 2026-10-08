@@ -20,11 +20,13 @@ import { RescheduleReleaseHandler } from './Application/Catalog/RescheduleReleas
 import { ShowReleaseHandler } from './Application/Catalog/ShowRelease/ShowReleaseHandler';
 import type { Clock } from './Application/Clock';
 import { BackupScheduler } from './Application/Data/BackupScheduler';
+import { AcceptLinkSuggestionsHandler } from './Application/Library/AcceptLinkSuggestions/AcceptLinkSuggestionsHandler';
 import { AddLibraryRootHandler } from './Application/Library/AddLibraryRoot/AddLibraryRootHandler';
 import { EditFileLinkHandler } from './Application/Library/EditFileLink/EditFileLinkHandler';
 import { FileLinkPresenter } from './Application/Library/FileLinkPresenter';
 import type { FileProbe } from './Application/Library/FileProbe';
 import { FolderWalker } from './Application/Library/FolderWalker';
+import { ImportSongFoldersHandler } from './Application/Library/ImportSongFolders/ImportSongFoldersHandler';
 import { LinkFilesHandler } from './Application/Library/LinkFiles/LinkFilesHandler';
 import { LinkReader } from './Application/Library/LinkReader';
 import { LinkTargets } from './Application/Library/LinkTargets';
@@ -32,11 +34,14 @@ import { LinkWriter } from './Application/Library/LinkWriter';
 import { LocateMissingFileHandler } from './Application/Library/LocateMissingFile/LocateMissingFileHandler';
 import { MoveLibraryRootHandler } from './Application/Library/MoveLibraryRoot/MoveLibraryRootHandler';
 import { OpenLinkedMediaHandler } from './Application/Library/OpenLinkedMedia/OpenLinkedMediaHandler';
+import { PreviewSongFolderImportHandler } from './Application/Library/PreviewSongFolderImport/PreviewSongFolderImportHandler';
 import { RelinkFileHandler } from './Application/Library/RelinkFile/RelinkFileHandler';
 import { RemoveLibraryRootHandler } from './Application/Library/RemoveLibraryRoot/RemoveLibraryRootHandler';
 import { RenameLibraryRootHandler } from './Application/Library/RenameLibraryRoot/RenameLibraryRootHandler';
 import { ResolveLinkedFileHandler } from './Application/Library/ResolveLinkedFile/ResolveLinkedFileHandler';
+import { ScanLinkSuggestionsHandler } from './Application/Library/ScanLinkSuggestions/ScanLinkSuggestionsHandler';
 import { ShowLibraryHandler } from './Application/Library/ShowLibrary/ShowLibraryHandler';
+import { SongFolderScanner } from './Application/Library/SongFolderScanner';
 import { UnlinkFileHandler } from './Application/Library/UnlinkFile/UnlinkFileHandler';
 import type { Logger } from './Application/Logger';
 import { ChooseAppearanceHandler } from './Application/Preferences/ChooseAppearance/ChooseAppearanceHandler';
@@ -112,14 +117,18 @@ import type { AnyChannel } from './Presentation/Ipc/Channel';
 import { CommandQueue } from './Presentation/Ipc/CommandQueue';
 import { Dispatcher } from './Presentation/Ipc/Dispatcher';
 import { ErrorMapper } from './Presentation/Ipc/ErrorMapper';
+import { acceptLinkSuggestionsChannel } from './Presentation/Ipc/Library/AcceptLinkSuggestionsChannel';
 import { addLibraryRootChannel } from './Presentation/Ipc/Library/AddLibraryRootChannel';
 import { editFileLinkChannel } from './Presentation/Ipc/Library/EditFileLinkChannel';
+import { importSongFoldersChannel } from './Presentation/Ipc/Library/ImportSongFoldersChannel';
 import { linkFilesChannel } from './Presentation/Ipc/Library/LinkFilesChannel';
 import { locateMissingFileChannel } from './Presentation/Ipc/Library/LocateMissingFileChannel';
 import { moveLibraryRootChannel } from './Presentation/Ipc/Library/MoveLibraryRootChannel';
+import { previewSongFolderImportChannel } from './Presentation/Ipc/Library/PreviewSongFolderImportChannel';
 import { relinkFileChannel } from './Presentation/Ipc/Library/RelinkFileChannel';
 import { removeLibraryRootChannel } from './Presentation/Ipc/Library/RemoveLibraryRootChannel';
 import { renameLibraryRootChannel } from './Presentation/Ipc/Library/RenameLibraryRootChannel';
+import { scanLinkSuggestionsChannel } from './Presentation/Ipc/Library/ScanLinkSuggestionsChannel';
 import { showLibraryChannel } from './Presentation/Ipc/Library/ShowLibraryChannel';
 import { unlinkFileChannel } from './Presentation/Ipc/Library/UnlinkFileChannel';
 import { addPlanStepChannel } from './Presentation/Ipc/Planning/AddPlanStepChannel';
@@ -228,6 +237,10 @@ export interface KernelHandlers {
     editFileLink: EditFileLinkHandler;
     unlinkFile: UnlinkFileHandler;
     locateMissingFile: LocateMissingFileHandler;
+    previewSongFolderImport: PreviewSongFolderImportHandler;
+    importSongFolders: ImportSongFoldersHandler;
+    scanLinkSuggestions: ScanLinkSuggestionsHandler;
+    acceptLinkSuggestions: AcceptLinkSuggestionsHandler;
     resolveLinkedFile: ResolveLinkedFileHandler;
     openLinkedMedia: OpenLinkedMediaHandler;
 }
@@ -284,6 +297,13 @@ export class Kernel {
         const targets = new LinkTargets(songs, releases, plans);
         const writer = new LinkWriter(links, roots, targets, fileSystem, probe, reader, transaction, today);
         const resolveLinkedFile = new ResolveLinkedFileHandler(links, presenter);
+        const walker = new FolderWalker(fileSystem);
+        const previewSongFolderImport = new PreviewSongFolderImportHandler(
+            new SongFolderScanner(fileSystem, probe),
+            catalog,
+            preferences,
+            config.home,
+        );
 
         const showSession = new ShowSessionHandler(preferences, config.systemLanguages, config.appVersion, bootNotice);
         const handlers: KernelHandlers = {
@@ -347,7 +367,11 @@ export class Kernel {
             relinkFile: new RelinkFileHandler(links, roots, fileSystem, probe, transaction, presenter),
             editFileLink: new EditFileLinkHandler(links, songs, releases, transaction, today, presenter),
             unlinkFile: new UnlinkFileHandler(links, transaction),
-            locateMissingFile: new LocateMissingFileHandler(links, presenter, fileSystem, probe, new FolderWalker(fileSystem), preferences),
+            locateMissingFile: new LocateMissingFileHandler(links, presenter, fileSystem, probe, walker, preferences),
+            previewSongFolderImport,
+            importSongFolders: new ImportSongFoldersHandler(previewSongFolderImport, songs, links, roots, probe, transaction, today),
+            scanLinkSuggestions: new ScanLinkSuggestionsHandler(roots, catalog, walker, reader, probe, preferences),
+            acceptLinkSuggestions: new AcceptLinkSuggestionsHandler(writer),
             resolveLinkedFile,
             openLinkedMedia: new OpenLinkedMediaHandler(links, roots, new NodeMediaSource()),
         };
@@ -407,6 +431,10 @@ export class Kernel {
             editFileLinkChannel(handlers.editFileLink),
             unlinkFileChannel(handlers.unlinkFile),
             locateMissingFileChannel(handlers.locateMissingFile),
+            previewSongFolderImportChannel(handlers.previewSongFolderImport),
+            importSongFoldersChannel(handlers.importSongFolders),
+            scanLinkSuggestionsChannel(handlers.scanLinkSuggestions),
+            acceptLinkSuggestionsChannel(handlers.acceptLinkSuggestions),
             openLinkedFileChannel(handlers.resolveLinkedFile, native.shell),
             revealLinkedFileChannel(handlers.resolveLinkedFile, native.shell),
             choosePathsChannel(native.dialogs),
