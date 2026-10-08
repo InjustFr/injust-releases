@@ -2,34 +2,47 @@ import { dialog } from 'electron';
 import type { Language } from '../../Domain/Preferences/Language';
 import { messagesFor } from './i18n/messages';
 
-export type StartupFailure = 'newer' | 'damaged';
+export type StartupFailure = 'newer' | 'damaged' | 'failed';
 
 export interface StartupActions {
     reveal(): void;
+    showLog(): void;
     restore(path: string): boolean;
 }
+
+type StartupButton = 'showInFinder' | 'showLogFile' | 'restoreFromExport' | 'quit';
+
+const BUTTONS: Readonly<Record<StartupFailure, readonly StartupButton[]>> = {
+    newer: ['showInFinder', 'quit'],
+    damaged: ['showInFinder', 'restoreFromExport', 'quit'],
+    failed: ['showLogFile', 'quit'],
+};
 
 export const StartupDialog = {
     show(failure: StartupFailure, language: Language, actions: StartupActions): boolean {
         const messages = messagesFor(language);
         const startup = messages.startup;
-        const buttons =
-            failure === 'damaged' ? [startup.showInFinder, startup.restoreFromExport, startup.quit] : [startup.showInFinder, startup.quit];
+        const buttons = BUTTONS[failure];
         const quit = buttons.length - 1;
         for (;;) {
             const response = dialog.showMessageBoxSync({
                 type: 'error',
                 message: startup[failure].message,
                 detail: startup[failure].detail,
-                buttons,
+                buttons: buttons.map((button) => startup[button]),
                 defaultId: quit,
                 cancelId: quit,
             });
-            if (response === 0) {
+            const chosenButton = buttons[response] ?? 'quit';
+            if (chosenButton === 'showInFinder') {
                 actions.reveal();
                 continue;
             }
-            if (response !== quit) {
+            if (chosenButton === 'showLogFile') {
+                actions.showLog();
+                continue;
+            }
+            if (chosenButton === 'restoreFromExport') {
                 const chosen = dialog.showOpenDialogSync({
                     title: messages.dialogs['restore-from-export'].title,
                     buttonLabel: messages.dialogs['restore-from-export'].button,

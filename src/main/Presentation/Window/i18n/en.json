@@ -58,15 +58,42 @@
         }
     },
     "dialogs": {
-        "link-files": { "title": "Link files", "button": "Link" },
-        "logic-project": { "title": "Choose the Logic project", "button": "Link" },
-        "folder": { "title": "Choose a folder to link", "button": "Link" },
-        "relink": { "title": "Locate the file", "button": "Use" },
-        "library-root": { "title": "Choose a library folder", "button": "Choose" },
-        "import-folder": { "title": "Choose the folder that holds your song folders", "button": "Choose" },
-        "backup-folder": { "title": "Choose where backups go", "button": "Choose" },
-        "export-data": { "title": "Export data", "button": "Export" },
-        "restore-from-export": { "title": "Choose an export to restore", "button": "Restore" },
+        "link-files": {
+            "title": "Link files",
+            "button": "Link"
+        },
+        "logic-project": {
+            "title": "Choose the Logic project",
+            "button": "Link"
+        },
+        "folder": {
+            "title": "Choose a folder to link",
+            "button": "Link"
+        },
+        "relink": {
+            "title": "Locate the file",
+            "button": "Use"
+        },
+        "library-root": {
+            "title": "Choose a library folder",
+            "button": "Choose"
+        },
+        "import-folder": {
+            "title": "Choose the folder that holds your song folders",
+            "button": "Choose"
+        },
+        "backup-folder": {
+            "title": "Choose where backups go",
+            "button": "Choose"
+        },
+        "export-data": {
+            "title": "Export data",
+            "button": "Export"
+        },
+        "restore-from-export": {
+            "title": "Choose an export to restore",
+            "button": "Restore"
+        },
         "logicFilter": "Logic Pro",
         "exportFilter": "Injust export"
     },
@@ -79,7 +106,12 @@
             "message": "Injust Releases can’t open its database.",
             "detail": "The database failed its integrity check. Show it in Finder to keep a copy, then restore your data from an export."
         },
+        "failed": {
+            "message": "Injust Releases couldn’t start.",
+            "detail": "Something went wrong while it opened your data. Nothing was restored or replaced. Show the log file to see what happened, then try again."
+        },
         "showInFinder": "Show in Finder",
+        "showLogFile": "Show Log File",
         "restoreFromExport": "Restore From Export…",
         "quit": "Quit"
     }

@@ -58,15 +58,42 @@
         }
     },
     "dialogs": {
-        "link-files": { "title": "Lier des fichiers", "button": "Lier" },
-        "logic-project": { "title": "Choisir le projet Logic", "button": "Lier" },
-        "folder": { "title": "Choisir un dossier à lier", "button": "Lier" },
-        "relink": { "title": "Localiser le fichier", "button": "Utiliser" },
-        "library-root": { "title": "Choisir un dossier de bibliothèque", "button": "Choisir" },
-        "import-folder": { "title": "Choisir le dossier qui contient tes dossiers de morceaux", "button": "Choisir" },
-        "backup-folder": { "title": "Choisir où vont les sauvegardes", "button": "Choisir" },
-        "export-data": { "title": "Exporter les données", "button": "Exporter" },
-        "restore-from-export": { "title": "Choisir un export à restaurer", "button": "Restaurer" },
+        "link-files": {
+            "title": "Lier des fichiers",
+            "button": "Lier"
+        },
+        "logic-project": {
+            "title": "Choisir le projet Logic",
+            "button": "Lier"
+        },
+        "folder": {
+            "title": "Choisir un dossier à lier",
+            "button": "Lier"
+        },
+        "relink": {
+            "title": "Localiser le fichier",
+            "button": "Utiliser"
+        },
+        "library-root": {
+            "title": "Choisir un dossier de bibliothèque",
+            "button": "Choisir"
+        },
+        "import-folder": {
+            "title": "Choisir le dossier qui contient tes dossiers de morceaux",
+            "button": "Choisir"
+        },
+        "backup-folder": {
+            "title": "Choisir où vont les sauvegardes",
+            "button": "Choisir"
+        },
+        "export-data": {
+            "title": "Exporter les données",
+            "button": "Exporter"
+        },
+        "restore-from-export": {
+            "title": "Choisir un export à restaurer",
+            "button": "Restaurer"
+        },
         "logicFilter": "Logic Pro",
         "exportFilter": "Export Injust"
     },
@@ -79,7 +106,12 @@
             "message": "Injust Releases n’arrive pas à ouvrir sa base de données.",
             "detail": "La base de données n’a pas passé sa vérification d’intégrité. Affiche-la dans le Finder pour en garder une copie, puis restaure tes données depuis un export."
         },
+        "failed": {
+            "message": "Injust Releases n’a pas pu démarrer.",
+            "detail": "Un problème est survenu à l’ouverture de tes données. Rien n’a été restauré ni remplacé. Affiche le fichier journal pour voir ce qui s’est passé, puis réessaie."
+        },
         "showInFinder": "Afficher dans le Finder",
+        "showLogFile": "Afficher le fichier journal",
         "restoreFromExport": "Restaurer depuis un export…",
         "quit": "Quitter"
     }

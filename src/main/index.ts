@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { EVENT_CHANNEL } from '../contract/channels';
 import type { AppEvent } from '../contract/events';
 import { EffectiveLanguage } from './Application/Preferences/EffectiveLanguage';
-import { DatabaseFromNewerApp } from './Infrastructure/Persistence/Sqlite/Exception/DatabaseFromNewerApp';
 import { FileLogger } from './Infrastructure/System/FileLogger';
 import { OffsetClock } from './Infrastructure/System/OffsetClock';
 import { SystemClock } from './Infrastructure/System/SystemClock';
@@ -22,6 +21,7 @@ import { APP_ENTRY, APP_ORIGIN, APP_SCHEME } from './Presentation/Protocol/Rende
 import { ApplicationMenu } from './Presentation/Window/ApplicationMenu';
 import { MainWindow } from './Presentation/Window/MainWindow';
 import { StartupDialog } from './Presentation/Window/StartupDialog';
+import { startupFailureOf } from './StartupFailures';
 
 const unpackaged = !app.isPackaged;
 const e2e = unpackaged && process.env['INJUST_E2E'] === '1';
@@ -157,9 +157,12 @@ function boot(): void {
         kernel = Kernel.boot(config, native);
     } catch (error) {
         logger.error('Boot failed', error);
-        const restored = StartupDialog.show(error instanceof DatabaseFromNewerApp ? 'newer' : 'damaged', language, {
+        const restored = StartupDialog.show(startupFailureOf(error), language, {
             reveal: () => {
                 shell.reveal(Kernel.databasePath(userDataDir));
+            },
+            showLog: () => {
+                shell.reveal(logger.path);
             },
             restore: (path) => {
                 try {
