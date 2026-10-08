@@ -1,0 +1,99 @@
+import { newId } from '../../src/main/Domain/Shared/Id';
+import type { SqliteDatabase } from '../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase';
+
+const CREATED_AT = '2026-10-01T08:00:00.000Z';
+
+export interface ReleaseRow {
+    title: string;
+    type: 'single' | 'ep' | 'album';
+    releaseOn: string | null;
+    parentId: string | null;
+}
+
+export interface LinkRow {
+    kind: string;
+    target: { type: 'song' | 'stage' | 'release' | 'plan_step'; id: string };
+    path: string;
+}
+
+const TARGET_COLUMNS = { song: 'song_id', stage: 'stage_id', release: 'release_id', plan_step: 'plan_step_id' } as const;
+
+export class CatalogRows {
+    constructor(private readonly database: SqliteDatabase) {}
+
+    release(row: Partial<ReleaseRow> & Pick<ReleaseRow, 'title'>): string {
+        const id = newId<'Release'>();
+        this.database.run(
+            `INSERT INTO releases (id, title, type, release_on, parent_id, tone, created_at, updated_at)
+                VALUES (:id, :title, :type, :releaseOn, :parentId, 'berry', :createdAt, :createdAt)`,
+            {
+                id,
+                title: row.title,
+                type: row.type ?? 'ep',
+                releaseOn: row.releaseOn ?? null,
+                parentId: row.parentId ?? null,
+                createdAt: CREATED_AT,
+            },
+        );
+        return id;
+    }
+
+    tracks(releaseId: string, songIds: readonly string[]): void {
+        songIds.forEach((songId, index) => {
+            this.database.run(
+                'INSERT INTO tracks (release_id, song_id, position, added_at) VALUES (:release, :song, :position, :addedAt)',
+                {
+                    release: releaseId,
+                    song: songId,
+                    position: index + 1,
+                    addedAt: CREATED_AT,
+                },
+            );
+        });
+    }
+
+    tracklist(releaseId: string): { songId: string; position: number }[] {
+        return this.database
+            .all<{ song_id: string; position: number }>(
+                'SELECT song_id, position FROM tracks WHERE release_id = :release ORDER BY position',
+                {
+                    release: releaseId,
+                },
+            )
+            .map((row) => ({ songId: row.song_id, position: row.position }));
+    }
+
+    releaseFacts(releaseId: string): { parentId: string | null; updatedAt: string } | null {
+        const row = this.database.get<{ parent_id: string | null; updated_at: string }>(
+            'SELECT parent_id, updated_at FROM releases WHERE id = :id',
+            { id: releaseId },
+        );
+        return row === undefined ? null : { parentId: row.parent_id, updatedAt: row.updated_at };
+    }
+
+    link(row: LinkRow): string {
+        const id = newId<'FileLink'>();
+        this.database.run(
+            `INSERT INTO file_links (id, absolute_path, is_directory, kind, ${TARGET_COLUMNS[row.target.type]}, added_at)
+                VALUES (:id, :path, 0, :kind, :target, :addedAt)`,
+            { id, path: row.path, kind: row.kind, target: row.target.id, addedAt: CREATED_AT },
+        );
+        return id;
+    }
+
+    linkTarget(linkId: string): { songId: string | null; stageId: string | null } | null {
+        const row = this.database.get<{ song_id: string | null; stage_id: string | null }>(
+            'SELECT song_id, stage_id FROM file_links WHERE id = :id',
+            { id: linkId },
+        );
+        return row === undefined ? null : { songId: row.song_id, stageId: row.stage_id };
+    }
+
+    unlink(linkId: string): void {
+        this.database.run('DELETE FROM file_links WHERE id = :id', { id: linkId });
+    }
+
+    count(table: 'songs' | 'stages' | 'tracks' | 'file_links' | 'releases'): number {
+        return this.database.get<{ count: number }>(`SELECT count(*) AS count FROM ${table}`)?.count ?? 0;
+    }
+}

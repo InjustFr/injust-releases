@@ -1,0 +1,54 @@
+{
+    "ideation": {
+        "title": "Idée",
+        "hint": "Riff, mémo vocal ou concept : la graine du morceau."
+    },
+    "composition": {
+        "title": "Composition",
+        "hint": "Structure, accords et mélodies instrumentales."
+    },
+    "arrangement": {
+        "title": "Arrangement",
+        "hint": "Qui joue quoi, où le morceau respire et où il frappe."
+    },
+    "vocal_melody": {
+        "title": "Mélodie vocale",
+        "hint": "Valide la mélodie avant de finir les paroles."
+    },
+    "lyrics": {
+        "title": "Paroles",
+        "hint": "Commence une fois la mélodie vocale entamée ; finie seulement après elle."
+    },
+    "preproduction": {
+        "title": "Pré-production",
+        "hint": "Démo complète dans Logic avec batterie provisoire et voix témoin ; tempo, tonalité et accordage figés."
+    },
+    "guitar_tracking": {
+        "title": "Enregistrement guitares",
+        "hint": "Rythmiques et leads. Garde la DI pour pouvoir changer le son Neural DSP jusqu’au mix."
+    },
+    "drums_programming": {
+        "title": "Programmation batterie",
+        "hint": "Programmation et sons de batterie définitifs, une fois les guitares enregistrées ; remplace la batterie de la démo."
+    },
+    "bass_tracking": {
+        "title": "Enregistrement basse",
+        "hint": "Prises de basse calées sur la batterie."
+    },
+    "vocal_tracking": {
+        "title": "Enregistrement voix",
+        "hint": "Lead et chœurs, chant clair et saturé."
+    },
+    "editing": {
+        "title": "Édition",
+        "hint": "Calage des guitares et de la basse, comping et justesse des voix, nettoyage."
+    },
+    "mixing": {
+        "title": "Mixage",
+        "hint": "Mixe dans Logic Pro. En cours tant que tu révises ; fait quand le mix est validé et envoyé. Exporte chaque version envoyée."
+    },
+    "mastering": {
+        "title": "Mastering",
+        "hint": "Délégué. En cours = envoyé à l’ingé ; fait = master validé et lié. Demande du WAV 24 bits ; la référence de Spotify est −14 LUFS intégrés avec un true peak sous −1 dBTP (−2 dBTP pour un master plus fort)."
+    }
+}

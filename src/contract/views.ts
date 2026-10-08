@@ -4,6 +4,17 @@ export type DayString = string;
 export type InstantString = string;
 export type Language = 'en' | 'fr';
 export type Appearance = 'system' | 'light' | 'dark';
+export type ReleaseType = 'single' | 'ep' | 'album';
+export type Tone = 'berry' | 'honey' | 'moss' | 'fjord' | 'heather' | 'blossom' | 'lichen' | 'rust';
+export type WorkStatus = 'todo' | 'in_progress' | 'done' | 'skipped';
+export type FileKind =
+    'folder' | 'logic_project' | 'voice_memo' | 'demo' | 'mix' | 'master' | 'stems' | 'artwork' | 'visual' | 'lyrics' | 'notes' | 'other';
+export type FileType =
+    'folder' | 'logic_project' | 'audio' | 'image' | 'image_other' | 'markdown' | 'document' | 'spreadsheet' | 'midi' | 'other';
+export type LinkTargetType = 'song' | 'stage' | 'release' | 'plan_step';
+export type SongState = 'idea' | 'in_progress' | 'finished' | 'shelved';
+export type GatedStage = 'mixing' | 'mastering';
+export type StageLock = 'lyrics_before_melody' | 'lyrics_done_before_melody';
 
 export interface CreatedView {
     id: string;
@@ -42,4 +53,99 @@ export interface SettingsView extends SessionView {
     database: { path: string; displayPath: string; sizeBytes: number; schemaVersion: number };
     versions: { app: string; electron: string; chrome: string; node: string; sqlite: string };
     dataFolder: string;
+}
+
+export interface ReleaseRefView {
+    id: string;
+    title: string;
+    type: ReleaseType;
+    tone: Tone;
+    releaseOn: DayString | null;
+    out: boolean;
+}
+
+export interface NeededByView {
+    stage: GatedStage;
+    day: DayString;
+    release: ReleaseRefView;
+    overdue: boolean;
+}
+
+export interface FileLinkView {
+    id: string;
+    kind: FileKind;
+    fileType: FileType;
+    name: string;
+    label: string | null;
+    version: number | null;
+    displayPath: string;
+    absolutePath: string;
+    root: { id: string; name: string } | null;
+    relativePath: string | null;
+    isDirectory: boolean;
+    missing: boolean;
+    sizeBytes: number | null;
+    modifiedAt: InstantString | null;
+    playable: boolean;
+    previewable: boolean;
+    openable: boolean;
+    opensWith: 'default' | 'obsidian' | 'logic';
+    final: boolean;
+    target: { type: LinkTargetType; id: string };
+    addedAt: InstantString;
+}
+
+export interface CurrentStageView {
+    id: string;
+    key: string | null;
+    title: string | null;
+    status: WorkStatus;
+}
+
+export interface SongSummaryView {
+    id: string;
+    title: string;
+    state: SongState;
+    released: boolean;
+    progress: number;
+    currentStage: CurrentStageView | null;
+    durationSeconds: number | null;
+    releases: ReleaseRefView[];
+    neededBy: NeededByView | null;
+    hasFinalMaster: boolean;
+    createdAt: InstantString;
+}
+
+export interface SongsView {
+    today: DayString;
+    songs: SongSummaryView[];
+}
+
+export interface StageView {
+    id: string;
+    key: string | null;
+    title: string | null;
+    position: number;
+    status: WorkStatus;
+    notes: string | null;
+    startedAt: InstantString | null;
+    completedAt: InstantString | null;
+    locked: StageLock | null;
+    neededBy: NeededByView | null;
+    files: FileLinkView[];
+}
+
+export interface SongDetailView extends SongSummaryView {
+    today: DayString;
+    bpm: number | null;
+    key: string | null;
+    tuning: string | null;
+    isrc: string | null;
+    notes: string | null;
+    shelvedAt: InstantString | null;
+    updatedAt: InstantString;
+    stages: StageView[];
+    masters: FileLinkView[];
+    files: FileLinkView[];
+    finalMasterId: string | null;
 }

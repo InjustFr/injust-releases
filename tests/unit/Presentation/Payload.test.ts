@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { describe, expect, it } from 'vitest';
-import { choice, day, empty, httpsUrl, id, int, list, object, path, text, title } from '../../../src/main/Presentation/Ipc/Payload';
+import { choice, day, empty, httpsUrl, id, int, list, number, object, path, text, title } from '../../../src/main/Presentation/Ipc/Payload';
 
 const keys = (schema: v.GenericSchema, input: unknown): { path: string | null; key: string }[] =>
     (v.safeParse(schema, input).issues ?? []).map((issue) => ({ path: v.getDotPath(issue), key: issue.message }));
@@ -30,6 +30,9 @@ describe('Payload', () => {
         expect(keys(choice(['en', 'fr']), 'de')).toEqual([{ path: null, key: 'invalid_choice' }]);
         expect(keys(int(1, 3), 4)).toEqual([{ path: null, key: 'invalid_number' }]);
         expect(keys(int(1, 3), 1.5)).toEqual([{ path: null, key: 'invalid_number' }]);
+        expect(keys(number(), 142.5)).toEqual([]);
+        expect(keys(number(), '142')).toEqual([{ path: null, key: 'invalid_number' }]);
+        expect(keys(number(), Number.POSITIVE_INFINITY)).toEqual([{ path: null, key: 'invalid_number' }]);
     });
 
     it('checks paths, lists and https URLs', () => {

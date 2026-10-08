@@ -1,0 +1,12 @@
+export const LinkTargetType = {
+    Song: 'song',
+    Stage: 'stage',
+    Release: 'release',
+    PlanStep: 'plan_step',
+} as const;
+export type LinkTargetType = (typeof LinkTargetType)[keyof typeof LinkTargetType];
+
+export interface LinkTarget {
+    readonly type: LinkTargetType;
+    readonly id: string;
+}

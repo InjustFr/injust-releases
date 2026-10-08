@@ -1,0 +1,54 @@
+{
+    "ideation": {
+        "title": "Ideation",
+        "hint": "Riff, voice memo or concept: the seed of the song."
+    },
+    "composition": {
+        "title": "Composition",
+        "hint": "Structure, chords and instrumental melodies."
+    },
+    "arrangement": {
+        "title": "Arrangement",
+        "hint": "Who plays what, where the song breathes and where it hits."
+    },
+    "vocal_melody": {
+        "title": "Vocal melody",
+        "hint": "Validate the topline before finishing the lyrics."
+    },
+    "lyrics": {
+        "title": "Lyrics",
+        "hint": "Starts once the vocal melody is under way; done only after it."
+    },
+    "preproduction": {
+        "title": "Pre-production",
+        "hint": "Full demo in Logic with placeholder drums and scratch vocals; tempo, key and tuning locked."
+    },
+    "guitar_tracking": {
+        "title": "Guitar tracking",
+        "hint": "Rhythm and lead takes. Keep the DI so the Neural DSP tone can change until the mix."
+    },
+    "drums_programming": {
+        "title": "Drums programming",
+        "hint": "Final drum programming and sounds, once the guitars are tracked; replaces the demo drums."
+    },
+    "bass_tracking": {
+        "title": "Bass tracking",
+        "hint": "Bass takes locked to the drums."
+    },
+    "vocal_tracking": {
+        "title": "Vocal tracking",
+        "hint": "Lead and backing, clean and screamed."
+    },
+    "editing": {
+        "title": "Editing",
+        "hint": "Tightening guitars and bass, vocal comping and tuning, cleanup."
+    },
+    "mixing": {
+        "title": "Mixing",
+        "hint": "Mix in Logic Pro. In progress while you revise; done when the mix is approved and sent. Bounce every version you send."
+    },
+    "mastering": {
+        "title": "Mastering",
+        "hint": "Delegated. In progress means sent to the engineer; done means the approved master is linked. Ask for 24-bit WAV; Spotify’s reference is −14 LUFS integrated with a true peak under −1 dBTP (−2 dBTP for a louder master)."
+    }
+}
