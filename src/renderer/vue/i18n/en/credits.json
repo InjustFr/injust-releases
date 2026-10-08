@@ -4,5 +4,35 @@
     "licence": "Licence",
     "electron": "Electron licence",
     "chromium": "Chromium licences",
-    "handmade": "No AI-generated images. The app icon, crop marks, phonogram mark, keeper ellipse and empty-state drawing are drawn by hand for this app."
+    "handmade": "No AI-generated images. The app icon, crop marks, phonogram mark, keeper ellipse and empty-state drawing are drawn by hand for this app.",
+    "author": {
+        "jost": "The Jost Project Authors (Owen Earl)",
+        "literata": "The Literata Project Authors (TypeTogether)",
+        "lucide": "Lucide contributors",
+        "vue": "Evan You and the Vue contributors",
+        "vueRouter": "Eduardo San Martin Morote and contributors",
+        "vueI18n": "Kazuya Kawaguchi and the Intlify contributors",
+        "reka": "The UnoVue contributors",
+        "floatingUi": "The Floating UI contributors",
+        "vueuse": "Anthony Fu and the VueUse contributors",
+        "internationalized": "Adobe, date and number formatting",
+        "ariaHidden": "Anton Korzunov",
+        "unjs": "The UnJS contributors",
+        "draggable": "Alfred-Skyblue and contributors",
+        "sortable": "The SortableJS contributors",
+        "valibot": "Fabian Hiller and contributors",
+        "ulid": "Alizain Feerasta and contributors",
+        "electron": "The OpenJS Foundation and the Electron contributors",
+        "node": "The OpenJS Foundation and the Node.js contributors",
+        "sqlite": "D. Richard Hipp and the SQLite developers"
+    },
+    "licenceName": {
+        "ofl": "SIL Open Font License 1.1",
+        "isc": "ISC License",
+        "mit": "MIT License",
+        "apache": "Apache License 2.0",
+        "public": "public domain"
+    },
+    "line": "{author}, {licence}",
+    "list": "Fonts and libraries"
 }
