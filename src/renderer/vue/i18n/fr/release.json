@@ -65,7 +65,7 @@
     },
     "type": {
         "title": "Changer le type",
-        "consequence": "Le plan passe au modèle {type}. Les tâches faites, ignorées, déplacées ou ajoutées restent ; les tâches intactes absentes du plan {type} sont retirées.",
+        "consequence": "Le plan passe au modèle {type}. Les tâches faites, ignorées, déplacées, ajoutées ou avec des fichiers restent ; les tâches intactes absentes du plan {type} sont retirées.",
         "submit": "Changer le type",
         "changed": "Type changé : {type}."
     },

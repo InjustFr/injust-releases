@@ -419,6 +419,23 @@ describe('Release use cases', () => {
             expect(single.ok && single.data.plan.steps.length).toBe(25);
         });
 
+        it('P5 keeps a dropped to-do template step that has files, with its links', async () => {
+            const id = await studio.createRelease('Untitled EP', 'ep', '2027-09-17');
+            const shoot = await studio.planStep(id, 'photo_shoot');
+            const tracklist = await studio.planStep(id, 'tracklist_reveal');
+            rows.link({ kind: 'visual', target: { type: 'plan_step', id: shoot.id }, path: '/Nextcloud/Injust/press-photo.png' });
+            const single = await retype(id, 'single');
+            const kept = single.ok ? single.data.plan.steps.find((step) => step.templateKey === 'photo_shoot') : undefined;
+            expect(kept).toMatchObject({ id: shoot.id, status: 'todo' });
+            expect(kept?.files.map((file) => file.name)).toEqual(['press-photo.png']);
+            expect(single.ok && single.data.plan.steps.some((step) => step.id === tracklist.id)).toBe(false);
+            const back = await retype(id, 'ep');
+            expect(back.ok && back.data.plan.steps.filter((step) => step.templateKey === 'photo_shoot').map((step) => step.id)).toEqual([
+                shoot.id,
+            ]);
+            expect(rows.count('file_links')).toBe(1);
+        });
+
         it('keeps an empty back-catalogue plan empty', async () => {
             const id = await studio.createRelease('I’m not okay', 'album', '2025-05-16');
             const ep = await retype(id, 'ep');

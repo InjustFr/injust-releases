@@ -8,8 +8,8 @@
 - **P4** **Moving a step** to a day sets its offset to (day − D) and marks it **moved**. It needs D, and moving a pinned step unpins it. **Pinning** fixes a day instead, with or without D, and also marks the step moved. **Unpinning** keeps the step on its day when D is set (the offset becomes day − D), so it moves with D from there; without D the step goes back to its offset. An offset stays within −730..365 days.
   — `Plan::moveStep()`, `Plan::pinStep()`, `PlanStep::unpinned()`, `PlanNeedsReleaseDate`, `OffsetOutOfRange`
 - **P5** **Changing the release type** reconciles the plan with the new template:
-  - custom steps, and template steps that Louis touched (started, done, skipped, moved, pinned, retitled or annotated), are kept;
-  - untouched template steps (to do, never moved, no title or notes) whose key is not in the new template are removed;
+  - custom steps, and template steps that Louis touched (started, done, skipped, moved, pinned, retitled, annotated or with files), are kept;
+  - untouched template steps (to do, never moved, no title, notes or linked files) whose key is not in the new template are removed, so a type change never drops a file link;
   - keys present in both take the new offset and phase unless moved;
   - missing keys are added.
   - An empty plan (back catalogue, P1) stays empty.

@@ -31,7 +31,7 @@ describe('Plan reconcile (P5)', () => {
         expect(stepOf(plan, 'second_single_out').offsetDays()).toBe(-35);
     });
 
-    it('album → EP removes the untouched second slot and keeps it when done, skipped, started, moved or annotated', () => {
+    it('album → EP removes the untouched second slot and keeps it when done, skipped, started, moved, retitled or annotated', () => {
         const album = newRelease('Darkest Memories', 'album');
         const untouched = planOf(album);
         untouched.reconcile(PlanTemplates.for('ep'), LATER);
@@ -43,11 +43,23 @@ describe('Plan reconcile (P5)', () => {
             { offsetDays: -42, moved: true },
             { pinnedOn: day('2027-08-13'), moved: true },
             { notes: 'Maybe the acoustic one.' },
+            { title: 'Acoustic single out' },
         ]) {
             const plan = withStep(planOf(album), 'second_single_out', change);
             plan.reconcile(PlanTemplates.for('ep'), LATER);
             expect(keys(plan), JSON.stringify(change)).toContain('second_single_out');
         }
+    });
+
+    it('album → EP keeps an untouched second slot that has files', () => {
+        const plan = planOf(newRelease('Darkest Memories', 'album'));
+        const slot = stepOf(plan, 'second_single_out').id();
+        plan.reconcile(PlanTemplates.for('ep'), LATER, new Set([slot]));
+        expect(keys(plan)).toContain('second_single_out');
+        expect(stepOf(plan, 'second_single_out').id()).toBe(slot);
+        const other = planOf(newRelease('Darkest Memories', 'album'));
+        other.reconcile(PlanTemplates.for('ep'), LATER, new Set([slot]));
+        expect(keys(other)).not.toContain('second_single_out');
     });
 
     it('keeps the offset of a moved step and every custom step', () => {

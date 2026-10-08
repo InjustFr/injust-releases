@@ -368,7 +368,7 @@ export class Kernel {
             createRelease: new CreateReleaseHandler(releases, plans, transaction, today),
             editRelease: new EditReleaseHandler(releases, transaction, today, showRelease),
             rescheduleRelease: new RescheduleReleaseHandler(releases, transaction, today, showRelease),
-            changeReleaseType: new ChangeReleaseTypeHandler(releases, plans, transaction, today, showRelease),
+            changeReleaseType: new ChangeReleaseTypeHandler(releases, plans, links, transaction, today, showRelease),
             deleteRelease: new DeleteReleaseHandler(releases, transaction),
             addTrack: new AddTrackHandler(releases, songs, families, transaction, today, showRelease),
             addNewSongToRelease: new AddNewSongToReleaseHandler(releases, songs, families, transaction, today, showRelease),

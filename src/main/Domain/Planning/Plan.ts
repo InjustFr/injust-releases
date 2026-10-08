@@ -148,7 +148,7 @@ export class Plan {
         this.stepList = this.stepList.filter((candidate) => candidate !== step);
     }
 
-    reconcile(template: PlanTemplate, now: Instant): void {
+    reconcile(template: PlanTemplate, now: Instant, withFiles: ReadonlySet<Id<'PlanStep'>> = new Set()): void {
         if (this.stepList.length === 0) {
             return;
         }
@@ -161,7 +161,7 @@ export class Plan {
             if (templateStep !== null) {
                 return [step.retemplated(templateStep)];
             }
-            return step.isUntouched() ? [] : [step];
+            return step.isUntouched() && !withFiles.has(step.id()) ? [] : [step];
         });
         this.stepList = [...kept, ...this.missing(kept, template, now)].sort(byPosition);
     }

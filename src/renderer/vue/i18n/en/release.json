@@ -65,7 +65,7 @@
     },
     "type": {
         "title": "Change type",
-        "consequence": "The plan switches to the {type} template. Steps you’ve done, skipped, moved or added stay; untouched steps the {type} plan doesn’t have are removed.",
+        "consequence": "The plan switches to the {type} template. Steps you’ve done, skipped, moved or added, and steps with files, stay; untouched steps the {type} plan doesn’t have are removed.",
         "submit": "Change type",
         "changed": "Type changed to {type}."
     },
