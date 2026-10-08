@@ -1,0 +1,85 @@
+{
+    "menu": {
+        "app": {
+            "about": "À propos d’Injust Releases",
+            "settings": "Réglages…",
+            "services": "Services",
+            "hide": "Masquer Injust Releases",
+            "hideOthers": "Masquer les autres",
+            "showAll": "Tout afficher",
+            "quit": "Quitter Injust Releases"
+        },
+        "file": {
+            "title": "Fichier",
+            "addSong": "Ajouter un morceau",
+            "newRelease": "Nouvelle sortie",
+            "importSongFolders": "Importer des dossiers de morceaux…",
+            "linkFiles": "Lier des fichiers…",
+            "backUpNow": "Sauvegarder maintenant",
+            "exportData": "Exporter les données…",
+            "restoreFromExport": "Restaurer depuis un export…",
+            "closeWindow": "Fermer la fenêtre"
+        },
+        "edit": {
+            "title": "Édition",
+            "undo": "Annuler",
+            "redo": "Rétablir",
+            "cut": "Couper",
+            "copy": "Copier",
+            "paste": "Coller",
+            "selectAll": "Tout sélectionner",
+            "find": "Rechercher…"
+        },
+        "view": {
+            "title": "Présentation",
+            "next": "À faire",
+            "releases": "Sorties",
+            "songs": "Morceaux",
+            "library": "Bibliothèque",
+            "reload": "Recharger",
+            "developerTools": "Outils de développement",
+            "actualSize": "Taille réelle",
+            "zoomIn": "Zoom avant",
+            "zoomOut": "Zoom arrière",
+            "fullScreen": "Passer en plein écran"
+        },
+        "window": {
+            "title": "Fenêtre",
+            "minimize": "Placer dans le Dock",
+            "zoom": "Réduire/agrandir",
+            "front": "Tout ramener au premier plan"
+        },
+        "help": {
+            "title": "Aide",
+            "shortcuts": "Raccourcis clavier",
+            "credits": "Crédits et licences",
+            "openDataFolder": "Ouvrir le dossier des données",
+            "showLogFile": "Afficher le fichier journal"
+        }
+    },
+    "dialogs": {
+        "link-files": { "title": "Lier des fichiers", "button": "Lier" },
+        "logic-project": { "title": "Choisir le projet Logic", "button": "Lier" },
+        "folder": { "title": "Choisir un dossier à lier", "button": "Lier" },
+        "relink": { "title": "Localiser le fichier", "button": "Utiliser" },
+        "library-root": { "title": "Choisir un dossier de bibliothèque", "button": "Choisir" },
+        "import-folder": { "title": "Choisir le dossier qui contient tes dossiers de morceaux", "button": "Choisir" },
+        "backup-folder": { "title": "Choisir où vont les sauvegardes", "button": "Choisir" },
+        "export-data": { "title": "Exporter les données", "button": "Exporter" },
+        "restore-from-export": { "title": "Choisir un export à restaurer", "button": "Restaurer" },
+        "logicFilter": "Logic Pro",
+        "exportFilter": "Export Injust"
+    },
+    "startup": {
+        "newer": {
+            "message": "Cette base de données a été écrite par une version plus récente d’Injust Releases.",
+            "detail": "Installe la version plus récente pour l’ouvrir. Tes données sont inchangées."
+        },
+        "damaged": {
+            "message": "Injust Releases n’arrive pas à ouvrir sa base de données.",
+            "detail": "La base de données n’a pas passé sa vérification d’intégrité. Affiche-la dans le Finder pour en garder une copie, puis restaure tes données depuis un export."
+        },
+        "showInFinder": "Afficher dans le Finder",
+        "quit": "Quitter"
+    }
+}

@@ -1,0 +1,48 @@
+import { Appearance, isAppearance } from '../../../Domain/Preferences/Appearance';
+import { BackupPolicy } from '../../../Domain/Preferences/BackupPolicy';
+import { isLanguage } from '../../../Domain/Preferences/Language';
+import { Preferences } from '../../../Domain/Preferences/Preferences';
+import type { PreferencesRepository } from '../../../Domain/Preferences/PreferencesRepository';
+import { Instant } from '../../../Domain/Shared/Instant';
+import type { PreferencesRow } from './Rows';
+import type { SqliteDatabase } from './SqliteDatabase';
+
+const instantOrNull = (value: string | null): Instant | null => (value === null ? null : Instant.of(value));
+
+export class SqlitePreferencesRepository implements PreferencesRepository {
+    constructor(private readonly database: SqliteDatabase) {}
+
+    get(): Preferences {
+        const row = this.database.get<PreferencesRow>(
+            'SELECT language, appearance, backup_enabled, backup_folder, last_backup_at, last_backup_error, onboarded_at FROM preferences WHERE id = 1',
+        );
+        if (row === undefined) {
+            throw new Error('The preferences row is missing.');
+        }
+        return Preferences.restore({
+            language: row.language !== null && isLanguage(row.language) ? row.language : null,
+            appearance: isAppearance(row.appearance) ? row.appearance : Appearance.System,
+            backup: BackupPolicy.of(row.backup_enabled === 1, row.backup_folder),
+            lastBackupAt: instantOrNull(row.last_backup_at),
+            lastBackupError: row.last_backup_error,
+            onboardedAt: instantOrNull(row.onboarded_at),
+        });
+    }
+
+    save(preferences: Preferences): void {
+        const state = preferences.toState();
+        this.database.run(
+            `UPDATE preferences SET language = :language, appearance = :appearance, backup_enabled = :backupEnabled, backup_folder = :backupFolder,
+                last_backup_at = :lastBackupAt, last_backup_error = :lastBackupError, onboarded_at = :onboardedAt WHERE id = 1`,
+            {
+                language: state.language,
+                appearance: state.appearance,
+                backupEnabled: state.backup.enabled ? 1 : 0,
+                backupFolder: state.backup.folder,
+                lastBackupAt: state.lastBackupAt?.toString() ?? null,
+                lastBackupError: state.lastBackupError,
+                onboardedAt: state.onboardedAt?.toString() ?? null,
+            },
+        );
+    }
+}

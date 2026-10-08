@@ -1,0 +1,85 @@
+{
+    "menu": {
+        "app": {
+            "about": "About Injust Releases",
+            "settings": "Settings…",
+            "services": "Services",
+            "hide": "Hide Injust Releases",
+            "hideOthers": "Hide Others",
+            "showAll": "Show All",
+            "quit": "Quit Injust Releases"
+        },
+        "file": {
+            "title": "File",
+            "addSong": "Add Song",
+            "newRelease": "New Release",
+            "importSongFolders": "Import Song Folders…",
+            "linkFiles": "Link Files…",
+            "backUpNow": "Back Up Now",
+            "exportData": "Export Data…",
+            "restoreFromExport": "Restore From Export…",
+            "closeWindow": "Close Window"
+        },
+        "edit": {
+            "title": "Edit",
+            "undo": "Undo",
+            "redo": "Redo",
+            "cut": "Cut",
+            "copy": "Copy",
+            "paste": "Paste",
+            "selectAll": "Select All",
+            "find": "Find…"
+        },
+        "view": {
+            "title": "View",
+            "next": "What’s Next",
+            "releases": "Releases",
+            "songs": "Songs",
+            "library": "Library",
+            "reload": "Reload",
+            "developerTools": "Toggle Developer Tools",
+            "actualSize": "Actual Size",
+            "zoomIn": "Zoom In",
+            "zoomOut": "Zoom Out",
+            "fullScreen": "Enter Full Screen"
+        },
+        "window": {
+            "title": "Window",
+            "minimize": "Minimize",
+            "zoom": "Zoom",
+            "front": "Bring All to Front"
+        },
+        "help": {
+            "title": "Help",
+            "shortcuts": "Keyboard Shortcuts",
+            "credits": "Credits and Licences",
+            "openDataFolder": "Open Data Folder",
+            "showLogFile": "Show Log File"
+        }
+    },
+    "dialogs": {
+        "link-files": { "title": "Link files", "button": "Link" },
+        "logic-project": { "title": "Choose the Logic project", "button": "Link" },
+        "folder": { "title": "Choose a folder to link", "button": "Link" },
+        "relink": { "title": "Locate the file", "button": "Use" },
+        "library-root": { "title": "Choose a library folder", "button": "Choose" },
+        "import-folder": { "title": "Choose the folder that holds your song folders", "button": "Choose" },
+        "backup-folder": { "title": "Choose where backups go", "button": "Choose" },
+        "export-data": { "title": "Export data", "button": "Export" },
+        "restore-from-export": { "title": "Choose an export to restore", "button": "Restore" },
+        "logicFilter": "Logic Pro",
+        "exportFilter": "Injust export"
+    },
+    "startup": {
+        "newer": {
+            "message": "This database was written by a newer version of Injust Releases.",
+            "detail": "Install the newer version to open it. Your data is unchanged."
+        },
+        "damaged": {
+            "message": "Injust Releases can’t open its database.",
+            "detail": "The database failed its integrity check. Show it in Finder to keep a copy, then restore your data from an export."
+        },
+        "showInFinder": "Show in Finder",
+        "quit": "Quit"
+    }
+}

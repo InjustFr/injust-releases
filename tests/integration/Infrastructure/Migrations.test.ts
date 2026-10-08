@@ -1,0 +1,225 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { DatabaseFromNewerApp } from '../../../src/main/Infrastructure/Persistence/Sqlite/Exception/DatabaseFromNewerApp';
+import { MigrationBrokeIntegrity } from '../../../src/main/Infrastructure/Persistence/Sqlite/Exception/MigrationBrokeIntegrity';
+import { MIGRATION_FILE, type Migration } from '../../../src/main/Infrastructure/Persistence/Sqlite/Migration';
+import { Migrator } from '../../../src/main/Infrastructure/Persistence/Sqlite/Migrator';
+import { LATEST_SCHEMA_VERSION, SCHEMA_MIGRATIONS } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
+import { Snapshots } from '../../../src/main/Infrastructure/Persistence/Sqlite/Snapshots';
+import { SqliteDatabase } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase';
+import { FrozenClock } from '../../support/FrozenClock';
+import { createTempDir, type TempDir } from '../../support/TempDir';
+
+const MIGRATIONS_DIR = join(import.meta.dirname, '../../../src/main/Infrastructure/Persistence/Sqlite/migrations');
+
+const ID = (n: number): string => `01J9ZQ3W4X5Y6Z7A8B9C0D${String(n).padStart(4, '0')}`;
+
+const REBUILD_SONGS_AND_RELEASES: Migration = {
+    version: LATEST_SCHEMA_VERSION + 1,
+    name: 'rebuild songs and releases',
+    sql: `
+CREATE TABLE songs_new (
+    id TEXT PRIMARY KEY CHECK (length(id) = 26),
+    title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 120),
+    bpm REAL CHECK (bpm IS NULL OR bpm BETWEEN 20 AND 400),
+    musical_key TEXT CHECK (musical_key IS NULL OR length(musical_key) <= 12),
+    tuning TEXT CHECK (tuning IS NULL OR length(tuning) BETWEEN 1 AND 40),
+    duration_seconds INTEGER CHECK (duration_seconds IS NULL OR duration_seconds BETWEEN 1 AND 5999),
+    isrc TEXT CHECK (isrc IS NULL OR length(isrc) = 12),
+    notes TEXT CHECK (notes IS NULL OR length(notes) <= 5000),
+    final_master_link_id TEXT REFERENCES file_links (id) ON DELETE SET NULL,
+    shelved_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    lyrics_language TEXT
+) STRICT;
+INSERT INTO songs_new (id, title, bpm, musical_key, tuning, duration_seconds, isrc, notes, final_master_link_id, shelved_at, created_at, updated_at)
+    SELECT id, title, bpm, musical_key, tuning, duration_seconds, isrc, notes, final_master_link_id, shelved_at, created_at, updated_at FROM songs;
+DROP TABLE songs;
+ALTER TABLE songs_new RENAME TO songs;
+CREATE UNIQUE INDEX songs_isrc ON songs (isrc) WHERE isrc IS NOT NULL;
+
+CREATE TABLE releases_new (
+    id TEXT PRIMARY KEY CHECK (length(id) = 26),
+    title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 120),
+    type TEXT NOT NULL CHECK (type IN ('single', 'ep', 'album')),
+    release_on TEXT CHECK (release_on IS NULL OR date(release_on) IS release_on),
+    parent_id TEXT REFERENCES releases (id) ON DELETE SET NULL,
+    tone TEXT NOT NULL CHECK (tone IN ('berry', 'honey', 'moss', 'fjord', 'heather', 'blossom', 'lichen', 'rust')),
+    upc TEXT CHECK (upc IS NULL OR (length(upc) IN (12, 13) AND upc NOT GLOB '*[^0-9]*')),
+    cover_link_id TEXT REFERENCES file_links (id) ON DELETE SET NULL,
+    notes TEXT CHECK (notes IS NULL OR length(notes) <= 5000),
+    celebrated_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    label TEXT,
+    CHECK (parent_id IS NULL OR type = 'single'),
+    CHECK (parent_id IS NULL OR parent_id <> id)
+) STRICT;
+INSERT INTO releases_new (id, title, type, release_on, parent_id, tone, upc, cover_link_id, notes, celebrated_at, created_at, updated_at)
+    SELECT id, title, type, release_on, parent_id, tone, upc, cover_link_id, notes, celebrated_at, created_at, updated_at FROM releases;
+DROP TABLE releases;
+ALTER TABLE releases_new RENAME TO releases;
+CREATE INDEX releases_parent ON releases (parent_id);
+CREATE UNIQUE INDEX releases_upc ON releases (upc) WHERE upc IS NOT NULL;
+`,
+};
+
+function populate(database: SqliteDatabase): void {
+    const at = '2026-10-08T07:00:00.000Z';
+    database.exec(`
+INSERT INTO library_roots VALUES ('${ID(1)}', 'Music', '/Users/louis/Music/Injust', 0, '${at}');
+INSERT INTO songs (id, title, created_at, updated_at) VALUES ('${ID(10)}', 'Life’s So Fucked Up', '${at}', '${at}'), ('${ID(11)}', 'She Needs Help', '${at}', '${at}');
+INSERT INTO stages (id, song_id, template_key, position, status) VALUES ('${ID(20)}', '${ID(10)}', 'ideation', 0, 'done'), ('${ID(21)}', '${ID(10)}', 'mixing', 1, 'todo'), ('${ID(22)}', '${ID(11)}', 'ideation', 0, 'in_progress');
+INSERT INTO releases (id, title, type, release_on, tone, created_at, updated_at) VALUES ('${ID(30)}', 'Untitled EP', 'ep', '2027-09-17', 'berry', '${at}', '${at}');
+INSERT INTO releases (id, title, type, release_on, parent_id, tone, created_at, updated_at) VALUES ('${ID(31)}', 'Life’s So Fucked Up', 'single', '2027-07-30', '${ID(30)}', 'berry', '${at}', '${at}');
+INSERT INTO tracks VALUES ('${ID(30)}', '${ID(10)}', 1, '${at}'), ('${ID(30)}', '${ID(11)}', 2, '${at}'), ('${ID(31)}', '${ID(10)}', 1, '${at}');
+INSERT INTO plan_steps (id, release_id, template_key, phase, offset_days, moved, status, position, created_at) VALUES ('${ID(40)}', '${ID(30)}', 'mix_approved', 'production', -70, 0, 'todo', 0, '${at}');
+INSERT INTO file_links (id, root_id, relative_path, is_directory, kind, release_id, added_at) VALUES ('${ID(50)}', '${ID(1)}', 'Untitled EP Release/Artwork.png', 0, 'artwork', '${ID(30)}', '${at}');
+INSERT INTO file_links (id, absolute_path, is_directory, kind, song_id, added_at) VALUES ('${ID(51)}', '/Users/louis/Nextcloud/Injust/LSFU - Master02.wav', 0, 'master', '${ID(10)}', '${at}');
+INSERT INTO file_links (id, root_id, relative_path, is_directory, kind, stage_id, added_at) VALUES ('${ID(52)}', '${ID(1)}', 'LSFU/Bounces/LSFU - Mix 3.wav', 0, 'mix', '${ID(21)}', '${at}');
+INSERT INTO file_links (id, root_id, relative_path, is_directory, kind, plan_step_id, added_at) VALUES ('${ID(53)}', '${ID(1)}', 'notes.md', 0, 'notes', '${ID(40)}', '${at}');
+UPDATE releases SET cover_link_id = '${ID(50)}' WHERE id = '${ID(30)}';
+UPDATE songs SET final_master_link_id = '${ID(51)}' WHERE id = '${ID(10)}';
+`);
+}
+
+const count = (database: SqliteDatabase, table: string): number =>
+    database.get<{ n: number }>(`SELECT count(*) AS n FROM ${table}`)?.n ?? -1;
+
+describe('Migrator', () => {
+    let dir: TempDir;
+    let clock: FrozenClock;
+    let database: SqliteDatabase;
+    let snapshots: Snapshots;
+
+    beforeEach(() => {
+        dir = createTempDir();
+        clock = new FrozenClock();
+        database = SqliteDatabase.open(dir.join('injust-releases.sqlite'));
+        snapshots = new Snapshots(dir.join('snapshots'), clock);
+    });
+
+    afterEach(() => {
+        database.close();
+        dir.dispose();
+    });
+
+    it('migrates an empty database to the latest version and records the history', () => {
+        const report = new Migrator(clock, snapshots).migrate(database, SCHEMA_MIGRATIONS);
+        expect(report).toEqual({ from: 0, to: LATEST_SCHEMA_VERSION, applied: SCHEMA_MIGRATIONS.map((m) => m.version), snapshot: null });
+        expect(database.all('SELECT version, name, applied_at FROM schema_migrations')).toEqual([
+            { version: 1, name: 'initial schema', applied_at: '2026-10-08T07:00:00.000Z' },
+        ]);
+        expect(database.get('SELECT language, appearance, backup_enabled FROM preferences WHERE id = 1')).toEqual({
+            language: null,
+            appearance: 'system',
+            backup_enabled: 0,
+        });
+        expect(database.all('PRAGMA foreign_key_check')).toEqual([]);
+        expect(database.get<{ foreign_keys: number }>('PRAGMA foreign_keys')?.foreign_keys).toBe(1);
+        expect(snapshots.list('before-migration')).toEqual([]);
+    });
+
+    it('does nothing when the database is up to date', () => {
+        const migrator = new Migrator(clock, snapshots);
+        migrator.migrate(database, SCHEMA_MIGRATIONS);
+        expect(migrator.migrate(database, SCHEMA_MIGRATIONS).applied).toEqual([]);
+    });
+
+    it('B6 refuses a database written by a newer app before anything else', () => {
+        const migrator = new Migrator(clock, snapshots);
+        migrator.migrate(database, SCHEMA_MIGRATIONS);
+        database.exec(
+            `INSERT INTO schema_migrations VALUES (${String(LATEST_SCHEMA_VERSION + 1)}, 'from the future', '2027-01-01T00:00:00.000Z')`,
+        );
+        expect(() => migrator.migrate(database, SCHEMA_MIGRATIONS)).toThrow(DatabaseFromNewerApp);
+        expect(snapshots.list('before-migration')).toEqual([]);
+    });
+
+    it('B6 rebuilds parent tables with foreign keys off, keeping every child row', () => {
+        const migrator = new Migrator(clock, snapshots);
+        migrator.migrate(database, SCHEMA_MIGRATIONS);
+        populate(database);
+        const before = ['stages', 'tracks', 'file_links', 'plan_steps'].map((table) => count(database, table));
+
+        const report = migrator.migrate(database, [...SCHEMA_MIGRATIONS, REBUILD_SONGS_AND_RELEASES]);
+
+        expect(report.applied).toEqual([LATEST_SCHEMA_VERSION + 1]);
+        expect(['stages', 'tracks', 'file_links', 'plan_steps'].map((table) => count(database, table))).toEqual(before);
+        expect(database.get('SELECT cover_link_id FROM releases WHERE id = :id', { id: ID(30) })).toEqual({ cover_link_id: ID(50) });
+        expect(database.get('SELECT final_master_link_id FROM songs WHERE id = :id', { id: ID(10) })).toEqual({
+            final_master_link_id: ID(51),
+        });
+        expect(database.get('SELECT parent_id FROM releases WHERE id = :id', { id: ID(31) })).toEqual({ parent_id: ID(30) });
+        expect(database.all('PRAGMA foreign_key_check')).toEqual([]);
+        expect(database.get<{ foreign_keys: number }>('PRAGMA foreign_keys')?.foreign_keys).toBe(1);
+    });
+
+    it('B6 takes a snapshot before migrating an existing database', () => {
+        const migrator = new Migrator(clock, snapshots);
+        migrator.migrate(database, SCHEMA_MIGRATIONS);
+        populate(database);
+        const report = migrator.migrate(database, [...SCHEMA_MIGRATIONS, REBUILD_SONGS_AND_RELEASES]);
+        expect(report.snapshot).toBe(dir.join('snapshots', `before-migration-1-2-20261008T070000.sqlite`));
+        const copy = SqliteDatabase.open(report.snapshot ?? '');
+        try {
+            expect(count(copy, 'tracks')).toBe(3);
+            expect(copy.get<{ version: number }>('SELECT max(version) AS version FROM schema_migrations')?.version).toBe(1);
+        } finally {
+            copy.close();
+        }
+    });
+
+    it('B6 keeps the 5 newest snapshots per kind', () => {
+        new Migrator(clock, snapshots).migrate(database, SCHEMA_MIGRATIONS);
+        const taken: string[] = [];
+        for (let index = 0; index < 7; index += 1) {
+            clock.advance(60_000);
+            taken.push(snapshots.take(database, 'before-migration', '1-2'));
+        }
+        clock.advance(60_000);
+        const restore = snapshots.take(database, 'before-restore');
+        expect(snapshots.list('before-migration')).toEqual(taken.slice(2).reverse());
+        expect(snapshots.list('before-restore')).toEqual([restore]);
+    });
+
+    it('migrates up to a target version only', () => {
+        const report = new Migrator(clock, snapshots).migrate(database, [...SCHEMA_MIGRATIONS, REBUILD_SONGS_AND_RELEASES], 1);
+        expect(report.to).toBe(1);
+        expect(Migrator.currentVersion(database)).toBe(1);
+    });
+
+    it('B6 refuses a migration that leaves dangling references, and turns foreign keys back on', () => {
+        const migrator = new Migrator(clock, snapshots);
+        migrator.migrate(database, SCHEMA_MIGRATIONS);
+        populate(database);
+        const dropSongs: Migration = { version: LATEST_SCHEMA_VERSION + 1, name: 'drop songs', sql: 'DELETE FROM songs;' };
+        expect(() => migrator.migrate(database, [...SCHEMA_MIGRATIONS, dropSongs])).toThrow(MigrationBrokeIntegrity);
+        expect(database.get<{ foreign_keys: number }>('PRAGMA foreign_keys')?.foreign_keys).toBe(1);
+    });
+
+    it('rolls back a failing migration', () => {
+        const migrator = new Migrator(clock, snapshots);
+        migrator.migrate(database, SCHEMA_MIGRATIONS);
+        const broken: Migration = {
+            version: LATEST_SCHEMA_VERSION + 1,
+            name: 'broken',
+            sql: 'CREATE TABLE half (id TEXT); INSERT INTO nowhere VALUES (1);',
+        };
+        expect(() => migrator.migrate(database, [...SCHEMA_MIGRATIONS, broken])).toThrow();
+        expect(database.get("SELECT name FROM sqlite_master WHERE name = 'half'")).toBeUndefined();
+        expect(Migrator.currentVersion(database)).toBe(LATEST_SCHEMA_VERSION);
+    });
+
+    it('names migration files 0001_snake_description.sql and keeps them free of comments', () => {
+        const files = readdirSync(MIGRATIONS_DIR);
+        expect(files.length).toBe(SCHEMA_MIGRATIONS.length);
+        for (const file of files) {
+            expect(file).toMatch(MIGRATION_FILE);
+            const sql = readFileSync(join(MIGRATIONS_DIR, file), 'utf8');
+            expect(sql).not.toMatch(/--|\/\*/);
+        }
+    });
+});

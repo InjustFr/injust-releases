@@ -1,0 +1,180 @@
+import { app, ipcMain, protocol, session, type BrowserWindow } from 'electron';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { EVENT_CHANNEL } from '../contract/channels';
+import type { AppEvent } from '../contract/events';
+import { EffectiveLanguage } from './Application/Preferences/EffectiveLanguage';
+import { DatabaseFromNewerApp } from './Infrastructure/Persistence/Sqlite/Exception/DatabaseFromNewerApp';
+import { FileLogger } from './Infrastructure/System/FileLogger';
+import { OffsetClock } from './Infrastructure/System/OffsetClock';
+import { SystemClock } from './Infrastructure/System/SystemClock';
+import { Kernel } from './Kernel';
+import { SenderGuard } from './Presentation/Ipc/SenderGuard';
+import { ElectronAppearance } from './Presentation/Native/ElectronAppearance';
+import { ElectronAppLifecycle } from './Presentation/Native/ElectronAppLifecycle';
+import { ElectronDialogs } from './Presentation/Native/ElectronDialogs';
+import { ElectronShell } from './Presentation/Native/ElectronShell';
+import { AppProtocol } from './Presentation/Protocol/AppProtocol';
+import { APP_ENTRY, APP_ORIGIN, APP_SCHEME } from './Presentation/Protocol/RendererPath';
+import { ApplicationMenu } from './Presentation/Window/ApplicationMenu';
+import { MainWindow } from './Presentation/Window/MainWindow';
+import { StartupDialog } from './Presentation/Window/StartupDialog';
+
+const unpackaged = !app.isPackaged;
+const e2e = unpackaged && process.env['INJUST_E2E'] === '1';
+const env = {
+    rendererUrl: unpackaged ? (process.env['ELECTRON_RENDERER_URL'] ?? null) : null,
+    userDataDir: unpackaged ? (process.env['INJUST_USER_DATA_DIR'] ?? null) : null,
+    now: e2e ? (process.env['INJUST_NOW'] ?? null) : null,
+    systemLanguages: e2e ? (process.env['INJUST_SYSTEM_LANGUAGES']?.split(',') ?? null) : null,
+    e2e,
+};
+
+const userDataDir = env.userDataDir ?? join(app.getPath('appData'), unpackaged ? 'Injust Releases (dev)' : 'Injust Releases');
+app.setPath('userData', userDataDir);
+
+let mainWindow: BrowserWindow | null = null;
+let kernel: Kernel | null = null;
+
+const currentWindow = (): BrowserWindow | null => (mainWindow !== null && !mainWindow.isDestroyed() ? mainWindow : null);
+
+function send(event: AppEvent): void {
+    currentWindow()?.webContents.send(EVENT_CHANNEL, event);
+}
+
+if (!app.requestSingleInstanceLock()) {
+    app.quit();
+} else {
+    app.on('second-instance', () => {
+        const window = currentWindow();
+        if (window === null) {
+            return;
+        }
+        if (window.isMinimized()) {
+            window.restore();
+        }
+        window.show();
+        window.focus();
+    });
+
+    app.enableSandbox();
+    if (env.e2e) {
+        app.setActivationPolicy('accessory');
+    }
+
+    protocol.registerSchemesAsPrivileged([
+        { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } },
+        { scheme: 'injust-media', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } },
+    ]);
+
+    void app.whenReady().then(boot);
+
+    app.on('browser-window-focus', () => {
+        send({ type: 'focus' });
+    });
+
+    app.on('will-quit', () => {
+        kernel?.close();
+        kernel = null;
+    });
+
+    app.on('window-all-closed', () => {
+        app.quit();
+    });
+}
+
+function boot(): void {
+    const logger = new FileLogger(join(userDataDir, 'logs'));
+    const clock = env.now === null ? new SystemClock() : new OffsetClock(env.now);
+    const shell = new ElectronShell();
+    const appearance = new ElectronAppearance(currentWindow);
+    const systemLanguages = (): readonly string[] => env.systemLanguages ?? app.getPreferredSystemLanguages();
+    let language = EffectiveLanguage.of(null, systemLanguages());
+    const menu = new ApplicationMenu(
+        {
+            send,
+            openDataFolder: () => {
+                void shell.open(userDataDir);
+            },
+            showLogFile: () => {
+                shell.reveal(logger.path);
+            },
+        },
+        unpackaged,
+    );
+    const native = {
+        dialogs: new ElectronDialogs(currentWindow, () => language),
+        shell,
+        lifecycle: new ElectronAppLifecycle(env.e2e),
+        appearance,
+        menu: {
+            rebuild: (next: typeof language) => {
+                language = next;
+                menu.rebuild(next);
+            },
+        },
+    };
+    const licenceFolder = unpackaged ? join(app.getAppPath(), 'node_modules', 'electron', 'dist') : join(process.resourcesPath, 'licenses');
+
+    try {
+        kernel = Kernel.boot(
+            {
+                userDataDir,
+                home: homedir(),
+                clock,
+                appVersion: app.getVersion(),
+                versions: {
+                    app: app.getVersion(),
+                    electron: process.versions.electron,
+                    chrome: process.versions.chrome,
+                    node: process.versions.node,
+                    sqlite: process.versions['sqlite'] ?? '',
+                },
+                systemLanguages,
+                logger,
+                licences: {
+                    electron: join(licenceFolder, unpackaged ? 'LICENSE' : 'LICENSE.electron.txt'),
+                    chromium: join(licenceFolder, 'LICENSES.chromium.html'),
+                },
+            },
+            native,
+        );
+    } catch (error) {
+        logger.error('Boot failed', error);
+        StartupDialog.show(error instanceof DatabaseFromNewerApp ? 'newer' : 'damaged', language, () => {
+            shell.reveal(Kernel.databasePath(userDataDir));
+        });
+        app.exit(1);
+        return;
+    }
+
+    const initial = kernel.handlers.showSession.handle();
+    native.menu.rebuild(initial.language);
+    appearance.apply(initial.appearance);
+
+    const origins = env.rendererUrl === null ? [APP_ORIGIN] : [APP_ORIGIN, env.rendererUrl];
+    kernel.dispatcher(new SenderGuard(() => currentWindow()?.webContents ?? null, origins)).registerAll(ipcMain, kernel.channels);
+    AppProtocol.register(protocol, join(import.meta.dirname, '../renderer'));
+
+    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => {
+        callback(false);
+    });
+    session.defaultSession.setPermissionCheckHandler(() => false);
+
+    mainWindow = MainWindow.create({
+        preload: join(import.meta.dirname, '../preload/index.cjs'),
+        url: env.rendererUrl ?? APP_ENTRY,
+        background: appearance.background(),
+        e2e: env.e2e,
+        devTools: unpackaged,
+        store: kernel.windowState,
+        origins,
+        openUrl: (url) => {
+            void shell.openUrl(url);
+        },
+    });
+    mainWindow.on('closed', () => {
+        mainWindow = null;
+    });
+    logger.info(`Started ${app.getVersion()} with ${userDataDir}`);
+}

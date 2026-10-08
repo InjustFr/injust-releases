@@ -1,0 +1,56 @@
+import { dialog, type BrowserWindow, type OpenDialogOptions } from 'electron';
+import type { Language } from '../../Domain/Preferences/Language';
+import { messagesFor } from '../Window/i18n/messages';
+import { OpenPurpose, type Dialogs, type SavePurpose } from './Dialogs';
+
+type OpenProperties = NonNullable<OpenDialogOptions['properties']>;
+
+const PROPERTIES: Record<OpenPurpose, OpenProperties> = {
+    [OpenPurpose.LinkFiles]: ['openFile', 'multiSelections'],
+    [OpenPurpose.LogicProject]: ['openFile'],
+    [OpenPurpose.Folder]: ['openDirectory'],
+    [OpenPurpose.Relink]: ['openFile', 'openDirectory'],
+    [OpenPurpose.LibraryRoot]: ['openDirectory'],
+    [OpenPurpose.ImportFolder]: ['openDirectory'],
+    [OpenPurpose.BackupFolder]: ['openDirectory', 'createDirectory'],
+    [OpenPurpose.RestoreFromExport]: ['openFile'],
+};
+
+export class ElectronDialogs implements Dialogs {
+    constructor(
+        private readonly window: () => BrowserWindow | null,
+        private readonly language: () => Language,
+    ) {}
+
+    async openPaths(purpose: OpenPurpose): Promise<string[] | null> {
+        const messages = messagesFor(this.language()).dialogs;
+        const options: OpenDialogOptions = {
+            title: messages[purpose].title,
+            buttonLabel: messages[purpose].button,
+            properties: PROPERTIES[purpose],
+        };
+        if (purpose === OpenPurpose.LogicProject) {
+            options.filters = [{ name: messages.logicFilter, extensions: ['logicx'] }];
+        }
+        if (purpose === OpenPurpose.RestoreFromExport) {
+            options.filters = [{ name: messages.exportFilter, extensions: ['json'] }];
+        }
+        const owner = this.window();
+        const result = owner === null ? await dialog.showOpenDialog(options) : await dialog.showOpenDialog(owner, options);
+        return result.canceled || result.filePaths.length === 0 ? null : result.filePaths;
+    }
+
+    async savePath(purpose: SavePurpose, defaultName: string): Promise<string | null> {
+        const messages = messagesFor(this.language()).dialogs;
+        const options = {
+            title: messages[purpose].title,
+            buttonLabel: messages[purpose].button,
+            defaultPath: defaultName,
+            filters: [{ name: messages.exportFilter, extensions: ['json'] }],
+            properties: ['createDirectory', 'showOverwriteConfirmation'] as ('createDirectory' | 'showOverwriteConfirmation')[],
+        };
+        const owner = this.window();
+        const result = owner === null ? await dialog.showSaveDialog(options) : await dialog.showSaveDialog(owner, options);
+        return result.canceled || result.filePath === '' ? null : result.filePath;
+    }
+}

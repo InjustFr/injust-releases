@@ -1,0 +1,50 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { FileLogger, LOG_FILES_KEPT } from '../../../src/main/Infrastructure/System/FileLogger';
+import { JsonWindowStateStore } from '../../../src/main/Infrastructure/System/JsonWindowStateStore';
+import { OffsetClock } from '../../../src/main/Infrastructure/System/OffsetClock';
+import { SystemClock } from '../../../src/main/Infrastructure/System/SystemClock';
+import { createTempDir, type TempDir } from '../../support/TempDir';
+
+describe('system adapters', () => {
+    let dir: TempDir;
+
+    beforeEach(() => {
+        dir = createTempDir();
+    });
+
+    afterEach(() => {
+        dir.dispose();
+    });
+
+    it('logs to main.log and rotates, keeping 3 files', () => {
+        const logger = new FileLogger(dir.join('logs'), 200);
+        for (let index = 0; index < 30; index += 1) {
+            logger.info(`line ${String(index)} ${'x'.repeat(40)}`);
+        }
+        logger.error('Channel x failed', new Error('boom'));
+        expect(readFileSync(dir.join('logs', 'main.log'), 'utf8')).toContain('Error: boom');
+        expect(existsSync(dir.join('logs', 'main.1.log'))).toBe(true);
+        expect(existsSync(dir.join('logs', 'main.2.log'))).toBe(true);
+        expect(existsSync(dir.join('logs', `main.${String(LOG_FILES_KEPT)}.log`))).toBe(false);
+    });
+
+    it('stores the window bounds as JSON and ignores a broken file', () => {
+        const store = new JsonWindowStateStore(dir.join('window-state.json'));
+        expect(store.load()).toBeNull();
+        store.save({ x: 10, y: 20, width: 1280, height: 820 });
+        expect(store.load()).toEqual({ x: 10, y: 20, width: 1280, height: 820 });
+        writeFileSync(dir.join('window-state.json'), '{"x": "left"}');
+        expect(store.load()).toBeNull();
+    });
+
+    it('reads the system clock and an offset clock in the system zone', () => {
+        const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        expect(new SystemClock().zone()).toBe(zone);
+        const before = Date.now();
+        expect(Math.abs(new SystemClock().now().epochMs() - before)).toBeLessThan(1000);
+        const offset = new OffsetClock('2026-10-08T09:00:00+02:00');
+        expect(Math.abs(offset.now().epochMs() - Date.parse('2026-10-08T07:00:00Z'))).toBeLessThan(1000);
+        expect(offset.zone()).toBe(zone);
+    });
+});

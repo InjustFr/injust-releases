@@ -1,0 +1,20 @@
+import { DomainException } from './DomainException';
+
+export const NotFoundSubject = {
+    Release: 'release',
+    Song: 'song',
+    Stage: 'stage',
+    Step: 'step',
+    File: 'file',
+    Root: 'root',
+} as const;
+export type NotFoundSubject = (typeof NotFoundSubject)[keyof typeof NotFoundSubject];
+
+export class NotFound extends DomainException {
+    constructor(
+        readonly subject: NotFoundSubject,
+        id: string,
+    ) {
+        super(`shared.not_found.${subject}`, { id });
+    }
+}
