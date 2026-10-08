@@ -33,7 +33,6 @@ import { useDayFormat } from '../composables/useDayFormat';
 import { useDropTarget } from '../composables/useDropTarget';
 import { onMenuCommand } from '../composables/useEvents';
 import { useLocate } from '../composables/useLocate';
-import { usePlayer } from '../composables/usePlayer';
 import { useReleaseActions } from '../composables/useReleaseActions';
 import { useReleaseDialogs } from '../composables/useReleaseDialogs';
 import { provideReleasePage } from '../composables/useReleasePage';
@@ -53,7 +52,6 @@ const format = useDayFormat();
 const dialogs = useReleaseDialogs();
 const actions = useReleaseActions();
 const locate = useLocate();
-const player = usePlayer();
 
 const release = ref<ReleaseDetailView | null>(null);
 const songs = ref<SongsView | null>(null);
@@ -264,7 +262,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', onKeydown);
     stopLinkCommand();
-    player.stop();
 });
 </script>
 

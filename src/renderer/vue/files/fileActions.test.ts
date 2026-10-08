@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fileLink } from '../testing/fixtures';
-import { crumbs, fileMenu, fileNote, fileStateOf, middleTruncate, openLabelKey, primaryAction } from './fileActions';
+import { crumbs, fileMenu, fileNote, fileStateOf, linkTitle, middleTruncate, openLabelKey, primaryAction } from './fileActions';
 
 describe('file actions', () => {
     it('picks one visible action per file type', () => {
@@ -101,5 +101,11 @@ describe('file actions', () => {
             'Desktop',
             'take.wav',
         ]);
+    });
+
+    it('names a link by its label, its kind and version, or its file name', () => {
+        expect(linkTitle({ label: 'Radio edit', kind: 'master', version: 2, name: 'x.wav' })).toBe('Radio edit');
+        expect(linkTitle({ label: null, kind: 'master', version: 2, name: 'x.wav' })).toEqual({ key: 'files.label.master', n: 2 });
+        expect(linkTitle({ label: null, kind: 'stems', version: 2, name: 'stems.zip' })).toBe('stems.zip');
     });
 });

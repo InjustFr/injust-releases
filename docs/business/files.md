@@ -72,3 +72,9 @@
   Names are compared word by word, ignoring case, accents and punctuation. Paths already linked to that target are not proposed.
   — `LinkSuggester`, `ScanLinkSuggestionsHandler`, `FolderWalker`
 - **I8** Suggestions are applied only after Louis selects them, and are checked again when applied (F3, F6). — `AcceptLinkSuggestionsHandler`, `LinkWriter`
+
+## The player
+
+- The player is docked under the page while something is loaded and keeps playing across pages. Any disc plays its file in slot **A**. **Compare with mix** loads the song's newest playable mix (highest version, then the newest link) in A and the master in **B**, then plays B; "Play as B" loads any playable file in B. Switching between A and B (the toggle, or `a` and `b`) keeps the position. Space plays or pauses and ←/→ move 5 seconds, when no row or field has the focus. A file that cannot be played offers to open it in its default app. — `usePlayer`, `AppTransport`
+- **Match levels** measures the loudness (RMS of every sample, all channels) of each slot once per link, by reading the linked file through the media protocol (F9), and turns the louder slot down by the difference so that A and B compare at the same level: "B is 6.0 dB louder. It’s turned down while you compare." (rounded to a tenth of a decibel; under 0.05 dB the two are "at the same level"). Nothing is changed in the files. — `player/loudness.ts`, `usePlayer`
+

@@ -24,6 +24,7 @@ Injust Releases plans Louis's albums, EPs and singles from the first idea to the
 | Plan tab: Friday weeks, today rule, release-day row | `src/renderer/vue/plan/{weeks,offsets}.ts`, `components/plan/*` | [plan.md](plan.md) |
 | What's next (agenda), overdue, due soon, catch up | `Application/Planning/ShowNext`, `AgendaWindow`, `Deadlines`, `Plan::catchUp()`, `src/renderer/vue/agenda/*` | [plan.md](plan.md) |
 | File link, kind, missing, relink | `Domain/Library/FileLink`, `FileKindPolicy`, `CachedFileProbe` | [files.md](files.md) |
+| Player, A/B, match levels | `usePlayer`, `AppTransport`, `src/renderer/vue/player/loudness.ts` | [files.md](files.md) |
 | Library folder (root) | `Domain/Library/LibraryRoot` | [files.md](files.md) |
 | Import song folders, link suggestions | `ImportSongFoldersHandler`, `SongFolderClassifier`, `LinkSuggester` | [files.md](files.md) |
 | Backup, export, restore, migrations | `Application/Data/*`, `BackupScheduler`, `NodeBackupStore`, `SqliteRestorer`, `ExportDocument`, `Migrator` | [data.md](data.md) |

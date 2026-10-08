@@ -7,6 +7,7 @@ import type { ReleasesView, SongsView } from '../../../contract/views';
 import AppSidebar from '../components/shell/AppSidebar.vue';
 import AppTitlebar from '../components/shell/AppTitlebar.vue';
 import LocateDialog from '../components/files/LocateDialog.vue';
+import AppTransport from '../components/player/AppTransport.vue';
 import ReleaseDialogs from '../components/releases/ReleaseDialogs.vue';
 import SongDialogs from '../components/songs/SongDialogs.vue';
 import ConfirmHost from '../components/ui/ConfirmHost.vue';
@@ -97,6 +98,7 @@ onBeforeUnmount(() => {
                 <main id="main" class="shell__main" tabindex="-1">
                     <RouterView />
                 </main>
+                <AppTransport class="shell__transport" />
             </div>
             <ReleaseDialogs />
             <SongDialogs />
@@ -147,6 +149,10 @@ onBeforeUnmount(() => {
 
 .shell__strip {
     grid-area: strip;
+}
+
+.shell__transport {
+    grid-area: transport;
 }
 
 .shell__main {

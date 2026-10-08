@@ -1,0 +1,21 @@
+{
+    "label": "Player",
+    "play": "Play",
+    "pause": "Pause",
+    "close": "Close player",
+    "slotA": "A {label}",
+    "slotB": "B {label}",
+    "compareAria": "Compare A and B",
+    "matchLevels": "Match levels",
+    "readoutB": "B is {db} dB louder. It’s turned down while you compare.",
+    "readoutA": "A is {db} dB louder. It’s turned down while you compare.",
+    "readoutSame": "A and B are at the same level.",
+    "measuring": "Measuring loudness…",
+    "position": "Position",
+    "valueText": "{current} of {total}",
+    "back5": "Back 5 seconds",
+    "forward5": "Forward 5 seconds",
+    "goToSong": "Go to song",
+    "noMix": "No playable mix to compare with yet.",
+    "time": "{current} / {total}"
+}

@@ -1,0 +1,21 @@
+{
+    "label": "Lecteur",
+    "play": "Lire",
+    "pause": "Pause",
+    "close": "Fermer le lecteur",
+    "slotA": "A {label}",
+    "slotB": "B {label}",
+    "compareAria": "Comparer A et B",
+    "matchLevels": "Égaliser les niveaux",
+    "readoutB": "B est plus fort de {db} dB. Il est baissé pendant la comparaison.",
+    "readoutA": "A est plus fort de {db} dB. Il est baissé pendant la comparaison.",
+    "readoutSame": "A et B sont au même niveau.",
+    "measuring": "Mesure du volume…",
+    "position": "Position",
+    "valueText": "{current} sur {total}",
+    "back5": "Reculer de 5 secondes",
+    "forward5": "Avancer de 5 secondes",
+    "goToSong": "Aller au morceau",
+    "noMix": "Pas encore de mix lisible à comparer.",
+    "time": "{current} / {total}"
+}

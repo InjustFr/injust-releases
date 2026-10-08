@@ -38,7 +38,7 @@ async function run(id: number, action: () => void | Promise<void>): Promise<void
 .toast-host {
     position: fixed;
     right: var(--space-4);
-    bottom: var(--space-4);
+    bottom: calc(var(--space-4) + var(--transport-lift, 0rem));
     z-index: var(--z-toast);
     display: flex;
     flex-direction: column;

@@ -1,5 +1,6 @@
 import type { RowMenuId } from '../../../contract/channels';
-import type { FileKind, FileLinkView } from '../../../contract/views';
+import type { FileLinkView } from '../../../contract/views';
+import { isVersioned } from './kinds';
 
 export type FilePrimary = 'play' | 'open-default' | 'open-logic' | 'open-obsidian' | 'open' | 'show-in-finder' | 'locate';
 
@@ -10,7 +11,6 @@ export type FileFacts = Pick<
     'name' | 'kind' | 'fileType' | 'playable' | 'previewable' | 'openable' | 'opensWith' | 'missing' | 'final' | 'target' | 'root'
 >;
 
-const VERSIONED: readonly FileKind[] = ['master', 'mix', 'demo'];
 const NO_PREVIEW_TYPES: Record<string, string> = {
     xcf: 'gimp',
     raw: 'raw',
@@ -116,7 +116,7 @@ export function fileMenu(file: FileFacts): RowMenuId[] {
         ids.push('attach-song');
     }
     ids.push('change-kind', 'rename');
-    if (VERSIONED.includes(file.kind)) {
+    if (isVersioned(file.kind)) {
         ids.push('set-version');
     }
     if (file.root === null) {
@@ -151,4 +151,16 @@ export function crumbs(file: Pick<FileLinkView, 'root' | 'relativePath' | 'displ
         return [file.root.name, ...file.relativePath.split('/').filter((part) => part !== '')];
     }
     return file.displayPath.split('/').filter((part) => part !== '');
+}
+
+export type LinkTitle = { key: string; n: number } | string;
+
+export function linkTitle(file: Pick<FileLinkView, 'label' | 'kind' | 'version' | 'name'>): LinkTitle {
+    if (file.label !== null) {
+        return file.label;
+    }
+    if (file.version !== null && isVersioned(file.kind)) {
+        return { key: `files.label.${file.kind}`, n: file.version };
+    }
+    return file.name;
 }

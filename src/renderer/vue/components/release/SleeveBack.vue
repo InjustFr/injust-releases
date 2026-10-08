@@ -82,7 +82,7 @@ async function play(track: TrackView): Promise<void> {
             toast.info(t('release.track.aiffOpened', { song: track.song.title }));
             return;
         }
-        const started = await player.toggle({ link, title: track.song.title });
+        const started = await player.toggle({ link, title: track.song.title, songId: track.song.id });
         if (!started) {
             toast.error(t('errors.file.not_playable', { name: link.name }));
         }
