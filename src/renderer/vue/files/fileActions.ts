@@ -126,6 +126,15 @@ export function fileMenu(file: FileFacts): RowMenuId[] {
     return ids;
 }
 
+export type FileLead = 'disc' | 'preview' | 'tile';
+
+export function leadOf(file: Pick<FileFacts, 'missing' | 'playable' | 'previewable'>): FileLead {
+    if (file.playable) {
+        return 'disc';
+    }
+    return file.previewable && !file.missing ? 'preview' : 'tile';
+}
+
 export function fileStateOf(file: Pick<FileFacts, 'missing'>, playing: boolean, loading: boolean): FileState {
     if (file.missing) {
         return 'missing';

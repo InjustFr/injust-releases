@@ -20,6 +20,7 @@
         "tiff": "TIFF image",
         "heic": "HEIC photo"
     },
+    "preview": "Preview {name}",
     "noPreview": "{type}. No preview here.",
     "aiff": "AIFF plays in your default app.",
     "caf": "CAF plays in your default app.",

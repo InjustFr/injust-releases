@@ -20,6 +20,7 @@
         "tiff": "Image TIFF",
         "heic": "Photo HEIC"
     },
+    "preview": "Aperçu de {name}",
     "noPreview": "{type}. Pas d’aperçu ici.",
     "aiff": "L’AIFF se lit dans ton app par défaut.",
     "caf": "Le CAF se lit dans ton app par défaut.",

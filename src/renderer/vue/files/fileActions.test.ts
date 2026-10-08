@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fileLink } from '../testing/fixtures';
-import { crumbs, fileMenu, fileNote, fileStateOf, linkTitle, middleTruncate, openLabelKey, primaryAction } from './fileActions';
+import { crumbs, fileMenu, fileNote, fileStateOf, leadOf, linkTitle, middleTruncate, openLabelKey, primaryAction } from './fileActions';
 
 describe('file actions', () => {
     it('picks one visible action per file type', () => {
@@ -17,6 +17,14 @@ describe('file actions', () => {
             'show-in-finder',
         );
         expect(primaryAction(fileLink({ missing: true }))).toBe('locate');
+    });
+
+    it('leads with the disc for audio, a preview button for images that exist, and the type tile otherwise (§10.16)', () => {
+        expect(leadOf(fileLink())).toBe('disc');
+        expect(leadOf(fileLink({ missing: true }))).toBe('disc');
+        expect(leadOf(fileLink({ fileType: 'image', previewable: true, playable: false }))).toBe('preview');
+        expect(leadOf(fileLink({ fileType: 'image', previewable: true, playable: false, missing: true }))).toBe('tile');
+        expect(leadOf(fileLink({ fileType: 'image_other', name: 'cover v4.xcf', playable: false }))).toBe('tile');
     });
 
     it('names the open action after the app that opens the file', () => {

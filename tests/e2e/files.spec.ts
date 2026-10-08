@@ -4,7 +4,7 @@ import { AudioFixtures } from '../support/AudioFixtures';
 import { expect, test } from './support/app';
 import { answerDialogs, call } from './support/helpers';
 
-test('release files: an AIFF opens in the default app, and a PNG becomes the cover on the sleeve (F10, R7)', async ({
+test('release files: an AIFF opens in the default app, a PNG previews and becomes the cover on the sleeve (F10, R7, §10.16)', async ({
     app,
     page,
     sandbox,
@@ -33,6 +33,25 @@ test('release files: an AIFF opens in the default app, and a PNG becomes the cov
     await expect(page.getByRole('tab', { name: 'Files 3' })).toBeVisible();
     await page.getByRole('region', { name: 'Other' }).getByRole('button', { name: 'Open in default app' }).click();
     await expect.poll(() => app.evaluate(() => (globalThis as unknown as { openedInTest: string[] }).openedInTest)).toEqual([aiff]);
+
+    const thumbnail = page.getByRole('region', { name: 'Artwork' }).getByRole('button', { name: 'Preview Artwork Untitled EP.png' });
+    await thumbnail.click();
+    const preview = page.getByRole('dialog').getByRole('img', { name: 'Artwork Untitled EP.png' });
+    await expect(preview).toBeVisible();
+    await expect.poll(() => preview.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBe(64);
+    expect(await preview.evaluate((image) => getComputedStyle(image).objectFit)).toBe('contain');
+    const band = await page.evaluate(() => {
+        const probe = document.createElement('div');
+        probe.style.background = 'var(--color-band)';
+        document.body.append(probe);
+        const color = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return color;
+    });
+    expect(await page.getByRole('dialog').evaluate((popover) => getComputedStyle(popover).backgroundColor)).toBe(band);
+    await page.keyboard.press('Escape');
+    await expect(preview).toBeHidden();
+    await expect(thumbnail).toBeFocused();
 
     await page.getByRole('region', { name: 'Artwork' }).getByRole('button', { name: 'More actions' }).click();
     await page.getByRole('menuitem', { name: 'Use as artwork' }).click();

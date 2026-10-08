@@ -5,10 +5,10 @@ import type { FileLinkView } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import KeeperEllipse from '../ui/KeeperEllipse.vue';
 import RowMenu from '../ui/RowMenu.vue';
+import FilePreview from './FilePreview.vue';
 import FileTypeTile from './FileTypeTile.vue';
 import PlayDisc, { type DiscState } from './PlayDisc.vue';
-import { crumbs, fileNote, fileStateOf, middleTruncate } from '../../files/fileActions';
-import { linkUrl } from '../../files/mediaUrl';
+import { crumbs, fileNote, fileStateOf, leadOf, middleTruncate } from '../../files/fileActions';
 import type { MenuEntry } from '../../ui/menu';
 import { useContextMenu } from '../../composables/useContextMenu';
 import { useDayFormat } from '../../composables/useDayFormat';
@@ -65,15 +65,7 @@ const edited = computed(() =>
         ? t('files.edited', { day: format.value.day(props.file.modifiedAt.slice(0, 10), today.value) })
         : null,
 );
-const lead = computed<'disc' | 'thumb' | 'tile'>(() => {
-    if (props.file.missing) {
-        return props.file.playable ? 'disc' : 'tile';
-    }
-    if (props.file.playable) {
-        return 'disc';
-    }
-    return props.file.previewable ? 'thumb' : 'tile';
-});
+const lead = computed(() => leadOf(props.file));
 const disc = computed<DiscState>(() => {
     const state = fileStateOf(props.file, props.playing, props.loading);
     return state === 'ok' ? 'idle' : state;
@@ -88,7 +80,7 @@ const discLabel = computed(() => (props.playing ? t('files.pause') : t('files.pl
     >
         <span class="file-row__lead">
             <PlayDisc v-if="lead === 'disc'" :state="disc" :label="discLabel" @press="emit('play')" />
-            <img v-else-if="lead === 'thumb'" class="file-row__thumb" :src="linkUrl(file.id)" alt="" />
+            <FilePreview v-else-if="lead === 'preview'" :link-id="file.id" :name="title" />
             <FileTypeTile v-else :file="file" />
         </span>
         <span class="file-row__body">
@@ -149,13 +141,6 @@ const discLabel = computed(() => (props.playing ? t('files.pause') : t('files.pl
     display: inline-flex;
     align-items: center;
     justify-content: center;
-}
-
-.file-row__thumb {
-    width: 2rem;
-    height: 2rem;
-    object-fit: cover;
-    outline: var(--rule) solid var(--color-art-edge);
 }
 
 .file-row__body {
