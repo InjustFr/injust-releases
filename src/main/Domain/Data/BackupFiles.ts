@@ -3,6 +3,7 @@ import type { Day } from '../Shared/Day';
 export const BACKUPS_KEPT = 30;
 export const BACKUP_FILE = /^injust-releases-\d{4}-\d{2}-\d{2}\.json$/u;
 export const PART_SUFFIX = '.part';
+export const BACKUP_PART = /^\.injust-releases-\d{4}-\d{2}-\d{2}\.json\.[0-9a-f-]{36}\.part$/u;
 export const JSON_EXTENSION = '.json';
 
 export const BackupFiles = {
@@ -16,6 +17,14 @@ export const BackupFiles = {
 
     isBackup(name: string): boolean {
         return BACKUP_FILE.test(name);
+    },
+
+    partName(name: string, token: string): string {
+        return `.${name}.${token}${PART_SUFFIX}`;
+    },
+
+    isBackupPart(name: string): boolean {
+        return BACKUP_PART.test(name);
     },
 
     withJsonExtension(path: string): string {

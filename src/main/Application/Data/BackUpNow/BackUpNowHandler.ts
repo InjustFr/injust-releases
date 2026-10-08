@@ -6,6 +6,7 @@ import { BackupNotConfigured } from '../../../Domain/Preferences/Exception/Backu
 import type { PreferencesRepository } from '../../../Domain/Preferences/PreferencesRepository';
 import { DomainException } from '../../../Domain/Shared/Exception/DomainException';
 import type { Instant } from '../../../Domain/Shared/Instant';
+import type { Logger } from '../../Logger';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
 import type { BackupScheduler } from '../BackupScheduler';
@@ -17,8 +18,9 @@ export interface BackupAttempt {
     readonly error: string | null;
 }
 
-const messageOf = (error: unknown): string =>
-    error instanceof DomainException ? error.key : error instanceof Error ? error.message : String(error);
+export const UNEXPECTED_BACKUP_ERROR = 'shared.unexpected';
+
+const keyOf = (error: unknown): string => (error instanceof DomainException ? error.key : UNEXPECTED_BACKUP_ERROR);
 
 export class BackUpNowHandler {
     constructor(
@@ -30,6 +32,7 @@ export class BackUpNowHandler {
         private readonly today: Today,
         private readonly appVersion: string,
         private readonly home: string,
+        private readonly logger: Logger,
     ) {}
 
     handle(): BackupReportView {
@@ -42,7 +45,7 @@ export class BackUpNowHandler {
             this.backUp();
             return { at: now, error: null };
         } catch (error) {
-            return { at: now, error: messageOf(error) };
+            return { at: now, error: keyOf(error) };
         }
     }
 
@@ -62,7 +65,10 @@ export class BackUpNowHandler {
             this.record(now, null);
             return { file, at: now.toString(), pruned };
         } catch (error) {
-            this.record(now, messageOf(error));
+            if (!(error instanceof DomainException)) {
+                this.logger.error('Backup failed', error);
+            }
+            this.record(now, keyOf(error));
             throw error;
         }
     }

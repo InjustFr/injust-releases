@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BACKUP_QUIET_MS } from '../../../../src/main/Application/Data/BackupScheduler';
@@ -159,6 +159,40 @@ describe('Backups, export and restore', () => {
             chmodSync(folder, 0o755);
             expect(app.kernel.handlers.backUpNow.attempt().error).toBeNull();
             expect((await app.data('show-settings', {})).backup.lastError).toBeNull();
+        });
+
+        it('records an unexpected failure as shared.unexpected and logs it, never the raw system message (B3)', async () => {
+            await chooseFolder();
+            const target = join(folder, 'injust-releases-2026-10-08.json');
+            mkdirSync(target);
+            writeFileSync(join(target, 'inside'), 'keep');
+            const attempt = app.kernel.handlers.backUpNow.attempt();
+            expect(attempt.error).toBe('shared.unexpected');
+            expect((await app.data('show-settings', {})).backup.lastError).toBe('shared.unexpected');
+            expect(app.logger.errors.map((entry) => entry.message)).toContain('Backup failed');
+            expect(readdirSync(folder)).toEqual(['injust-releases-2026-10-08.json']);
+        });
+
+        it('writes through an exclusive part file: a planted link or a user file is never followed or replaced (B2, B4)', async () => {
+            await chooseFolder();
+            const master = app.dir.join('home', 'Music', 'Injust', 'Song - Master 2.wav');
+            mkdirSync(app.dir.join('home', 'Music', 'Injust'), { recursive: true });
+            writeFileSync(master, 'RIFF master');
+            symlinkSync(master, join(folder, 'injust-releases-2026-10-08.json.part'));
+            const stale = '.injust-releases-2026-10-07.json.0b9d3c2e-1f4a-4c8e-9a51-6d2f0e7b8c13.part';
+            writeFileSync(join(folder, stale), '{"half":');
+            await app.data('back-up-now', {});
+            expect(readFileSync(master, 'utf8')).toBe('RIFF master');
+            expect(lstatSync(join(folder, 'injust-releases-2026-10-08.json')).isFile()).toBe(true);
+            expect(readdirSync(folder).sort()).toEqual(['injust-releases-2026-10-08.json', 'injust-releases-2026-10-08.json.part']);
+
+            const exports = app.dir.join('Exports');
+            mkdirSync(exports);
+            writeFileSync(join(exports, 'notes.json.part'), 'my own notes');
+            app.native.dialogs.answerSave(join(exports, 'notes.json'));
+            await app.data('export-data', {});
+            expect(readFileSync(join(exports, 'notes.json.part'), 'utf8')).toBe('my own notes');
+            expect(readdirSync(exports).sort()).toEqual(['notes.json', 'notes.json.part']);
         });
 
         it('is due 10 minutes after the last change, and the backup itself is not a change', async () => {

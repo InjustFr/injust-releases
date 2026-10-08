@@ -428,6 +428,7 @@ export class Kernel {
                 today,
                 config.appVersion,
                 config.home,
+                config.logger,
             ),
             exportData: new ExportDataHandler(backupStore, dump, today, config.appVersion),
             restoreFromExport: Kernel.restoreHandler(config),

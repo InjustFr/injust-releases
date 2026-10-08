@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { backupErrorText } from './backupStatus';
 
 const translator = {
-    te: (key: string) => key === 'errors.data.backup_folder_unavailable',
+    te: (key: string) => ['errors.data.backup_folder_unavailable', 'errors.shared.unexpected'].includes(key),
     t: (key: string, params?: Record<string, unknown>) => `${key}(${String(params?.['folder'])})`,
 };
 
@@ -13,7 +13,8 @@ describe('backup status', () => {
         );
     });
 
-    it('shows any other recorded message as it is', () => {
-        expect(backupErrorText('ENOSPC: no space left on device', 'Backups', translator)).toBe('ENOSPC: no space left on device');
+    it('shows the unexpected error for anything else, never a raw system message', () => {
+        expect(backupErrorText('shared.unexpected', 'Backups', translator)).toBe('errors.shared.unexpected(Backups)');
+        expect(backupErrorText('ENOSPC: no space left on device', 'Backups', translator)).toBe('errors.shared.unexpected(undefined)');
     });
 });
