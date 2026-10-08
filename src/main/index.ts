@@ -8,7 +8,7 @@ import { DatabaseFromNewerApp } from './Infrastructure/Persistence/Sqlite/Except
 import { FileLogger } from './Infrastructure/System/FileLogger';
 import { OffsetClock } from './Infrastructure/System/OffsetClock';
 import { SystemClock } from './Infrastructure/System/SystemClock';
-import { Kernel } from './Kernel';
+import { Kernel, type KernelConfig } from './Kernel';
 import { SenderGuard } from './Presentation/Ipc/SenderGuard';
 import { ElectronAppearance } from './Presentation/Native/ElectronAppearance';
 import { ElectronAppLifecycle } from './Presentation/Native/ElectronAppLifecycle';
@@ -35,8 +35,11 @@ const env = {
 const userDataDir = env.userDataDir ?? join(app.getPath('appData'), unpackaged ? 'Injust Releases (dev)' : 'Injust Releases');
 app.setPath('userData', userDataDir);
 
+const BACKUP_CHECK_MS = 60_000;
+
 let mainWindow: BrowserWindow | null = null;
 let kernel: Kernel | null = null;
+let quitBackupTried = false;
 
 const currentWindow = (): BrowserWindow | null => (mainWindow !== null && !mainWindow.isDestroyed() ? mainWindow : null);
 
@@ -74,6 +77,10 @@ if (!app.requestSingleInstanceLock()) {
     app.on('browser-window-focus', () => {
         kernel?.probe.clear();
         send({ type: 'focus' });
+    });
+
+    app.on('before-quit', () => {
+        backUpBeforeQuit();
     });
 
     app.on('will-quit', () => {
@@ -119,36 +126,49 @@ function boot(): void {
     };
     const licenceFolder = unpackaged ? join(app.getAppPath(), 'node_modules', 'electron', 'dist') : join(process.resourcesPath, 'licenses');
 
+    const config: KernelConfig = {
+        userDataDir,
+        home: homedir(),
+        clock,
+        appVersion: app.getVersion(),
+        versions: {
+            app: app.getVersion(),
+            electron: process.versions.electron,
+            chrome: process.versions.chrome,
+            node: process.versions.node,
+            sqlite: process.versions['sqlite'] ?? '',
+        },
+        systemLanguages,
+        urlSchemes: { canOpen: (scheme) => app.getApplicationNameForProtocol(`${scheme}://`) !== '' },
+        logger,
+        licences: {
+            electron: join(licenceFolder, unpackaged ? 'LICENSE' : 'LICENSE.electron.txt'),
+            chromium: join(licenceFolder, 'LICENSES.chromium.html'),
+        },
+    };
+
     try {
-        kernel = Kernel.boot(
-            {
-                userDataDir,
-                home: homedir(),
-                clock,
-                appVersion: app.getVersion(),
-                versions: {
-                    app: app.getVersion(),
-                    electron: process.versions.electron,
-                    chrome: process.versions.chrome,
-                    node: process.versions.node,
-                    sqlite: process.versions['sqlite'] ?? '',
-                },
-                systemLanguages,
-                urlSchemes: { canOpen: (scheme) => app.getApplicationNameForProtocol(`${scheme}://`) !== '' },
-                logger,
-                licences: {
-                    electron: join(licenceFolder, unpackaged ? 'LICENSE' : 'LICENSE.electron.txt'),
-                    chromium: join(licenceFolder, 'LICENSES.chromium.html'),
-                },
-            },
-            native,
-        );
+        kernel = Kernel.boot(config, native);
     } catch (error) {
         logger.error('Boot failed', error);
-        StartupDialog.show(error instanceof DatabaseFromNewerApp ? 'newer' : 'damaged', language, () => {
-            shell.reveal(Kernel.databasePath(userDataDir));
+        const restored = StartupDialog.show(error instanceof DatabaseFromNewerApp ? 'newer' : 'damaged', language, {
+            reveal: () => {
+                shell.reveal(Kernel.databasePath(userDataDir));
+            },
+            restore: (path) => {
+                try {
+                    Kernel.requestRestore(config, path);
+                    return true;
+                } catch (failure) {
+                    logger.error('Restore request failed', failure);
+                    return false;
+                }
+            },
         });
-        app.exit(1);
+        if (restored && !env.e2e) {
+            app.relaunch();
+        }
+        app.exit(restored ? 0 : 1);
         return;
     }
 
@@ -185,5 +205,33 @@ function boot(): void {
     mainWindow.on('closed', () => {
         mainWindow = null;
     });
+    scheduleBackups(kernel);
     logger.info(`Started ${app.getVersion()} with ${userDataDir}`);
+}
+
+function scheduleBackups(booted: Kernel): void {
+    const timer = setInterval(() => {
+        if (kernel !== booted || !booted.backupScheduler.due(booted.config.clock.now())) {
+            return;
+        }
+        void booted.queue
+            .enqueue(() => booted.handlers.backUpNow.attempt())
+            .then((attempt) => {
+                send({ type: 'backup-finished', at: attempt.at.toString(), error: attempt.error });
+            });
+    }, BACKUP_CHECK_MS);
+    timer.unref();
+}
+
+function backUpBeforeQuit(): void {
+    if (quitBackupTried || kernel === null) {
+        return;
+    }
+    quitBackupTried = true;
+    if (kernel.preferences.get().backup().enabled && kernel.backupScheduler.pending()) {
+        const attempt = kernel.handlers.backUpNow.attempt();
+        if (attempt.error !== null) {
+            kernel.config.logger.error(`Quit backup failed: ${attempt.error}`, null);
+        }
+    }
 }

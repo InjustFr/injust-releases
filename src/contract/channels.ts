@@ -1,8 +1,10 @@
 import type {
     Appearance,
+    BackupReportView,
     CreatedView,
     DayString,
     DialogResultView,
+    ExportReportView,
     FileKind,
     ImportPreviewView,
     ImportReportView,
@@ -18,6 +20,7 @@ import type {
     ReleaseDetailView,
     ReleasesView,
     ReleaseType,
+    RestoreRequestView,
     SessionView,
     SettingsView,
     SongDetailView,
@@ -132,6 +135,11 @@ export interface ChannelMap {
     'open-external': { request: { url: string }; response: null };
     'open-data-folder': { request: Record<string, never>; response: null };
     'open-licences': { request: { which: Licence }; response: null };
+    'configure-backup': { request: { enabled: boolean }; response: SettingsView };
+    'choose-backup-folder': { request: Record<string, never>; response: SettingsView };
+    'back-up-now': { request: Record<string, never>; response: BackupReportView };
+    'export-data': { request: Record<string, never>; response: ExportReportView };
+    'restore-from-export': { request: Record<string, never>; response: RestoreRequestView };
 }
 
 export const CHANNELS = {
@@ -199,6 +207,11 @@ export const CHANNELS = {
     'open-external': 'action',
     'open-data-folder': 'action',
     'open-licences': 'action',
+    'configure-backup': 'command',
+    'choose-backup-folder': 'command',
+    'back-up-now': 'command',
+    'export-data': 'action',
+    'restore-from-export': 'action',
 } as const satisfies Record<keyof ChannelMap, ChannelKind>;
 
 export type ChannelName = keyof ChannelMap;

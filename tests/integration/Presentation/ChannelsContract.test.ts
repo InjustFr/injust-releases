@@ -26,9 +26,12 @@ describe('channels contract', () => {
         }
     });
 
-    it('notes changes only for commands', () => {
+    it('notes changes only for commands, except the backup itself', () => {
         for (const channel of app.kernel.channels) {
-            expect(channel.notesChange).toBe(channel.kind === 'command');
+            expect([channel.name, channel.notesChange]).toEqual([
+                channel.name,
+                channel.kind === 'command' && channel.name !== 'back-up-now',
+            ]);
         }
     });
 });

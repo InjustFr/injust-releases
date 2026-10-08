@@ -52,7 +52,7 @@ No Docker: tests run on the host, on Electron's own Node (`ELECTRON_RUN_AS_NODE`
 
 ## Data
 
-userData `~/Library/Application Support/Injust Releases/` (dev: `Injust Releases (dev)`). The live database `injust-releases.sqlite` never moves and never goes in a synced folder. Backups (opt-in) are JSON in the chosen folder. Migrations are numbered SQL in `src/main/Infrastructure/Persistence/Sqlite/migrations/` (`0001_initial_schema.sql` holds every table), forward-only, run with foreign keys off and checked with `foreign_key_check`; a database from a newer app is refused first, and a snapshot is taken before migrating an existing database. A restore from an export is applied at the next start.
+userData `~/Library/Application Support/Injust Releases/` (dev: `Injust Releases (dev)`). The live database `injust-releases.sqlite` never moves and never goes in a synced folder. Backups (opt-in) are JSON in the chosen folder, written 10 min after the last change (checked every minute on the `CommandQueue`) and once, synchronously, in `before-quit`; exports go to the path of main's save dialog (`Infrastructure/Backup`). Migrations are numbered SQL in `src/main/Infrastructure/Persistence/Sqlite/migrations/` (`0001_initial_schema.sql` holds every table), forward-only, run with foreign keys off and checked with `foreign_key_check`; a database from a newer app is refused first, and a snapshot is taken before migrating an existing database. A restore from an export is applied at the next start (`SqliteRestorer`, before the database opens; the outcome is `SessionView.bootNotice`).
 
 ## Design amendments
 

@@ -80,6 +80,7 @@
             "detail": "La base de données n’a pas passé sa vérification d’intégrité. Affiche-la dans le Finder pour en garder une copie, puis restaure tes données depuis un export."
         },
         "showInFinder": "Afficher dans le Finder",
+        "restoreFromExport": "Restaurer depuis un export…",
         "quit": "Quitter"
     }
 }

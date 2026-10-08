@@ -19,7 +19,12 @@ import { ReorderTracksHandler } from './Application/Catalog/ReorderTracks/Reorde
 import { RescheduleReleaseHandler } from './Application/Catalog/RescheduleRelease/RescheduleReleaseHandler';
 import { ShowReleaseHandler } from './Application/Catalog/ShowRelease/ShowReleaseHandler';
 import type { Clock } from './Application/Clock';
+import { BackUpNowHandler } from './Application/Data/BackUpNow/BackUpNowHandler';
 import { BackupScheduler } from './Application/Data/BackupScheduler';
+import { ChooseBackupFolderHandler } from './Application/Data/ChooseBackupFolder/ChooseBackupFolderHandler';
+import { ConfigureBackupHandler } from './Application/Data/ConfigureBackup/ConfigureBackupHandler';
+import { ExportDataHandler } from './Application/Data/ExportData/ExportDataHandler';
+import { RestoreFromExportHandler } from './Application/Data/RestoreFromExport/RestoreFromExportHandler';
 import { AcceptLinkSuggestionsHandler } from './Application/Library/AcceptLinkSuggestions/AcceptLinkSuggestionsHandler';
 import { AddLibraryRootHandler } from './Application/Library/AddLibraryRoot/AddLibraryRootHandler';
 import { EditFileLinkHandler } from './Application/Library/EditFileLink/EditFileLinkHandler';
@@ -77,11 +82,16 @@ import { Today } from './Application/Today';
 import type { UrlSchemes } from './Application/UrlSchemes';
 import type { WindowStateStore } from './Application/WindowStateStore';
 import type { PreferencesRepository } from './Domain/Preferences/PreferencesRepository';
+import { NodeBackupStore } from './Infrastructure/Backup/NodeBackupStore';
+import { NodeExportReader } from './Infrastructure/Backup/NodeExportReader';
+import { SqliteDataDump } from './Infrastructure/Backup/SqliteDataDump';
 import { CachedFileProbe } from './Infrastructure/Files/CachedFileProbe';
 import { NodeFileSystem } from './Infrastructure/Files/NodeFileSystem';
 import { NodeMediaSource } from './Infrastructure/Files/NodeMediaSource';
+import { JsonPendingRestore } from './Infrastructure/Persistence/JsonPendingRestore';
 import { Migrator } from './Infrastructure/Persistence/Sqlite/Migrator';
-import { SCHEMA_MIGRATIONS } from './Infrastructure/Persistence/Sqlite/SchemaMigrations';
+import { LATEST_SCHEMA_VERSION, SCHEMA_MIGRATIONS } from './Infrastructure/Persistence/Sqlite/SchemaMigrations';
+import { SqliteRestorer } from './Infrastructure/Persistence/SqliteRestorer';
 import { Snapshots } from './Infrastructure/Persistence/Sqlite/Snapshots';
 import { SqliteCatalogReader } from './Infrastructure/Persistence/Sqlite/SqliteCatalogReader';
 import { SqliteDatabase } from './Infrastructure/Persistence/Sqlite/SqliteDatabase';
@@ -116,6 +126,11 @@ import { showReleaseChannel } from './Presentation/Ipc/Catalog/ShowReleaseChanne
 import type { AnyChannel } from './Presentation/Ipc/Channel';
 import { CommandQueue } from './Presentation/Ipc/CommandQueue';
 import { Dispatcher } from './Presentation/Ipc/Dispatcher';
+import { backUpNowChannel } from './Presentation/Ipc/Data/BackUpNowChannel';
+import { chooseBackupFolderChannel } from './Presentation/Ipc/Data/ChooseBackupFolderChannel';
+import { configureBackupChannel } from './Presentation/Ipc/Data/ConfigureBackupChannel';
+import { exportDataChannel } from './Presentation/Ipc/Data/ExportDataChannel';
+import { restoreFromExportChannel } from './Presentation/Ipc/Data/RestoreFromExportChannel';
 import { ErrorMapper } from './Presentation/Ipc/ErrorMapper';
 import { acceptLinkSuggestionsChannel } from './Presentation/Ipc/Library/AcceptLinkSuggestionsChannel';
 import { addLibraryRootChannel } from './Presentation/Ipc/Library/AddLibraryRootChannel';
@@ -241,6 +256,11 @@ export interface KernelHandlers {
     importSongFolders: ImportSongFoldersHandler;
     scanLinkSuggestions: ScanLinkSuggestionsHandler;
     acceptLinkSuggestions: AcceptLinkSuggestionsHandler;
+    configureBackup: ConfigureBackupHandler;
+    chooseBackupFolder: ChooseBackupFolderHandler;
+    backUpNow: BackUpNowHandler;
+    exportData: ExportDataHandler;
+    restoreFromExport: RestoreFromExportHandler;
     resolveLinkedFile: ResolveLinkedFileHandler;
     openLinkedMedia: OpenLinkedMediaHandler;
 }
@@ -263,6 +283,12 @@ export class Kernel {
     }
 
     static boot(config: KernelConfig, native: Native): Kernel {
+        const notice = new SqliteRestorer(
+            Kernel.databasePath(config.userDataDir),
+            config.userDataDir,
+            config.clock,
+            config.logger,
+        ).applyPending();
         const database = SqliteDatabase.open(Kernel.databasePath(config.userDataDir));
         try {
             new Migrator(config.clock, new Snapshots(join(config.userDataDir, 'snapshots'), config.clock)).migrate(
@@ -278,7 +304,10 @@ export class Kernel {
         const preferences = new SqlitePreferencesRepository(database);
         const today = new Today(config.clock);
         const app: AppInfo = { versions: config.versions, userDataDir: config.userDataDir, home: config.home };
-        const bootNotice = (): BootNoticeView | null => null;
+        const bootNotice = (): BootNoticeView | null => notice;
+        const backupScheduler = new BackupScheduler(() => preferences.get().backup().enabled, preferences.get().lastBackupAt());
+        const backupStore = new NodeBackupStore();
+        const dump = new SqliteDataDump(database);
         const songs = new SqliteSongRepository(database);
         const releases = new SqliteReleaseRepository(database);
         const plans = new SqlitePlanRepository(database);
@@ -306,16 +335,17 @@ export class Kernel {
         );
 
         const showSession = new ShowSessionHandler(preferences, config.systemLanguages, config.appVersion, bootNotice);
+        const showSettings = new ShowSettingsHandler(
+            showSession,
+            preferences,
+            new SqliteDatabaseFacts(database),
+            today,
+            app,
+            config.systemLanguages,
+        );
         const handlers: KernelHandlers = {
             showSession,
-            showSettings: new ShowSettingsHandler(
-                showSession,
-                preferences,
-                new SqliteDatabaseFacts(database),
-                today,
-                app,
-                config.systemLanguages,
-            ),
+            showSettings,
             chooseLanguage: new ChooseLanguageHandler(preferences, transaction, showSession),
             chooseAppearance: new ChooseAppearanceHandler(preferences, transaction, showSession),
             listReleases: new ListReleasesHandler(catalog, reader, today),
@@ -372,6 +402,20 @@ export class Kernel {
             importSongFolders: new ImportSongFoldersHandler(previewSongFolderImport, songs, links, roots, probe, transaction, today),
             scanLinkSuggestions: new ScanLinkSuggestionsHandler(roots, catalog, walker, reader, probe, preferences),
             acceptLinkSuggestions: new AcceptLinkSuggestionsHandler(writer),
+            configureBackup: new ConfigureBackupHandler(preferences, backupStore, transaction, showSettings, config.home),
+            chooseBackupFolder: new ChooseBackupFolderHandler(preferences, backupStore, fileSystem, transaction, showSettings, config.home),
+            backUpNow: new BackUpNowHandler(
+                preferences,
+                backupStore,
+                dump,
+                backupScheduler,
+                transaction,
+                today,
+                config.appVersion,
+                config.home,
+            ),
+            exportData: new ExportDataHandler(backupStore, dump, today, config.appVersion),
+            restoreFromExport: Kernel.restoreHandler(config),
             resolveLinkedFile,
             openLinkedMedia: new OpenLinkedMediaHandler(links, roots, new NodeMediaSource()),
         };
@@ -441,12 +485,29 @@ export class Kernel {
             openExternalChannel(native.shell),
             openDataFolderChannel(native.shell, config.userDataDir),
             openLicencesChannel(native.shell, config.licences),
+            configureBackupChannel(handlers.configureBackup),
+            chooseBackupFolderChannel(handlers.chooseBackupFolder, native.dialogs),
+            backUpNowChannel(handlers.backUpNow),
+            exportDataChannel(handlers.exportData, native.dialogs),
+            restoreFromExportChannel(handlers.restoreFromExport, native.dialogs, native.lifecycle),
         ];
 
-        const backupScheduler = new BackupScheduler(() => preferences.get().backup().enabled, preferences.get().lastBackupAt());
         const windowState = new JsonWindowStateStore(join(config.userDataDir, 'window-state.json'));
 
         return new Kernel(config, database, handlers, channels, preferences, backupScheduler, windowState, new CommandQueue(), probe);
+    }
+
+    static restoreHandler(config: KernelConfig): RestoreFromExportHandler {
+        return new RestoreFromExportHandler(
+            new NodeExportReader(),
+            new JsonPendingRestore(config.userDataDir),
+            config.clock,
+            LATEST_SCHEMA_VERSION,
+        );
+    }
+
+    static requestRestore(config: KernelConfig, path: string): void {
+        Kernel.restoreHandler(config).handle(path);
     }
 
     dispatcher(guard: TrustPolicy): Dispatcher {

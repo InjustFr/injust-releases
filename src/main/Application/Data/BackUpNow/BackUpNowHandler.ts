@@ -1,0 +1,82 @@
+import type { BackupReportView } from '../../../../contract/views';
+import { BACKUPS_KEPT, BackupFiles } from '../../../Domain/Data/BackupFiles';
+import { LibraryPath } from '../../../Domain/Library/LibraryPath';
+import { BackupFolderUnavailable } from '../../../Domain/Preferences/Exception/BackupFolderUnavailable';
+import { BackupNotConfigured } from '../../../Domain/Preferences/Exception/BackupNotConfigured';
+import type { PreferencesRepository } from '../../../Domain/Preferences/PreferencesRepository';
+import { DomainException } from '../../../Domain/Shared/Exception/DomainException';
+import type { Instant } from '../../../Domain/Shared/Instant';
+import type { Today } from '../../Today';
+import type { Transaction } from '../../Transaction';
+import type { BackupScheduler } from '../BackupScheduler';
+import type { BackupStore } from '../BackupStore';
+import type { DataDump } from '../DataDump';
+
+export interface BackupAttempt {
+    readonly at: Instant;
+    readonly error: string | null;
+}
+
+const messageOf = (error: unknown): string =>
+    error instanceof DomainException ? error.key : error instanceof Error ? error.message : String(error);
+
+export class BackUpNowHandler {
+    constructor(
+        private readonly preferences: PreferencesRepository,
+        private readonly store: BackupStore,
+        private readonly dump: DataDump,
+        private readonly scheduler: BackupScheduler,
+        private readonly transaction: Transaction,
+        private readonly today: Today,
+        private readonly appVersion: string,
+        private readonly home: string,
+    ) {}
+
+    handle(): BackupReportView {
+        return this.backUp();
+    }
+
+    attempt(): BackupAttempt {
+        const now = this.today.now();
+        try {
+            this.backUp();
+            return { at: now, error: null };
+        } catch (error) {
+            return { at: now, error: messageOf(error) };
+        }
+    }
+
+    private backUp(): BackupReportView {
+        const backup = this.preferences.get().backup();
+        if (!backup.enabled || backup.folder === null) {
+            throw new BackupNotConfigured();
+        }
+        const now = this.today.now();
+        try {
+            if (!this.store.writable(backup.folder)) {
+                throw new BackupFolderUnavailable(LibraryPath.display(backup.folder, this.home));
+            }
+            const dump = this.dump.export(this.appVersion, now);
+            const file = this.store.write(backup.folder, BackupFiles.name(this.today.date()), dump.json);
+            const pruned = this.store.prune(backup.folder, BACKUPS_KEPT);
+            this.record(now, null);
+            return { file, at: now.toString(), pruned };
+        } catch (error) {
+            this.record(now, messageOf(error));
+            throw error;
+        }
+    }
+
+    private record(at: Instant, error: string | null): void {
+        this.transaction.run(() => {
+            const preferences = this.preferences.get();
+            if (error === null) {
+                preferences.recordBackup(at);
+            } else {
+                preferences.recordBackupFailure(at, error);
+            }
+            this.preferences.save(preferences);
+        });
+        this.scheduler.recorded(at);
+    }
+}

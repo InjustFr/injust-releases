@@ -1,9 +1,46 @@
 # Data
 
-- **B1** The live database is `injust-releases.sqlite` in the app's Application Support folder (`~/Library/Application Support/Injust Releases/`; the development build uses `Injust Releases (dev)`). It is **never moved**: only JSON backups and exports go to synced folders, because a synced SQLite file with its write-ahead log would be corrupted by the sync. The database opens in WAL mode with foreign keys on, and a database that fails its integrity check is not opened: the app shows why and offers to show it in Finder. — `index.ts` (userData), `Kernel`, `SqliteDatabase`, `DatabaseDamaged`, `StartupDialog`
+- **B1** The live database is `injust-releases.sqlite` in the app's Application Support folder (`~/Library/Application Support/Injust Releases/`; the development build uses `Injust Releases (dev)`). It is **never moved**: only JSON backups and exports go to synced folders, because a synced SQLite file with its write-ahead log would be corrupted by the sync. The database opens in WAL mode with foreign keys on, and a database that fails its integrity check is not opened: the app shows why and offers to show it in Finder or to restore an export (B5). — `index.ts` (userData), `Kernel`, `SqliteDatabase`, `DatabaseDamaged`, `StartupDialog`
+- **B2** **Automatic backup** is opt-in and needs a folder, chosen in a dialog that the app opens itself (choosing it turns backups on). The folder may be synced, and may sit inside a library root: the import, the suggestions and Find skip it (I1, I7, F8).
+  - It writes `injust-releases-YYYY-MM-DD.json` (one file a day, overwritten the same day) as a `.part` file that is synced to disk and then renamed, so a half-written file is never uploaded.
+  - It runs **10 minutes** after the last change (checked every minute, through the same queue as every other command), and once when the app quits, synchronously, without delaying the quit or a macOS logout. Back up now runs it at once. A backup is not itself a change.
+  - It keeps the **30 newest** backup files and deletes older files with exactly that name pattern (`injust-releases-YYYY-MM-DD.json`), and nothing else.
+  — `BackupScheduler`, `BackUpNowHandler`, `ChooseBackupFolderHandler`, `ConfigureBackupHandler`, `NodeBackupStore`, `BackupFiles`, `index.ts`
+- **B3** A failed backup is recorded (when, and why) and shown in Settings. Back up now reports it; a scheduled or quit backup only records it. It never blocks or delays quitting, and it is not retried in the same quit. Backups cannot be turned on without a folder the app can write to. — `Preferences::recordBackupFailure()`, `BackUpNowHandler::attempt()`, `BackupNotConfigured`, `BackupFolderUnavailable`
+- **B4** **Export** writes the full JSON to the path chosen in a save dialog opened by the app (default name `injust-releases-export-YYYY-MM-DD.json`); `.json` is appended when missing. It uses the same `.part` and rename as backups. — `ExportDataHandler`, `exportDataChannel`
+- **B5** **Restore** replaces all data from an export, after confirmation, at the next start:
+  - the app checks the chosen file, records it (`restore-pending.json` in its data folder) and relaunches;
+  - before opening the database it reads and checks the file again, loads it into a fresh database migrated to the export's schema, migrates it to the current one, and checks its foreign keys and integrity;
+  - only then it saves the current database in its snapshots (`snapshots/before-restore-<time>.sqlite`; a database that cannot be opened is renamed `injust-releases.corrupt-<time>.sqlite` instead) and swaps the new one in;
+  - exports from a newer app version are refused (`data.newer_export`); older ones are migrated; a file that is not an export, or whose rows do not fit the tables, is refused (`data.not_an_export`);
+  - if anything fails, the current data stays and the error is shown once at the next start.
+  When the database fails its integrity check at start, the startup dialog offers the same restore.
+  — `RestoreFromExportHandler`, `SqliteRestorer`, `JsonPendingRestore`, `ExportDocument`, `NotAnExport`, `ExportFromNewerVersion`, `SessionView.bootNotice`, `StartupDialog`
 - **B6** At startup, pending **migrations** run in order, numbered `0001_…sql` upwards, each in its own transaction:
   - a database written by a **newer** app version is refused first, before anything is changed (the app shows "This database was written by a newer version of Injust Releases." and quits);
   - an existing database is **snapshotted** first (`snapshots/before-migration-<from>-<to>-<time>.sqlite`), and the **5 newest** snapshots of each kind are kept;
   - migrations run with **foreign keys off**, so rebuilding a table never cascades into its children, and they must leave `foreign_key_check` empty, otherwise the app refuses to start;
   - foreign keys are always switched back on afterwards.
   — `Migrator`, `Snapshots`, `DatabaseFromNewerApp`, `MigrationBrokeIntegrity`, `schema_migrations`
+- **B7** The export format is `{format: "injust-releases", schemaVersion, appVersion, exportedAt, tables}`, pretty-printed with 2 spaces so that Nextcloud diffs stay readable. `tables` holds, in this order, `library_roots`, `songs`, `stages`, `releases`, `tracks`, `plan_steps`, `file_links` and `preferences`, each a list of rows exactly as stored (column name → value, in column order). `schemaVersion` is the highest applied migration. — `SqliteDataDump`, `ExportTables`, `ExportDocument`
+
+## Export format
+
+```json
+{
+  "format": "injust-releases",
+  "schemaVersion": 1,
+  "appVersion": "0.1.0",
+  "exportedAt": "2026-10-08T07:00:00.000Z",
+  "tables": {
+    "library_roots": [],
+    "songs": [],
+    "stages": [],
+    "releases": [],
+    "tracks": [],
+    "plan_steps": [],
+    "file_links": [],
+    "preferences": []
+  }
+}
+```

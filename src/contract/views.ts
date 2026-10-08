@@ -44,7 +44,7 @@ export interface CanceledView {
     canceled: true;
 }
 
-export type BootNoticeView = { type: 'restored'; rows: number; snapshot: string } | { type: 'restore_failed'; error: ErrorView };
+export type BootNoticeView = { type: 'restored'; rows: number; snapshot: string | null } | { type: 'restore_failed'; error: ErrorView };
 
 export interface SessionView {
     language: Language;

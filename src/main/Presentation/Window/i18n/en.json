@@ -80,6 +80,7 @@
             "detail": "The database failed its integrity check. Show it in Finder to keep a copy, then restore your data from an export."
         },
         "showInFinder": "Show in Finder",
+        "restoreFromExport": "Restore From Export…",
         "quit": "Quit"
     }
 }
