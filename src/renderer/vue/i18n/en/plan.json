@@ -7,5 +7,30 @@
         "promotion": "Promotion",
         "release": "Release week",
         "review": "Review"
+    },
+    "gate": {
+        "mixed": "{done} of {total} mixed",
+        "mastered": "{done} of {total} mastered",
+        "notMixed": "{songs} isn’t mixed yet. | {songs} aren’t mixed yet.",
+        "noMaster": "{songs} has no master yet. | {songs} have no master yet.",
+        "noTracks": "Add songs to this release first.",
+        "singleOn": "{single}, out {dayYear}.",
+        "singleOut": "{single}, out since {dayYear}.",
+        "noSingle": "No single scheduled yet.",
+        "auto": {
+            "mixing": "Completes itself when every song is mixed.",
+            "mastering": "Completes itself when every song is mastered.",
+            "single": "Completes itself when the single is out."
+        }
+    },
+    "pitch": {
+        "all": "Can be pitched: all {n} songs.",
+        "some": "Can be pitched: {songs}.",
+        "none": "Every song on this release is already out, so none can be pitched."
+    },
+    "isrc": {
+        "reuse": "Reuse the ISRC of {song}: {isrc}.",
+        "missing": "{song} is already out as a single, but its ISRC isn’t recorded.",
+        "copied": "ISRC copied."
     }
 }

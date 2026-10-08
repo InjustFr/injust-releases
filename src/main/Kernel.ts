@@ -22,6 +22,15 @@ import type { Clock } from './Application/Clock';
 import { BackupScheduler } from './Application/Data/BackupScheduler';
 import type { Logger } from './Application/Logger';
 import { ChooseAppearanceHandler } from './Application/Preferences/ChooseAppearance/ChooseAppearanceHandler';
+import { AddPlanStepHandler } from './Application/Planning/AddPlanStep/AddPlanStepHandler';
+import { CatchUpPlanHandler } from './Application/Planning/CatchUpPlan/CatchUpPlanHandler';
+import { DeletePlanStepHandler } from './Application/Planning/DeletePlanStep/DeletePlanStepHandler';
+import { EditPlanStepHandler } from './Application/Planning/EditPlanStep/EditPlanStepHandler';
+import { MovePlanStepHandler } from './Application/Planning/MovePlanStep/MovePlanStepHandler';
+import { PinPlanStepHandler } from './Application/Planning/PinPlanStep/PinPlanStepHandler';
+import { RestoreTemplateStepsHandler } from './Application/Planning/RestoreTemplateSteps/RestoreTemplateStepsHandler';
+import { SetStepStatusHandler } from './Application/Planning/SetStepStatus/SetStepStatusHandler';
+import { ShowNextHandler } from './Application/Planning/ShowNext/ShowNextHandler';
 import { ChooseLanguageHandler } from './Application/Preferences/ChooseLanguage/ChooseLanguageHandler';
 import { ShowSessionHandler } from './Application/Preferences/ShowSession/ShowSessionHandler';
 import { ShowSettingsHandler } from './Application/Preferences/ShowSettings/ShowSettingsHandler';
@@ -80,6 +89,15 @@ import type { AnyChannel } from './Presentation/Ipc/Channel';
 import { CommandQueue } from './Presentation/Ipc/CommandQueue';
 import { Dispatcher } from './Presentation/Ipc/Dispatcher';
 import { ErrorMapper } from './Presentation/Ipc/ErrorMapper';
+import { addPlanStepChannel } from './Presentation/Ipc/Planning/AddPlanStepChannel';
+import { catchUpPlanChannel } from './Presentation/Ipc/Planning/CatchUpPlanChannel';
+import { deletePlanStepChannel } from './Presentation/Ipc/Planning/DeletePlanStepChannel';
+import { editPlanStepChannel } from './Presentation/Ipc/Planning/EditPlanStepChannel';
+import { movePlanStepChannel } from './Presentation/Ipc/Planning/MovePlanStepChannel';
+import { pinPlanStepChannel } from './Presentation/Ipc/Planning/PinPlanStepChannel';
+import { restoreTemplateStepsChannel } from './Presentation/Ipc/Planning/RestoreTemplateStepsChannel';
+import { setStepStatusChannel } from './Presentation/Ipc/Planning/SetStepStatusChannel';
+import { showNextChannel } from './Presentation/Ipc/Planning/ShowNextChannel';
 import { chooseAppearanceChannel } from './Presentation/Ipc/Preferences/ChooseAppearanceChannel';
 import { chooseLanguageChannel } from './Presentation/Ipc/Preferences/ChooseLanguageChannel';
 import { showSessionChannel } from './Presentation/Ipc/Preferences/ShowSessionChannel';
@@ -153,6 +171,15 @@ export interface KernelHandlers {
     removeStage: RemoveStageHandler;
     completeSongStages: CompleteSongStagesHandler;
     chooseFinalMaster: ChooseFinalMasterHandler;
+    showNext: ShowNextHandler;
+    setStepStatus: SetStepStatusHandler;
+    addPlanStep: AddPlanStepHandler;
+    editPlanStep: EditPlanStepHandler;
+    movePlanStep: MovePlanStepHandler;
+    pinPlanStep: PinPlanStepHandler;
+    deletePlanStep: DeletePlanStepHandler;
+    restoreTemplateSteps: RestoreTemplateStepsHandler;
+    catchUpPlan: CatchUpPlanHandler;
 }
 
 export class Kernel {
@@ -193,8 +220,8 @@ export class Kernel {
         const plans = new SqlitePlanRepository(database);
         const linkPaths = new SqliteLinkPaths(database);
         const songLinks = new SqliteSongLinks(database);
-        const showSong = new ShowSongHandler(songs, releases, today);
         const catalog = new SqliteCatalogReader(releases, songs, plans);
+        const showSong = new ShowSongHandler(catalog, today);
         const missingLinks = new StatMissingLinks(linkPaths);
         const showRelease = new ShowReleaseHandler(catalog, missingLinks, today);
 
@@ -227,7 +254,7 @@ export class Kernel {
             detachSingle: new DetachSingleHandler(releases, transaction, today, showRelease),
             chooseCover: new ChooseCoverHandler(releases, new SqliteReleaseLinks(linkPaths), transaction, today, showRelease),
             acknowledgeReleaseDay: new AcknowledgeReleaseDayHandler(releases, transaction, today, showRelease),
-            listSongs: new ListSongsHandler(songs, releases, today),
+            listSongs: new ListSongsHandler(catalog, today),
             showSong,
             createSong: new CreateSongHandler(songs, transaction, today),
             editSong: new EditSongHandler(songs, transaction, today, showSong),
@@ -242,6 +269,15 @@ export class Kernel {
             removeStage: new RemoveStageHandler(songs, songLinks, transaction, today, showSong),
             completeSongStages: new CompleteSongStagesHandler(songs, transaction, today, showSong),
             chooseFinalMaster: new ChooseFinalMasterHandler(songs, songLinks, transaction, today, showSong),
+            showNext: new ShowNextHandler(catalog, missingLinks, today),
+            setStepStatus: new SetStepStatusHandler(plans, transaction, today, showRelease),
+            addPlanStep: new AddPlanStepHandler(releases, plans, transaction, today, showRelease),
+            editPlanStep: new EditPlanStepHandler(plans, transaction, showRelease),
+            movePlanStep: new MovePlanStepHandler(releases, plans, transaction, showRelease),
+            pinPlanStep: new PinPlanStepHandler(releases, plans, transaction, showRelease),
+            deletePlanStep: new DeletePlanStepHandler(plans, transaction, showRelease),
+            restoreTemplateSteps: new RestoreTemplateStepsHandler(releases, plans, transaction, today, showRelease),
+            catchUpPlan: new CatchUpPlanHandler(releases, plans, transaction, today, showRelease),
         };
 
         const channels: AnyChannel[] = [
@@ -280,6 +316,15 @@ export class Kernel {
             removeStageChannel(handlers.removeStage),
             completeSongStagesChannel(handlers.completeSongStages),
             chooseFinalMasterChannel(handlers.chooseFinalMaster),
+            showNextChannel(handlers.showNext),
+            setStepStatusChannel(handlers.setStepStatus),
+            addPlanStepChannel(handlers.addPlanStep),
+            editPlanStepChannel(handlers.editPlanStep),
+            movePlanStepChannel(handlers.movePlanStep),
+            pinPlanStepChannel(handlers.pinPlanStep),
+            deletePlanStepChannel(handlers.deletePlanStep),
+            restoreTemplateStepsChannel(handlers.restoreTemplateSteps),
+            catchUpPlanChannel(handlers.catchUpPlan),
             openExternalChannel(native.shell),
             openLicencesChannel(native.shell, config.licences),
         ];

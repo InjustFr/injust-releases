@@ -2,11 +2,11 @@
 
 > D is the release date. Offsets are days relative to D (negative = before). Days are in the computer's time zone.
 
-> Rules P4, P6–P8, P10–P13, D3, D4, X3 and X5 (editing steps, catch-up, the What's next agenda and needed-by days) are added with the plan editing feature; the numbers below are final.
-
 - **P1** Creating a release **launches its plan**: with a D before today (back catalogue) the plan is empty and the release is celebrated (R8); otherwise the plan is generated from the template of its type (see the tables below), even without D. Promoting a single (K7) follows the same rule. — `ReleaseLaunch`, `Plan::generate()`, `CreateReleaseHandler`, `PromoteTrackToSingleHandler`, `PlanTemplates`
 - **P2** A step's **deadline** = its pinned day if pinned, else D + offset. An unpinned step has no deadline without D; a pinned step keeps its day (a booked photo shoot is real). — `Plan::deadlineOf()`, `PlanStep::deadline()`
 - **P3** **Rescheduling D** moves every unpinned step and keeps its offset (template or custom). Done and skipped steps keep their status. Pinned steps do not move. — `Plan::deadlineOf()` (deadlines are derived, never stored)
+- **P4** **Moving a step** to a day sets its offset to (day − D) and marks it **moved**. It needs D, and moving a pinned step unpins it. **Pinning** fixes a day instead, with or without D, and also marks the step moved. **Unpinning** keeps the step on its day when D is set (the offset becomes day − D), so it moves with D from there; without D the step goes back to its offset. An offset stays within −730..365 days.
+  — `Plan::moveStep()`, `Plan::pinStep()`, `PlanStep::unpinned()`, `PlanNeedsReleaseDate`, `OffsetOutOfRange`
 - **P5** **Changing the release type** reconciles the plan with the new template:
   - custom steps, and template steps that Louis touched (started, done, skipped, moved, pinned, retitled or annotated), are kept;
   - untouched template steps (to do, never moved, no title or notes) whose key is not in the new template are removed;
@@ -14,13 +14,30 @@
   - missing keys are added.
   - An empty plan (back catalogue, P1) stays empty.
   — `Plan::reconcile()`, `PlanStep::isUntouched()`, `ChangeReleaseTypeHandler`
+- **P6** Template steps cannot be deleted, only skipped. Custom steps can be deleted, with their file links (**never the files**). — `Plan::deleteStep()`, `TemplateStepNotDeletable`, FK `file_links.plan_step_id ON DELETE CASCADE`
+- **P7** **Restore template steps** adds the template keys missing from the plan, at their template offset, and changes nothing else. Running it twice adds nothing. On an empty back-catalogue plan (P1) it generates the whole template. — `Plan::restoreTemplateSteps()`, `RestoreTemplateStepsHandler`
+- **P8** Steps use the same four statuses as stages (G1, without G3): done or skipped records `completedAt`, reopening clears it. — `Plan::setStepStatus()`, `PlanStep::withStatus()`
 - **P9** Steps are ordered by deadline (none last), then offset, then position, then id. — `Plan::ordered()`
+- **P10** A **custom step** has a title (1–120 characters after trimming), a phase, and an offset (−730..365) or a deadline. A deadline needs D and is stored as its offset from D. Custom steps come after the template steps in position order. — `Plan::addStep()`, `Plan::addStepOn()`, `AddPlanStepHandler`, `EmptyStepTitle`, `OffsetOutOfRange`, `PlanNeedsReleaseDate`
+- **P11** A template step's title can be overridden. Clearing it restores the template title. A custom step always keeps a title. Any step takes notes (up to 2000 characters). — `Plan::editStep()`, `PlanStep::edited()`, `EmptyStepTitle`
+- **P12** **Catch up** closes, in one action, every open step of a release that is not gated and whose deadline is before today, as **done** or **skipped** (Louis chooses). Gated steps, steps due today or later and steps without a deadline are untouched. The release page offers it when 3 or more steps are overdue, which is typical when a release already in progress is entered. — `Plan::catchUp()`, `CatchUpPlanHandler`
+- **P13** Once a release's **DistroKid upload step is done**, rescheduling D, changing the type and editing the tracklist show a notice: DistroKid already holds the old data, so edit the release there (a re-upload starts delivery over and may cost the pitch); the pre-save, Canvas and cover reveal also carry the old date. Nothing is blocked. — `ReleaseViews` (`deliveredToDistributor`)
 
 ## Dates
 
 - **D1** "Today" is the computer's current date in its time zone, as the app process sees it; a change of the system time zone applies after a restart. — `Today`, `SystemClock`
-- **D2** A step is **overdue** when it is open (to do or in progress) and its deadline is before today. Done or skipped steps, and steps without a deadline, are never overdue. Pinned steps of an unscheduled release can be overdue. Gated steps are judged on their effective status (X2). — `PlanViews`
-- **D5** A step is **due soon** when it is open and its deadline is from today to today + 7. — `PlanViews`
+- **D2** A step is **overdue** when it is open (to do or in progress) and its deadline is before today. Done or skipped steps, and steps without a deadline, are never overdue. Pinned steps of an unscheduled release can be overdue. Gated steps are judged on their effective status (X2). A deadline that is today is not overdue, whatever the hour. — `Deadlines`, `PlanViews`
+- **D3** **What's next** lists every open step that has a deadline, of every release (out or not, scheduled or not, pinned steps included), and every open Mixing or Mastering stage at its needed-by day (X3), grouped into:
+  - **overdue** (before today);
+  - **this week** (today to the coming Friday; a Friday ends its own week);
+  - **next week** (the following Saturday to Friday);
+  - **later** (up to today + 56 days);
+  - **beyond** (counted, not listed).
+
+  Items are ordered by deadline, then release (by D, none last, then creation), then song stages before steps; steps then follow P9, and song stages their track position, Mixing before Mastering. The page also shows the next release (the earliest one not out with a D), the releases without D, the release-day announcement (R8) and up to **6 songs** with an open needed-by day (earliest day first, then the most advanced song).
+  — `ShowNextHandler`, `AgendaViews`, `AgendaWindow`
+- **D4** Weeks **end on Friday**, the release day: on What's next, this week runs to the coming Friday and next week from the Saturday after it to the following Friday. — `Day::fridayOnOrAfter()`, `AgendaWindow`
+- **D5** A step is **due soon** when it is open and its deadline is from today to today + 7. — `Deadlines`, `PlanViews`
 
 ## Production gates
 
@@ -30,12 +47,28 @@ The plan of a release watches the stages of its songs and its singles.
   - A gate is satisfied when every track's song has that stage done or skipped; a song without that stage counts as satisfied.
   - A release with no tracks never satisfies a gate.
   — `GateEvaluator`, `StepCatalogue`
-- **X2** A gated step is **done** when its gate is satisfied. It cannot be completed or started by hand; it can only be skipped or reopened, so its stored status is to do or skipped, and a skipped gated step stays skipped. — `PlanStep::effectiveStatus()`, `PlanViews`
+- **X2** A gated step is **done** when its gate is satisfied. It cannot be completed or started by hand (`GatedStepIsAutomatic`); it can only be skipped or reopened, so its stored status is to do or skipped, and a skipped gated step stays skipped. — `Plan::setStepStatus()`, `PlanStep::effectiveStatus()`, `PlanViews`
+- **X3** **Needed by**: each song's Mixing and Mastering stages take the **earliest** deadline among the gated steps (Final mixes approved, Masters delivered) of the releases that list the song and are **not out**.
+  - Gated steps that are skipped are ignored. Pinned gated steps count with their pinned day; unpinned ones of a release without D have no day.
+  - On the same day, the release that comes out first wins.
+  - The stage becomes **overdue** when it is still open after that day. A song's needed-by day is that of its first open gated stage.
+  — `NeededBy`, `SongViews`, `AgendaViews`
 - **X4** **Single slots** on EP and album plans:
   - **Lead single out** (rank 1: EP D−49, album D−63) and **Second single out** (rank 2: album D−35) are satisfied when the release has at least *rank* singles that are out.
   - Only singles with a D fill slots: the *rank*-th scheduled single by date fills slot *rank*. Unscheduled singles fill no slot and are ignored by W5, W6, W7 and K7.
   - A third single is outside the slots and gets K7's fallback date.
   — `GateEvaluator`, `Plan::slotSteps()`, `SingleAfterSlotCheck`, `SingleSchedule`
+- **X5** The **waterfall** follows from X3: a song released as a single first gets the single's earlier mix and master deadlines, and the album's later ones no longer matter for it until the single is out. — `NeededBy`
+
+## Notes on plan rows
+
+Each plan row shows one computed note instead of its hint, built from the release view:
+- a stage gate names the songs it still waits for ("She Needs Help and Song 5 aren't mixed yet.") and counts them ("1 of 5 mixed"); without tracks it asks for songs first;
+- a single slot names the single that fills it, or offers to mark a track as single;
+- **Spotify editorial pitch sent** lists the songs that can still be pitched: those on no release that is out (`pitchCandidates`);
+- **Metadata and credits ready** and **Uploaded to DistroKid** list each song already out on another release, with its ISRC to reuse or a request to record it (`reusedIsrcs`, W10).
+
+— `ReleaseViews`, `GateEvaluator`, `src/renderer/vue/plan/gateNote.ts`
 
 ## Phases
 

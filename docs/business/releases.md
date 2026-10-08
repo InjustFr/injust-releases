@@ -10,10 +10,10 @@
 - **R6** The **UPC** is optional: 12 or 13 digits, spaces removed. A UPC identifies one product, so **two releases cannot share one**: an EP that contains songs from earlier singles has a UPC of its own. An empty value clears it. — `Upc`, `InvalidUpc`, `EditReleaseHandler`, `DuplicateUpc`, unique index `releases_upc`
 - **R7** The **cover** is a link of kind artwork or visual **attached to the release**, with a previewable image type (PNG, JPEG, WebP, GIF). Unlinking it clears the cover. A cover whose file is missing on disk is not offered to the views (`coverLinkId` is null), and the choice is kept. — `Release::chooseCover()`, `FileTypes`, `CoverMustBeAnImage`, `CoverNotLinkedToRelease`, `ReleaseViews`, FK `releases.cover_link_id ON DELETE SET NULL`
 - **R8** **Release day** is celebrated once:
-  - The first What's next view on or after D announces the release; acknowledging it records `celebratedAt`. Acknowledging a release that is not out is refused, and acknowledging it again keeps the first record.
+  - The first What's next view on or after D announces the release; acknowledging it records `celebratedAt`. When several releases wait, the earliest one is announced first. Acknowledging a release that is not out is refused, and acknowledging it again keeps the first record.
   - A release **created with a D before today** (back catalogue) is recorded as celebrated at creation and starts with an empty plan (P1). D = today is release day: the plan is generated and the celebration is shown.
   - Rescheduling to a future day clears the record.
-  — `Release::celebrate()`, `Release::reschedule()`, `ReleaseLaunch`, `AcknowledgeReleaseDayHandler`, `ReleaseNotOut`
+  — `Release::celebrate()`, `Release::reschedule()`, `ReleaseLaunch`, `ShowNextHandler` (`celebration`), `AcknowledgeReleaseDayHandler`, `ReleaseNotOut`
 - **R9** **Deleting a release** deletes its tracklist, its plan and its file links (**never the files on disk**). Its songs are kept, and its singles become standalone singles that keep their date, plan and track. — `DeleteReleaseHandler`, FKs `tracks/plan_steps/file_links ON DELETE CASCADE`, `releases.parent_id ON DELETE SET NULL`
 - **R10** **Changing the type** is refused when it would break K6 or K9. Otherwise it reconciles the plan (P5). — `ChangeReleaseTypeHandler`, `Plan::reconcile()`
 

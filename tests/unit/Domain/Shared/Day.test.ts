@@ -32,6 +32,35 @@ describe('Day', () => {
         expect(Day.at(Instant.of('2026-10-08T06:59:00Z'), 'America/Los_Angeles').toString()).toBe('2026-10-07');
     });
 
+    it('reads the local day on both sides of the daylight saving changes', () => {
+        const at = (iso: string, zone = 'Europe/Paris'): string => Day.at(Instant.of(iso), zone).toString();
+        expect(at('2026-10-24T21:59:59Z')).toBe('2026-10-24');
+        expect(at('2026-10-24T22:00:00Z')).toBe('2026-10-25');
+        expect(at('2026-10-25T00:30:00Z')).toBe('2026-10-25');
+        expect(at('2026-10-25T01:30:00Z')).toBe('2026-10-25');
+        expect(at('2026-10-25T22:59:59Z')).toBe('2026-10-25');
+        expect(at('2026-10-25T23:00:00Z')).toBe('2026-10-26');
+        expect(at('2027-03-27T22:59:59Z')).toBe('2027-03-27');
+        expect(at('2027-03-27T23:00:00Z')).toBe('2027-03-28');
+        expect(at('2027-03-28T21:59:59Z')).toBe('2027-03-28');
+        expect(at('2027-03-28T22:00:00Z')).toBe('2027-03-29');
+        expect(at('2026-11-01T06:59:59Z', 'America/Los_Angeles')).toBe('2026-10-31');
+        expect(at('2026-11-01T07:00:00Z', 'America/Los_Angeles')).toBe('2026-11-01');
+        expect(at('2026-11-02T07:59:59Z', 'America/Los_Angeles')).toBe('2026-11-01');
+        expect(at('2026-11-02T08:00:00Z', 'America/Los_Angeles')).toBe('2026-11-02');
+    });
+
+    it('reads the local day around the new year in every direction from UTC', () => {
+        const at = (iso: string, zone: string): string => Day.at(Instant.of(iso), zone).toString();
+        expect(at('2026-12-31T22:59:59Z', 'Europe/Paris')).toBe('2026-12-31');
+        expect(at('2026-12-31T23:00:00Z', 'Europe/Paris')).toBe('2027-01-01');
+        expect(at('2027-01-01T04:59:59Z', 'America/New_York')).toBe('2026-12-31');
+        expect(at('2027-01-01T05:00:00Z', 'America/New_York')).toBe('2027-01-01');
+        expect(at('2026-12-31T10:59:59Z', 'Pacific/Auckland')).toBe('2026-12-31');
+        expect(at('2026-12-31T11:00:00Z', 'Pacific/Auckland')).toBe('2027-01-01');
+        expect(at('2026-12-31T23:59:59Z', 'UTC')).toBe('2026-12-31');
+    });
+
     it('adds days across months and years', () => {
         expect(Day.of('2026-01-31').plus(1).toString()).toBe('2026-02-01');
         expect(Day.of('2026-12-31').plus(1).toString()).toBe('2027-01-01');
@@ -42,6 +71,23 @@ describe('Day', () => {
     it('counts days across a daylight saving change', () => {
         expect(Day.of('2026-10-24').daysUntil(Day.of('2026-10-26'))).toBe(2);
         expect(Day.of('2026-10-26').daysUntil(Day.of('2026-10-24'))).toBe(-2);
+        expect(Day.of('2027-03-27').daysUntil(Day.of('2027-03-29'))).toBe(2);
+        expect(Day.of('2026-11-01').daysUntil(Day.of('2026-11-02'))).toBe(1);
+        expect(Day.of('2027-03-26').plus(7).toString()).toBe('2027-04-02');
+        expect(Day.of('2026-10-30').plus(-7).toString()).toBe('2026-10-23');
+    });
+
+    it('counts days across year boundaries and leap days', () => {
+        expect(Day.of('2026-12-31').daysUntil(Day.of('2027-01-01'))).toBe(1);
+        expect(Day.of('2027-01-08').plus(-56).toString()).toBe('2026-11-13');
+        expect(Day.of('2026-01-01').daysUntil(Day.of('2027-01-01'))).toBe(365);
+        expect(Day.of('2028-01-01').daysUntil(Day.of('2029-01-01'))).toBe(366);
+        expect(Day.of('2028-02-28').daysUntil(Day.of('2028-03-01'))).toBe(2);
+        expect(Day.of('2028-03-03').plus(-7).toString()).toBe('2028-02-25');
+        expect(Day.of('2028-03-07').plus(-7).toString()).toBe('2028-02-29');
+        expect(Day.of('1999-12-31').plus(1).toString()).toBe('2000-01-01');
+        expect(Day.of('1969-12-31').plus(1).toString()).toBe('1970-01-01');
+        expect(Day.of('1969-12-31').isoWeekday()).toBe(3);
     });
 
     it('compares days', () => {
@@ -65,6 +111,13 @@ describe('Day', () => {
         expect(Day.of('2027-08-27').fridayOnOrBefore().toString()).toBe('2027-08-27');
         expect(Day.of('2027-08-26').fridayOnOrBefore().toString()).toBe('2027-08-20');
         expect(Day.of('2027-08-29').fridayOnOrBefore().toString()).toBe('2027-08-27');
+    });
+
+    it('finds Fridays across the year boundary', () => {
+        expect(Day.of('2026-12-26').fridayOnOrAfter().toString()).toBe('2027-01-01');
+        expect(Day.of('2027-01-07').fridayOnOrBefore().toString()).toBe('2027-01-01');
+        expect(Day.of('2026-12-31').fridayOnOrBefore().toString()).toBe('2026-12-25');
+        expect(Day.of('2028-02-26').fridayOnOrAfter().toString()).toBe('2028-03-03');
     });
 
     it('finds the Friday that ends the week of a day', () => {

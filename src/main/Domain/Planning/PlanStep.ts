@@ -1,7 +1,11 @@
 import type { Day } from '../Shared/Day';
 import type { Id } from '../Shared/Id';
 import type { Instant } from '../Shared/Instant';
+import { OptionalText } from '../Shared/OptionalText';
+import { Title } from '../Shared/Title';
 import { WorkStatus, WorkStatuses } from '../Shared/WorkStatus';
+import { EmptyStepTitle } from './Exception/EmptyStepTitle';
+import { OffsetOutOfRange } from './Exception/OffsetOutOfRange';
 import type { Gate } from './Gate';
 import type { PlanPhase } from './PlanPhase';
 import type { TemplateStep } from './Template/PlanTemplate';
@@ -12,6 +16,21 @@ export const STEP_TITLE_MAX = 120;
 export const STEP_NOTES_MAX = 2000;
 export const STEP_OFFSET_MIN = -730;
 export const STEP_OFFSET_MAX = 365;
+
+export function checkedOffset(offsetDays: number): number {
+    if (!Number.isInteger(offsetDays) || offsetDays < STEP_OFFSET_MIN || offsetDays > STEP_OFFSET_MAX) {
+        throw new OffsetOutOfRange(STEP_OFFSET_MIN, STEP_OFFSET_MAX);
+    }
+    return offsetDays;
+}
+
+function customTitle(raw: string | null): string {
+    const title = raw === null ? '' : Title.normalize(raw, STEP_TITLE_MAX);
+    if (title === '') {
+        throw new EmptyStepTitle();
+    }
+    return title;
+}
 
 export interface PlanStepData {
     id: Id<'PlanStep'>;
@@ -43,6 +62,23 @@ export class PlanStep {
             moved: false,
             status: WorkStatus.Todo,
             position: step.position,
+            completedAt: null,
+            createdAt: now,
+        });
+    }
+
+    static custom(id: Id<'PlanStep'>, title: string, phase: PlanPhase, offsetDays: number, position: number, now: Instant): PlanStep {
+        return new PlanStep({
+            id,
+            key: null,
+            title: customTitle(title),
+            notes: null,
+            phase,
+            offsetDays: checkedOffset(offsetDays),
+            pinnedOn: null,
+            moved: false,
+            status: WorkStatus.Todo,
+            position,
             completedAt: null,
             createdAt: now,
         });
@@ -112,6 +148,10 @@ export class PlanStep {
         return this.data.key !== null;
     }
 
+    isGated(): boolean {
+        return this.gate() !== null;
+    }
+
     isOpen(): boolean {
         return WorkStatuses.isOpen(this.data.status);
     }
@@ -145,5 +185,38 @@ export class PlanStep {
             return this;
         }
         return new PlanStep({ ...this.data, phase: step.phase, offsetDays: step.offsetDays, position: step.position });
+    }
+
+    withStatus(status: WorkStatus, now: Instant): PlanStep {
+        if (status === this.data.status) {
+            return this;
+        }
+        return new PlanStep({ ...this.data, status, completedAt: WorkStatuses.isClosed(status) ? now : null });
+    }
+
+    edited(title: string | null, notes: string | null): PlanStep {
+        const normalized = title === null ? '' : Title.normalize(title, STEP_TITLE_MAX);
+        return new PlanStep({
+            ...this.data,
+            title: this.data.key === null ? customTitle(normalized) : normalized === '' ? null : normalized,
+            notes: OptionalText.of(notes, STEP_NOTES_MAX),
+        });
+    }
+
+    movedTo(offsetDays: number): PlanStep {
+        return new PlanStep({ ...this.data, offsetDays: checkedOffset(offsetDays), pinnedOn: null, moved: true });
+    }
+
+    pinnedAt(day: Day): PlanStep {
+        return new PlanStep({ ...this.data, pinnedOn: day, moved: true });
+    }
+
+    unpinned(releaseOn: Day | null): PlanStep {
+        const pinned = this.data.pinnedOn;
+        if (pinned === null) {
+            return this;
+        }
+        const offsetDays = releaseOn === null ? this.data.offsetDays : checkedOffset(releaseOn.daysUntil(pinned));
+        return new PlanStep({ ...this.data, offsetDays, pinnedOn: null });
     }
 }

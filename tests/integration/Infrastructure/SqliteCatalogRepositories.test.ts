@@ -181,6 +181,36 @@ describe('Catalog persistence', () => {
             expect(plans.of(album.id()).toState()).toEqual(plan.toState());
         });
 
+        it('round-trips custom, moved and closed steps, and deletes a removed custom step', () => {
+            const ep = newRelease('Untitled EP', 'ep', '2027-09-17');
+            releases.add(ep);
+            const plan = planOf(ep);
+            plans.save(plan);
+            const vinyl = plan.addStep(newId<'PlanStep'>(), 'Vinyl test pressing', 'production', -90, NOW).id();
+            const party = plan.addStep(newId<'PlanStep'>(), 'Listening party', 'release', -1, NOW).id();
+            const photo = plan.step('photo_shoot')?.id() ?? newId<'PlanStep'>();
+            plan.moveStep(photo, day('2027-06-20'), ep.releaseOn());
+            plan.editStep(vinyl, 'Vinyl proofs', 'Two copies.');
+            plan.setStepStatus(party, 'skipped', LATER);
+            plans.save(plan);
+            expect(plans.of(ep.id()).toState()).toEqual(plan.toState());
+            expect(rows.planSteps(ep.id())).toBe(30);
+            plan.deleteStep(party);
+            plan.catchUp('done', ep.releaseOn(), day('2027-08-01'), LATER);
+            plans.save(plan);
+            expect(rows.planSteps(ep.id())).toBe(29);
+            expect(plans.of(ep.id()).toState()).toEqual(plan.toState());
+            expect(plans.getByStep(vinyl).stepById(vinyl).toState()).toMatchObject({
+                key: null,
+                title: 'Vinyl proofs',
+                notes: 'Two copies.',
+                offsetDays: -90,
+                position: 29,
+                status: 'done',
+                completedAt: LATER,
+            });
+        });
+
         it('reads the whole catalogue in one snapshot', () => {
             const song = stored('She Needs Help');
             const ep = newRelease('Untitled EP', 'ep');

@@ -1,9 +1,16 @@
 import type { Day } from '../Shared/Day';
+import { NotFound, NotFoundSubject } from '../Shared/Exception/NotFound';
 import { newId, type Id } from '../Shared/Id';
 import type { Instant } from '../Shared/Instant';
+import { WorkStatus } from '../Shared/WorkStatus';
+import { GatedStepIsAutomatic } from './Exception/GatedStepIsAutomatic';
+import { PlanNeedsReleaseDate } from './Exception/PlanNeedsReleaseDate';
+import { TemplateStepNotDeletable } from './Exception/TemplateStepNotDeletable';
 import { GateKind } from './Gate';
+import type { PlanPhase } from './PlanPhase';
 import { PlanStep, type PlanStepData } from './PlanStep';
 import type { PlanTemplate } from './Template/PlanTemplate';
+import { StepCatalogue } from './Template/StepCatalogue';
 import type { StepKey } from './Template/StepKey';
 
 export interface PlanData {
@@ -15,6 +22,10 @@ export interface SlotStep {
     readonly rank: number;
     readonly step: PlanStep;
 }
+
+export type CatchUpStatus = typeof WorkStatus.Done | typeof WorkStatus.Skipped;
+
+export const CATCH_UP_STATUSES: readonly CatchUpStatus[] = [WorkStatus.Done, WorkStatus.Skipped];
 
 const byPosition = (a: PlanStep, b: PlanStep): number => a.position() - b.position() || (a.id() < b.id() ? -1 : a.id() > b.id() ? 1 : 0);
 
@@ -59,6 +70,14 @@ export class Plan {
         return this.stepList.find((step) => step.key() === key) ?? null;
     }
 
+    stepById(stepId: Id<'PlanStep'>): PlanStep {
+        const step = this.stepList.find((candidate) => candidate.id() === stepId);
+        if (step === undefined) {
+            throw new NotFound(NotFoundSubject.Step, stepId);
+        }
+        return step;
+    }
+
     deadlineOf(step: PlanStep, releaseOn: Day | null): Day | null {
         return step.deadline(releaseOn);
     }
@@ -86,6 +105,53 @@ export class Plan {
         });
     }
 
+    setStepStatus(stepId: Id<'PlanStep'>, status: WorkStatus, now: Instant): void {
+        const step = this.stepById(stepId);
+        if (step.isGated() && (status === WorkStatus.Done || status === WorkStatus.InProgress)) {
+            throw new GatedStepIsAutomatic();
+        }
+        this.replace(step.withStatus(status, now));
+    }
+
+    addStep(id: Id<'PlanStep'>, title: string, phase: PlanPhase, offsetDays: number, now: Instant): PlanStep {
+        const last = this.stepList.reduce((max, step) => Math.max(max, step.position()), StepCatalogue.entries().length - 1);
+        const step = PlanStep.custom(id, title, phase, offsetDays, last + 1, now);
+        this.stepList = [...this.stepList, step];
+        return step;
+    }
+
+    addStepOn(id: Id<'PlanStep'>, title: string, phase: PlanPhase, deadline: Day, releaseOn: Day | null, now: Instant): PlanStep {
+        if (releaseOn === null) {
+            throw new PlanNeedsReleaseDate();
+        }
+        return this.addStep(id, title, phase, releaseOn.daysUntil(deadline), now);
+    }
+
+    editStep(stepId: Id<'PlanStep'>, title: string | null, notes: string | null): void {
+        this.replace(this.stepById(stepId).edited(title, notes));
+    }
+
+    moveStep(stepId: Id<'PlanStep'>, deadline: Day, releaseOn: Day | null): void {
+        const step = this.stepById(stepId);
+        if (releaseOn === null) {
+            throw new PlanNeedsReleaseDate();
+        }
+        this.replace(step.movedTo(releaseOn.daysUntil(deadline)));
+    }
+
+    pinStep(stepId: Id<'PlanStep'>, day: Day | null, releaseOn: Day | null): void {
+        const step = this.stepById(stepId);
+        this.replace(day === null ? step.unpinned(releaseOn) : step.pinnedAt(day));
+    }
+
+    deleteStep(stepId: Id<'PlanStep'>): void {
+        const step = this.stepById(stepId);
+        if (step.isTemplate()) {
+            throw new TemplateStepNotDeletable();
+        }
+        this.stepList = this.stepList.filter((candidate) => candidate !== step);
+    }
+
     reconcile(template: PlanTemplate, now: Instant): void {
         if (this.stepList.length === 0) {
             return;
@@ -101,11 +167,37 @@ export class Plan {
             }
             return step.isUntouched() ? [] : [step];
         });
-        const present = new Set(kept.map((step) => step.key()));
-        const added = template
+        this.stepList = [...kept, ...this.missing(kept, template, now)].sort(byPosition);
+    }
+
+    restoreTemplateSteps(template: PlanTemplate, now: Instant): number {
+        const added = this.missing(this.stepList, template, now);
+        this.stepList = [...this.stepList, ...added].sort(byPosition);
+        return added.length;
+    }
+
+    catchUp(status: CatchUpStatus, releaseOn: Day | null, today: Day, now: Instant): number {
+        let closed = 0;
+        this.stepList = this.stepList.map((step) => {
+            const deadline = step.deadline(releaseOn);
+            if (step.isGated() || !step.isOpen() || deadline?.isBefore(today) !== true) {
+                return step;
+            }
+            closed += 1;
+            return step.withStatus(status, now);
+        });
+        return closed;
+    }
+
+    private missing(steps: readonly PlanStep[], template: PlanTemplate, now: Instant): PlanStep[] {
+        const present = new Set(steps.map((step) => step.key()));
+        return template
             .steps()
             .filter((step) => !present.has(step.key))
             .map((step) => PlanStep.fromTemplate(newId<'PlanStep'>(), step, now));
-        this.stepList = [...kept, ...added].sort(byPosition);
+    }
+
+    private replace(step: PlanStep): void {
+        this.stepList = this.stepList.map((candidate) => (candidate.id() === step.id() ? step : candidate));
     }
 }

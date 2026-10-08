@@ -97,7 +97,7 @@ export class ReleaseViews {
             return [
                 {
                     position: track.position,
-                    song: SongViews.summary(song, this.index.releasesOf(song.id()), this.today),
+                    song: SongViews.summary(song, this.index.releasesOf(song.id()), this.today, this.index.neededBy(song.id(), this.today)),
                     single: single === null ? null : releaseRef(single, this.today),
                 },
             ];
@@ -116,7 +116,7 @@ export class ReleaseViews {
         return [{ song: songRef(song), isrc: song.isrc()?.toString() ?? null, firstRelease: releaseRef(first, this.today) }];
     }
 
-    private readings(release: Release): StepReading[] {
+    readings(release: Release): StepReading[] {
         let readings = this.readingsCache.get(release.id());
         if (readings === undefined) {
             readings = PlanViews.read(this.index.planOf(release), release, {

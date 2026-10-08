@@ -23,6 +23,22 @@ describe('Plan deadlines and order', () => {
         expect([pitch.offsetDays(), pitch.status()]).toEqual([-28, 'done']);
     });
 
+    it('P2 derives deadlines across the year boundary, the leap day and daylight saving changes', () => {
+        const winter = newRelease('Sick Of Me', 'single', '2027-01-08');
+        const plan = planOf(winter);
+        const deadline = (key: Parameters<typeof stepOf>[1], releaseOn: string) =>
+            plan.deadlineOf(stepOf(plan, key), day(releaseOn))?.toString();
+        expect(deadline('mix_approved', '2027-01-08')).toBe('2026-11-13');
+        expect(deadline('distribution_submitted', '2027-01-08')).toBe('2026-12-04');
+        expect(deadline('stats_reviewed', '2027-01-08')).toBe('2027-02-05');
+        expect(deadline('snippet_posted', '2028-03-03')).toBe('2028-02-25');
+        expect(deadline('countdown_posted', '2028-03-03')).toBe('2028-02-29');
+        expect(deadline('replies_48h', '2028-03-03')).toBe('2028-03-05');
+        expect(deadline('snippet_posted', '2027-04-02')).toBe('2027-03-26');
+        expect(deadline('countdown_posted', '2026-10-30')).toBe('2026-10-27');
+        expect(deadline('spotify_pitch', '2026-11-20')).toBe('2026-10-23');
+    });
+
     it('lists the single slots by rank', () => {
         const album = newRelease('Darkest Memories', 'album', '2027-09-17');
         expect(

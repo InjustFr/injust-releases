@@ -1,0 +1,174 @@
+import type { AgendaItemView, SongSummaryView } from '../../../contract/views';
+import type { Release } from '../../Domain/Catalog/Release';
+import { AgendaBucket, AgendaWindow } from '../../Domain/Planning/AgendaWindow';
+import type { GatedStage } from '../../Domain/Planning/Gate';
+import { NeededBy, type NeededByDay } from '../../Domain/Planning/NeededBy';
+import type { Day } from '../../Domain/Shared/Day';
+import { WorkStatuses } from '../../Domain/Shared/WorkStatus';
+import type { Song } from '../../Domain/Studio/Song';
+import { StageKey } from '../../Domain/Studio/StageKey';
+import type { CatalogIndex } from '../Catalog/CatalogIndex';
+import type { ReleaseViews } from '../Catalog/ReleaseViews';
+import { releaseRef } from '../Catalog/ReleaseRef';
+import { SongViews } from '../Studio/SongViews';
+import { PlanViews } from './PlanViews';
+
+export const FOCUS_SONGS_MAX = 6;
+
+const STAGE_FIRST = 0;
+const STEP_SECOND = 1;
+const GATED_STAGES: readonly GatedStage[] = [StageKey.Mixing, StageKey.Mastering];
+
+interface AgendaEntry {
+    readonly view: AgendaItemView;
+    readonly deadline: Day;
+    readonly release: number;
+    readonly kind: number;
+    readonly rank: number;
+    readonly position: number;
+    readonly id: string;
+}
+
+export interface Agenda {
+    readonly overdue: AgendaItemView[];
+    readonly thisWeek: AgendaItemView[];
+    readonly nextWeek: AgendaItemView[];
+    readonly later: AgendaItemView[];
+    readonly beyondCount: number;
+}
+
+const compareDays = (a: Day, b: Day): number => (a.equals(b) ? 0 : a.isBefore(b) ? -1 : 1);
+
+const compareEntries = (a: AgendaEntry, b: AgendaEntry): number =>
+    compareDays(a.deadline, b.deadline) ||
+    a.release - b.release ||
+    a.kind - b.kind ||
+    a.rank - b.rank ||
+    a.position - b.position ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+const byNeed = (a: { need: NeededByDay; song: Song }, b: { need: NeededByDay; song: Song }): number =>
+    compareDays(a.need.day, b.need.day) ||
+    GATED_STAGES.indexOf(a.need.stage) - GATED_STAGES.indexOf(b.need.stage) ||
+    b.song.progress() - a.song.progress() ||
+    a.song.title().localeCompare(b.song.title(), 'fr', { numeric: true }) ||
+    (a.song.id() < b.song.id() ? -1 : a.song.id() > b.song.id() ? 1 : 0);
+
+export class AgendaViews {
+    private readonly releaseOrder: ReadonlyMap<string, number>;
+
+    constructor(
+        private readonly index: CatalogIndex,
+        private readonly releases: ReleaseViews,
+        private readonly today: Day,
+    ) {
+        this.releaseOrder = new Map(index.releases().map((release, rank) => [release.id(), rank]));
+    }
+
+    agenda(): Agenda {
+        const listed: Record<Exclude<AgendaBucket, typeof AgendaBucket.Beyond>, AgendaItemView[]> = {
+            overdue: [],
+            thisWeek: [],
+            nextWeek: [],
+            later: [],
+        };
+        let beyondCount = 0;
+        for (const entry of [...this.stepEntries(), ...this.stageEntries()].sort(compareEntries)) {
+            const bucket = AgendaWindow.bucket(entry.deadline, this.today);
+            if (bucket === AgendaBucket.Beyond) {
+                beyondCount += 1;
+            } else {
+                listed[bucket].push(entry.view);
+            }
+        }
+        return { ...listed, beyondCount };
+    }
+
+    focusSongs(): SongSummaryView[] {
+        return this.index
+            .songs()
+            .flatMap((song) => {
+                const need = NeededBy.firstOpen(this.index.neededBy(song.id(), this.today), song);
+                return need === null ? [] : [{ need, song }];
+            })
+            .sort(byNeed)
+            .slice(0, FOCUS_SONGS_MAX)
+            .map(({ song }) =>
+                SongViews.summary(song, this.index.releasesOf(song.id()), this.today, this.index.neededBy(song.id(), this.today)),
+            );
+    }
+
+    private rankOf(release: Release): number {
+        return this.releaseOrder.get(release.id()) ?? this.releaseOrder.size;
+    }
+
+    private stepEntries(): AgendaEntry[] {
+        return this.index.releases().flatMap((release) =>
+            this.releases.readings(release).flatMap((reading): AgendaEntry[] => {
+                const { step, deadline, status } = reading;
+                if (deadline === null || !WorkStatuses.isOpen(status)) {
+                    return [];
+                }
+                const view: AgendaItemView = {
+                    kind: 'step',
+                    id: step.id(),
+                    release: releaseRef(release, this.today),
+                    templateKey: step.key(),
+                    title: step.title(),
+                    phase: step.phase(),
+                    deadline: deadline.toString(),
+                    status,
+                    overdue: reading.overdue,
+                    gate: reading.gate === null ? null : PlanViews.gate(reading.gate, this.today),
+                };
+                return [
+                    {
+                        view,
+                        deadline,
+                        release: this.rankOf(release),
+                        kind: STEP_SECOND,
+                        rank: step.offsetDays(),
+                        position: step.position(),
+                        id: step.id(),
+                    },
+                ];
+            }),
+        );
+    }
+
+    private stageEntries(): AgendaEntry[] {
+        return this.index.songs().flatMap((song) =>
+            this.index.neededBy(song.id(), this.today).flatMap((need): AgendaEntry[] => {
+                const stage = song.stage(need.stage);
+                if (stage === null || stage.isClosed()) {
+                    return [];
+                }
+                const view: AgendaItemView = {
+                    kind: 'stage',
+                    id: stage.id(),
+                    song: { id: song.id(), title: song.title() },
+                    stage: need.stage,
+                    stageStatus: stage.status(),
+                    release: releaseRef(need.release, this.today),
+                    deadline: need.day.toString(),
+                    overdue: NeededBy.isOverdue(need, song, this.today),
+                };
+                return [
+                    {
+                        view,
+                        deadline: need.day,
+                        release: this.rankOf(need.release),
+                        kind: STAGE_FIRST,
+                        rank: trackPosition(need.release, song),
+                        position: GATED_STAGES.indexOf(need.stage),
+                        id: stage.id(),
+                    },
+                ];
+            }),
+        );
+    }
+}
+
+function trackPosition(release: Release, song: Song): number {
+    return release.tracks().find((track) => track.songId === song.id())?.position ?? 0;
+}

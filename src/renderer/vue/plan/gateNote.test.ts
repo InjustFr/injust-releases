@@ -1,0 +1,220 @@
+import { describe, expect, it } from 'vitest';
+import type { GateView, PlanStepView, ReleaseRefView } from '../../../contract/views';
+import { MESSAGES } from '../i18n/index';
+import type { MessageTree } from '../i18n/messages';
+import { automaticNote, gateCount, stepNotes, type NoteSource, type StepNoteFormat } from './gateNote';
+
+const format: StepNoteFormat = {
+    list: (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`),
+    dayYear: (day) => `«${day}»`,
+};
+
+const step = (change: Partial<PlanStepView>): PlanStepView => ({
+    id: '01J0000000000000000000000A',
+    templateKey: null,
+    title: null,
+    notes: null,
+    phase: 'production',
+    offsetDays: -70,
+    deadline: '2027-07-09',
+    pinnedOn: null,
+    moved: false,
+    status: 'todo',
+    overdue: false,
+    dueSoon: false,
+    deletable: false,
+    gate: null,
+    files: [],
+    ...change,
+});
+
+const song = (id: string, title: string) => ({ id, title });
+
+const release: NoteSource = {
+    trackCount: 5,
+    pitchCandidates: [song('a', 'She Needs Help'), song('b', 'Never Good Enough'), song('c', 'Song 4'), song('d', 'Song 5')],
+    reusedIsrcs: [],
+};
+
+const mixing = (statuses: (PlanStepView['status'] | null)[]): GateView => ({
+    kind: 'stage',
+    stage: 'mixing',
+    satisfied: false,
+    songs: statuses.map((status, index) => ({
+        id: `s${String(index)}`,
+        title: ['LSFU', 'She Needs Help', 'Never Good Enough', 'Song 4', 'Song 5'][index] ?? '',
+        status,
+    })),
+});
+
+const single = (change: Partial<ReleaseRefView>): ReleaseRefView => ({
+    id: 'single',
+    title: 'Life’s So Fucked Up',
+    type: 'single',
+    tone: 'berry',
+    releaseOn: '2027-07-30',
+    out: false,
+    ...change,
+});
+
+describe('stepNotes', () => {
+    it('names the songs a stage gate still waits for, singular or plural', () => {
+        const gate = mixing(['done', 'in_progress', 'todo', 'todo', 'todo']);
+        expect(stepNotes(step({ templateKey: 'mix_approved', gate }), release, format)).toEqual([
+            {
+                key: 'plan.gate.notMixed',
+                params: { songs: 'She Needs Help, Never Good Enough, Song 4 and Song 5' },
+                count: 4,
+                action: null,
+            },
+        ]);
+        const one = mixing(['done', 'skipped', null, 'done', 'todo']);
+        expect(stepNotes(step({ templateKey: 'mix_approved', gate: one }), release, format)).toEqual([
+            { key: 'plan.gate.notMixed', params: { songs: 'Song 5' }, count: 1, action: null },
+        ]);
+    });
+
+    it('speaks of masters for the mastering gate and offers to move the date when late', () => {
+        const gate: GateView = {
+            kind: 'stage',
+            stage: 'mastering',
+            satisfied: false,
+            songs: [{ id: 'x', title: 'Song 5', status: 'in_progress' }],
+        };
+        expect(stepNotes(step({ templateKey: 'master_delivered', gate, overdue: true }), release, format)).toEqual([
+            { key: 'plan.gate.noMaster', params: { songs: 'Song 5' }, count: 1, action: { kind: 'change_release_date' } },
+        ]);
+    });
+
+    it('asks for songs when the release has no tracks, and says nothing once every song is through', () => {
+        const empty: GateView = { kind: 'stage', stage: 'mixing', satisfied: false, songs: [] };
+        expect(stepNotes(step({ templateKey: 'mix_approved', gate: empty }), release, format)).toEqual([
+            { key: 'plan.gate.noTracks', params: {}, count: null, action: null },
+        ]);
+        expect(stepNotes(step({ templateKey: 'mix_approved', gate: mixing(['done', 'skipped', null]) }), release, format)).toEqual([]);
+    });
+
+    it('names the single filling a slot, scheduled or out, or offers to mark one', () => {
+        const scheduled: GateView = { kind: 'single', rank: 1, satisfied: false, single: single({}) };
+        expect(stepNotes(step({ templateKey: 'lead_single_out', gate: scheduled }), release, format)).toEqual([
+            {
+                key: 'plan.gate.singleOn',
+                params: { single: 'Life’s So Fucked Up', dayYear: '«2027-07-30»' },
+                count: null,
+                action: { kind: 'open_release', id: 'single' },
+            },
+        ]);
+        const out: GateView = { kind: 'single', rank: 1, satisfied: true, single: single({ out: true }) };
+        expect(stepNotes(step({ templateKey: 'lead_single_out', gate: out }), release, format)[0]?.key).toBe('plan.gate.singleOut');
+        const none: GateView = { kind: 'single', rank: 2, satisfied: false, single: null };
+        expect(stepNotes(step({ templateKey: 'second_single_out', gate: none }), release, format)).toEqual([
+            { key: 'plan.gate.noSingle', params: {}, count: null, action: { kind: 'mark_single' } },
+        ]);
+    });
+
+    it('lists the songs that can still be pitched', () => {
+        const pitch = step({ templateKey: 'spotify_pitch' });
+        expect(stepNotes(pitch, { ...release, trackCount: 4 }, format)).toEqual([
+            { key: 'plan.pitch.all', params: { n: 4 }, count: null, action: null },
+        ]);
+        expect(stepNotes(pitch, release, format)).toEqual([
+            {
+                key: 'plan.pitch.some',
+                params: { songs: 'She Needs Help, Never Good Enough, Song 4 and Song 5' },
+                count: null,
+                action: null,
+            },
+        ]);
+        expect(stepNotes(pitch, { ...release, trackCount: 1, pitchCandidates: [song('a', 'She Needs Help')] }, format)).toEqual([
+            { key: 'plan.pitch.some', params: { songs: 'She Needs Help' }, count: null, action: null },
+        ]);
+        expect(stepNotes(pitch, { ...release, pitchCandidates: [] }, format)).toEqual([
+            { key: 'plan.pitch.none', params: {}, count: null, action: null },
+        ]);
+        expect(stepNotes(pitch, { ...release, trackCount: 0, pitchCandidates: [] }, format)).toEqual([]);
+    });
+
+    it('asks to reuse the ISRC of songs already out, on the metadata and upload steps', () => {
+        const first = single({ out: true });
+        const reused: NoteSource = {
+            ...release,
+            reusedIsrcs: [
+                { song: song('a', 'Life’s So Fucked Up'), isrc: 'FRX202700012', firstRelease: first },
+                { song: song('b', 'Sick Of Me'), isrc: null, firstRelease: first },
+            ],
+        };
+        const expected = [
+            {
+                key: 'plan.isrc.reuse',
+                params: { song: 'Life’s So Fucked Up', isrc: 'FRX202700012' },
+                count: null,
+                action: { kind: 'copy_isrc', isrc: 'FRX202700012' },
+            },
+            { key: 'plan.isrc.missing', params: { song: 'Sick Of Me' }, count: null, action: { kind: 'open_song', id: 'b' } },
+        ];
+        expect(stepNotes(step({ templateKey: 'metadata_ready' }), reused, format)).toEqual(expected);
+        expect(stepNotes(step({ templateKey: 'distribution_submitted' }), reused, format)).toEqual(expected);
+        expect(stepNotes(step({ templateKey: 'sacem_declared' }), reused, format)).toEqual([]);
+        expect(stepNotes(step({ title: 'Vinyl test pressing' }), reused, format)).toEqual([]);
+    });
+});
+
+describe('gateCount and automaticNote', () => {
+    it('counts the songs through a stage gate', () => {
+        expect(gateCount(mixing(['done', 'in_progress', 'todo', 'todo', null]))).toEqual({
+            key: 'plan.gate.mixed',
+            params: { done: 2, total: 5 },
+            count: null,
+            action: null,
+        });
+        expect(
+            gateCount({ kind: 'stage', stage: 'mastering', satisfied: false, songs: [{ id: 'x', title: 'X', status: 'skipped' }] })?.key,
+        ).toBe('plan.gate.mastered');
+        expect(gateCount({ kind: 'stage', stage: 'mixing', satisfied: false, songs: [] })).toBeNull();
+        expect(gateCount({ kind: 'single', rank: 1, satisfied: false, single: null })).toBeNull();
+        expect(gateCount(null)).toBeNull();
+    });
+
+    it('explains why a gated step cannot be ticked', () => {
+        expect(automaticNote(mixing([]))?.key).toBe('plan.gate.auto.mixing');
+        expect(automaticNote({ kind: 'stage', stage: 'mastering', satisfied: false, songs: [] })?.key).toBe('plan.gate.auto.mastering');
+        expect(automaticNote({ kind: 'single', rank: 1, satisfied: false, single: null })?.key).toBe('plan.gate.auto.single');
+        expect(automaticNote(null)).toBeNull();
+    });
+});
+
+describe('note keys', () => {
+    it('exist in both languages, with the parameters the notes fill', () => {
+        const keys: Record<string, string[]> = {
+            'plan.gate.notMixed': ['songs'],
+            'plan.gate.noMaster': ['songs'],
+            'plan.gate.noTracks': [],
+            'plan.gate.singleOn': ['dayYear', 'single'],
+            'plan.gate.singleOut': ['dayYear', 'single'],
+            'plan.gate.noSingle': [],
+            'plan.gate.mixed': ['done', 'total'],
+            'plan.gate.mastered': ['done', 'total'],
+            'plan.gate.auto.mixing': [],
+            'plan.gate.auto.mastering': [],
+            'plan.gate.auto.single': [],
+            'plan.pitch.all': ['n'],
+            'plan.pitch.some': ['songs'],
+            'plan.pitch.none': [],
+            'plan.isrc.reuse': ['isrc', 'song'],
+            'plan.isrc.missing': ['song'],
+        };
+        for (const language of ['en', 'fr']) {
+            for (const [key, params] of Object.entries(keys)) {
+                const message = key
+                    .split('.')
+                    .reduce<MessageTree | string | undefined>(
+                        (tree, part) => (typeof tree === 'object' ? tree[part] : undefined),
+                        MESSAGES[language],
+                    );
+                expect(typeof message, `${language} ${key}`).toBe('string');
+                const found = [...(typeof message === 'string' ? message : '').matchAll(/\{(\w+)\}/g)].map((match) => match[1] ?? '');
+                expect([...new Set(found)].sort(), `${language} ${key}`).toEqual(params);
+            }
+        }
+    });
+});

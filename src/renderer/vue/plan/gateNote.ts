@@ -1,0 +1,119 @@
+import type { GateView, PlanStepView, ReleaseDetailView, WorkStatus } from '../../../contract/views';
+
+export interface StepNoteFormat {
+    list(names: readonly string[]): string;
+    dayYear(day: string): string;
+}
+
+export type StepNoteAction =
+    | { kind: 'change_release_date' }
+    | { kind: 'mark_single' }
+    | { kind: 'open_release'; id: string }
+    | { kind: 'open_song'; id: string }
+    | { kind: 'copy_isrc'; isrc: string };
+
+export interface StepNote {
+    key: string;
+    params: Record<string, string | number>;
+    count: number | null;
+    action: StepNoteAction | null;
+}
+
+export type NoteSource = Pick<ReleaseDetailView, 'trackCount' | 'pitchCandidates' | 'reusedIsrcs'>;
+
+type StageGate = Extract<GateView, { kind: 'stage' }>;
+type SingleGate = Extract<GateView, { kind: 'single' }>;
+
+const PITCH_STEP = 'spotify_pitch';
+const ISRC_STEPS: readonly string[] = ['metadata_ready', 'distribution_submitted'];
+
+const isClosed = (status: WorkStatus | null): boolean => status === null || status === 'done' || status === 'skipped';
+
+const note = (
+    key: string,
+    params: Record<string, string | number> = {},
+    count: number | null = null,
+    action: StepNoteAction | null = null,
+): StepNote => ({
+    key,
+    params,
+    count,
+    action,
+});
+
+function stageGateNotes(step: PlanStepView, gate: StageGate, format: StepNoteFormat): StepNote[] {
+    if (gate.songs.length === 0) {
+        return [note('plan.gate.noTracks')];
+    }
+    const open = gate.songs.filter((song) => !isClosed(song.status));
+    if (open.length === 0) {
+        return [];
+    }
+    const key = gate.stage === 'mixing' ? 'plan.gate.notMixed' : 'plan.gate.noMaster';
+    const action: StepNoteAction | null = step.overdue ? { kind: 'change_release_date' } : null;
+    return [note(key, { songs: format.list(open.map((song) => song.title)) }, open.length, action)];
+}
+
+function singleGateNotes(gate: SingleGate, format: StepNoteFormat): StepNote[] {
+    const single = gate.single;
+    const day = single?.releaseOn ?? null;
+    if (single === null || day === null) {
+        return [note('plan.gate.noSingle', {}, null, { kind: 'mark_single' })];
+    }
+    const key = single.out ? 'plan.gate.singleOut' : 'plan.gate.singleOn';
+    return [note(key, { single: single.title, dayYear: format.dayYear(day) }, null, { kind: 'open_release', id: single.id })];
+}
+
+function pitchNotes(release: NoteSource, format: StepNoteFormat): StepNote[] {
+    const candidates = release.pitchCandidates;
+    if (release.trackCount === 0) {
+        return [];
+    }
+    if (candidates.length === 0) {
+        return [note('plan.pitch.none')];
+    }
+    if (candidates.length === release.trackCount && candidates.length > 1) {
+        return [note('plan.pitch.all', { n: candidates.length })];
+    }
+    return [note('plan.pitch.some', { songs: format.list(candidates.map((song) => song.title)) })];
+}
+
+function isrcNotes(release: NoteSource): StepNote[] {
+    return release.reusedIsrcs.map(({ song, isrc }) =>
+        isrc === null
+            ? note('plan.isrc.missing', { song: song.title }, null, { kind: 'open_song', id: song.id })
+            : note('plan.isrc.reuse', { song: song.title, isrc }, null, { kind: 'copy_isrc', isrc }),
+    );
+}
+
+export function stepNotes(step: PlanStepView, release: NoteSource, format: StepNoteFormat): StepNote[] {
+    if (step.gate?.kind === 'stage') {
+        return stageGateNotes(step, step.gate, format);
+    }
+    if (step.gate?.kind === 'single') {
+        return singleGateNotes(step.gate, format);
+    }
+    if (step.templateKey === PITCH_STEP) {
+        return pitchNotes(release, format);
+    }
+    if (step.templateKey !== null && ISRC_STEPS.includes(step.templateKey)) {
+        return isrcNotes(release);
+    }
+    return [];
+}
+
+export function gateCount(gate: GateView | null): StepNote | null {
+    if (gate?.kind !== 'stage' || gate.songs.length === 0) {
+        return null;
+    }
+    const done = gate.songs.filter((song) => isClosed(song.status)).length;
+    const key = gate.stage === 'mixing' ? 'plan.gate.mixed' : 'plan.gate.mastered';
+    return note(key, { done, total: gate.songs.length });
+}
+
+export function automaticNote(gate: GateView | null): StepNote | null {
+    if (gate === null) {
+        return null;
+    }
+    return note(gate.kind === 'single' ? 'plan.gate.auto.single' : `plan.gate.auto.${gate.stage}`);
+}

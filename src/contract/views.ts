@@ -264,3 +264,43 @@ export interface ReleaseDetailView extends ReleaseSummaryView {
     files: FileLinkView[];
     warnings: WarningView[];
 }
+
+export type AgendaItemView =
+    | {
+          kind: 'step';
+          id: string;
+          release: ReleaseRefView;
+          templateKey: string | null;
+          title: string | null;
+          phase: PlanPhase;
+          deadline: DayString;
+          status: WorkStatus;
+          overdue: boolean;
+          gate: GateView | null;
+      }
+    | {
+          kind: 'stage';
+          id: string;
+          song: SongRefView;
+          stage: GatedStage;
+          stageStatus: WorkStatus;
+          release: ReleaseRefView;
+          deadline: DayString;
+          overdue: boolean;
+      };
+
+export interface NextView {
+    today: DayString;
+    weekEnd: DayString;
+    nextWeekEnd: DayString;
+    horizon: DayString;
+    nextRelease: ReleaseSummaryView | null;
+    celebration: ReleaseRefView | null;
+    overdue: AgendaItemView[];
+    thisWeek: AgendaItemView[];
+    nextWeek: AgendaItemView[];
+    later: AgendaItemView[];
+    beyondCount: number;
+    unscheduled: ReleaseSummaryView[];
+    focusSongs: SongSummaryView[];
+}

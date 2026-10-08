@@ -1,5 +1,6 @@
 import type { GateView, PlanCountsView, PlanStepView, PlanView } from '../../../contract/views';
 import type { Release } from '../../Domain/Catalog/Release';
+import { Deadlines } from '../../Domain/Planning/Deadlines';
 import { GateKind } from '../../Domain/Planning/Gate';
 import { GateEvaluator, type GateContext, type GateResult } from '../../Domain/Planning/GateEvaluator';
 import type { Plan } from '../../Domain/Planning/Plan';
@@ -7,8 +8,6 @@ import type { PlanStep } from '../../Domain/Planning/PlanStep';
 import type { Day } from '../../Domain/Shared/Day';
 import { WorkStatuses, type WorkStatus } from '../../Domain/Shared/WorkStatus';
 import { releaseRef } from '../Catalog/ReleaseRef';
-
-export const DUE_SOON_DAYS = 7;
 
 export interface StepReading {
     readonly step: PlanStep;
@@ -58,6 +57,10 @@ function stepView(reading: StepReading, today: Day): PlanStepView {
 }
 
 export const PlanViews = {
+    gate(gate: GateResult, today: Day): GateView {
+        return gateView(gate, today);
+    },
+
     read(plan: Plan, release: Release, context: GateContext): StepReading[] {
         const releaseOn = release.releaseOn();
         const { today } = context;
@@ -66,14 +69,13 @@ export const PlanViews = {
             const gate = rule === null ? null : GateEvaluator.evaluate(rule, context);
             const status = step.effectiveStatus(gate?.satisfied ?? null);
             const deadline = plan.deadlineOf(step, releaseOn);
-            const open = WorkStatuses.isOpen(status);
             return {
                 step,
                 status,
                 deadline,
                 gate,
-                overdue: open && deadline?.isBefore(today) === true,
-                dueSoon: open && deadline !== null && !deadline.isBefore(today) && !deadline.isAfter(today.plus(DUE_SOON_DAYS)),
+                overdue: Deadlines.isOverdue(status, deadline, today),
+                dueSoon: Deadlines.isDueSoon(status, deadline, today),
             };
         });
     },

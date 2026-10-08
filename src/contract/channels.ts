@@ -3,6 +3,8 @@ import type {
     CreatedView,
     DayString,
     Language,
+    NextView,
+    PlanPhase,
     ReleaseDetailView,
     ReleasesView,
     ReleaseType,
@@ -17,6 +19,8 @@ import type {
 export type ChannelKind = 'query' | 'scan' | 'command' | 'action';
 
 export type Licence = 'electron' | 'chromium';
+
+export type CatchUpStatus = 'done' | 'skipped';
 
 export interface ChannelMap {
     'show-session': { request: Record<string, never>; response: SessionView };
@@ -72,6 +76,18 @@ export interface ChannelMap {
     'remove-stage': { request: { stageId: string }; response: SongDetailView };
     'complete-song-stages': { request: { songId: string }; response: SongDetailView };
     'choose-final-master': { request: { songId: string; linkId: string | null }; response: SongDetailView };
+    'show-next': { request: Record<string, never>; response: NextView };
+    'set-step-status': { request: { stepId: string; status: WorkStatus }; response: ReleaseDetailView };
+    'add-plan-step': {
+        request: { releaseId: string; title: string; phase: PlanPhase; offsetDays: number | null; deadline: DayString | null };
+        response: ReleaseDetailView;
+    };
+    'edit-plan-step': { request: { stepId: string; title: string | null; notes: string | null }; response: ReleaseDetailView };
+    'move-plan-step': { request: { stepId: string; deadline: DayString }; response: ReleaseDetailView };
+    'pin-plan-step': { request: { stepId: string; on: DayString | null }; response: ReleaseDetailView };
+    'delete-plan-step': { request: { stepId: string }; response: ReleaseDetailView };
+    'restore-template-steps': { request: { releaseId: string }; response: ReleaseDetailView };
+    'catch-up-plan': { request: { releaseId: string; status: CatchUpStatus }; response: ReleaseDetailView };
     'open-external': { request: { url: string }; response: null };
     'open-licences': { request: { which: Licence }; response: null };
 }
@@ -112,6 +128,15 @@ export const CHANNELS = {
     'remove-stage': 'command',
     'complete-song-stages': 'command',
     'choose-final-master': 'command',
+    'show-next': 'query',
+    'set-step-status': 'command',
+    'add-plan-step': 'command',
+    'edit-plan-step': 'command',
+    'move-plan-step': 'command',
+    'pin-plan-step': 'command',
+    'delete-plan-step': 'command',
+    'restore-template-steps': 'command',
+    'catch-up-plan': 'command',
     'open-external': 'action',
     'open-licences': 'action',
 } as const satisfies Record<keyof ChannelMap, ChannelKind>;

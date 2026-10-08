@@ -1,4 +1,4 @@
-import type { ReleaseDetailView, ReleaseType, SongDetailView, StageView, WorkStatus } from '../../src/contract/views';
+import type { PlanStepView, ReleaseDetailView, ReleaseType, SongDetailView, StageView, WorkStatus } from '../../src/contract/views';
 import type { TestKernel } from './TestKernel';
 
 export class Studio {
@@ -52,5 +52,17 @@ export class Studio {
 
     async attach(id: string, parentId: string): Promise<ReleaseDetailView> {
         return this.app.data('attach-single', { id, parentId });
+    }
+
+    async planStep(releaseId: string, key: string): Promise<PlanStepView> {
+        const step = (await this.release(releaseId)).plan.steps.find((candidate) => candidate.templateKey === key);
+        if (step === undefined) {
+            throw new Error(`No ${key} step on ${releaseId}`);
+        }
+        return step;
+    }
+
+    async setStep(releaseId: string, key: string, status: WorkStatus): Promise<ReleaseDetailView> {
+        return this.app.data('set-step-status', { stepId: (await this.planStep(releaseId, key)).id, status });
     }
 }
