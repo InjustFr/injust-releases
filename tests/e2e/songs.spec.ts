@@ -219,11 +219,14 @@ test('a master is linked, played, compared with the mix, and relinked after it m
     await app.evaluate(({ BrowserWindow }) => {
         BrowserWindow.getAllWindows()[0]?.setSize(720, 560);
     });
-    for (const hash of [`#/songs/${id}`, '#/songs']) {
+    for (const [hash, heading] of [
+        [`#/songs/${id}`, 'Life’s So Fucked Up'],
+        ['#/songs', 'Songs'],
+    ] as const) {
         await page.evaluate((target) => {
             window.location.hash = target;
         }, hash);
-        await page.waitForTimeout(200);
+        await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
         expect(
             await page.evaluate(() => {
                 const main = document.getElementById('main');
