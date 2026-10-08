@@ -5,6 +5,10 @@ import { Studio } from '../../support/Studio';
 import { TestKernel } from '../../support/TestKernel';
 import { createTempDir, type TempDir } from '../../support/TempDir';
 
+const EMPTY_TABLES = Object.fromEntries(
+    ['library_roots', 'songs', 'stages', 'releases', 'tracks', 'plan_steps', 'file_links', 'preferences'].map((table) => [table, []]),
+);
+
 describe('restore at the next start (B5)', () => {
     let dir: TempDir;
     let userData: string;
@@ -104,7 +108,7 @@ describe('restore at the next start (B5)', () => {
             JSON.stringify({
                 format: 'injust-releases',
                 schemaVersion: 1,
-                tables: { tracks: [{ release_id: 'R', song_id: 'S', position: 1, added_at: 'x' }] },
+                tables: { ...EMPTY_TABLES, tracks: [{ release_id: 'R', song_id: 'S', position: 1, added_at: 'x' }] },
             }),
         );
         pointTo(invalid);
@@ -117,6 +121,87 @@ describe('restore at the next start (B5)', () => {
         });
         expect(second.logger.errors.map((entry) => entry.message)).toContain('Restore failed');
         expect((await second.data('list-songs', {})).songs).toHaveLength(1);
+    });
+
+    it('refuses an export with a missing or unknown table, naming the file, and keeps the data', async () => {
+        const first = boot();
+        await new Studio(first).createSong('Break Me');
+        const exported = await exportNow(first, 'export.json');
+        const document = JSON.parse(readFileSync(exported, 'utf8')) as { tables: Record<string, unknown> };
+        const missing = dir.join('missing.json');
+        writeFileSync(missing, JSON.stringify({ ...document, tables: {} }));
+        const extra = dir.join('extra.json');
+        writeFileSync(extra, JSON.stringify({ ...document, tables: { ...document.tables, users: [] } }));
+
+        for (const [path, name] of [
+            [missing, 'missing.json'],
+            [extra, 'extra.json'],
+        ] as const) {
+            pointTo(path);
+            const next = boot();
+            expect((await next.data('show-session', {})).bootNotice).toEqual({
+                type: 'restore_failed',
+                error: { type: 'data.not_an_export', params: { name }, violations: [] },
+            });
+            expect((await next.data('list-songs', {})).songs.map((summary) => summary.title)).toEqual(['Break Me']);
+        }
+    });
+
+    it('keeps the backup settings of this install, never the folder written in the export (B2)', async () => {
+        const first = boot();
+        await new Studio(first).createSong('Break Me');
+        const exported = await exportNow(first, 'export.json');
+        const document = JSON.parse(readFileSync(exported, 'utf8')) as { tables: Record<string, Record<string, unknown>[]> };
+        const songFolder = dir.join('home', 'Music', 'Injust', 'Some Song');
+        mkdirSync(songFolder, { recursive: true });
+        const preferences = (document.tables['preferences'] ?? []).map((row) => ({
+            ...row,
+            backup_enabled: 1,
+            backup_folder: songFolder,
+            last_backup_at: '2026-01-01T00:00:00.000Z',
+        }));
+        const planted = dir.join('planted.json');
+        writeFileSync(planted, JSON.stringify({ ...document, tables: { ...document.tables, preferences } }));
+        const chosen = dir.join('home', 'Nextcloud', 'Injust', 'injust-releases-backup');
+        mkdirSync(chosen, { recursive: true });
+        first.native.dialogs.answerOpen([chosen]);
+        await first.data('choose-backup-folder', {});
+        pointTo(planted);
+
+        const second = boot();
+        expect((await second.data('show-settings', {})).backup).toMatchObject({ enabled: true, folder: chosen, lastBackupAt: null });
+        second.close();
+        app = null;
+
+        userData = dir.join('fresh');
+        mkdirSync(userData);
+        pointTo(planted);
+        const fresh = boot();
+        expect((await fresh.data('show-settings', {})).backup).toMatchObject({ enabled: false, folder: null, lastBackupAt: null });
+        expect(await fresh.invoke('back-up-now', {})).toMatchObject({ ok: false });
+        expect(readdirSync(songFolder)).toEqual([]);
+    });
+
+    it('removes stale -wal and -shm files beside the live database before swapping the restored one in', async () => {
+        const first = boot();
+        await new Studio(first).createSong('Break Me');
+        const exported = await exportNow(first, 'export.json');
+        await new Studio(first).createSong('Created after export');
+        first.close();
+        app = null;
+        const live = join(userData, 'injust-releases.sqlite');
+        writeFileSync(`${live}-wal`, 'stale write-ahead log');
+        writeFileSync(`${live}-shm`, 'stale shared memory');
+        pointTo(exported);
+
+        const second = boot();
+
+        expect((await second.data('show-session', {})).bootNotice).toMatchObject({ type: 'restored' });
+        expect((await second.data('list-songs', {})).songs.map((summary) => summary.title)).toEqual(['Break Me']);
+        for (const suffix of ['-wal', '-shm']) {
+            const path = `${live}${suffix}`;
+            expect(existsSync(path) ? readFileSync(path, 'utf8').startsWith('stale') : false).toBe(false);
+        }
     });
 
     it('sets a damaged database aside instead of snapshotting it', async () => {

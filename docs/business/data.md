@@ -12,17 +12,18 @@
   - the app checks the chosen file, records it (`restore-pending.json` in its data folder) and relaunches;
   - before opening the database it reads and checks the file again, loads it into a fresh database migrated to the export's schema, migrates it to the current one, and checks its foreign keys and integrity;
   - only then it saves the current database in its snapshots (`snapshots/before-restore-<time>.sqlite`; a database that cannot be opened is renamed `injust-releases.corrupt-<time>.sqlite` instead) and swaps the new one in;
-  - exports from a newer app version are refused (`data.newer_export`); older ones are migrated; a file that is not an export, or whose rows do not fit the tables, is refused (`data.not_an_export`);
+  - exports from a newer app version are refused (`data.newer_export`); older ones are migrated; a file that is not an export, that lacks one of the B7 tables or has another one, or whose rows do not fit the tables, is refused (`data.not_an_export`, naming the file) before anything is recorded, so an empty `tables` can never wipe the data;
+  - the **backup settings stay those of this install** (on or off, the folder, the last backup and its error): an export's `backup_enabled` and `backup_folder` are ignored, because a backup folder only ever comes from the dialog the app opens (B2). Restoring into a fresh install leaves backups off;
   - if anything fails, the current data stays and the error is shown once at the next start.
   When the database fails its integrity check at start, the startup dialog offers the same restore.
-  — `RestoreFromExportHandler`, `SqliteRestorer`, `JsonPendingRestore`, `ExportDocument`, `NotAnExport`, `ExportFromNewerVersion`, `SessionView.bootNotice`, `StartupDialog`
-- **B6** At startup, pending **migrations** run in order, numbered `0001_…sql` upwards, each in its own transaction:
+  — `RestoreFromExportHandler`, `SqliteRestorer`, `JsonPendingRestore`, `ExportDocument`, `ExportShape`, `EXPORT_SHAPE`, `NotAnExport`, `ExportFromNewerVersion`, `RestoreBrokeIntegrity`, `ErrorMapper` (via `Kernel`), `SessionView.bootNotice`, `StartupDialog`
+- **B6** At startup, pending **migrations** run in order, numbered `0001_…sql` upwards, all in **one transaction**: if any of them fails, or the batch leaves `foreign_key_check` non-empty, the whole batch is rolled back and the database stays at its previous version, so the next start refuses it again instead of opening half-migrated data:
   - a database written by a **newer** app version is refused first, before anything is changed (the app shows "This database was written by a newer version of Injust Releases." and quits);
   - an existing database is **snapshotted** first (`snapshots/before-migration-<from>-<to>-<time>.sqlite`), and the **5 newest** snapshots of each kind are kept;
-  - migrations run with **foreign keys off**, so rebuilding a table never cascades into its children, and they must leave `foreign_key_check` empty, otherwise the app refuses to start;
+  - migrations run with **foreign keys off**, so rebuilding a table never cascades into its children, and they must leave `foreign_key_check` empty, otherwise the batch is rolled back and the app refuses to start;
   - foreign keys are always switched back on afterwards.
   — `Migrator`, `Snapshots`, `DatabaseFromNewerApp`, `MigrationBrokeIntegrity`, `schema_migrations`
-- **B7** The export format is `{format: "injust-releases", schemaVersion, appVersion, exportedAt, tables}`, pretty-printed with 2 spaces so that Nextcloud diffs stay readable. `tables` holds, in this order, `library_roots`, `songs`, `stages`, `releases`, `tracks`, `plan_steps`, `file_links` and `preferences`, each a list of rows exactly as stored (column name → value, in column order). `schemaVersion` is the highest applied migration. — `SqliteDataDump`, `ExportTables`, `ExportDocument`
+- **B7** The export format is `{format: "injust-releases", schemaVersion, appVersion, exportedAt, tables}`, pretty-printed with 2 spaces so that Nextcloud diffs stay readable. `tables` holds, in this order, `library_roots`, `songs`, `stages`, `releases`, `tracks`, `plan_steps`, `file_links` and `preferences`, each a list of rows exactly as stored (column name → value, in column order). `schemaVersion` is the highest applied migration. A restore requires exactly these tables. — `SqliteDataDump`, `ExportTables`, `EXPORT_SHAPE`, `ExportDocument`
 
 ## Backups and data on screen
 

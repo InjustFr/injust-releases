@@ -1,7 +1,11 @@
+import type { ExportShape } from '../../../Domain/Data/ExportDocument';
+import { LATEST_SCHEMA_VERSION } from './SchemaMigrations';
 import type { SqliteDatabase } from './SqliteDatabase';
 
 export const EXPORT_TABLES = ['library_roots', 'songs', 'stages', 'releases', 'tracks', 'plan_steps', 'file_links', 'preferences'] as const;
 export type ExportTable = (typeof EXPORT_TABLES)[number];
+
+export const EXPORT_SHAPE: ExportShape = { latestSchemaVersion: LATEST_SCHEMA_VERSION, tables: EXPORT_TABLES };
 
 const ORDER: Readonly<Record<ExportTable, string>> = {
     library_roots: 'position, id',

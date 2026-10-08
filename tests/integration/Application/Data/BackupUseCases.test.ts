@@ -216,9 +216,12 @@ describe('Backups, export and restore', () => {
             writeFileSync(newer, JSON.stringify({ format: 'injust-releases', schemaVersion: 99, tables: {} }));
             const broken = app.dir.join('broken.json');
             writeFileSync(broken, '{');
+            const empty = app.dir.join('empty.json');
+            writeFileSync(empty, JSON.stringify({ format: 'injust-releases', schemaVersion: 1, tables: {} }));
             for (const [path, error] of [
                 [notes, { type: 'data.not_an_export', params: { name: 'notes.json' } }],
                 [broken, { type: 'data.not_an_export', params: { name: 'broken.json' } }],
+                [empty, { type: 'data.not_an_export', params: { name: 'empty.json' } }],
                 [newer, { type: 'data.newer_export', params: { version: 99 } }],
             ] as const) {
                 app.native.dialogs.answerOpen([path]);

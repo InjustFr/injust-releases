@@ -200,6 +200,26 @@ describe('Migrator', () => {
         expect(database.get<{ foreign_keys: number }>('PRAGMA foreign_keys')?.foreign_keys).toBe(1);
     });
 
+    it('B6 rolls back the whole batch that broke integrity, so the next start refuses it again', () => {
+        const migrator = new Migrator(clock, snapshots);
+        migrator.migrate(database, SCHEMA_MIGRATIONS);
+        populate(database);
+        const songs = database.get<{ n: number }>('SELECT count(*) AS n FROM songs')?.n;
+        const harmless: Migration = {
+            version: LATEST_SCHEMA_VERSION + 1,
+            name: 'add index',
+            sql: 'CREATE INDEX songs_title ON songs (title);',
+        };
+        const dropSongs: Migration = { version: LATEST_SCHEMA_VERSION + 2, name: 'drop songs', sql: 'DELETE FROM songs;' };
+        const migrations = [...SCHEMA_MIGRATIONS, harmless, dropSongs];
+        expect(() => migrator.migrate(database, migrations)).toThrow(MigrationBrokeIntegrity);
+        expect(Migrator.currentVersion(database)).toBe(LATEST_SCHEMA_VERSION);
+        expect(database.get<{ n: number }>('SELECT count(*) AS n FROM songs')?.n).toBe(songs);
+        expect(database.get("SELECT name FROM sqlite_master WHERE name = 'songs_title'")).toBeUndefined();
+        expect(() => migrator.migrate(database, migrations)).toThrow(MigrationBrokeIntegrity);
+        expect(database.all('PRAGMA foreign_key_check')).toEqual([]);
+    });
+
     it('rolls back a failing migration', () => {
         const migrator = new Migrator(clock, snapshots);
         migrator.migrate(database, SCHEMA_MIGRATIONS);

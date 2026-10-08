@@ -94,8 +94,9 @@ import { NodeFileSystem } from './Infrastructure/Files/NodeFileSystem';
 import { NodeMediaSource } from './Infrastructure/Files/NodeMediaSource';
 import { JsonPendingRestore } from './Infrastructure/Persistence/JsonPendingRestore';
 import { Migrator } from './Infrastructure/Persistence/Sqlite/Migrator';
-import { LATEST_SCHEMA_VERSION, SCHEMA_MIGRATIONS } from './Infrastructure/Persistence/Sqlite/SchemaMigrations';
-import { SqliteRestorer } from './Infrastructure/Persistence/SqliteRestorer';
+import { EXPORT_SHAPE } from './Infrastructure/Persistence/Sqlite/ExportTables';
+import { SCHEMA_MIGRATIONS } from './Infrastructure/Persistence/Sqlite/SchemaMigrations';
+import { SqliteRestorer, type RestoreOutcome } from './Infrastructure/Persistence/SqliteRestorer';
 import { Snapshots } from './Infrastructure/Persistence/Sqlite/Snapshots';
 import { SqliteCatalogReader } from './Infrastructure/Persistence/Sqlite/SqliteCatalogReader';
 import { SqliteDatabase } from './Infrastructure/Persistence/Sqlite/SqliteDatabase';
@@ -295,12 +296,10 @@ export class Kernel {
     }
 
     static boot(config: KernelConfig, native: Native): Kernel {
-        const notice = new SqliteRestorer(
-            Kernel.databasePath(config.userDataDir),
-            config.userDataDir,
-            config.clock,
+        const notice = Kernel.bootNotice(
+            new SqliteRestorer(Kernel.databasePath(config.userDataDir), config.userDataDir, config.clock, config.logger).applyPending(),
             config.logger,
-        ).applyPending();
+        );
         const database = SqliteDatabase.open(Kernel.databasePath(config.userDataDir));
         try {
             new Migrator(config.clock, new Snapshots(join(config.userDataDir, 'snapshots'), config.clock)).migrate(
@@ -519,12 +518,14 @@ export class Kernel {
     }
 
     static restoreHandler(config: KernelConfig): RestoreFromExportHandler {
-        return new RestoreFromExportHandler(
-            new NodeExportReader(),
-            new JsonPendingRestore(config.userDataDir),
-            config.clock,
-            LATEST_SCHEMA_VERSION,
-        );
+        return new RestoreFromExportHandler(new NodeExportReader(), new JsonPendingRestore(config.userDataDir), config.clock, EXPORT_SHAPE);
+    }
+
+    private static bootNotice(outcome: RestoreOutcome | null, logger: Logger): BootNoticeView | null {
+        if (outcome === null || outcome.type === 'restored') {
+            return outcome;
+        }
+        return { type: 'restore_failed', error: new ErrorMapper(logger).describe(outcome.error, 'Restore failed') };
     }
 
     static requestRestore(config: KernelConfig, path: string): void {

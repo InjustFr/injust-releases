@@ -40,28 +40,28 @@ export class Migrator {
                 : null;
         database.exec('PRAGMA foreign_keys = OFF');
         try {
-            for (const migration of pending) {
-                this.apply(database, migration);
-            }
-            const violations = database.all<Record<string, unknown>>('PRAGMA foreign_key_check');
-            if (violations.length > 0) {
-                throw new MigrationBrokeIntegrity(violations.map((row) => ({ ...row })));
-            }
+            this.applyAll(database, pending);
         } finally {
             database.exec('PRAGMA foreign_keys = ON');
         }
         return { from: current, to: pending.at(-1)?.version ?? current, applied: pending.map((migration) => migration.version), snapshot };
     }
 
-    private apply(database: SqliteDatabase, migration: Migration): void {
+    private applyAll(database: SqliteDatabase, pending: readonly Migration[]): void {
         database.exec('BEGIN IMMEDIATE');
         try {
-            database.exec(migration.sql);
-            database.once('INSERT INTO schema_migrations (version, name, applied_at) VALUES (:version, :name, :appliedAt)', {
-                version: migration.version,
-                name: migration.name,
-                appliedAt: this.clock.now().toString(),
-            });
+            for (const migration of pending) {
+                database.exec(migration.sql);
+                database.once('INSERT INTO schema_migrations (version, name, applied_at) VALUES (:version, :name, :appliedAt)', {
+                    version: migration.version,
+                    name: migration.name,
+                    appliedAt: this.clock.now().toString(),
+                });
+            }
+            const violations = database.all<Record<string, unknown>>('PRAGMA foreign_key_check');
+            if (violations.length > 0) {
+                throw new MigrationBrokeIntegrity(violations.map((row) => ({ ...row })));
+            }
             database.exec('COMMIT');
         } catch (error) {
             database.exec('ROLLBACK');

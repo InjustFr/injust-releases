@@ -7,6 +7,11 @@ export type ExportValue = string | number | null;
 export type ExportRow = Readonly<Record<string, ExportValue>>;
 export type ExportTables = Readonly<Record<string, readonly ExportRow[]>>;
 
+export interface ExportShape {
+    readonly latestSchemaVersion: number;
+    readonly tables: readonly string[];
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isValue = (value: unknown): value is ExportValue =>
@@ -32,7 +37,7 @@ export class ExportDocument {
         readonly exportedAt: string | null,
     ) {}
 
-    static of(raw: unknown, latestSchemaVersion: number, name: string): ExportDocument {
+    static of(raw: unknown, shape: ExportShape, name: string): ExportDocument {
         if (!isRecord(raw) || raw['format'] !== EXPORT_FORMAT || !isRecord(raw['tables'])) {
             throw new NotAnExport(name);
         }
@@ -40,12 +45,17 @@ export class ExportDocument {
         if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
             throw new NotAnExport(name);
         }
-        if (version > latestSchemaVersion) {
+        if (version > shape.latestSchemaVersion) {
             throw new ExportFromNewerVersion(version);
         }
+        const given = raw['tables'];
+        const names = Object.keys(given);
+        if (names.length !== shape.tables.length || shape.tables.some((table) => !names.includes(table))) {
+            throw new NotAnExport(name);
+        }
         const tables: Record<string, ExportRow[]> = {};
-        for (const [table, rows] of Object.entries(raw['tables'])) {
-            tables[table] = rowsOf(rows, name);
+        for (const table of shape.tables) {
+            tables[table] = rowsOf(given[table], name);
         }
         const appVersion = typeof raw['appVersion'] === 'string' ? raw['appVersion'] : null;
         const exportedAt = typeof raw['exportedAt'] === 'string' ? raw['exportedAt'] : null;

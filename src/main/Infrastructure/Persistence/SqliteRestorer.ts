@@ -1,28 +1,31 @@
 import { existsSync, renameSync, rmSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import type { BootNoticeView } from '../../../contract/views';
 import type { Clock } from '../../Application/Clock';
 import type { Logger } from '../../Application/Logger';
 import { ExportDocument } from '../../Domain/Data/ExportDocument';
 import { NotAnExport } from '../../Domain/Data/Exception/NotAnExport';
-import { DomainException } from '../../Domain/Shared/Exception/DomainException';
 import { NodeExportReader } from '../Backup/NodeExportReader';
 import { JsonPendingRestore } from './JsonPendingRestore';
 import { DatabaseDamaged } from './Sqlite/Exception/DatabaseDamaged';
-import { ExportTables } from './Sqlite/ExportTables';
+import { RestoreBrokeIntegrity } from './Sqlite/Exception/RestoreBrokeIntegrity';
+import { EXPORT_SHAPE, EXPORT_TABLES, ExportTables } from './Sqlite/ExportTables';
 import { Migrator } from './Sqlite/Migrator';
-import { LATEST_SCHEMA_VERSION, SCHEMA_MIGRATIONS } from './Sqlite/SchemaMigrations';
+import { SCHEMA_MIGRATIONS } from './Sqlite/SchemaMigrations';
 import { Snapshots } from './Sqlite/Snapshots';
 import { SqliteDatabase } from './Sqlite/SqliteDatabase';
 
 const SIDECARS = ['-wal', '-shm'] as const;
 
-export class RestoreBrokeIntegrity extends Error {
-    constructor(readonly report: readonly unknown[]) {
-        super(`The restored database failed its checks: ${JSON.stringify(report.slice(0, 5))}`);
-        this.name = 'RestoreBrokeIntegrity';
-    }
+export type RestoreOutcome = { type: 'restored'; rows: number; snapshot: string | null } | { type: 'failed'; error: unknown };
+
+interface InstallBackup {
+    readonly enabled: number;
+    readonly folder: string | null;
+    readonly lastBackupAt: string | null;
+    readonly lastBackupError: string | null;
 }
+
+const NO_BACKUP: InstallBackup = { enabled: 0, folder: null, lastBackupAt: null, lastBackupError: null };
 
 function remove(path: string): void {
     for (const file of [path, ...SIDECARS.map((suffix) => `${path}${suffix}`)]) {
@@ -42,7 +45,7 @@ export class SqliteRestorer {
         this.pointer = new JsonPendingRestore(userDataDir);
     }
 
-    applyPending(): BootNoticeView | null {
+    applyPending(): RestoreOutcome | null {
         const source = this.pointer.read();
         if (source === null) {
             return null;
@@ -50,9 +53,10 @@ export class SqliteRestorer {
         const stamp = this.clock.now().toString().replace(/[-:]/g, '').slice(0, 15);
         const temporary = join(this.userDataDir, `restore-${stamp}.sqlite`);
         try {
-            const document = ExportDocument.of(new NodeExportReader().read(source), LATEST_SCHEMA_VERSION, basename(source));
+            const fileName = basename(source);
+            const document = ExportDocument.of(new NodeExportReader().read(source), EXPORT_SHAPE, fileName);
             remove(temporary);
-            this.build(temporary, document, basename(source));
+            this.build(temporary, document, fileName, this.installBackup());
             const snapshot = this.setAside(stamp);
             remove(this.databasePath);
             renameSync(temporary, this.databasePath);
@@ -60,13 +64,38 @@ export class SqliteRestorer {
             return { type: 'restored', rows: document.rowCount(), snapshot };
         } catch (error) {
             remove(temporary);
-            if (error instanceof DomainException) {
-                return { type: 'restore_failed', error: { type: error.key, params: { ...error.params }, violations: [] } };
-            }
-            this.logger.error('Restore failed', error);
-            return { type: 'restore_failed', error: { type: 'shared.unexpected', params: {}, violations: [] } };
+            return { type: 'failed', error };
         } finally {
             this.pointer.clear();
+        }
+    }
+
+    private installBackup(): InstallBackup {
+        if (!existsSync(this.databasePath)) {
+            return NO_BACKUP;
+        }
+        try {
+            const live = SqliteDatabase.open(this.databasePath);
+            try {
+                const row = live.get<{
+                    backup_enabled: number;
+                    backup_folder: string | null;
+                    last_backup_at: string | null;
+                    last_backup_error: string | null;
+                }>('SELECT backup_enabled, backup_folder, last_backup_at, last_backup_error FROM preferences WHERE id = 1');
+                return row === undefined
+                    ? NO_BACKUP
+                    : {
+                          enabled: row.backup_enabled === 1 && row.backup_folder !== null ? 1 : 0,
+                          folder: row.backup_folder,
+                          lastBackupAt: row.last_backup_at,
+                          lastBackupError: row.last_backup_error,
+                      };
+            } finally {
+                live.close();
+            }
+        } catch {
+            return NO_BACKUP;
         }
     }
 
@@ -92,13 +121,14 @@ export class SqliteRestorer {
         }
     }
 
-    private build(path: string, document: ExportDocument, name: string): void {
+    private build(path: string, document: ExportDocument, fileName: string, backup: InstallBackup): void {
         const database = SqliteDatabase.open(path);
         try {
             const migrator = new Migrator(this.clock, null);
             migrator.migrate(database, SCHEMA_MIGRATIONS, document.schemaVersion());
-            this.load(database, document, name);
+            this.load(database, document, fileName);
             migrator.migrate(database, SCHEMA_MIGRATIONS);
+            this.keepInstallBackup(database, backup);
             const violations = database.all<Record<string, unknown>>('PRAGMA foreign_key_check');
             const integrity = database.all<{ integrity_check: string }>('PRAGMA integrity_check').map((row) => row.integrity_check);
             if (violations.length > 0 || integrity.length !== 1 || integrity[0] !== 'ok') {
@@ -109,23 +139,27 @@ export class SqliteRestorer {
         }
     }
 
-    private load(database: SqliteDatabase, document: ExportDocument, name: string): void {
+    private keepInstallBackup(database: SqliteDatabase, backup: InstallBackup): void {
+        database.exec("INSERT OR IGNORE INTO preferences (id, language, appearance, backup_enabled) VALUES (1, NULL, 'system', 0)");
+        database.run(
+            `UPDATE preferences SET backup_enabled = :enabled, backup_folder = :folder, last_backup_at = :lastBackupAt,
+                last_backup_error = :lastBackupError WHERE id = 1`,
+            { ...backup },
+        );
+    }
+
+    private load(database: SqliteDatabase, document: ExportDocument, fileName: string): void {
         const tables = document.tables();
         database.exec('BEGIN IMMEDIATE');
         try {
             database.exec('PRAGMA defer_foreign_keys = ON');
-            for (const name of Object.keys(tables)) {
-                if (!ExportTables.isTable(name)) {
-                    throw new NotAnExport(name);
-                }
-            }
-            for (const table of Object.keys(tables).filter((name) => ExportTables.isTable(name))) {
+            for (const table of EXPORT_TABLES) {
                 const columns = new Set(ExportTables.columns(database, table));
                 database.exec(`DELETE FROM ${table}`);
                 for (const row of tables[table] ?? []) {
                     const keys = Object.keys(row);
                     if (keys.length === 0 || keys.some((key) => !columns.has(key))) {
-                        throw new NotAnExport(name);
+                        throw new NotAnExport(fileName);
                     }
                     const sql = `INSERT INTO ${table} (${keys.map((key) => `"${key}"`).join(', ')}) VALUES (${keys.map((_, index) => `:v${String(index)}`).join(', ')})`;
                     database.once(sql, Object.fromEntries(keys.map((key, index) => [`v${String(index)}`, row[key] ?? null])));
