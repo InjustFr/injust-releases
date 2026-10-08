@@ -8,26 +8,15 @@ import BaseNumberField from '../ui/BaseNumberField.vue';
 import FormField from '../ui/FormField.vue';
 import TextInput from '../ui/TextInput.vue';
 import { formatDuration } from '../../releases/durations';
-import {
-    BPM_MAX,
-    BPM_MIN,
-    ISRC_LENGTH,
-    KEY_CODES,
-    TUNING_MAX,
-    TUNINGS,
-    keyParts,
-    maskDuration,
-    normaliseIsrc,
-    parseDuration,
-} from '../../songs/traits';
+import { KEY_CODES, TUNINGS, keyParts, maskDuration, normaliseIsrc, parseDuration } from '../../songs/traits';
 import { useApi } from '../../composables/useApi';
 import { useFieldErrors } from '../../composables/useFieldErrors';
 import { useSongDialogs } from '../../composables/useSongDialogs';
 import { useToast } from '../../composables/useToast';
+import { BPM_MAX, BPM_MIN, DURATION_INPUT_MAX, ISRC_LENGTH, SONG_TITLE_MAX, TUNING_MAX } from '../../forms/limits';
 
 type Field = 'title' | 'bpm' | 'key' | 'tuning' | 'durationSeconds' | 'isrc';
 
-const TITLE_MAX = 120;
 const ERROR_FIELDS: Record<string, Field> = {
     'song.empty_title': 'title',
     'song.invalid_bpm': 'bpm',
@@ -165,7 +154,7 @@ async function save(): Promise<void> {
                     data-field="title"
                     :invalid="invalid"
                     :described-by="describedBy"
-                    :maxlength="TITLE_MAX"
+                    :maxlength="SONG_TITLE_MAX"
                 />
             </FormField>
             <div class="song-editor__pair">
@@ -193,7 +182,7 @@ async function save(): Promise<void> {
                         :placeholder="t('song.editor.duration')"
                         :invalid="invalid"
                         :described-by="describedBy"
-                        :maxlength="5"
+                        :maxlength="DURATION_INPUT_MAX"
                     />
                 </FormField>
             </div>

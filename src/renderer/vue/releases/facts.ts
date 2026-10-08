@@ -1,5 +1,6 @@
 import type { DayString, FileLinkView, ReleaseDetailView, ReleaseType, WarningView } from '../../../contract/views';
 import { daysBetween } from '../dates/days';
+import { isCoverKind } from '../files/kinds';
 import { minutesOf } from './durations';
 
 export type FitLine =
@@ -58,8 +59,6 @@ export type ArtworkState =
     | { kind: 'unsupported'; link: FileLinkView }
     | { kind: 'none' };
 
-const isArtwork = (file: FileLinkView): boolean => file.kind === 'artwork' || file.kind === 'visual';
-
 export function artworkState(release: Pick<ReleaseDetailView, 'coverLinkId' | 'files'>): ArtworkState {
     if (release.coverLinkId !== null) {
         return { kind: 'art', cover: release.files.find((file) => file.id === release.coverLinkId) ?? null, linkId: release.coverLinkId };
@@ -68,7 +67,7 @@ export function artworkState(release: Pick<ReleaseDetailView, 'coverLinkId' | 'f
     if (missing !== undefined) {
         return { kind: 'missing', link: missing };
     }
-    const unsupported = release.files.find((file) => isArtwork(file) && file.fileType === 'image_other' && !file.missing);
+    const unsupported = release.files.find((file) => isCoverKind(file.kind) && file.fileType === 'image_other' && !file.missing);
     return unsupported === undefined ? { kind: 'none' } : { kind: 'unsupported', link: unsupported };
 }
 

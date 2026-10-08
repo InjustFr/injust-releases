@@ -13,10 +13,9 @@ import TypeCards from './TypeCards.vue';
 import { useApi } from '../../composables/useApi';
 import { useFieldErrors } from '../../composables/useFieldErrors';
 import { useToast } from '../../composables/useToast';
+import { RELEASE_TITLE_MAX } from '../../forms/limits';
 
 type Field = 'title' | 'type' | 'releaseOn';
-
-const TITLE_MAX = 120;
 
 const open = defineModel<boolean>('open', { required: true });
 
@@ -73,7 +72,7 @@ async function submit(): Promise<void> {
     <BaseModal v-model:open="open" :title="t('release.new.title')" width="wide">
         <form :id="formId" class="new-release" novalidate @submit.prevent="submit">
             <FormField v-slot="{ id, describedBy, invalid }" :label="t('release.new.name')" :error="fields.of('title')">
-                <TextInput :id="id" v-model="title" :invalid="invalid" :described-by="describedBy" :maxlength="TITLE_MAX" />
+                <TextInput :id="id" v-model="title" :invalid="invalid" :described-by="describedBy" :maxlength="RELEASE_TITLE_MAX" />
             </FormField>
             <FormField v-slot="{ describedBy }" :label="t('release.new.type')" :error="fields.of('type')" group>
                 <TypeCards v-model="type" :label="t('release.new.type')" :described-by="describedBy" />

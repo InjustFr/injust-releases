@@ -15,9 +15,7 @@ import { useFieldErrors } from '../../composables/useFieldErrors';
 import { useFileActions } from '../../composables/useFileActions';
 import { useReleasePage } from '../../composables/useReleasePage';
 import { useToast } from '../../composables/useToast';
-
-const TITLE_MAX = 120;
-const NOTES_MAX = 2000;
+import { STEP_NOTES_MAX, STEP_TITLE_MAX } from '../../forms/limits';
 
 const i18n = useI18n();
 const { t } = i18n;
@@ -161,12 +159,12 @@ const fileContext = computed(() => ({ owner: step.value === null ? '' : page.ste
                     :placeholder="templateTitle ?? undefined"
                     :invalid="invalid"
                     :described-by="describedBy"
-                    :maxlength="TITLE_MAX"
+                    :maxlength="STEP_TITLE_MAX"
                 />
             </FormField>
             <p v-if="hint !== null" class="edit-step__hint">{{ hint }}</p>
             <FormField v-slot="{ id, describedBy, invalid }" :label="t('plan.edit.notes')" :error="fields.of('notes')">
-                <NotesInput :id="id" v-model="notes" :invalid="invalid" :described-by="describedBy" :maxlength="NOTES_MAX" />
+                <NotesInput :id="id" v-model="notes" :invalid="invalid" :described-by="describedBy" :maxlength="STEP_NOTES_MAX" />
             </FormField>
             <FormField :label="t('plan.edit.date')" group>
                 <p class="edit-step__due tnum">{{ due }}</p>

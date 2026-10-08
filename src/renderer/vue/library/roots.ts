@@ -1,6 +1,5 @@
 import type { LibraryRootView } from '../../../contract/views';
-
-export const ROOT_NAME_MAX = 60;
+import { ROOT_NAME_MAX } from '../forms/limits';
 
 const parts = (path: string): string[] => path.split('/').filter((part) => part !== '');
 

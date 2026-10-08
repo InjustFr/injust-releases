@@ -8,6 +8,7 @@ import { useConfirm } from './useConfirm';
 import { useDayFormat } from './useDayFormat';
 import { useChoosePaths, useLinkFiles, useLinkPaths } from './useLinkFiles';
 import { useToast } from './useToast';
+import { isCoverKind } from '../files/kinds';
 
 export interface ReleasePageDialogs {
     promoting: TrackView | null;
@@ -190,7 +191,7 @@ export function provideReleasePage(release: Ref<ReleaseDetailView | null>): Rele
             return;
         }
         const result = await linkPaths({ type: 'release', id: current.id }, current.title, chosen);
-        const image = result?.linked.find((link) => link.previewable && (link.kind === 'artwork' || link.kind === 'visual'));
+        const image = result?.linked.find((link) => link.previewable && isCoverKind(link.kind));
         if (image === undefined) {
             return;
         }

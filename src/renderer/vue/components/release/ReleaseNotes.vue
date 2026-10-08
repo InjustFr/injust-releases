@@ -5,10 +5,10 @@ import type { ReleaseDetailView } from '../../../../contract/views';
 import NotesInput from '../ui/NotesInput.vue';
 import { useApi } from '../../composables/useApi';
 import { useToast } from '../../composables/useToast';
+import { RELEASE_NOTES_MAX } from '../../forms/limits';
 
 const props = defineProps<{ release: ReleaseDetailView }>();
 
-const NOTES_MAX = 4000;
 const SAVED_FOR = 2000;
 
 const { t } = useI18n();
@@ -71,7 +71,14 @@ onBeforeUnmount(() => {
             </h2>
             <span v-if="saved" class="release-notes__saved" role="status">{{ t('common.saved') }}</span>
         </header>
-        <NotesInput :id="id" v-model="text" :maxlength="NOTES_MAX" :placeholder="t('release.notesPlaceholder')" :rows="5" @blur="save" />
+        <NotesInput
+            :id="id"
+            v-model="text"
+            :maxlength="RELEASE_NOTES_MAX"
+            :placeholder="t('release.notesPlaceholder')"
+            :rows="5"
+            @blur="save"
+        />
     </section>
 </template>
 

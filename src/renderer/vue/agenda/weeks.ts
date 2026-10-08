@@ -1,8 +1,6 @@
 import type { DayString } from '../../../contract/views';
 import { fridayOnOrAfter } from '../dates/days';
 
-const WEEK = 7;
-
 export interface WeekGroup<T> {
     weekEnd: DayString;
     items: T[];
@@ -25,8 +23,4 @@ export function groupByFriday<T>(items: readonly T[], dayOf: (item: T) => DayStr
         }
     }
     return groups.sort((a, b) => (a.weekEnd < b.weekEnd ? -1 : a.weekEnd > b.weekEnd ? 1 : 0));
-}
-
-export function planWeekOf(offsetDays: number): number {
-    return Math.ceil(offsetDays / WEEK) + 0;
 }

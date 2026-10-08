@@ -8,10 +8,9 @@ import BaseButton from '../ui/BaseButton.vue';
 import StageRow from './StageRow.vue';
 import { rovingTarget } from '../../ui/roving';
 import { useSongPage } from '../../composables/useSongPage';
+import { STAGE_TITLE_MAX } from '../../forms/limits';
 
 const props = defineProps<{ song: SongDetailView }>();
-
-const STAGE_TITLE_MAX = 60;
 
 const { t } = useI18n();
 const page = useSongPage();

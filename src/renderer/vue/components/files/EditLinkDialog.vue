@@ -13,10 +13,10 @@ import { useApi } from '../../composables/useApi';
 import { useFieldErrors } from '../../composables/useFieldErrors';
 import { useLinkEditor } from '../../composables/useLinkEditor';
 import { useToast } from '../../composables/useToast';
+import { LINK_LABEL_MAX } from '../../forms/limits';
 
 type Field = 'label' | 'kind' | 'version';
 
-const LABEL_MAX = 120;
 const VERSION_MAX = 999;
 
 const { t } = useI18n();
@@ -111,7 +111,7 @@ async function save(): Promise<void> {
                     :placeholder="link?.name"
                     :invalid="invalid"
                     :described-by="describedBy"
-                    :maxlength="LABEL_MAX"
+                    :maxlength="LINK_LABEL_MAX"
                 />
             </FormField>
             <FormField

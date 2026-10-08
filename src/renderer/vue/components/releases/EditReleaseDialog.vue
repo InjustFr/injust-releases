@@ -10,13 +10,10 @@ import { useApi } from '../../composables/useApi';
 import { useFieldErrors } from '../../composables/useFieldErrors';
 import type { EditFocus, EditTarget } from '../../composables/useReleaseDialogs';
 import { useToast } from '../../composables/useToast';
+import { RELEASE_NOTES_MAX, RELEASE_TITLE_MAX, UPC_INPUT_MAX } from '../../forms/limits';
 
 const props = defineProps<{ target: { release: EditTarget; focus: EditFocus } | null }>();
 const emit = defineEmits<{ close: [] }>();
-
-const TITLE_MAX = 120;
-const UPC_MAX = 20;
-const NOTES_MAX = 4000;
 
 const { t } = useI18n();
 const api = useApi();
@@ -93,7 +90,7 @@ async function save(): Promise<void> {
                     data-field="title"
                     :invalid="invalid"
                     :described-by="describedBy"
-                    :maxlength="TITLE_MAX"
+                    :maxlength="RELEASE_TITLE_MAX"
                 />
             </FormField>
             <FormField
@@ -102,7 +99,14 @@ async function save(): Promise<void> {
                 :error="fields.of('upc')"
                 :hint="t('release.edit.upcHelp')"
             >
-                <TextInput :id="id" v-model="upc" data-field="upc" :invalid="invalid" :described-by="describedBy" :maxlength="UPC_MAX" />
+                <TextInput
+                    :id="id"
+                    v-model="upc"
+                    data-field="upc"
+                    :invalid="invalid"
+                    :described-by="describedBy"
+                    :maxlength="UPC_INPUT_MAX"
+                />
             </FormField>
             <FormField v-slot="{ id, describedBy, invalid }" :label="t('release.edit.notes')" :error="fields.of('notes')">
                 <NotesInput
@@ -111,7 +115,7 @@ async function save(): Promise<void> {
                     data-field="notes"
                     :invalid="invalid"
                     :described-by="describedBy"
-                    :maxlength="NOTES_MAX"
+                    :maxlength="RELEASE_NOTES_MAX"
                 />
             </FormField>
         </form>

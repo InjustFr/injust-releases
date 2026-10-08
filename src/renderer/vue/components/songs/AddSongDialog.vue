@@ -11,12 +11,11 @@ import TextInput from '../ui/TextInput.vue';
 import { useApi } from '../../composables/useApi';
 import { useFieldErrors } from '../../composables/useFieldErrors';
 import { useToast } from '../../composables/useToast';
+import { SONG_TITLE_MAX } from '../../forms/limits';
 
 const props = withDefaults(defineProps<{ initialTitle?: string }>(), { initialTitle: '' });
 
 const open = defineModel<boolean>('open', { required: true });
-
-const TITLE_MAX = 120;
 
 const { t } = useI18n();
 const api = useApi();
@@ -112,7 +111,7 @@ async function submit(): Promise<void> {
     <BaseModal v-model:open="open" :title="t('songs.add.title')">
         <form :id="formId" class="add-song" novalidate @submit.prevent="submit">
             <FormField v-slot="{ id, describedBy, invalid }" :label="t('songs.add.name')" :error="fields.of('title')">
-                <TextInput :id="id" v-model="title" :invalid="invalid" :described-by="describedBy" :maxlength="TITLE_MAX" />
+                <TextInput :id="id" v-model="title" :invalid="invalid" :described-by="describedBy" :maxlength="SONG_TITLE_MAX" />
             </FormField>
             <FormField :label="`${t('songs.add.recording')} ${t('common.optional')}`" group>
                 <div class="add-song__recording">

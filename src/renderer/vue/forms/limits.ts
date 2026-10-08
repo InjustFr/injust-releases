@@ -1,0 +1,16 @@
+export const RELEASE_TITLE_MAX = 120;
+export const RELEASE_NOTES_MAX = 5000;
+export const UPC_INPUT_MAX = 20;
+export const SONG_TITLE_MAX = 120;
+export const SONG_NOTES_MAX = 5000;
+export const STAGE_TITLE_MAX = 60;
+export const STEP_TITLE_MAX = 120;
+export const STEP_NOTES_MAX = 2000;
+export const ROOT_NAME_MAX = 60;
+export const LINK_LABEL_MAX = 120;
+export const BPM_MIN = 20;
+export const BPM_MAX = 400;
+export const TUNING_MAX = 40;
+export const DURATION_MAX = 5999;
+export const DURATION_INPUT_MAX = 5;
+export const ISRC_LENGTH = 12;

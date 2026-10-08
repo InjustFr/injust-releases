@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KEY_CODES, keyParts, maskDuration, normaliseIsrc, parseBpm, parseDuration } from './traits';
+import { KEY_CODES, keyParts, maskDuration, normaliseIsrc, parseDuration } from './traits';
 
 describe('song traits', () => {
     it('lists the 24 keys in the stored form and maps them to i18n keys', () => {
@@ -31,13 +31,5 @@ describe('song traits', () => {
     it('upper-cases an ISRC and drops its hyphens and spaces', () => {
         expect(normaliseIsrc('frx-20 2612345')).toBe('FRX202612345');
         expect(normaliseIsrc('  ')).toBeNull();
-    });
-
-    it('reads a tempo with either decimal separator', () => {
-        expect(parseBpm('142')).toBe(142);
-        expect(parseBpm('142,5')).toBe(142.5);
-        expect(parseBpm(96)).toBe(96);
-        expect(parseBpm('')).toBeNull();
-        expect(parseBpm('fast')).toBeNull();
     });
 });

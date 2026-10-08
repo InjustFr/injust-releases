@@ -34,6 +34,10 @@ export const kindAllowed = (kind: FileKind, target: LinkTargetType): boolean => 
 
 export const kindsFor = (target: LinkTargetType): FileKind[] => FILE_KINDS.filter((kind) => kindAllowed(kind, target));
 
+export const COVER_KINDS: readonly FileKind[] = ['artwork', 'visual'];
+
+export const isCoverKind = (kind: FileKind): boolean => COVER_KINDS.includes(kind);
+
 export const VERSIONED_KINDS: readonly FileKind[] = ['master', 'mix', 'demo'];
 
 export const isVersioned = (kind: FileKind): boolean => VERSIONED_KINDS.includes(kind);

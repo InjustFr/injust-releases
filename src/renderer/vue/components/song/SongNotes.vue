@@ -5,10 +5,10 @@ import type { SongDetailView } from '../../../../contract/views';
 import NotesInput from '../ui/NotesInput.vue';
 import { useApi } from '../../composables/useApi';
 import { useToast } from '../../composables/useToast';
+import { SONG_NOTES_MAX } from '../../forms/limits';
 
 const props = defineProps<{ song: SongDetailView }>();
 
-const NOTES_MAX = 5000;
 const SAVED_FOR = 2000;
 
 const { t } = useI18n();
@@ -80,7 +80,7 @@ onBeforeUnmount(() => {
             </h2>
             <span v-if="saved" class="song-notes__saved" role="status">{{ t('common.saved') }}</span>
         </header>
-        <NotesInput :id="id" v-model="text" :maxlength="NOTES_MAX" :placeholder="t('song.notesPlaceholder')" :rows="4" @blur="save" />
+        <NotesInput :id="id" v-model="text" :maxlength="SONG_NOTES_MAX" :placeholder="t('song.notesPlaceholder')" :rows="4" @blur="save" />
     </section>
 </template>
 

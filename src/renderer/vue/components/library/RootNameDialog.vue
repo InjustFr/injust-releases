@@ -9,7 +9,7 @@ import { useFieldErrors } from '../../composables/useFieldErrors';
 import { useLibraryRoots } from '../../composables/useLibraryRoots';
 import { useToast } from '../../composables/useToast';
 import { middleTruncate } from '../../files/fileActions';
-import { ROOT_NAME_MAX } from '../../library/roots';
+import { ROOT_NAME_MAX } from '../../forms/limits';
 
 const { t } = useI18n();
 const roots = useLibraryRoots();

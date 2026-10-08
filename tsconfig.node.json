@@ -28,6 +28,11 @@
         "src/main/**/*.json",
         "src/preload/**/*.ts",
         "src/contract/**/*.ts",
+        "src/renderer/vue/forms/limits.ts",
+        "src/renderer/vue/files/kinds.ts",
+        "src/renderer/vue/plan/weeks.ts",
+        "src/renderer/vue/dates/days.ts",
+        "src/renderer/vue/songs/traits.ts",
         "tests/**/*.ts",
         "electron.vite.config.ts",
         "vitest.config.ts"

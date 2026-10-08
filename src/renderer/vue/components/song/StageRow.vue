@@ -13,6 +13,7 @@ import { useContextMenu } from '../../composables/useContextMenu';
 import { useDayFormat } from '../../composables/useDayFormat';
 import { useDropTarget } from '../../composables/useDropTarget';
 import { useSongPage } from '../../composables/useSongPage';
+import { STAGE_TITLE_MAX } from '../../forms/limits';
 
 const props = defineProps<{ stage: StageView; index: number; current: boolean; focusable: boolean }>();
 
@@ -267,7 +268,7 @@ function onKeydown(event: KeyboardEvent): void {
                 class="stage-row__input"
                 :aria-label="t('song.stage.renameLabel', { stage: title })"
                 :placeholder="stage.key === null ? undefined : t(`stages.${stage.key}.title`)"
-                maxlength="60"
+                :maxlength="STAGE_TITLE_MAX"
                 autocomplete="off"
                 spellcheck="false"
                 @keydown="onInputKeydown"

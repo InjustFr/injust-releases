@@ -39,12 +39,6 @@ export function keyParts(code: string): KeyParts | null {
 
 export const TUNINGS = ['eStandard', 'halfStepDown', 'dropD', 'dStandard', 'dropCSharp', 'dropC', 'bStandard'] as const;
 
-export const BPM_MIN = 20;
-export const BPM_MAX = 400;
-export const TUNING_MAX = 40;
-export const DURATION_MAX = 5999;
-export const ISRC_LENGTH = 12;
-
 const DURATION = /^(\d{1,2}):([0-5]\d)$/;
 const SECONDS_ONLY = /^\d{1,4}$/;
 
@@ -74,12 +68,4 @@ export function maskDuration(text: string): string {
 export function normaliseIsrc(text: string): string | null {
     const value = text.replace(/[\s-]/g, '').toUpperCase();
     return value === '' ? null : value;
-}
-
-export function parseBpm(text: string | number | null | undefined): number | null {
-    if (text === null || text === undefined || text === '') {
-        return null;
-    }
-    const value = typeof text === 'number' ? text : Number(text.replace(',', '.'));
-    return Number.isFinite(value) ? value : null;
 }

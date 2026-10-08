@@ -30,7 +30,3 @@ export function useImageSize(url: Ref<string | null>): Ref<ImageSize | null> {
     );
     return size;
 }
-
-export function forgetImageSizes(): void {
-    sizes.clear();
-}

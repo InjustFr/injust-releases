@@ -7,7 +7,7 @@ import KeeperEllipse from '../ui/KeeperEllipse.vue';
 import RowMenu from '../ui/RowMenu.vue';
 import FileTypeTile from './FileTypeTile.vue';
 import PlayDisc, { type DiscState } from './PlayDisc.vue';
-import { crumbs, fileNote, middleTruncate } from '../../files/fileActions';
+import { crumbs, fileNote, fileStateOf, middleTruncate } from '../../files/fileActions';
 import { linkUrl } from '../../files/mediaUrl';
 import type { MenuEntry } from '../../ui/menu';
 import { useContextMenu } from '../../composables/useContextMenu';
@@ -74,7 +74,10 @@ const lead = computed<'disc' | 'thumb' | 'tile'>(() => {
     }
     return props.file.previewable ? 'thumb' : 'tile';
 });
-const disc = computed<DiscState>(() => (props.file.missing ? 'missing' : props.loading ? 'loading' : props.playing ? 'playing' : 'idle'));
+const disc = computed<DiscState>(() => {
+    const state = fileStateOf(props.file, props.playing, props.loading);
+    return state === 'ok' ? 'idle' : state;
+});
 const discLabel = computed(() => (props.playing ? t('files.pause') : t('files.playNamed', { name: title.value })));
 </script>
 
