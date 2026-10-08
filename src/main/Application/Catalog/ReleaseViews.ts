@@ -123,9 +123,16 @@ export class ReleaseViews {
                     position: track.position,
                     song: SongViews.summary(song, this.index.releasesOf(song.id()), this.today, this.index.neededBy(song.id(), this.today)),
                     single: single === null ? null : releaseRef(single, this.today),
+                    finalMaster: this.finalMaster(song),
                 },
             ];
         });
+    }
+
+    private finalMaster(song: Song): FileLinkView | null {
+        const id = song.finalMasterLinkId();
+        const reading = id === null ? undefined : this.files?.readings.get(id);
+        return reading === undefined || this.files === null ? null : FileLinkViews.view(reading, this.files.home, id);
     }
 
     private isReleased(song: Song): boolean {

@@ -5,6 +5,7 @@ import { GateKind } from '../../Domain/Planning/Gate';
 import { GateEvaluator, type GateContext, type GateResult } from '../../Domain/Planning/GateEvaluator';
 import type { Plan } from '../../Domain/Planning/Plan';
 import type { PlanStep } from '../../Domain/Planning/PlanStep';
+import { PlanTemplates } from '../../Domain/Planning/Template/PlanTemplates';
 import type { Day } from '../../Domain/Shared/Day';
 import { WorkStatuses, type WorkStatus } from '../../Domain/Shared/WorkStatus';
 import { releaseRef } from '../Catalog/ReleaseRef';
@@ -39,8 +40,9 @@ export type StepFiles = (stepId: string) => FileLinkView[];
 
 const NO_STEP_FILES: StepFiles = () => [];
 
-function stepView(reading: StepReading, today: Day, files: StepFiles): PlanStepView {
+function stepView(reading: StepReading, release: Release, today: Day, files: StepFiles): PlanStepView {
     const { step } = reading;
+    const key = step.key();
     return {
         id: step.id(),
         templateKey: step.key(),
@@ -50,8 +52,10 @@ function stepView(reading: StepReading, today: Day, files: StepFiles): PlanStepV
         offsetDays: step.offsetDays(),
         deadline: reading.deadline?.toString() ?? null,
         pinnedOn: step.pinnedOn()?.toString() ?? null,
+        templateOffsetDays: key === null ? null : (PlanTemplates.for(release.type()).step(key)?.offsetDays ?? null),
         moved: step.isMoved(),
         status: reading.status,
+        completedAt: step.completedAt()?.toString() ?? null,
         overdue: reading.overdue,
         dueSoon: reading.dueSoon,
         deletable: !step.isTemplate(),
@@ -101,7 +105,7 @@ export const PlanViews = {
         return {
             scheduled: release.releaseOn() !== null,
             overdueCount: readings.filter((reading) => reading.overdue).length,
-            steps: readings.map((reading) => stepView(reading, today, files)),
+            steps: readings.map((reading) => stepView(reading, release, today, files)),
         };
     },
 };

@@ -116,8 +116,10 @@ describe('Release use cases', () => {
                 offsetDays: -98,
                 deadline: '2027-06-11',
                 pinnedOn: null,
+                templateOffsetDays: -98,
                 moved: false,
                 status: 'todo',
+                completedAt: null,
                 overdue: false,
                 dueSoon: false,
                 deletable: false,
@@ -241,8 +243,14 @@ describe('Release use cases', () => {
             const lostLink = rows.link({ kind: 'master', target: { type: 'song', id: lost }, path: app.dir.join('Lost - Master 1.wav') });
             await app.data('choose-final-master', { songId: found, linkId: presentLink });
             await app.data('choose-final-master', { songId: lost, linkId: lostLink });
-            const codes = (await studio.release(ep)).warnings.filter((warning) => warning.code.startsWith('final_master'));
+            const release = await studio.release(ep);
+            const codes = release.warnings.filter((warning) => warning.code.startsWith('final_master'));
             expect(codes).toEqual([{ code: 'final_master_not_found', severity: 'warning', params: { song: 'Lost' } }]);
+            expect(release.tracks.map((track) => [track.finalMaster?.id, track.finalMaster?.name, track.finalMaster?.missing])).toEqual([
+                [presentLink, 'Found - Master 2.wav', false],
+                [lostLink, 'Lost - Master 1.wav', true],
+            ]);
+            expect(release.tracks.every((track) => track.finalMaster?.final === true)).toBe(true);
         });
 
         it('reports a missing release and a malformed id', async () => {

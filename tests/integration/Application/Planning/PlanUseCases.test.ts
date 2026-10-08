@@ -340,6 +340,18 @@ describe('Plan use cases', () => {
             expect((await studio.release(ep)).planCounts.closed).toBe(1);
         });
 
+        it('records when a step was closed, and the template day of a moved step', async () => {
+            const ep = await studio.createRelease('Untitled EP', 'ep', '2027-09-17');
+            const pitch = await studio.planStep(ep, 'spotify_pitch');
+            expect([pitch.completedAt, pitch.templateOffsetDays]).toEqual([null, -28]);
+            const done = keyed(await app.data('set-step-status', { stepId: pitch.id, status: 'done' }), 'spotify_pitch');
+            expect(done.completedAt).toBe('2026-10-08T07:00:00.000Z');
+            const moved = keyed(await app.data('move-plan-step', { stepId: pitch.id, deadline: '2027-08-13' }), 'spotify_pitch');
+            expect([moved.offsetDays, moved.templateOffsetDays, moved.moved]).toEqual([-35, -28, true]);
+            const reopened = keyed(await app.data('set-step-status', { stepId: pitch.id, status: 'todo' }), 'spotify_pitch');
+            expect(reopened.completedAt).toBeNull();
+        });
+
         it('X2 refuses to complete or start a gated step by hand, and lets it be skipped or reopened', async () => {
             const ep = await studio.createRelease('Untitled EP', 'ep', '2027-09-17');
             const mix = await studio.planStep(ep, 'mix_approved');
@@ -393,8 +405,10 @@ describe('Plan use cases', () => {
                 offsetDays: -90,
                 deadline: '2027-06-19',
                 pinnedOn: null,
+                templateOffsetDays: null,
                 moved: false,
                 status: 'todo',
+                completedAt: null,
                 overdue: false,
                 dueSoon: false,
                 deletable: true,

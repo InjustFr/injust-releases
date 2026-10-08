@@ -205,6 +205,7 @@ export interface TrackView {
     position: number;
     song: SongSummaryView;
     single: ReleaseRefView | null;
+    finalMaster: FileLinkView | null;
 }
 
 export interface GatedSongView {
@@ -226,8 +227,10 @@ export interface PlanStepView {
     offsetDays: number;
     deadline: DayString | null;
     pinnedOn: DayString | null;
+    templateOffsetDays: number | null;
     moved: boolean;
     status: WorkStatus;
+    completedAt: InstantString | null;
     overdue: boolean;
     dueSoon: boolean;
     deletable: boolean;
