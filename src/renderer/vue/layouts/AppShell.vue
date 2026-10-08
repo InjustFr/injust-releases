@@ -34,9 +34,12 @@ import { useToast } from '../composables/useToast';
 import { rememberToday } from '../composables/useToday';
 import { intlLocaleOf } from '../i18n/locale';
 import { releaseInks } from '../songs/ink';
+import { translatorOf } from '../composables/useTranslator';
+import { useDates } from '../composables/useDates';
 
 const i18n = useI18n();
 const { t } = i18n;
+const translator = translatorOf({ t: (key, params) => t(key, params), te: (key) => i18n.te(key) });
 const api = useApi();
 const route = useRoute();
 const bare = computed(() => route.meta.bare === true);
@@ -51,6 +54,8 @@ const toast = useToast();
 
 const releases = ref<ReleasesView | null>(null);
 const songs = ref<SongsView | null>(null);
+
+useDates();
 
 void api.load('list-releases', {}, releases).catch(() => undefined);
 void api.load('list-songs', {}, songs).catch(() => undefined);
@@ -107,7 +112,7 @@ function showBootNotice(): void {
     } else {
         toast.error(
             t('settings.boot.failed', {
-                error: translateError(notice.error, { t: (key, params) => t(key, params ?? {}), te: (key) => i18n.te(key) }),
+                error: translateError(notice.error, translator),
             }),
         );
     }

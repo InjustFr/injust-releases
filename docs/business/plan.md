@@ -25,7 +25,7 @@
 
 ## Dates
 
-- **D1** "Today" is the computer's current date in its time zone, as the app process sees it; a change of the system time zone applies after a restart. — `Today`, `SystemClock`
+- **D1** "Today" is the computer's current date in its time zone, as the app process sees it; a change of the system time zone applies after a restart. The window checks the date every minute and, when the day changes (the app left open across midnight), refreshes every view it follows, so overdue states, countdowns and the today rule move on without a focus change. — `Today`, `SystemClock`, `watchDayChange()` (`dates/rollover.ts`), `useDates`
 - **D2** A step is **overdue** when it is open (to do or in progress) and its deadline is before today. Done or skipped steps, and steps without a deadline, are never overdue. Pinned steps of an unscheduled release can be overdue. Gated steps are judged on their effective status (X2). A deadline that is today is not overdue, whatever the hour. — `Deadlines`, `PlanViews`
 - **D3** **What's next** lists every open step that has a deadline, of every release (out or not, scheduled or not, pinned steps included), and every open Mixing or Mastering stage at its needed-by day (X3), grouped into:
   - **overdue** (before today);
