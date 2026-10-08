@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+
 withDefaults(
     defineProps<{
         variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'destructive';
@@ -9,6 +11,8 @@ withDefaults(
     }>(),
     { variant: 'secondary', size: 'default', type: 'button', loading: false, disabled: false },
 );
+
+const { t } = useI18n();
 </script>
 
 <template>
@@ -19,6 +23,7 @@ withDefaults(
         :aria-busy="loading || undefined"
     >
         <span v-if="loading" class="button__spinner" aria-hidden="true" />
+        <span v-if="loading" class="button__loading">{{ t('common.loading') }}</span>
         <slot />
     </button>
 </template>
@@ -107,6 +112,20 @@ withDefaults(
     border-right-color: transparent;
     border-radius: var(--radius-sound);
     animation: button-spin 0.7s linear infinite;
+}
+
+.button__loading {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .button__spinner {
+        display: none;
+    }
+
+    .button__loading {
+        display: inline;
+    }
 }
 
 @keyframes button-spin {

@@ -5,10 +5,11 @@ import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import IconButton from '../ui/IconButton.vue';
 import { useCompactTitle } from '../../composables/useCompactTitle';
+import InkedTitle from '../ui/InkedTitle.vue';
 
 const { t } = useI18n();
 const router = useRouter();
-const { title, visible } = useCompactTitle();
+const { title, ink, visible } = useCompactTitle();
 
 const position = ref(0);
 const historyState = (): { back: unknown; forward: unknown } => {
@@ -76,7 +77,10 @@ onBeforeUnmount(() => {
                 @click="forward"
             />
         </div>
-        <p :class="['titlebar__title', { 'titlebar__title--visible': visible && title !== null }]" :aria-hidden="!visible">{{ title }}</p>
+        <p :class="['titlebar__title', { 'titlebar__title--visible': visible && title !== null }]" :aria-hidden="!visible">
+            <InkedTitle v-if="ink !== null" size="text" :ink="ink.ink" :final="ink.final">{{ title }}</InkedTitle>
+            <template v-else>{{ title }}</template>
+        </p>
         <div id="strip-actions" class="titlebar__actions" />
     </div>
 </template>

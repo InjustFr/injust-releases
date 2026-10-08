@@ -1,13 +1,27 @@
 import { onBeforeUnmount, ref, watch, type Ref } from 'vue';
 
+export interface TitleInk {
+    readonly ink: number;
+    readonly final: boolean;
+}
+
 const title = ref<string | null>(null);
+const ink = ref<TitleInk | null>(null);
 const visible = ref(false);
 
 export function useCompactTitle() {
-    return { title, visible };
+    return { title, ink, visible };
 }
 
-export function trackPageTitle(heading: Ref<HTMLElement | null>, text: Ref<string>): void {
+export function trackPageTitle(heading: Ref<HTMLElement | null>, text: Ref<string>, inked: Ref<TitleInk | null>): void {
+    const stopInk = watch(
+        inked,
+        (value) => {
+            ink.value = value;
+        },
+        { immediate: true },
+    );
+
     let observer: IntersectionObserver | null = null;
 
     const stop = watch(
@@ -33,8 +47,10 @@ export function trackPageTitle(heading: Ref<HTMLElement | null>, text: Ref<strin
 
     onBeforeUnmount(() => {
         stop();
+        stopInk();
         observer?.disconnect();
         title.value = null;
+        ink.value = null;
         visible.value = false;
     });
 }

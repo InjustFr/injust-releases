@@ -1,0 +1,118 @@
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Page } from '@playwright/test';
+import { expect, test } from './support/app';
+import { call, clickMenuItem } from './support/helpers';
+
+async function openRelease(page: Page, query = ''): Promise<string> {
+    const { id } = await call(page, 'create-release', { title: 'Untitled EP', type: 'ep', releaseOn: '2027-09-17', tone: null });
+    await page.evaluate((target) => {
+        window.location.hash = target;
+    }, `#/releases/${id}${query}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Untitled EP' })).toBeVisible();
+    return id;
+}
+
+test('a dialog opened from a ⋯ menu gives the focus back to the menu button (§5.7)', async ({ page }) => {
+    await openRelease(page);
+    const more = page.locator('#strip-actions').getByRole('button', { name: 'More actions' });
+    for (const [item, dialog] of [
+        ['Delete release…', page.getByRole('alertdialog', { name: 'Delete Untitled EP?' })],
+        ['Edit release…', page.getByRole('dialog', { name: 'Edit release' })],
+    ] as const) {
+        await more.focus();
+        await page.keyboard.press('Enter');
+        await page.getByRole('menuitem', { name: item }).press('Enter');
+        await expect(dialog).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(more).toBeFocused();
+    }
+});
+
+test('at the minimum window, a long French dialog keeps its buttons on screen, and the calendar opens on today (S2, §10.20)', async ({
+    app,
+    page,
+}) => {
+    await call(page, 'choose-language', { language: 'fr' });
+    await page.reload();
+    await app.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()[0]?.setSize(720, 560);
+    });
+    await clickMenuItem(app, 'Shift+CmdOrCtrl+N');
+    const dialog = page.getByRole('dialog', { name: 'Nouvelle sortie' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Créer la sortie' }).click();
+    await expect(dialog.getByText('Obligatoire.')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Pas de date' }).click();
+    await expect(page.locator('[data-reka-calendar-cell-trigger][data-value="2026-10-08"]')).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    await expect(dialog.getByText('C’est un mercredi.', { exact: false })).toBeVisible();
+    await expect(dialog.getByText('Cette date est passée', { exact: false })).toBeVisible();
+    for (const name of ['Annuler', 'Créer la sortie']) {
+        const box = await dialog.getByRole('button', { name, exact: true }).boundingBox();
+        expect(box === null ? Number.POSITIVE_INFINITY : box.y + box.height, name).toBeLessThanOrEqual(560);
+    }
+});
+
+test('the release tabs move the focus into the content, never onto an invisible panel', async ({ page }) => {
+    await openRelease(page);
+    await page.getByRole('tab', { name: /Overview/ }).focus();
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('role'))).not.toBe('tabpanel');
+});
+
+test('a step opened from What’s next is marked, and the Phases view explains itself', async ({ page }) => {
+    const id = await openRelease(page);
+    const release = await call(page, 'show-release', { id });
+    const step = release.plan.steps.find((candidate) => candidate.templateKey === 'distrokid_upload') ?? release.plan.steps[0];
+    await page.evaluate(
+        ([releaseId, stepId]) => {
+            window.location.hash = `#/releases/${releaseId}?tab=plan#step-${stepId}`;
+        },
+        [id, step?.id ?? ''] as const,
+    );
+    const row = page.locator(`#step-${step?.id ?? ''}`);
+    await expect(row).toBeFocused();
+    await expect(row).toHaveAttribute('data-target', '');
+    await expect(page.getByText('Each heavy rule closes a week.', { exact: false })).toBeVisible();
+    await page.locator('.release-page__segment', { hasText: 'Phases' }).click();
+    await expect(page.getByText('Grouped by phase, each step with its offset from release day.')).toBeVisible();
+    await expect(page.getByText('Each heavy rule closes a week.', { exact: false })).toBeHidden();
+});
+
+test('the Files tab finds files in the library folder, through a menu when there are several', async ({ page, sandbox }) => {
+    const music = join(sandbox.root, 'Music');
+    const nextcloud = join(sandbox.root, 'Nextcloud');
+    mkdirSync(music);
+    mkdirSync(nextcloud);
+    await call(page, 'add-library-root', { path: nextcloud, name: 'Nextcloud' });
+    await openRelease(page, '?tab=files');
+    await page.getByRole('button', { name: 'Find files in Nextcloud' }).click();
+    const suggestions = page.getByRole('dialog', { name: 'Files in Nextcloud for your songs and releases' });
+    await expect(suggestions).toBeVisible();
+    await page.keyboard.press('Escape');
+    await call(page, 'add-library-root', { path: music, name: 'Music' });
+    await page.reload();
+    await page.getByRole('button', { name: 'Find files' }).click();
+    await page.getByRole('menuitem', { name: 'Find files in Music' }).click();
+    await expect(page.getByRole('dialog', { name: 'Files in Music for your songs and releases' })).toBeVisible();
+});
+
+test('the compact title of a song page is inked like its heading', async ({ app, page }) => {
+    const { id } = await call(page, 'create-song', { title: 'Break Me' });
+    await app.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()[0]?.setSize(720, 560);
+    });
+    await page.evaluate((songId) => {
+        window.location.hash = `#/songs/${songId}`;
+    }, id);
+    await expect(page.getByRole('heading', { level: 1, name: 'Break Me' })).toBeVisible();
+    await page.evaluate(() => {
+        document.getElementById('main')?.scrollTo({ top: 100_000 });
+    });
+    const compact = page.locator('.titlebar__title--visible .ink');
+    await expect(compact).toHaveText('Break Me');
+    expect(await compact.evaluate((element) => getComputedStyle(element).getPropertyValue('--ink'))).not.toBe('');
+});

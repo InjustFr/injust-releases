@@ -182,5 +182,8 @@
         "skip": "Les ignorer…",
         "doneToast": "{n} tâches marquées faites.",
         "skipToast": "{n} tâches ignorées."
+    },
+    "files": {
+        "findFiles": "Trouver des fichiers"
     }
 }

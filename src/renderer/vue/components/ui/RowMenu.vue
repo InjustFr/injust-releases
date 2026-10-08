@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { Ellipsis } from '@lucide/vue';
 import {
     DropdownMenuContent,
@@ -14,7 +14,8 @@ import {
     TooltipTrigger,
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import { isAction, tidy, type MenuEntry } from '../../ui/menu';
+import { isAction, tidy, type MenuEntry, type MenuAction } from '../../ui/menu';
+import { setReturnFocus } from '../../composables/useReturnFocus';
 
 const props = withDefaults(defineProps<{ items: readonly MenuEntry[]; label?: string | null }>(), { label: null });
 
@@ -22,12 +23,18 @@ const { t } = useI18n();
 
 const entries = computed(() => tidy(props.items));
 const name = computed(() => props.label ?? t('common.more'));
+const anchor = ref<HTMLElement | null>(null);
+
+function choose(entry: MenuAction): void {
+    setReturnFocus(anchor.value?.querySelector<HTMLElement>('.row-menu__trigger') ?? null);
+    entry.run();
+}
 </script>
 
 <template>
     <TooltipRoot>
         <TooltipTrigger as-child>
-            <span class="row-menu__anchor">
+            <span ref="anchor" class="row-menu__anchor">
                 <DropdownMenuRoot :modal="false">
                     <DropdownMenuTrigger class="row-menu__trigger" :aria-label="name">
                         <Ellipsis class="row-menu__icon" :stroke-width="1.75" aria-hidden="true" />
@@ -39,7 +46,7 @@ const name = computed(() => props.label ?? t('common.more'));
                                     v-if="isAction(entry)"
                                     :class="['popover__item', 'row-menu__item', { 'row-menu__item--danger': entry.danger }]"
                                     :disabled="entry.enabled === false"
-                                    @select="entry.run()"
+                                    @select="choose(entry)"
                                 >
                                     <span>{{ entry.label }}</span>
                                     <kbd v-if="entry.keys" class="popover__hint row-menu__keys">{{ entry.keys }}</kbd>

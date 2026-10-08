@@ -37,6 +37,7 @@ import { useReleaseActions } from '../composables/useReleaseActions';
 import { useReleaseDialogs } from '../composables/useReleaseDialogs';
 import { provideReleasePage } from '../composables/useReleasePage';
 import { useToast } from '../composables/useToast';
+import FindFilesMenu from '../components/release/FindFilesMenu.vue';
 
 type Tab = 'overview' | 'plan' | 'files';
 type PlanView = 'weeks' | 'phases';
@@ -310,6 +311,7 @@ onBeforeUnmount(() => {
                             </BaseButton>
                         </div>
                         <div v-else-if="tab === 'files'" class="release-page__tools">
+                            <FindFilesMenu />
                             <BaseButton size="compact" @click="page.linkToRelease()">{{ t('files.linkFiles') }}</BaseButton>
                         </div>
                     </div>
@@ -317,7 +319,7 @@ onBeforeUnmount(() => {
             </PageHeader>
 
             <template v-if="release !== null">
-                <TabsContent value="overview" class="release-page__panel">
+                <TabsContent value="overview" class="release-page__panel" tabindex="-1">
                     <p v-if="page.p13Shown.value" class="release-page__notice">
                         <Info class="release-page__notice-icon" aria-hidden="true" />
                         <span>{{ t('release.p13.tracklist', { title: release.title }) }}</span>
@@ -345,10 +347,10 @@ onBeforeUnmount(() => {
                         <ReleaseNotes :release="release" />
                     </div>
                 </TabsContent>
-                <TabsContent value="plan" class="release-page__panel">
+                <TabsContent value="plan" class="release-page__panel" tabindex="-1">
                     <ReleasePlan :view="planView" />
                 </TabsContent>
-                <TabsContent value="files" class="release-page__panel">
+                <TabsContent value="files" class="release-page__panel" tabindex="-1">
                     <ReleaseFiles :release="release" />
                 </TabsContent>
             </template>
@@ -487,7 +489,6 @@ onBeforeUnmount(() => {
 
 .release-page__panel {
     padding-top: var(--space-5);
-    outline: none;
 }
 
 .release-page__notice {

@@ -119,5 +119,6 @@
     "pinnedToast": "{step} fixée au {dayYear}.",
     "unpinnedToast": "{step} suit de nouveau la date de sortie.",
     "restored": "{n} tâches du modèle rétablies.",
-    "restoredNone": "Toutes les tâches du modèle sont déjà là."
+    "restoredNone": "Toutes les tâches du modèle sont déjà là.",
+    "introPhases": "Groupé par phase, chaque tâche avec son écart au jour de sortie."
 }

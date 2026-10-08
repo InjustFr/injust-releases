@@ -62,6 +62,20 @@ function onOpen(next: boolean): void {
 }
 
 const label = computed(() => (model.value === null ? (props.placeholder ?? t('ui.date.none')) : format.value.dayYear(model.value)));
+
+function focusDay(event: Event): void {
+    const content = event.target instanceof HTMLElement ? event.target : null;
+    const cells = '[data-reka-calendar-cell-trigger]:not([data-outside-view])';
+    const day =
+        content?.querySelector<HTMLElement>(`${cells}[data-selected]`) ??
+        content?.querySelector<HTMLElement>(`${cells}[data-value="${today.value}"]`) ??
+        content?.querySelector<HTMLElement>(`${cells}[data-focused]`) ??
+        content?.querySelector<HTMLElement>(cells);
+    if (day) {
+        event.preventDefault();
+        day.focus();
+    }
+}
 </script>
 
 <template>
@@ -77,7 +91,7 @@ const label = computed(() => (model.value === null ? (props.placeholder ?? t('ui
                 <CalendarDays class="date-picker__icon" aria-hidden="true" />
             </PopoverTrigger>
             <PopoverPortal>
-                <PopoverContent class="popover date-picker__popover" :side-offset="4" align="start">
+                <PopoverContent class="popover date-picker__popover" :side-offset="4" align="start" @open-auto-focus="focusDay">
                     <CalendarRoot v-slot="{ weekDays, grid }" v-model="date" v-model:placeholder="month" :week-starts-on="1" fixed-weeks>
                         <CalendarHeader class="date-picker__header">
                             <CalendarPrev class="date-picker__nav" :aria-label="t('ui.date.previousMonth')">

@@ -1,18 +1,42 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue';
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
+import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { FocusTarget } from '../../ui/returnFocus';
+import { takeReturnFocus } from '../../composables/useReturnFocus';
 
 const props = withDefaults(
-    defineProps<{ title: string; width?: 'form' | 'wide' | 'sheet' | 'large'; focus?: string | null; scrolls?: boolean }>(),
+    defineProps<{ title: string; width?: 'form' | 'wide' | 'sheet' | 'flat' | 'large'; focus?: string | null; closable?: boolean }>(),
     {
         width: 'form',
         focus: null,
-        scrolls: false,
+        closable: true,
     },
 );
 
 const open = defineModel<boolean>('open', { required: true });
+
+let returnTo: FocusTarget | null = null;
+
+watch(
+    open,
+    (value) => {
+        if (value) {
+            returnTo = takeReturnFocus();
+        }
+    },
+    { immediate: true, flush: 'sync' },
+);
+
+function returnFocus(event: Event): void {
+    const target = returnTo;
+    returnTo = null;
+    if (target?.isConnected === true) {
+        event.preventDefault();
+        target.focus();
+    }
+}
 
 const slots = defineSlots<{ default(): unknown; footer?: () => unknown; aside?: () => unknown }>();
 
@@ -20,7 +44,7 @@ const { t } = useI18n();
 
 function focusFirstField(event: Event): void {
     const panel = event.target instanceof HTMLElement ? event.target : null;
-    const wanted = props.focus === null ? null : panel?.querySelector<HTMLElement>(`.modal__body ${props.focus}`);
+    const wanted = props.focus === null ? null : panel?.querySelector<HTMLElement>(props.focus);
     const field =
         wanted ??
         panel?.querySelector<HTMLElement>(
@@ -38,13 +62,14 @@ function focusFirstField(event: Event): void {
         <DialogPortal>
             <DialogOverlay class="modal">
                 <DialogContent
-                    :class="['modal__panel', `modal__panel--${width}`, { 'modal__panel--scrolls': scrolls }]"
+                    :class="['modal__panel', `modal__panel--${width}`]"
                     :aria-describedby="undefined"
                     @open-auto-focus="focusFirstField"
+                    @close-auto-focus="returnFocus"
                 >
                     <header class="modal__header">
                         <DialogTitle class="modal__title">{{ title }}</DialogTitle>
-                        <DialogClose class="modal__close" :aria-label="t('common.close')"
+                        <DialogClose v-if="closable" class="modal__close" :aria-label="t('common.close')"
                             ><X class="modal__close-icon" aria-hidden="true"
                         /></DialogClose>
                     </header>
@@ -80,6 +105,7 @@ function focusFirstField(event: Event): void {
     flex-direction: column;
     gap: var(--space-5);
     width: min(30rem, 100%);
+    max-height: calc(100vh - 2 * var(--space-5));
     padding: var(--space-5);
     border-radius: var(--radius-overlay);
     background: var(--color-surface);
@@ -96,20 +122,12 @@ function focusFirstField(event: Event): void {
     width: min(40rem, 100%);
 }
 
+.modal__panel--flat {
+    width: min(46rem, 100%);
+}
+
 .modal__panel--large {
     width: min(48rem, 100%);
-}
-
-.modal__panel--scrolls {
-    max-height: 90vh;
-}
-
-.modal__panel--scrolls .modal__body {
-    flex: 0 1 auto;
-    min-height: 0;
-    margin: 0 calc(-1 * var(--space-5));
-    padding: 0.25rem var(--space-5);
-    overflow-y: auto;
 }
 
 .modal__panel[data-state='open'] {
@@ -157,8 +175,18 @@ function focusFirstField(event: Event): void {
 
 .modal__body {
     display: flex;
+    flex: 0 1 auto;
     flex-direction: column;
     gap: var(--space-5);
+    min-height: 0;
+    margin: 0 calc(-1 * var(--space-5));
+    padding: 0.25rem var(--space-5);
+    overflow-y: auto;
+}
+
+.modal__header,
+.modal__footer {
+    flex-shrink: 0;
 }
 
 .modal__footer {

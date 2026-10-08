@@ -17,7 +17,7 @@ const open = computed({
 </script>
 
 <template>
-    <BaseModal v-model:open="open" width="large" scrolls :title="t('shortcuts.title')">
+    <BaseModal v-model:open="open" width="large" :title="t('shortcuts.title')">
         <div class="shortcuts">
             <section v-for="group in SHORTCUT_GROUPS" :key="group" class="shortcuts__group" :aria-label="t(`shortcuts.group.${group}`)">
                 <h3 class="shortcuts__title">{{ t(`shortcuts.group.${group}`) }}</h3>

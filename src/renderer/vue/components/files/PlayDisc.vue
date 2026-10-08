@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { Pause, Play } from '@lucide/vue';
 import { TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'reka-ui';
+import { useI18n } from 'vue-i18n';
 
 export type DiscState = 'idle' | 'final' | 'playing' | 'loading' | 'missing';
 
 withDefaults(defineProps<{ state: DiscState; label: string; size?: 'row' | 'transport' }>(), { size: 'row' });
 
 const emit = defineEmits<{ press: [] }>();
+
+const { t } = useI18n();
 </script>
 
 <template>
@@ -26,6 +29,7 @@ const emit = defineEmits<{ press: [] }>();
                     aria-hidden="true"
                 />
                 <span v-if="state === 'loading'" class="play-disc__arc" aria-hidden="true" />
+                <span v-if="state === 'loading'" class="play-disc__loading">{{ t('common.loading') }}</span>
             </button>
         </TooltipTrigger>
         <TooltipPortal>
@@ -91,6 +95,31 @@ const emit = defineEmits<{ press: [] }>();
     border-right-color: transparent;
     border-radius: var(--radius-sound);
     animation: play-disc-spin 0.8s linear infinite;
+}
+
+.play-disc__loading {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .play-disc__arc {
+        display: none;
+    }
+
+    .play-disc__loading {
+        position: absolute;
+        top: 50%;
+        left: calc(100% + var(--space-2));
+        display: block;
+        padding: 0 var(--space-1);
+        border-radius: var(--radius-tag);
+        background: var(--color-surface);
+        color: var(--color-muted);
+        font: 500 var(--text-small) / 1.4 var(--font-sleeve);
+        white-space: nowrap;
+        transform: translateY(-50%);
+        pointer-events: none;
+    }
 }
 
 @keyframes play-disc-spin {

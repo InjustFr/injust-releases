@@ -327,6 +327,12 @@ function pressChip(file: FileLinkView): void {
 </template>
 
 <style scoped>
+.step-row[data-target] {
+    background: var(--color-selected);
+    outline: var(--focus-width) solid var(--color-ink);
+    outline-offset: calc(-1 * var(--focus-width));
+}
+
 .step-row {
     position: relative;
     display: grid;

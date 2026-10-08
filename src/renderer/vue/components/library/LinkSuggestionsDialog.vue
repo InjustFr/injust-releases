@@ -169,7 +169,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-    <BaseModal v-model:open="open" width="large" scrolls :title="t('suggestions.title', { root: rootName })">
+    <BaseModal v-model:open="open" width="large" :title="t('suggestions.title', { root: rootName })">
         <div class="suggestions" @keydown="moveBetweenChecks">
             <p class="suggestions__intro">{{ t('suggestions.intro') }}</p>
             <p v-if="scanning" class="suggestions__status" role="status">
@@ -314,6 +314,12 @@ async function submit(): Promise<void> {
 .suggestions__note {
     color: var(--color-muted);
     font-size: var(--text-meta);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .suggestions__spinner {
+        display: none;
+    }
 }
 
 @keyframes suggestions-spin {

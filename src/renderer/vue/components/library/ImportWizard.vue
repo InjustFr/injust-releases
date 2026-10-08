@@ -283,7 +283,7 @@ const reportItems = computed(() => {
 </script>
 
 <template>
-    <BaseModal v-model:open="open" width="large" scrolls :title="t('importer.title')">
+    <BaseModal v-model:open="open" width="large" :title="t('importer.title')">
         <div class="importer" @keydown="moveBetweenChecks">
             <template v-if="phase !== 'report'">
                 <p class="importer__intro">{{ t('importer.intro') }}</p>
@@ -629,6 +629,12 @@ const reportItems = computed(() => {
 
 .importer__failure-item .importer__name {
     padding-left: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .importer__spinner {
+        display: none;
+    }
 }
 
 @keyframes importer-spin {

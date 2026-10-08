@@ -38,4 +38,15 @@ describe('renderer conventions', () => {
             expect(styles(path, source), path).not.toContain('/*');
         }
     });
+
+    it('turns every looping spinner into a static state under reduced motion (§7.2)', () => {
+        for (const [path, source] of Object.entries(sources)) {
+            const css = styles(path, source);
+            const spinners = [...css.matchAll(/\.([\w-]+)\s*\{[^}]*animation:[^;}]*infinite/gu)].map((match) => match[1] ?? '');
+            for (const spinner of spinners) {
+                const reduced = css.split('@media (prefers-reduced-motion: reduce)').slice(1).join('\n');
+                expect(reduced, `${path} .${spinner}`).toMatch(new RegExp(`\\.${spinner}\\s*\\{[^}]*display:\\s*none`, 'u'));
+            }
+        }
+    });
 });

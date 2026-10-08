@@ -182,5 +182,8 @@
         "skip": "Skip them…",
         "doneToast": "Marked {n} steps done.",
         "skipToast": "Skipped {n} steps."
+    },
+    "files": {
+        "findFiles": "Find files"
     }
 }

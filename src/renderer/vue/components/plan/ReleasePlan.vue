@@ -143,6 +143,18 @@ function scrollToElement(element: HTMLElement): void {
     requestAnimationFrame(step);
 }
 
+function markTarget(row: HTMLElement): void {
+    row.dataset['target'] = '';
+    row.addEventListener(
+        'blur',
+        () => {
+            delete row.dataset['target'];
+        },
+        { once: true },
+    );
+    row.focus({ preventScroll: true, focusVisible: true });
+}
+
 async function openOnPosition(): Promise<void> {
     const hash = route.hash.startsWith('#step-') ? route.hash.slice('#step-'.length) : null;
     if (hash !== null && props.view === 'weeks') {
@@ -163,7 +175,7 @@ async function openOnPosition(): Promise<void> {
             activeId.value = hash;
             await nextTick();
             scrollToElement(row);
-            row.focus({ preventScroll: true });
+            markTarget(row);
             return;
         }
     }
@@ -209,7 +221,7 @@ watch(
                 <BaseButton @click="releaseDialogs.reschedule(release)">{{ t('release.setReleaseDate') }}</BaseButton>
             </div>
             <p v-if="layout.allClosed" class="release-plan__notice">{{ t('plan.allClosed', { n: steps.length }) }}</p>
-            <p v-else class="release-plan__intro">{{ t('plan.intro') }}</p>
+            <p v-else class="release-plan__intro">{{ t(view === 'phases' ? 'plan.introPhases' : 'plan.intro') }}</p>
             <div v-if="view === 'phases'" class="release-plan__phases">
                 <section v-for="group in phases" :key="group.phase" class="release-plan__phase" :aria-labelledby="`phase-${group.phase}`">
                     <h3 :id="`phase-${group.phase}`" class="release-plan__phase-title">{{ t(`plan.phases.${group.phase}`) }}</h3>

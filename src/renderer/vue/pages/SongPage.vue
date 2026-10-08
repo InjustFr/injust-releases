@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
 
 <template>
     <div :class="['song-page', { 'song-page--drop': drop.active.value }]" v-on="drop.on">
-        <PageHeader :title="song?.title ?? ''">
+        <PageHeader :title="song?.title ?? ''" :ink="song === null ? null : ink">
             <template v-if="song !== null" #title>
                 <InkedTitle class="song-page__ink" size="display" :ink="ink.ink" :final="ink.final">{{ song.title }}</InkedTitle>
             </template>

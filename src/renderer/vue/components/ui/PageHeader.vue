@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref, toRef } from 'vue';
-import { trackPageTitle } from '../../composables/useCompactTitle';
+import { trackPageTitle, type TitleInk } from '../../composables/useCompactTitle';
 
-const props = withDefaults(defineProps<{ title: string; lede?: string | null }>(), { lede: null });
+const props = withDefaults(defineProps<{ title: string; lede?: string | null; ink?: TitleInk | null }>(), { lede: null, ink: null });
 
 const slots = defineSlots<{ title?: () => unknown; tabs?: () => unknown; actions?: () => unknown; lede?: () => unknown }>();
 
 const heading = ref<HTMLElement | null>(null);
-trackPageTitle(heading, toRef(props, 'title'));
+trackPageTitle(heading, toRef(props, 'title'), toRef(props, 'ink'));
 </script>
 
 <template>

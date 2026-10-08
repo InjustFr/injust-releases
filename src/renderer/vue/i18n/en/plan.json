@@ -119,5 +119,6 @@
     "pinnedToast": "Fixed {step} on {dayYear}.",
     "unpinnedToast": "{step} moves with the release date again.",
     "restored": "Restored {n} template steps.",
-    "restoredNone": "Every template step is already there."
+    "restoredNone": "Every template step is already there.",
+    "introPhases": "Grouped by phase, each step with its offset from release day."
 }
