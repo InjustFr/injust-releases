@@ -1,11 +1,19 @@
 <script setup lang="ts">
-import type { Component } from 'vue';
-import { CalendarClock, Disc3, Library, Music2, Settings } from '@lucide/vue';
+import { computed, type Component } from 'vue';
+import { CalendarClock, Disc3, Library, Music2, Plus, Settings } from '@lucide/vue';
 import { TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'reka-ui';
 import { RouterLink, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import type { ReleasesView } from '../../../../contract/views';
+import BaseButton from '../ui/BaseButton.vue';
+import IconButton from '../ui/IconButton.vue';
+import ComingOutItem from './ComingOutItem.vue';
+import { comingOut } from '../../releases/shelf';
 
-defineProps<{ rail: boolean }>();
+const props = defineProps<{ rail: boolean; releases: ReleasesView | null; inks: ReadonlyMap<string, number> }>();
+const emit = defineEmits<{ newRelease: [] }>();
+
+const COMING_OUT_MAX = 4;
 
 const { t } = useI18n();
 const route = useRoute();
@@ -28,6 +36,15 @@ const SETTINGS: NavItem = { to: '/settings', icon: Settings, label: 'nav.setting
 const current = (item: NavItem): boolean => route.path === item.to || route.path.startsWith(`${item.to}/`);
 const tooltip = (item: NavItem): string =>
     item.keys === null ? t(item.label) : t('ui.tooltipWithKeys', { label: t(item.label), keys: item.keys });
+
+const lateCount = computed(() => props.releases?.overdueCount ?? 0);
+const coming = computed(() => comingOut(props.releases?.releases ?? [], COMING_OUT_MAX));
+const navLabel = (item: NavItem): string | undefined => {
+    if (item.to === '/next' && lateCount.value > 0) {
+        return `${t(item.label)}, ${t('nav.lateCountAria', { n: lateCount.value }, lateCount.value)}`;
+    }
+    return props.rail ? t(item.label) : undefined;
+};
 </script>
 
 <template>
@@ -42,10 +59,14 @@ const tooltip = (item: NavItem): string =>
                             :to="item.to"
                             :class="['sidebar__item', { 'sidebar__item--current': current(item) }]"
                             :aria-current="current(item) ? 'page' : undefined"
-                            :aria-label="rail ? t(item.label) : undefined"
+                            :aria-label="navLabel(item)"
                         >
                             <component :is="item.icon" class="sidebar__icon" :stroke-width="1.75" aria-hidden="true" />
                             <span v-if="!rail" class="sidebar__label">{{ t(item.label) }}</span>
+                            <span v-if="item.to === '/next' && lateCount > 0 && !rail" class="sidebar__late tnum" aria-hidden="true">
+                                {{ t('nav.lateCount', { n: lateCount }) }}
+                            </span>
+                            <span v-if="item.to === '/next' && lateCount > 0 && rail" class="sidebar__dot" aria-hidden="true" />
                         </RouterLink>
                     </TooltipTrigger>
                     <TooltipPortal>
@@ -54,7 +75,26 @@ const tooltip = (item: NavItem): string =>
                 </TooltipRoot>
             </li>
         </ul>
-        <slot />
+        <section
+            class="sidebar__coming"
+            :aria-labelledby="rail ? undefined : 'coming-out-heading'"
+            :aria-label="rail ? t('nav.comingOut') : undefined"
+        >
+            <header v-if="!rail" class="sidebar__coming-header">
+                <h2 id="coming-out-heading" class="sidebar__coming-title">{{ t('nav.comingOut') }}</h2>
+                <IconButton class="sidebar__add" :icon="Plus" :label="t('nav.newRelease')" keys="⇧⌘N" @click="emit('newRelease')" />
+            </header>
+            <ul v-if="coming.shown.length > 0" class="sidebar__releases">
+                <li v-for="release in coming.shown" :key="release.id">
+                    <ComingOutItem :release="release" :ink="inks.get(release.id) ?? 0" :rail="rail" />
+                </li>
+            </ul>
+            <RouterLink v-if="coming.more && !rail" to="/releases" class="sidebar__all">{{ t('nav.allReleases') }}</RouterLink>
+            <div v-if="coming.shown.length === 0 && !rail && releases !== null" class="sidebar__nothing">
+                <p class="sidebar__nothing-text">{{ t('nav.nothingScheduled') }}</p>
+                <BaseButton size="compact" @click="emit('newRelease')">{{ t('nav.newRelease') }}</BaseButton>
+            </div>
+        </section>
         <div class="sidebar__foot">
             <TooltipRoot :disabled="!rail">
                 <TooltipTrigger as-child>
@@ -111,6 +151,7 @@ const tooltip = (item: NavItem): string =>
 }
 
 .sidebar__item {
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -138,9 +179,85 @@ const tooltip = (item: NavItem): string =>
 }
 
 .sidebar__label {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.sidebar__late {
+    flex-shrink: 0;
+    color: var(--color-late);
+    font: 500 var(--text-meta) / 1 var(--font-sleeve);
+}
+
+.sidebar__dot {
+    position: absolute;
+    top: 0.375rem;
+    right: 0.375rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--radius-sound);
+    background: var(--color-late-mark);
+}
+
+.sidebar__coming {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-top: var(--space-5);
+}
+
+.sidebar__coming-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: var(--space-2);
+}
+
+.sidebar__coming-title {
+    color: var(--color-muted);
+    font: 500 var(--text-meta) / 1.35 var(--font-sleeve);
+}
+
+.sidebar__add {
+    margin-right: calc(-1 * var(--space-1));
+}
+
+.sidebar__add :deep(svg) {
+    width: 1rem;
+    height: 1rem;
+}
+
+.sidebar__releases {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.sidebar__all {
+    padding: var(--space-1) var(--space-2);
+    color: var(--color-muted);
+    font: 500 var(--text-meta) / 1.35 var(--font-sleeve);
+    text-decoration: none;
+}
+
+.sidebar__all:hover {
+    color: var(--color-ink);
+}
+
+.sidebar__nothing {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: 0 var(--space-2);
+}
+
+.sidebar__nothing-text {
+    color: var(--color-muted);
+    font: 400 var(--notes-small) / 1.55 var(--font-notes);
 }
 
 .sidebar__foot {
@@ -158,6 +275,13 @@ const tooltip = (item: NavItem): string =>
     justify-content: center;
     width: var(--control-height);
     padding: 0;
+}
+
+.sidebar--rail .sidebar__coming {
+    align-items: center;
+    margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: var(--rule) solid var(--color-rule);
 }
 
 .sidebar--rail .sidebar__foot {

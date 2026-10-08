@@ -13,11 +13,13 @@ Injust Releases plans Louis's albums, EPs and singles from the first idea to the
 | Stage (Ideation … Mastering) | `Domain/Studio/Stage`, `DefaultStageTemplate` | [songs.md](songs.md) |
 | Progress, current stage | `SongProgress`, `Song::currentStage()` | [songs.md](songs.md) |
 | Final master, master version | `Song.finalMasterLinkId`, `MasterVersion` | [songs.md](songs.md) |
+| Ink (how dark a title is printed) | `src/renderer/vue/songs/ink.ts`, `InkedTitle` | [songs.md](songs.md) |
+| Shelf, coming out, countdown words | `src/renderer/vue/releases/{shelf,countdown,lede}.ts` | [releases.md](releases.md) |
 | Plan, step, deadline, pinned | `Domain/Planning/Plan`, `PlanStep`, `Plan::deadlineOf()` | [plan.md](plan.md) |
 | Phase | `PlanPhase` | [plan.md](plan.md) |
 | Template (single, EP, album) | `Planning/Template/*PlanTemplate`, `StepCatalogue` | [plan.md](plan.md) |
 | Gate, needed by, single slot | `Gate`, `GateEvaluator`, `NeededBy` | [plan.md](plan.md) |
-| What's next (agenda), overdue, due soon, catch up | `Application/Planning/ShowNext`, `AgendaWindow`, `Deadlines`, `Plan::catchUp()` | [plan.md](plan.md) |
+| What's next (agenda), overdue, due soon, catch up | `Application/Planning/ShowNext`, `AgendaWindow`, `Deadlines`, `Plan::catchUp()`, `src/renderer/vue/agenda/*` | [plan.md](plan.md) |
 | File link, kind, missing, relink | `Domain/Library/FileLink`, `FileKindPolicy`, `CachedFileProbe` | [files.md](files.md) |
 | Library folder (root) | `Domain/Library/LibraryRoot` | [files.md](files.md) |
 | Import song folders, link suggestions | `ImportSongFoldersHandler`, `SongFolderClassifier`, `LinkSuggester` | [files.md](files.md) |

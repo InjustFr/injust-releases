@@ -53,7 +53,7 @@ test('the window keeps a 720 × 560 minimum and switches to the rail without hor
     expect(minimum).toEqual([720, 560]);
     await expect(page.getByRole('link', { name: 'injust' })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
-    for (const hash of ['#/next', '#/settings', '#/credits']) {
+    for (const hash of ['#/next', '#/releases', '#/settings', '#/credits']) {
         await page.evaluate((target) => {
             window.location.hash = target;
         }, hash);

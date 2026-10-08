@@ -39,6 +39,14 @@
 - **D4** Weeks **end on Friday**, the release day: on What's next, this week runs to the coming Friday and next week from the Saturday after it to the following Friday. — `Day::fridayOnOrAfter()`, `AgendaWindow`
 - **D5** A step is **due soon** when it is open and its deadline is from today to today + 7. — `Deadlines`, `PlanViews`
 
+## What's next on screen
+
+- The **lede** is one sentence: today's date, then the late deadlines ("2 deadlines are late."), then the deadlines due by Friday ("3 are due by Friday.", or "Nothing else is due this week." when only late ones remain). A quiet week names the first deadline to come; "Nothing is dated yet." when no step or stage has a deadline; "Nothing here yet." on a first run (no release and no song). — `agenda/nextLede.ts`
+- **Late** items sit above the **today rule**, as on the plan. This week and next week each close on a Friday rule (D4) and say "Nothing due." when empty. Later items (up to today + 56 days) are folded behind "Show 14 more, until Thu 26 Aug" and, unfolded, grouped into weeks that end on a Friday. Beyond items are only counted. Releases without D are listed after them with **Set release date**. — `NextPage`, `groupByFriday()` in `agenda/weeks.ts`
+- A **gated step** (X1) lists, nested under it, the open Mixing or Mastering stages of the same release that are due the same day in the same group, with the gate's count ("Untitled EP. 1 of 5 mixed."). Other stage items are rows of their own ("Mixing for Untitled EP"). — `agendaRows()` in `agenda/rows.ts`
+- **Ticking** an item marks it done (`set-step-status` or `set-stage-status`). The row stays in place, muted, until the page is left, and the toast offers **Undo**, which restores the previous status. A gated step cannot be ticked (X2). — `agenda/ticked.ts`, `NextPage`
+- **In the studio** lists the songs with an open needed-by day (D3, up to 6), then the other songs in progress, most advanced first, 8 at most. Each row gives the current stage, its position, and the needed-by day, in red with the days late when overdue. The last line counts the ideas. — `studioSongs()` in `agenda/studio.ts`, `StudioList`
+
 ## Production gates
 
 The plan of a release watches the stages of its songs and its singles.

@@ -33,6 +33,12 @@ No Docker: tests run on the host, on Electron's own Node (`ELECTRON_RUN_AS_NODE`
 - Library: a link stores a root id and a relative path, or an absolute path (`LinkLocation`); the absolute path is derived. Paths from the window are canonicalised by `FileSystem::canonical()` (native `realpath` + NFC) and only read. `injust-media://link/<id>` (`Presentation/Protocol/MediaRequest`) serves only linked playable or previewable files, with ranges, and CORS only for the app's own origin.
 - Song views read the snapshot too: a song's needed-by days (X3) come from the gated steps of every release that lists it (`NeededBy`, cached per index by `CatalogIndex::neededBy()`). What's next is built by `AgendaViews` from the same index.
 - `electron` is imported at runtime only in `Presentation/Native/Electron*.ts`, `Presentation/Window/` and `Presentation/Protocol/`. `Kernel.ts` never imports it; `TestKernel` boots it with `FakeNative`.
+- Renderer:
+  - Overlays are mounted once in `AppShell` and opened through singleton composables: `useReleaseDialogs` (new release, set or change the date, change type), `useSongDialogs` (add song), `useConfirm` (`ConfirmHost`, Reka AlertDialog, the safe button focused) and `useToast` (one optional action, such as Undo).
+  - Row menus are a `MenuEntry[]` (`vue/ui/menu.ts`): `RowMenu` shows it as the `⋯` dropdown, and right-click sends the same items to the native menu through `useContextMenu` and the `show-context-menu` action (S9; ids from `ROW_MENU_IDS` in the contract, labels already translated).
+  - Files render as `FileRow` / `FileChip` (states ok, missing, playing, loading); `useFileActions` builds their visible action and menu from `files/fileActions.ts`, and pages pass the handlers they own (play, locate…).
+  - "Today" is the `today` of the views (`useToday`, fed by `list-releases`), not the renderer clock. Dates go through `useDayFormat` (`dates/days.ts`: "Fri 17 Sep", "Friday 17 September 2027").
+  - Pure modules (`dates/`, `agenda/`, `releases/`, `songs/ink.ts`, `files/fileActions.ts`, `ui/`) carry the display rules and have Vitest tests beside them, with view fixtures in `vue/testing/fixtures.ts`.
 - Appearance is `system | light | dark` (design amendment S1): main sets `nativeTheme.themeSource`, Chromium flips `prefers-color-scheme`, and `tokens.css` follows. There is no theme class or attribute on `<html>`.
 
 ## Rules

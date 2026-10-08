@@ -1,21 +1,58 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { ConfigProvider, TooltipProvider } from 'reka-ui';
 import { RouterView } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import type { ReleasesView, SongsView } from '../../../contract/views';
 import AppSidebar from '../components/shell/AppSidebar.vue';
 import AppTitlebar from '../components/shell/AppTitlebar.vue';
+import ReleaseDialogs from '../components/releases/ReleaseDialogs.vue';
+import SongDialogs from '../components/songs/SongDialogs.vue';
+import ConfirmHost from '../components/ui/ConfirmHost.vue';
 import ToastHost from '../components/ui/ToastHost.vue';
+import { useApi } from '../composables/useApi';
+import { onMenuCommand } from '../composables/useEvents';
 import { useRail } from '../composables/useRail';
+import { useReleaseDialogs } from '../composables/useReleaseDialogs';
 import { useSession } from '../composables/useSession';
+import { useSongDialogs } from '../composables/useSongDialogs';
+import { useToast } from '../composables/useToast';
+import { rememberToday } from '../composables/useToday';
 import { intlLocaleOf } from '../i18n/locale';
+import { releaseInks } from '../songs/ink';
 
 const { t } = useI18n();
+const api = useApi();
 const session = useSession();
 const { rail, toggle } = useRail();
+const releaseDialogs = useReleaseDialogs();
+const songDialogs = useSongDialogs();
+const toast = useToast();
 
-const cancelFileDrop = (event: DragEvent): void => {
+const releases = ref<ReleasesView | null>(null);
+const songs = ref<SongsView | null>(null);
+
+void api.load('list-releases', {}, releases).catch(() => undefined);
+void api.load('list-songs', {}, songs).catch(() => undefined);
+
+watch(releases, (view) => {
+    if (view !== null) {
+        rememberToday(view.today);
+    }
+});
+
+const inks = computed(() => releaseInks(songs.value?.songs ?? [], releases.value?.releases ?? []));
+
+const cancelFileDrag = (event: DragEvent): void => {
     event.preventDefault();
+};
+
+const refuseFileDrop = (event: DragEvent): void => {
+    const handled = event.defaultPrevented;
+    event.preventDefault();
+    if (!handled && (event.dataTransfer?.files.length ?? 0) > 0) {
+        toast.info(t('files.drop.refused'));
+    }
 };
 
 function onKeydown(event: KeyboardEvent): void {
@@ -25,15 +62,27 @@ function onKeydown(event: KeyboardEvent): void {
     }
 }
 
+const stops = [
+    onMenuCommand('new-release', () => {
+        releaseDialogs.create();
+    }),
+    onMenuCommand('new-song', () => {
+        songDialogs.add();
+    }),
+];
+
 onMounted(() => {
-    window.addEventListener('dragover', cancelFileDrop);
-    window.addEventListener('drop', cancelFileDrop);
+    window.addEventListener('dragover', cancelFileDrag);
+    window.addEventListener('drop', refuseFileDrop);
     window.addEventListener('keydown', onKeydown);
 });
 onBeforeUnmount(() => {
-    window.removeEventListener('dragover', cancelFileDrop);
-    window.removeEventListener('drop', cancelFileDrop);
+    window.removeEventListener('dragover', cancelFileDrag);
+    window.removeEventListener('drop', refuseFileDrop);
     window.removeEventListener('keydown', onKeydown);
+    stops.forEach((stop) => {
+        stop();
+    });
 });
 </script>
 
@@ -42,12 +91,15 @@ onBeforeUnmount(() => {
         <TooltipProvider :delay-duration="500" :skip-delay-duration="0">
             <div :class="['shell', { 'shell--rail': rail }]">
                 <a class="shell__skip" href="#main">{{ t('ui.skipToContent') }}</a>
-                <AppSidebar class="shell__side" :rail="rail" />
+                <AppSidebar class="shell__side" :rail="rail" :releases="releases" :inks="inks" @new-release="releaseDialogs.create()" />
                 <AppTitlebar class="shell__strip" />
                 <main id="main" class="shell__main" tabindex="-1">
                     <RouterView />
                 </main>
             </div>
+            <ReleaseDialogs />
+            <SongDialogs />
+            <ConfirmHost />
             <ToastHost />
         </TooltipProvider>
     </ConfigProvider>
