@@ -49,8 +49,8 @@ export class LinkReader {
     async readOne(link: FileLink, roots: ReadonlyMap<string, LibraryRoot>): Promise<LinkReading> {
         const path = LinkReader.pathOf(link, roots);
         const rootId = link.rootId();
-        const type = FileTypes.of(path, link.isDirectory());
         const facts = await this.probe.facts(path);
+        const type = FileTypes.of(path, facts.exists ? facts.isDirectory : link.isDirectory());
         return {
             link,
             path,

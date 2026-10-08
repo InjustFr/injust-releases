@@ -19,14 +19,14 @@ export const openLinkedFileChannel = (resolve: ResolveLinkedFileHandler, shell: 
             if (!file.exists) {
                 throw new PathNotFound(file.name);
             }
-            if (!file.openable) {
+            if (!file.openable || file.realPath === null) {
                 throw new NotOpenable(file.name);
             }
             if (file.opensWith === 'obsidian') {
-                await shell.openUrl(obsidianUrl(file.absolutePath));
+                await shell.openUrl(obsidianUrl(file.realPath));
                 return null;
             }
-            if ((await shell.open(file.absolutePath)) !== '') {
+            if ((await shell.open(file.realPath)) !== '') {
                 throw new CannotOpenFile(file.name);
             }
             return null;

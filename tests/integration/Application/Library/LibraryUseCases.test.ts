@@ -1,4 +1,4 @@
-import { renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FileLinkView, LinkReportView } from '../../../../src/contract/views';
@@ -584,6 +584,52 @@ describe('Library use cases', () => {
 
             const outside = AudioFixtures.text(join(library.music, 'notes.md'), '# Not in a vault');
             expect((await linkOne({ type: 'release', id: release }, outside)).opensWith).toBe('default');
+        });
+
+        it('re-reads the file at open time: a folder swapped for an executable or an app is not opened (F10)', async () => {
+            const release = await studio.createRelease('Darkest Memories', 'single');
+            const notesFolder = join(library.nextcloud, 'Notes');
+            const stemsFolder = join(library.nextcloud, 'Stems');
+            mkdirSync(notesFolder);
+            mkdirSync(stemsFolder);
+            const notes = await linkOne({ type: 'release', id: release }, notesFolder);
+            const stems = await linkOne({ type: 'release', id: release }, stemsFolder);
+            expect([notes.fileType, notes.openable, stems.fileType, stems.openable]).toEqual(['folder', true, 'folder', true]);
+
+            rmSync(notesFolder, { recursive: true });
+            writeFileSync(notesFolder, '#!/bin/sh\necho hello\n', { mode: 0o755 });
+            rmSync(stemsFolder, { recursive: true });
+            const fakeApp = join(library.nextcloud, 'Fake.app');
+            mkdirSync(join(fakeApp, 'Contents'), { recursive: true });
+            symlinkSync(fakeApp, stemsFolder);
+
+            for (const file of [notes, stems]) {
+                expect(await app.invoke('open-linked-file', { linkId: file.id })).toEqual({
+                    ok: false,
+                    error: { type: 'file.not_openable', params: { name: file.name }, violations: [] },
+                });
+            }
+            app.kernel.probe.clear();
+            const shown = (await studio.release(release)).files;
+            expect(shown.find((file) => file.id === notes.id)).toMatchObject({ fileType: 'other', openable: false });
+            for (const file of [notes, stems]) {
+                expect(await app.invoke('open-linked-file', { linkId: file.id })).toMatchObject({ error: { type: 'file.not_openable' } });
+                expect(await app.invoke('reveal-linked-file', { linkId: file.id })).toEqual({ ok: true, data: null });
+            }
+            expect(app.native.shell.opened).toEqual([]);
+            expect(app.native.shell.revealed).toEqual([notes.absolutePath, stems.absolutePath]);
+        });
+
+        it('opens the canonical path, not the stored one', async () => {
+            const song = await studio.createSong('Break Me');
+            const real = join(library.music, 'Break Me', 'Bounces', 'Break Me - Mix 3.wav');
+            const wav = await linkOne({ type: 'song', id: song }, real);
+            const moved = join(library.home, 'Moved');
+            renameSync(library.music, moved);
+            symlinkSync(moved, library.music);
+            app.kernel.probe.clear();
+            expect(await app.invoke('open-linked-file', { linkId: wav.id })).toEqual({ ok: true, data: null });
+            expect(app.native.shell.opened).toEqual([join(moved, 'Break Me', 'Bounces', 'Break Me - Mix 3.wav')]);
         });
 
         it('reports a missing file and a file macOS could not open', async () => {

@@ -343,7 +343,7 @@ export class Kernel {
         const presenter = new FileLinkPresenter(roots, songs, reader);
         const targets = new LinkTargets(songs, releases, plans);
         const writer = new LinkWriter(links, roots, targets, fileSystem, probe, reader, transaction, today);
-        const resolveLinkedFile = new ResolveLinkedFileHandler(links, presenter);
+        const resolveLinkedFile = new ResolveLinkedFileHandler(links, presenter, fileSystem);
         const walker = new FolderWalker(fileSystem);
         const importPlanner = new SongFolderImportPlanner(new SongFolderScanner(fileSystem, probe), catalog, preferences);
         const previewSongFolderImport = new PreviewSongFolderImportHandler(importPlanner, config.home);
