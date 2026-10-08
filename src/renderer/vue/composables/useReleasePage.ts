@@ -2,7 +2,6 @@ import { computed, inject, provide, reactive, ref, type ComputedRef, type Inject
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { DayString, PlanStepView, ReleaseDetailView, TrackView, WorkStatus } from '../../../contract/views';
-import { restored } from '../ui/reorder';
 import { useApi } from './useApi';
 import { useConfirm } from './useConfirm';
 import { useDayFormat } from './useDayFormat';
@@ -112,28 +111,16 @@ export function provideReleasePage(release: Ref<ReleaseDetailView | null>): Rele
     }
 
     async function restoreStep(step: PlanStepView, releaseId: string): Promise<void> {
-        const before = new Set(release.value?.plan.steps.map((entry) => entry.id) ?? []);
-        const title = stepTitle(step);
-        const added = await api.change('add-plan-step', {
+        await api.change('add-plan-step', {
             releaseId,
-            title,
+            title: stepTitle(step),
             phase: step.phase,
             offsetDays: step.offsetDays,
             deadline: null,
+            pinnedOn: step.pinnedOn,
+            notes: step.notes,
+            status: step.status,
         });
-        const created = added.plan.steps.find((entry) => !before.has(entry.id));
-        if (created === undefined) {
-            return;
-        }
-        if (step.pinnedOn !== null) {
-            await api.change('pin-plan-step', { stepId: created.id, on: step.pinnedOn });
-        }
-        if (step.notes !== null) {
-            await api.change('edit-plan-step', { stepId: created.id, title, notes: step.notes });
-        }
-        if (step.status !== 'todo') {
-            await api.change('set-step-status', { stepId: created.id, status: step.status });
-        }
     }
 
     async function deleteStep(step: PlanStepView): Promise<void> {
@@ -240,19 +227,14 @@ export function provideReleasePage(release: Ref<ReleaseDetailView | null>): Rele
             return;
         }
         noticeTracklist();
-        const previous = current.tracks.map((entry) => entry.song.id);
+        const position = track.position;
         try {
             await api.change('remove-track', { releaseId: current.id, songId: track.song.id });
             toast.success(t('release.track.removed', { song: track.song.title, release: current.title }), {
                 label: t('common.undo'),
                 run: async () => {
                     try {
-                        const back = await api.change('add-track', { releaseId: current.id, songId: track.song.id });
-                        const order = restored(
-                            previous,
-                            back.tracks.map((entry) => entry.song.id),
-                        );
-                        await api.change('reorder-tracks', { releaseId: current.id, songIds: order });
+                        await api.change('add-track', { releaseId: current.id, songId: track.song.id, position });
                     } catch (error) {
                         fail(error);
                     }

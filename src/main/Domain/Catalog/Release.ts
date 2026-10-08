@@ -207,11 +207,14 @@ export class Release {
         }
     }
 
-    addTrack(song: TrackSong, now: Instant): void {
+    addTrack(song: TrackSong, now: Instant, position: number | null = null): void {
         if (this.hasSong(song.id())) {
             throw new SongAlreadyOnRelease(song.title());
         }
-        this.trackList = [...this.trackList, { songId: song.id(), position: this.trackList.length + 1, addedAt: now }];
+        const at = position === null ? this.trackList.length : Math.min(Math.max(position - 1, 0), this.trackList.length);
+        const next = [...this.trackList];
+        next.splice(at, 0, { songId: song.id(), position: at + 1, addedAt: now });
+        this.trackList = renumber(next);
         this.touch(now);
     }
 

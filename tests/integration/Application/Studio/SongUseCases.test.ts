@@ -359,6 +359,18 @@ describe('Song use cases', () => {
     });
 
     describe('add-stage, rename-stage, describe-stage, reorder-stages', () => {
+        it('restores a removed custom stage in one command, with its status and notes (Undo)', async () => {
+            const id = await studio.createSong();
+            const song = await app.data('add-stage', {
+                songId: id,
+                title: 'Re-amp',
+                position: 7,
+                status: 'in_progress',
+                notes: 'Use the Vox.',
+            });
+            expect(song.stages[7]).toMatchObject({ key: null, title: 'Re-amp', position: 7, status: 'in_progress', notes: 'Use the Vox.' });
+        });
+
         it('adds a custom stage at a position or at the end', async () => {
             const id = await studio.createSong();
             const song = await app.data('add-stage', { songId: id, title: ' Re-amp ', position: 7 });

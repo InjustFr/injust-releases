@@ -11,8 +11,3 @@ export function moved<T>(items: readonly T[], from: number, delta: -1 | 1): T[] 
     next.splice(to, 0, item);
     return next;
 }
-
-export function restored<T>(previous: readonly T[], current: readonly T[]): T[] {
-    const present = new Set(current);
-    return [...previous.filter((item) => present.has(item)), ...current.filter((item) => !previous.includes(item))];
-}

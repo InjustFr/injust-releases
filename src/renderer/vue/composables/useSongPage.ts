@@ -109,16 +109,13 @@ export function provideSongPage(song: Ref<SongDetailView | null>): SongPage {
     }
 
     async function restoreStage(stage: StageView, songId: string): Promise<void> {
-        const title = stageTitle(stage);
-        const before = new Set(song.value?.stages.map((entry) => entry.id) ?? []);
-        const updated = await api.change('add-stage', { songId, title, position: stage.position });
-        const created = updated.stages.find((entry) => !before.has(entry.id));
-        if (created !== undefined && stage.status !== 'todo') {
-            await api.change('set-stage-status', { stageId: created.id, status: stage.status });
-        }
-        if (created !== undefined && stage.notes !== null) {
-            await api.change('describe-stage', { stageId: created.id, notes: stage.notes });
-        }
+        await api.change('add-stage', {
+            songId,
+            title: stageTitle(stage),
+            position: stage.position,
+            status: stage.status,
+            notes: stage.notes,
+        });
     }
 
     async function removeStage(stage: StageView): Promise<void> {

@@ -478,6 +478,28 @@ describe('Release use cases', () => {
             );
         });
 
+        it('puts a removed track back at its position in one command (Undo)', async () => {
+            const ep = await studio.createRelease('Untitled EP', 'ep');
+            const [a = '', b = '', c = ''] = await studio.addSongs(ep, ['A', 'B', 'C']);
+            await app.data('remove-track', { releaseId: ep, songId: b });
+            const back = await app.data('add-track', { releaseId: ep, songId: b, position: 2 });
+            expect(back.tracks.map((track) => [track.position, track.song.id])).toEqual([
+                [1, a],
+                [2, b],
+                [3, c],
+            ]);
+            await app.data('remove-track', { releaseId: ep, songId: a });
+            expect((await app.data('add-track', { releaseId: ep, songId: a, position: 9 })).tracks.map((track) => track.song.id)).toEqual([
+                b,
+                c,
+                a,
+            ]);
+            expect(await app.invoke('add-track', { releaseId: ep, songId: a, position: 0 })).toMatchObject({
+                ok: false,
+                error: { type: 'validation' },
+            });
+        });
+
         it('K2 puts a song on several releases, and K4 unshelves a shelved song', async () => {
             const song = await studio.createSong('Break Me');
             await app.data('shelve-song', { id: song });

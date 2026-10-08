@@ -15,9 +15,15 @@ export class AddStageHandler {
     ) {}
 
     handle(command: AddStage): Promise<SongDetailView> {
+        const now = this.today.now();
         this.transaction.run(() => {
             const song = this.songs.get(command.songId);
-            song.addStage(newId<'Stage'>(), command.title, command.position, this.today.now());
+            const stageId = newId<'Stage'>();
+            song.addStage(stageId, command.title, command.position, now);
+            song.setStageStatus(stageId, command.status, now);
+            if (command.notes !== null) {
+                song.describeStage(stageId, command.notes, now);
+            }
             this.songs.save(song);
         });
         return this.show.handle(command.songId);

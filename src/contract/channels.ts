@@ -138,7 +138,7 @@ export interface ChannelMap {
     'reschedule-release': { request: { id: string; releaseOn: DayString | null; shiftSingles: boolean }; response: ReleaseDetailView };
     'change-release-type': { request: { id: string; type: ReleaseType }; response: ReleaseDetailView };
     'delete-release': { request: { id: string }; response: null };
-    'add-track': { request: { releaseId: string; songId: string }; response: ReleaseDetailView };
+    'add-track': { request: { releaseId: string; songId: string; position?: number | null }; response: ReleaseDetailView };
     'add-new-song-to-release': { request: { releaseId: string; title: string }; response: ReleaseDetailView };
     'remove-track': { request: { releaseId: string; songId: string }; response: ReleaseDetailView };
     'reorder-tracks': { request: { releaseId: string; songIds: string[] }; response: ReleaseDetailView };
@@ -167,7 +167,10 @@ export interface ChannelMap {
     'shelve-song': { request: { id: string }; response: SongDetailView };
     'unshelve-song': { request: { id: string }; response: SongDetailView };
     'set-stage-status': { request: { stageId: string; status: WorkStatus }; response: SongDetailView };
-    'add-stage': { request: { songId: string; title: string; position: number | null }; response: SongDetailView };
+    'add-stage': {
+        request: { songId: string; title: string; position: number | null; status?: WorkStatus; notes?: string | null };
+        response: SongDetailView;
+    };
     'rename-stage': { request: { stageId: string; title: string | null }; response: SongDetailView };
     'describe-stage': { request: { stageId: string; notes: string | null }; response: SongDetailView };
     'reorder-stages': { request: { songId: string; stageIds: string[] }; response: SongDetailView };
@@ -177,7 +180,16 @@ export interface ChannelMap {
     'show-next': { request: Record<string, never>; response: NextView };
     'set-step-status': { request: { stepId: string; status: WorkStatus }; response: ReleaseDetailView };
     'add-plan-step': {
-        request: { releaseId: string; title: string; phase: PlanPhase; offsetDays: number | null; deadline: DayString | null };
+        request: {
+            releaseId: string;
+            title: string;
+            phase: PlanPhase;
+            offsetDays: number | null;
+            deadline: DayString | null;
+            pinnedOn?: DayString | null;
+            notes?: string | null;
+            status?: WorkStatus;
+        };
         response: ReleaseDetailView;
     };
     'edit-plan-step': { request: { stepId: string; title: string | null; notes: string | null }; response: ReleaseDetailView };

@@ -23,7 +23,7 @@ export class AddTrackHandler {
             const release = this.releases.get(command.releaseId);
             const song = this.songs.get(command.songId);
             this.families.editTracklist(release, () => {
-                release.addTrack(song, now);
+                release.addTrack(song, now, command.position);
             });
             if (song.isShelved()) {
                 song.unshelve(now);

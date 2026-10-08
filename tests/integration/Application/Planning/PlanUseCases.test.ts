@@ -386,6 +386,38 @@ describe('Plan use cases', () => {
     });
 
     describe('add-plan-step', () => {
+        it('restores a deleted custom step in one command, with its pin, notes and status (Undo)', async () => {
+            const ep = await studio.createRelease('Untitled EP', 'ep', '2027-09-17');
+            const release = await app.data('add-plan-step', {
+                releaseId: ep,
+                title: 'Vinyl test pressing',
+                phase: 'production',
+                offsetDays: -90,
+                deadline: null,
+                pinnedOn: '2027-06-25',
+                notes: 'Ask for two copies.',
+                status: 'done',
+            });
+            expect(custom(release, 'Vinyl test pressing')).toMatchObject({
+                offsetDays: -90,
+                pinnedOn: '2027-06-25',
+                deadline: '2027-06-25',
+                notes: 'Ask for two copies.',
+                status: 'done',
+            });
+            expect(
+                await app.invoke('add-plan-step', {
+                    releaseId: ep,
+                    title: 'Bad',
+                    phase: 'production',
+                    offsetDays: -90,
+                    deadline: null,
+                    status: 'finished',
+                }),
+            ).toMatchObject({ ok: false, error: { type: 'validation', violations: [{ path: 'status' }] } });
+            expect((await studio.release(ep)).plan.steps).toHaveLength(29);
+        });
+
         it('P10 adds a custom step at an offset from D', async () => {
             const ep = await studio.createRelease('Untitled EP', 'ep', '2027-09-17');
             const release = await app.data('add-plan-step', {
