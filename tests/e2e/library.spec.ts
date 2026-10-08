@@ -5,6 +5,7 @@ import { LibraryFixture } from '../support/LibraryFixture';
 
 test('song folders in the music folder are imported as ideas, and found again as already imported', async ({ app, page, sandbox }) => {
     const library = LibraryFixture.build(sandbox.home);
+    const untouched = library.fingerprints();
     await page.getByRole('link', { name: 'Library', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
 
@@ -24,6 +25,15 @@ test('song folders in the music folder are imported as ideas, and found again as
     for (const title of ['Break Me', 'Dark Anger', 'She needs help', 'Don’t know how to live my life']) {
         await expect(created.getByRole('checkbox', { name: title, exact: true })).toBeChecked();
     }
+    await created.getByRole('checkbox', { name: 'Break Me', exact: true }).focus();
+    await page.keyboard.press('ArrowDown');
+    const darkAnger = created.getByRole('checkbox', { name: 'Dark Anger', exact: true });
+    await expect(darkAnger).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(darkAnger).not.toBeChecked();
+    await expect(sheet.getByRole('button', { name: 'Import 4 folders' })).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(darkAnger).toBeChecked();
     await expect(created).toContainText('Logic project Break Me.logicx');
     await expect(created).toContainText('Bounce Break Me - Mix 3.wav (Mix 3)');
     await expect(created).toContainText('No Logic project.');
@@ -60,6 +70,7 @@ test('song folders in the music folder are imported as ideas, and found again as
 
     await page.getByRole('link', { name: 'Library', exact: true }).click();
     await expect(music).toContainText('10 linked files');
+    expect(library.fingerprints()).toEqual(untouched);
 });
 
 test('an import is undone from its report, and the songs it created are gone', async ({ page, sandbox }) => {

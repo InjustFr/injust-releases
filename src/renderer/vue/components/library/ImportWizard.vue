@@ -26,6 +26,7 @@ import {
     type ImportGroup,
 } from '../../library/importGroups';
 import { folderCrumbs } from '../../library/roots';
+import { moveBetweenChecks } from '../../ui/roving';
 
 type Phase = 'choose' | 'scanning' | 'preview' | 'failed' | 'importing' | 'report';
 
@@ -283,7 +284,7 @@ const reportItems = computed(() => {
 
 <template>
     <BaseModal v-model:open="open" width="large" scrolls :title="t('importer.title')">
-        <div class="importer">
+        <div class="importer" @keydown="moveBetweenChecks">
             <template v-if="phase !== 'report'">
                 <p class="importer__intro">{{ t('importer.intro') }}</p>
                 <div class="importer__folder">

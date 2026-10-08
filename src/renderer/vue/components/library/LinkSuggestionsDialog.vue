@@ -20,6 +20,7 @@ import {
     type SuggestionGroup,
 } from '../../library/suggestions';
 import { baseName, folderCrumbs } from '../../library/roots';
+import { moveBetweenChecks } from '../../ui/roving';
 
 const { t } = useI18n();
 const api = useApi();
@@ -169,7 +170,7 @@ async function submit(): Promise<void> {
 
 <template>
     <BaseModal v-model:open="open" width="large" scrolls :title="t('suggestions.title', { root: rootName })">
-        <div class="suggestions">
+        <div class="suggestions" @keydown="moveBetweenChecks">
             <p class="suggestions__intro">{{ t('suggestions.intro') }}</p>
             <p v-if="scanning" class="suggestions__status" role="status">
                 <span class="suggestions__spinner" aria-hidden="true" />{{ t('suggestions.looking', { root: rootName }) }}

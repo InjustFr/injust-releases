@@ -108,7 +108,7 @@ function focusFirstField(event: Event): void {
     flex: 0 1 auto;
     min-height: 0;
     margin: 0 calc(-1 * var(--space-5));
-    padding: 0 var(--space-5);
+    padding: 0.25rem var(--space-5);
     overflow-y: auto;
 }
 

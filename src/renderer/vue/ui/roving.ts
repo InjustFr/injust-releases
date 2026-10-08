@@ -35,3 +35,17 @@ export function isTyping(target: EventTarget | null): boolean {
         target.closest('[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]') !== null
     );
 }
+
+export function moveBetweenChecks(event: KeyboardEvent): void {
+    const target = event.target;
+    const list = event.currentTarget;
+    if (!(target instanceof HTMLElement) || !(list instanceof HTMLElement) || target.getAttribute('role') !== 'checkbox') {
+        return;
+    }
+    const checks = [...list.querySelectorAll<HTMLElement>('[role="checkbox"]:not([disabled])')];
+    const next = rovingTarget(event.key, checks.indexOf(target), checks.length, 'vertical');
+    if (next !== null) {
+        event.preventDefault();
+        checks[next]?.focus();
+    }
+}

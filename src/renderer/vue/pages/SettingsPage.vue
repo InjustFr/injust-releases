@@ -207,9 +207,11 @@ onMounted(() => {
                     </label>
                     <div class="settings__line">
                         <span class="settings__term">{{ t('settings.backups.folder') }}</span>
-                        <span class="settings__value" :title="settings.backup.folder ?? undefined">{{
-                            backupFolder ?? t('settings.backups.noFolder')
-                        }}</span>
+                        <span
+                            :class="['settings__value', { 'settings__value--none': backupFolder === null }]"
+                            :title="settings.backup.folder ?? undefined"
+                            >{{ backupFolder ?? t('settings.backups.noFolder') }}</span
+                        >
                         <BaseButton size="compact" @click="data.chooseBackupFolder()">{{ t('settings.backups.choose') }}</BaseButton>
                     </div>
                     <p class="settings__notes">{{ t('settings.backups.policy') }}</p>
@@ -347,6 +349,11 @@ onMounted(() => {
     min-width: 0;
     overflow-wrap: anywhere;
     font-weight: 500;
+}
+
+.settings__value--none {
+    color: var(--color-muted);
+    font-weight: 400;
 }
 
 .settings__notes {
