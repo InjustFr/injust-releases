@@ -1,0 +1,38 @@
+# Business rules
+
+Injust Releases plans Louis's albums, EPs and singles from the first idea to the release, follows each song's production stages, and links his local files without ever moving or changing them. Each page below holds the rules of one area, with an ID per rule and the classes that enforce it.
+
+| UI term | Code | Page |
+|---|---|---|
+| Release: Album, EP, Single | `Domain/Catalog/Release` (`ReleaseType`) | [releases.md](releases.md) |
+| Release date (D), out, countdown | `Release.releaseOn`, `Release::isOut()`, `Release::daysToGo()` | [releases.md](releases.md) |
+| Tracklist, track | `Domain/Catalog/Track` | [releases.md](releases.md) |
+| Single of an album or EP, promote, detach | `Release.parentId`, `PromoteTrackToSingleHandler`, `DetachSingleHandler` | [releases.md](releases.md) |
+| Warning | `Domain/Catalog/ReleaseChecks` (`*Check`) | [releases.md](releases.md) |
+| Song, shelved, finished | `Domain/Studio/Song`, `SongState` | [songs.md](songs.md) |
+| Stage (Ideation … Mastering) | `Domain/Studio/Stage`, `DefaultStageTemplate` | [songs.md](songs.md) |
+| Progress, current stage | `SongProgress`, `Song::currentStage()` | [songs.md](songs.md) |
+| Final master, master version | `Song.finalMasterLinkId`, `MasterVersion` | [songs.md](songs.md) |
+| Plan, step, deadline, pinned | `Domain/Planning/Plan`, `PlanStep`, `Plan::deadlineOf()` | [plan.md](plan.md) |
+| Phase | `PlanPhase` | [plan.md](plan.md) |
+| Template (single, EP, album) | `Planning/Template/*PlanTemplate`, `StepCatalogue` | [plan.md](plan.md) |
+| Gate, needed by, single slot | `Gate`, `GateEvaluator`, `NeededBy` | [plan.md](plan.md) |
+| What's next (agenda), overdue, due soon | `Application/Planning/ShowNext`, `AgendaWindow` | [plan.md](plan.md) |
+| File link, kind, missing, relink | `Domain/Library/FileLink`, `FileKindPolicy`, `CachedFileProbe` | [files.md](files.md) |
+| Library folder (root) | `Domain/Library/LibraryRoot` | [files.md](files.md) |
+| Import song folders, link suggestions | `ImportSongFoldersHandler`, `SongFolderClassifier`, `LinkSuggester` | [files.md](files.md) |
+| Backup, export, restore, migrations | `Application/Data/*`, `BackupScheduler`, `NodeBackupStore`, `SqliteRestorer`, `ExportDocument`, `Migrator` | [data.md](data.md) |
+| Language, appearance, onboarding | `Domain/Preferences/*` | [preferences.md](preferences.md) |
+
+A page is added with the feature that first implements its rules; the links above point at the final set of pages.
+
+## Conventions
+
+- Days are calendar days in the computer's local time zone, and "today" is read on every query (`Today`, `SystemClock`).
+- IDs are ULIDs (`Domain/Shared/Id`).
+- The app never writes, moves or deletes Louis's files (F1).
+- UI is in English and French; docs, code and commits are in English.
+- Rule IDs appear only in the docs.
+- Update the page in the same commit as the rule.
+- **Enforced** means a domain exception refuses the change. **Warned** means a computed warning that never blocks anything.
+- Each rule ends with ` — ` and the classes that enforce it. A rule inserted after the app ships gets a suffix (`K6b`) instead of a renumber.

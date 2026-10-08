@@ -1,0 +1,78 @@
+# Injust Releases
+
+Local macOS app (Electron) where Louis (the artist Injust) plans albums, EPs and singles from the first idea to the release, and links his local files without moving them. UI in English and French; code, docs and commits in English.
+
+Architecture and conventions mirror `~/Sites/mossyleaf-studio/mossydew` (read its `CLAUDE.md` when in doubt), ported to Electron and TypeScript.
+
+Business rules live in [`docs/business/`](docs/business/README.md): read the relevant page before touching a domain concept, and update it in the same commit when a rule changes.
+
+## Commands
+
+`npm run dev` · `npm test` · `npm run test:unit` · `npm run test:integration` · `npm run typecheck` · `npm run lint` · `npm run depcruise` · `npm run e2e` · `npm run build` · `npm run dist` · `npm run icons` · `npm run qa` (must pass before every commit).
+
+No Docker: tests run on the host, on Electron's own Node (`ELECTRON_RUN_AS_NODE`), so integration tests hit the exact SQLite (`node:sqlite`) that production uses. The home `~/CLAUDE.md` Docker rule is about front-api and does not apply here.
+
+- Unit and integration tests use temp dirs only (`tests/support/TempDir`, `TestKernel` with `FrozenClock` and `FakeNative`). Never point a test at `~/Music` or `~/Nextcloud`.
+- e2e (`tests/e2e`, Playwright `_electron`) launches the built app with a temp `HOME` and userData. The env overrides below are honoured **only when unpackaged**:
+  - `INJUST_E2E=1` (window shown inactive, accessory activation policy, saved bounds ignored, restore exits instead of relaunching);
+  - `INJUST_USER_DATA_DIR`, `INJUST_NOW` (an `OffsetClock`), `INJUST_SYSTEM_LANGUAGES` (comma-separated, replaces `app.getPreferredSystemLanguages()`, which ignores `LANG` on macOS);
+  - `ELECTRON_RENDERER_URL` (set by `electron-vite dev`).
+- Playwright emulates `prefers-color-scheme: light` unless launched with `colorScheme: null`; the fixture does that so the appearance follows `nativeTheme`.
+
+## Architecture
+
+- Processes: main (database, files, native APIs), sandboxed preload (`window.injust`: invoke, on, pathForFile), Vue renderer (hash router), served from `app://renderer/` in production.
+- Main is an onion: Domain → Application → Infrastructure / Presentation, plus the composition root `src/main/{index,Kernel}.ts`. `npm run depcruise` enforces the layers.
+- One use case = one command + one handler (`Application/<Context>/<UseCase>/`) = one IPC channel factory (`Presentation/Ipc/<Context>/<UseCase>Channel.ts`, kebab-case name, valibot schema inside). `Kernel.boot` lists the channels explicitly.
+- Channel kinds: query (followable), scan (disk walks, never followed), command (serialized by the `CommandQueue`), action (native, no data change).
+- Contexts: Catalog (releases, tracklists, singles), Studio (songs, stages), Planning (plans, gates, agenda), Library (file links, roots, import), Preferences, Data (export documents).
+- Wire types in `src/contract/` (views, channels, envelope, events, bridge). The renderer imports them as types only.
+- Errors: domain exceptions carry a key and params, the dispatcher maps them to `{type, params, violations}`, and the renderer translates `errors.<type>` (`translateError`). Validation keys come from the valibot issue messages (`Presentation/Ipc/Payload.ts`).
+- After a successful command the renderer re-runs the queries it follows (`useApi().change`).
+- `electron` is imported at runtime only in `Presentation/Native/Electron*.ts`, `Presentation/Window/` and `Presentation/Protocol/`. `Kernel.ts` never imports it; `TestKernel` boots it with `FakeNative`.
+- Appearance is `system | light | dark` (design amendment S1): main sets `nativeTheme.themeSource`, Chromium flips `prefers-color-scheme`, and `tokens.css` follows. There is no theme class or attribute on `<html>`.
+
+## Rules
+
+- No comments in code, templates, CSS or SQL (ESLint `local/no-comments`, `conventions.test.ts`).
+- Entities: private state, named constructors, `restore`/`toState`, intention-named mutators, no setters. `now`/`today` are passed in.
+- Value objects validate in their named constructors. Enums are `as const` objects; there is no TS `enum`.
+- Strict TypeScript; no `any`, no non-null assertions; `import type` for types.
+- Never write, move, rename or delete user files. Write APIs only in `Infrastructure/{Persistence,Backup,System}`. No `child_process`, no `shell.trashItem`.
+- **No channel accepts a path the app writes to.** Write destinations come only from dialogs that main opens itself (`choose-backup-folder`, `export-data`, `restore-from-export`). Paths from the window are only read, after `fs.promises.realpath` + NFC.
+- Open only allowlisted file types (`FileType.openable`); everything else is Reveal only.
+- The media protocol serves only linked files by id. Never add a path-based file read to the renderer bridge. No `v-html`.
+- Env overrides (`ELECTRON_RENDERER_URL`, `INJUST_*`) are honoured only when `!app.isPackaged`.
+- No hardcoded UI strings (vue-i18n, EN and FR, same keys, checked by `i18n/parity.test.ts`); French uses *tu*, `’`, `« »` and a no-break space before `: ; ? !`. Reka UI for every widget (no native select, checkbox or date input); Lucide icons sized in rem through CSS; BEM `<style scoped>`; rem only; colours only from `tokens.css` (hex allowed in SVG drawings); exactly one bold motion moment (ink-in) honouring `prefers-reduced-motion`; self-hosted fonts (Jost, Literata); no AI-generated images; every third-party asset in `docs/assets.md` **and** on `/credits`.
+- Tests: a unit test per rule, an integration test per handler against a real SQLite file, e2e for journeys.
+- Commits: one per feature, conventional messages, **no co-author or attribution lines**.
+
+## Data
+
+userData `~/Library/Application Support/Injust Releases/` (dev: `Injust Releases (dev)`). The live database `injust-releases.sqlite` never moves and never goes in a synced folder. Backups (opt-in) are JSON in the chosen folder. Migrations are numbered SQL in `src/main/Infrastructure/Persistence/Sqlite/migrations/` (`0001_initial_schema.sql` holds every table), forward-only, run with foreign keys off and checked with `foreign_key_check`; a database from a newer app is refused first, and a snapshot is taken before migrating an existing database. A restore from an export is applied at the next start.
+
+## Design amendments
+
+The UI design changed nine points of the original architecture spec, and the code follows the design:
+- **S1** appearance (Match macOS, Light, Dark) replaces theme presets (`choose-appearance`, `preferences.appearance`);
+- **S2** minimum window 720 × 560, with a rail below 64rem;
+- **S3** weeks end on Friday (`Day.fridayOnOrAfter()`, `NextView.weekEnd`);
+- **S4** the player has A and B slots; the CSP `connect-src` lists `injust-media:` for level matching;
+- **S5** the release-day dialog is static; ink-in is the one orchestrated motion;
+- **S6** the release tone is stored but never shown;
+- **S7** Edit › Find… (`⌘F`) and Help › Keyboard Shortcuts (`⌘/`);
+- **S8** "Show in Finder" everywhere, never "Reveal";
+- **S9** native context menus through one `show-context-menu` action channel.
+
+## Differences from MossyDew
+
+- Desktop app: no server, HTTP, Docker, OIDC, accounts, sessions or CSRF. Single local user, so no `User`, `OwnerScope` or owner columns; `Preferences` holds the language and appearance.
+- Time zone = the computer's, not a per-user setting.
+- SQLite via `node:sqlite` with hand-written forward-only SQL migrations and snapshots (no Doctrine, no `down()`); plural table names (`release` is an SQL keyword); repositories map rows ↔ entity state.
+- `Transaction.run(work)` (synchronous) replaces `flush()`; commands are serialized by the IPC dispatcher.
+- IPC channels replace routes (channel factories replace controller classes); `{ok, error:{type, params, violations}}` replaces problem+json; the renderer re-queries after a write instead of `X-Refresh`; no ApiPreload (IPC is fast; pages show their loading state).
+- TypeScript strict / vue-tsc replaces PHPStan; dependency-cruiser replaces deptrac; ESLint + Prettier replace php-cs-fixer; Vitest (on Electron's Node) replaces PHPUnit; Playwright `_electron` replaces browser e2e in Docker.
+- Handlers expose `handle()` instead of `__invoke`; ids are branded strings.
+- Hash history, desktop-only layout (sidebar, or a rail below 64rem; no tab bar or phone strip), no PWA or service worker.
+- Appearance (Match macOS, Light, Dark) through `nativeTheme` instead of user theme presets; French uses *tu* instead of *vous*.
+- Local files: library roots, file links, `injust-media://` protocol, read-only guarantee.
