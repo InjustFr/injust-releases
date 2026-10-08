@@ -24,10 +24,6 @@ describe('FileKindPolicy', () => {
             const allowed = LINK_TARGET_TYPES.filter((target) => FileKindPolicy.allows(kind, target));
             expect(allowed.join(' ')).toBe(matrix[kind]);
         });
-
-        it('lists the kinds a target accepts', () => {
-            expect(FileKindPolicy.allowedKinds(LinkTargetType.Release)).toEqual(['folder', 'artwork', 'visual', 'notes', 'other']);
-        });
     });
 
     describe('infers the kind from the path (F4)', () => {

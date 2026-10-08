@@ -25,7 +25,7 @@ import type { Upc } from './Upc';
 export const RELEASE_TITLE_MAX = 120;
 export const RELEASE_NOTES_MAX = 5000;
 
-const COVER_KINDS: readonly FileKind[] = [FileKind.Artwork, FileKind.Visual];
+export const COVER_KINDS: readonly FileKind[] = [FileKind.Artwork, FileKind.Visual];
 
 export interface ReleaseData {
     id: Id<'Release'>;
@@ -236,17 +236,29 @@ export class Release {
         this.touch(now);
     }
 
+    static canBeCover(link: CoverCandidate): boolean {
+        return COVER_KINDS.includes(link.kind()) && link.fileType() === FileType.Image;
+    }
+
     chooseCover(link: CoverCandidate | null, now: Instant): void {
         if (link !== null) {
             const target = link.target();
             if (target.type !== LinkTargetType.Release || target.id !== this.fields.id) {
                 throw new CoverNotLinkedToRelease();
             }
-            if (!COVER_KINDS.includes(link.kind()) || link.fileType() !== FileType.Image) {
+            if (!Release.canBeCover(link)) {
                 throw new CoverMustBeAnImage();
             }
         }
         this.fields = { ...this.fields, coverLinkId: link === null ? null : link.id(), updatedAt: now };
+    }
+
+    recheckCover(link: CoverCandidate, now: Instant): boolean {
+        if (this.fields.coverLinkId !== link.id() || Release.canBeCover(link)) {
+            return false;
+        }
+        this.chooseCover(null, now);
+        return true;
     }
 
     celebrate(today: Day, now: Instant): void {

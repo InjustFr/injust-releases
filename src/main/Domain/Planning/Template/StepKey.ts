@@ -32,7 +32,3 @@ export const StepKey = {
 export type StepKey = (typeof StepKey)[keyof typeof StepKey];
 
 export const STEP_KEYS: readonly StepKey[] = Object.values(StepKey);
-
-export function isStepKey(raw: string): raw is StepKey {
-    return (STEP_KEYS as readonly string[]).includes(raw);
-}

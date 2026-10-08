@@ -4,10 +4,12 @@ import { PathNotFound } from '../../../Domain/Library/Exception/PathNotFound';
 import type { FileLinkRepository } from '../../../Domain/Library/FileLinkRepository';
 import type { LibraryRootRepository } from '../../../Domain/Library/LibraryRootRepository';
 import { LinkLocation } from '../../../Domain/Library/LinkLocation';
+import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
 import type { FileLinkPresenter } from '../FileLinkPresenter';
 import type { FileProbe } from '../FileProbe';
 import type { FileSystem } from '../FileSystem';
+import type { LinkChoices } from '../LinkChoices';
 import { ReadablePaths } from '../ReadablePath';
 import type { RelinkFile } from './RelinkFile';
 
@@ -17,7 +19,9 @@ export class RelinkFileHandler {
         private readonly roots: LibraryRootRepository,
         private readonly fileSystem: FileSystem,
         private readonly probe: FileProbe,
+        private readonly choices: LinkChoices,
         private readonly transaction: Transaction,
+        private readonly today: Today,
         private readonly presenter: FileLinkPresenter,
     ) {}
 
@@ -27,6 +31,7 @@ export class RelinkFileHandler {
         if (file === null) {
             throw new PathNotFound(ReadablePaths.nameOf(command.path));
         }
+        const now = this.today.now();
         const link = this.transaction.run(() => {
             const relinked = this.links.get(command.linkId);
             const location = LinkLocation.of(file.path, this.roots.all());
@@ -36,6 +41,7 @@ export class RelinkFileHandler {
             }
             relinked.relink(location, file.isDirectory);
             this.links.save(relinked);
+            this.choices.recheck(relinked, now);
             return relinked;
         });
         this.probe.clear();

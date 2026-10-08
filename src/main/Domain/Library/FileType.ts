@@ -14,8 +14,6 @@ export const FileType = {
 } as const;
 export type FileType = (typeof FileType)[keyof typeof FileType];
 
-export const FILE_TYPES: readonly FileType[] = Object.values(FileType);
-
 export interface FileTypeFacts {
     readonly type: FileType;
     readonly playable: boolean;

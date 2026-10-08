@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FileKind } from '../../../../src/main/Domain/Library/FileKind';
 import type { LinkTarget } from '../../../../src/main/Domain/Library/LinkTarget';
-import { newId, type Id } from '../../../../src/main/Domain/Shared/Id';
+import { newId } from '../../../../src/main/Domain/Shared/Id';
 import { DefaultStageTemplate } from '../../../../src/main/Domain/Studio/DefaultStageTemplate';
 import { EmptySongTitle } from '../../../../src/main/Domain/Studio/Exception/EmptySongTitle';
 import { FinalMasterNotOfSong } from '../../../../src/main/Domain/Studio/Exception/FinalMasterNotOfSong';
@@ -129,6 +129,5 @@ describe('Song', () => {
         copy.stages.pop();
         expect(song.title()).toBe('She Needs Help');
         expect(song.stages()).toHaveLength(13);
-        expect(song.hasStage(state.stages[0]?.id ?? ('' as Id<'Stage'>))).toBe(true);
     });
 });

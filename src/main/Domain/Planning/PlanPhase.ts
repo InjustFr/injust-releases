@@ -10,7 +10,3 @@ export const PlanPhase = {
 export type PlanPhase = (typeof PlanPhase)[keyof typeof PlanPhase];
 
 export const PLAN_PHASES: readonly PlanPhase[] = Object.values(PlanPhase);
-
-export function isPlanPhase(raw: string): raw is PlanPhase {
-    return (PLAN_PHASES as readonly string[]).includes(raw);
-}

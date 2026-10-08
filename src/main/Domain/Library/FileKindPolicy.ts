@@ -1,4 +1,4 @@
-import { FileKind, FILE_KINDS } from './FileKind';
+import { FileKind } from './FileKind';
 import { FileType, FileTypes } from './FileType';
 import { LibraryPath } from './LibraryPath';
 import { LinkTargetType } from './LinkTarget';
@@ -81,10 +81,6 @@ function guess(path: string, isDirectory: boolean): FileKind {
 export const FileKindPolicy = {
     allows(kind: FileKind, target: LinkTargetType): boolean {
         return ALLOWED[kind].includes(target);
-    },
-
-    allowedKinds(target: LinkTargetType): FileKind[] {
-        return FILE_KINDS.filter((kind) => ALLOWED[kind].includes(target));
     },
 
     guess(path: string, isDirectory: boolean): FileKind {

@@ -134,10 +134,6 @@ export class Song {
         return this.stageList.find((stage) => stage.is(key)) ?? null;
     }
 
-    hasStage(stageId: Id<'Stage'>): boolean {
-        return this.stageList.some((stage) => stage.id() === stageId);
-    }
-
     progress(): number {
         return SongProgress.of(this.stageList);
     }
@@ -193,6 +189,14 @@ export class Song {
             }
         }
         this.fields = { ...this.fields, finalMasterLinkId: link === null ? null : link.id(), updatedAt: now };
+    }
+
+    recheckFinalMaster(link: MasterCandidate, now: Instant): boolean {
+        if (this.fields.finalMasterLinkId !== link.id() || link.kind() === FileKind.Master) {
+            return false;
+        }
+        this.chooseFinalMaster(null, now);
+        return true;
     }
 
     setStageStatus(stageId: Id<'Stage'>, status: WorkStatus, now: Instant): void {

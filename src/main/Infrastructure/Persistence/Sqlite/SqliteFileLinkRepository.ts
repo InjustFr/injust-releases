@@ -1,13 +1,12 @@
 import { FileLink } from '../../../Domain/Library/FileLink';
 import type { FileLinkRepository } from '../../../Domain/Library/FileLinkRepository';
-import { FILE_KINDS } from '../../../Domain/Library/FileKind';
 import { LinkLocation } from '../../../Domain/Library/LinkLocation';
 import { LinkTargetType, type LinkTarget } from '../../../Domain/Library/LinkTarget';
 import { NotFound, NotFoundSubject } from '../../../Domain/Shared/Exception/NotFound';
 import type { Id } from '../../../Domain/Shared/Id';
 import { Instant } from '../../../Domain/Shared/Instant';
+import { FileLinkRows } from './FileLinkRows';
 import type { FileLinkRow } from './Rows';
-import { RowValues } from './RowValues';
 import type { SqliteDatabase, SqlParams } from './SqliteDatabase';
 
 const SELECT = `SELECT id, root_id, relative_path, absolute_path, is_directory, kind, label, version, song_id, stage_id, release_id, plan_step_id,
@@ -20,22 +19,6 @@ const TARGET_COLUMN: Readonly<Record<LinkTargetType, string>> = {
     [LinkTargetType.Release]: 'release_id',
     [LinkTargetType.PlanStep]: 'plan_step_id',
 };
-
-function targetOf(row: FileLinkRow): LinkTarget {
-    if (row.song_id !== null) {
-        return { type: LinkTargetType.Song, id: row.song_id };
-    }
-    if (row.stage_id !== null) {
-        return { type: LinkTargetType.Stage, id: row.stage_id };
-    }
-    if (row.release_id !== null) {
-        return { type: LinkTargetType.Release, id: row.release_id };
-    }
-    if (row.plan_step_id !== null) {
-        return { type: LinkTargetType.PlanStep, id: row.plan_step_id };
-    }
-    throw new Error(`File link ${row.id} has no target.`);
-}
 
 function locationOf(row: FileLinkRow): LinkLocation {
     if (row.root_id !== null && row.relative_path !== null) {
@@ -52,10 +35,10 @@ export function fileLinkOf(row: FileLinkRow): FileLink {
         id: row.id as Id<'FileLink'>,
         location: locationOf(row),
         isDirectory: row.is_directory === 1,
-        kind: RowValues.oneOf(row.kind, FILE_KINDS, 'file kind'),
+        kind: FileLinkRows.kind(row.kind),
         label: row.label,
         version: row.version,
-        target: targetOf(row),
+        target: FileLinkRows.target(row),
         addedAt: Instant.of(row.added_at),
     });
 }
@@ -121,23 +104,12 @@ export class SqliteFileLinkRepository implements FileLinkRepository {
         return this.where(`${TARGET_COLUMN[target.type]} = :id`, { id: target.id });
     }
 
-    ofSong(songId: Id<'Song'>): FileLink[] {
-        return this.where('song_id = :song OR stage_id IN (SELECT id FROM stages WHERE song_id = :song)', { song: songId });
-    }
-
     underRoot(rootId: Id<'LibraryRoot'>): FileLink[] {
         return this.where('root_id = :root', { root: rootId });
     }
 
     withoutRoot(): FileLink[] {
         return this.where('root_id IS NULL', {});
-    }
-
-    atLocation(location: LinkLocation): FileLink[] {
-        if (location.kind === 'absolute') {
-            return this.where('root_id IS NULL AND absolute_path = :path', { path: location.absolutePath });
-        }
-        return this.where('root_id = :root AND relative_path = :path', { root: location.rootId, path: location.relativePath });
     }
 
     all(): FileLink[] {

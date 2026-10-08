@@ -110,6 +110,13 @@ export class CatalogRows {
         return row === undefined ? null : { songId: row.song_id, stageId: row.stage_id };
     }
 
+    coverLinkId(releaseId: string): string | null {
+        return (
+            this.database.get<{ cover_link_id: string | null }>('SELECT cover_link_id FROM releases WHERE id = :id', { id: releaseId })
+                ?.cover_link_id ?? null
+        );
+    }
+
     unlink(linkId: string): void {
         this.database.run('DELETE FROM file_links WHERE id = :id', { id: linkId });
     }

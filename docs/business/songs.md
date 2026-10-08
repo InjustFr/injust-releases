@@ -48,8 +48,8 @@ Stages split a song's production into big steps. Louis improvises in session, so
 - **G5** The **current stage** is the first stage in progress, otherwise the first to do. There is none when the song is finished. — `Song::currentStage()`
 - **G6** Stages can be added (custom title, 1–60 characters, at any position; a position past the end appends), renamed and removed.
   - Renaming a template stage to an empty title restores its default name; a custom stage always needs a title.
-  - Removing a stage moves its file links to the song (a file the song already links is not duplicated).
-  — `Song::addStage()`, `Song::renameStage()`, `Song::removeStage()`, `RemoveStageHandler`, `EmptyStageTitle`
+  - Removing a stage moves its file links to the song, keeping their kind, label and version (`FileLink::retarget()`, which re-checks F3); a stage link to a file the song already links is removed instead of duplicated.
+  — `Song::addStage()`, `Song::renameStage()`, `Song::removeStage()`, `RemoveStageHandler`, `FileLink::retarget()`, `EmptyStageTitle`
 - **G7** **Complete stages** marks every open stage done: Vocal melody first, then the others in position order, so G3 holds whatever order Louis dragged the stages into. It is meant for back-catalogue songs. — `Song::completeAllStages()`
 - **G8** The default template lives in the code. Changing it only affects songs created afterwards. Keys are stable: they are stored in `stages.template_key` and used as i18n keys (`stages.<key>.title`, `stages.<key>.hint`); a key is never renamed, a new one is added instead. — `DefaultStageTemplate`, `StageKey`
 

@@ -8,7 +8,7 @@ describe('ReleaseLaunch (R8, P1)', () => {
     it('celebrates a release dated before today and gives it an empty plan', () => {
         const release = newRelease('Sick Of Me', 'single', '2026-10-07');
         const plan = ReleaseLaunch.start(release, PlanTemplates.for('single'), TODAY, NOW);
-        expect(plan.isEmpty()).toBe(true);
+        expect(plan.steps()).toEqual([]);
         expect(plan.releaseId()).toBe(release.id());
         expect(release.celebratedAt()).toEqual(NOW);
     });

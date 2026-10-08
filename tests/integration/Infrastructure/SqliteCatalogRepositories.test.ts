@@ -170,7 +170,7 @@ describe('Catalog persistence', () => {
             expect(() => plans.getByStep(newId<'PlanStep'>())).toThrow(NotFound);
             const other = newRelease('Back catalogue', 'single', '2023-05-12');
             releases.add(other);
-            expect(plans.of(other.id()).isEmpty()).toBe(true);
+            expect(plans.of(other.id()).steps()).toEqual([]);
             expect(plans.all().map((candidate) => [candidate.releaseId(), candidate.steps().length])).toEqual([[ep.id(), 28]]);
         });
 
@@ -250,17 +250,12 @@ describe('Catalog persistence', () => {
             });
             const absolute = rows.link({ kind: 'visual', target, path: '/Volumes/Drive/teaser.psd' });
             const paths = new SqliteLinkPaths(database);
-            expect(
-                paths
-                    .among([rooted, whole, absolute] as Id<'FileLink'>[])
-                    .map((link) => link.path)
-                    .sort(),
-            ).toEqual([
-                '/Users/louis/Music/Injust',
+            expect([rooted, whole, absolute].map((id) => paths.get(id as Id<'FileLink'>)?.path)).toEqual([
                 '/Users/louis/Nextcloud/Injust/Untitled EP Release/Artwork.png',
+                '/Users/louis/Music/Injust',
                 '/Volumes/Drive/teaser.psd',
             ]);
-            expect(paths.among([])).toEqual([]);
+            expect(paths.get(newId<'FileLink'>())).toBeNull();
             const links = new SqliteReleaseLinks(paths);
             const cover = links.get(rooted as Id<'FileLink'>);
             expect([cover.kind(), cover.target(), cover.fileType()]).toEqual(['artwork', target, 'image']);

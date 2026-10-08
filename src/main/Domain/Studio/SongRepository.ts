@@ -8,7 +8,6 @@ export interface SongRepository {
     remove(song: Song): void;
     get(id: Id<'Song'>): Song;
     getByStage(stageId: Id<'Stage'>): Song;
-    getMany(ids: readonly Id<'Song'>[]): Song[];
     all(): Song[];
     byIsrc(isrc: Isrc): Song | null;
 }

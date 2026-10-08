@@ -49,6 +49,7 @@ import { RenameLibraryRootHandler } from './Application/Library/RenameLibraryRoo
 import { ResolveLinkedFileHandler } from './Application/Library/ResolveLinkedFile/ResolveLinkedFileHandler';
 import { ScanLinkSuggestionsHandler } from './Application/Library/ScanLinkSuggestions/ScanLinkSuggestionsHandler';
 import { ShowLibraryHandler } from './Application/Library/ShowLibrary/ShowLibraryHandler';
+import { LinkChoices } from './Application/Library/LinkChoices';
 import { SongRemoval } from './Application/Studio/SongRemoval';
 import { SongFolderImportPlanner } from './Application/Library/SongFolderImportPlanner';
 import { SongFolderScanner } from './Application/Library/SongFolderScanner';
@@ -325,7 +326,7 @@ export class Kernel {
         const releases = new SqliteReleaseRepository(database);
         const plans = new SqlitePlanRepository(database);
         const linkPaths = new SqliteLinkPaths(database);
-        const songLinks = new SqliteSongLinks(database);
+        const songLinks = new SqliteSongLinks(linkPaths);
         const links = new SqliteFileLinkRepository(database);
         const roots = new SqliteLibraryRootRepository(database);
         const catalog = new SqliteCatalogReader(releases, songs, plans, links, roots);
@@ -337,6 +338,8 @@ export class Kernel {
         const showLibrary = new ShowLibraryHandler(roots, links, reader, probe, fileSystem);
         const families = new SingleFamilies(releases, songs);
         const removal = new SongRemoval(songs, releases);
+        const releaseLinks = new SqliteReleaseLinks(linkPaths);
+        const choices = new LinkChoices(songs, releases, releaseLinks);
         const presenter = new FileLinkPresenter(roots, songs, reader);
         const targets = new LinkTargets(songs, releases, plans);
         const writer = new LinkWriter(links, roots, targets, fileSystem, probe, reader, transaction, today);
@@ -374,7 +377,7 @@ export class Kernel {
             promoteTrackToSingle: new PromoteTrackToSingleHandler(releases, songs, plans, families, transaction, today),
             attachSingle: new AttachSingleHandler(releases, families, transaction, today, showRelease),
             detachSingle: new DetachSingleHandler(releases, transaction, today, showRelease),
-            chooseCover: new ChooseCoverHandler(releases, new SqliteReleaseLinks(linkPaths), transaction, today, showRelease),
+            chooseCover: new ChooseCoverHandler(releases, releaseLinks, transaction, today, showRelease),
             acknowledgeReleaseDay: new AcknowledgeReleaseDayHandler(releases, transaction, today, showRelease),
             listSongs: new ListSongsHandler(catalog, today),
             showSong,
@@ -388,7 +391,7 @@ export class Kernel {
             renameStage: new RenameStageHandler(songs, transaction, today, showSong),
             describeStage: new DescribeStageHandler(songs, transaction, today, showSong),
             reorderStages: new ReorderStagesHandler(songs, transaction, today, showSong),
-            removeStage: new RemoveStageHandler(songs, songLinks, transaction, today, showSong),
+            removeStage: new RemoveStageHandler(songs, links, transaction, today, showSong),
             completeSongStages: new CompleteSongStagesHandler(songs, transaction, today, showSong),
             chooseFinalMaster: new ChooseFinalMasterHandler(songs, songLinks, transaction, today, showSong),
             showNext: new ShowNextHandler(catalog, reader, today),
@@ -406,8 +409,8 @@ export class Kernel {
             moveLibraryRoot: new MoveLibraryRootHandler(roots, fileSystem, probe, transaction, showLibrary),
             removeLibraryRoot: new RemoveLibraryRootHandler(roots, links, probe, transaction, showLibrary),
             linkFiles: new LinkFilesHandler(targets, writer),
-            relinkFile: new RelinkFileHandler(links, roots, fileSystem, probe, transaction, presenter),
-            editFileLink: new EditFileLinkHandler(links, songs, releases, transaction, today, presenter),
+            relinkFile: new RelinkFileHandler(links, roots, fileSystem, probe, choices, transaction, today, presenter),
+            editFileLink: new EditFileLinkHandler(links, choices, transaction, today, presenter),
             unlinkFile: new UnlinkFileHandler(links, transaction),
             locateMissingFile: new LocateMissingFileHandler(links, presenter, fileSystem, probe, walker, preferences),
             previewSongFolderImport,

@@ -430,10 +430,16 @@ describe('Song use cases', () => {
             const twice = '/Music/Injust/She Needs Help/Mix 2.wav';
             rows.link({ kind: 'mix', target: { type: 'song', id }, path: twice });
             const duplicate = rows.link({ kind: 'mix', target: { type: 'stage', id: mixing }, path: twice });
+            await app.data('edit-file-link', { linkId: moved, label: 'Club mix', kind: 'mix', version: 3 });
             const song = await app.data('remove-stage', { stageId: mixing });
             expect(song.stages.map((stage) => stage.key)).toEqual(STAGE_KEYS.filter((key) => key !== 'mixing'));
             expect(song.stages.map((stage) => stage.position)).toEqual([...Array(12).keys()]);
             expect(rows.linkTarget(moved)).toEqual({ songId: id, stageId: null });
+            expect((await studio.song(id)).files.find((file) => file.id === moved)).toMatchObject({
+                kind: 'mix',
+                label: 'Club mix',
+                version: 3,
+            });
             expect(rows.linkTarget(duplicate)).toBeNull();
             expect(rows.count('file_links')).toBe(2);
             expect(rows.count('stages')).toBe(12);

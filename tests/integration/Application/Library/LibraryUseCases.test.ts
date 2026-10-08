@@ -421,6 +421,25 @@ describe('Library use cases', () => {
             });
         });
 
+        it('R7 clears the cover when it is relinked to a file that is no longer a previewable image, or to a folder', async () => {
+            const release = await studio.createRelease('Darkest Memories', 'single');
+            const folder = join(library.nextcloud, 'Darkest Memories Release');
+            const psd = join(folder, 'Artwork.psd');
+            writeFileSync(psd, 'psd');
+            for (const path of [psd, folder]) {
+                const cover = await linkOne({ type: 'release', id: release }, join(folder, 'Artwork Darkest Memories v2.png'));
+                await app.data('choose-cover', { releaseId: release, linkId: cover.id });
+                await app.data('relink-file', { linkId: cover.id, path });
+                expect((await studio.release(release)).coverLinkId).toBeNull();
+                expect(rows.coverLinkId(release)).toBeNull();
+                await app.data('unlink-file', { linkId: cover.id });
+            }
+            const png = await linkOne({ type: 'release', id: release }, join(folder, 'Artwork Darkest Memories v2.png'));
+            await app.data('choose-cover', { releaseId: release, linkId: png.id });
+            await app.data('relink-file', { linkId: png.id, path: join(folder, 'photo.png') });
+            expect((await studio.release(release)).coverLinkId).toBe(png.id);
+        });
+
         it('refuses a path that is not on disk or already linked to the same target', async () => {
             const song = await studio.createSong('Break Me');
             const mix = await linkOne({ type: 'song', id: song }, join(library.music, 'Break Me', 'Bounces', 'Break Me - Mix 3.wav'));

@@ -8,6 +8,7 @@ import { SongTraits } from '../../../src/main/Domain/Studio/SongTraits';
 import { Migrator } from '../../../src/main/Infrastructure/Persistence/Sqlite/Migrator';
 import { SCHEMA_MIGRATIONS } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
 import { SqliteDatabase } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase';
+import { SqliteLinkPaths } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteLinkPaths';
 import { SqliteSongLinks } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteSongLinks';
 import { SqliteSongRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteSongRepository';
 import { SqliteTransaction } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteTransaction';
@@ -92,13 +93,12 @@ describe('Studio persistence', () => {
         ).toEqual(reversed);
     });
 
-    it('finds songs by stage, by id list, by ISRC, and all of them with their stages', () => {
+    it('finds songs by stage, by ISRC, and all of them with their stages', () => {
         const first = newSong('Break Me');
         const second = fullSong();
         songs.add(first);
         songs.save(second);
         expect(songs.getByStage(idOfStage(second, 'mastering')).id()).toBe(second.id());
-        expect(songs.getMany([second.id(), first.id()]).map((song) => song.id())).toEqual([second.id(), first.id()]);
         expect(songs.byIsrc(Isrc.of('FR-X20-26-12345'))?.id()).toBe(second.id());
         expect(songs.byIsrc(Isrc.of('FRX202600000'))).toBeNull();
         expect(songs.all().map((song) => song.toState())).toEqual([first.toState(), second.toState()]);
@@ -150,16 +150,14 @@ describe('Studio persistence', () => {
         expect(rows.count('stages')).toBe(0);
     });
 
-    it('reads a link target and moves stage links to the song', () => {
+    it('reads a link target', () => {
         const song = newSong();
         songs.add(song);
         const mixing = idOfStage(song, 'mixing');
         const link = rows.link({ kind: 'mix', target: { type: 'stage', id: mixing }, path: '/Music/Injust/SNH Mix 3.wav' });
-        const links = new SqliteSongLinks(database);
+        const links = new SqliteSongLinks(new SqliteLinkPaths(database));
         const facts = links.get(link as Id<'FileLink'>);
         expect([facts.id(), facts.kind(), facts.target()]).toEqual([link, 'mix', { type: 'stage', id: mixing }]);
-        links.moveToSong(mixing, song.id());
-        expect(links.get(link as Id<'FileLink'>).target()).toEqual({ type: 'song', id: song.id() });
         expect(() => links.get(newId<'FileLink'>())).toThrow(NotFound);
     });
 });

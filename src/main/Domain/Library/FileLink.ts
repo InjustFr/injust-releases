@@ -101,10 +101,6 @@ export class FileLink {
         return LinkLocation.equals(this.state.location, location);
     }
 
-    isOn(target: LinkTarget): boolean {
-        return this.state.target.type === target.type && this.state.target.id === target.id;
-    }
-
     relink(location: LinkLocation, isDirectory: boolean): void {
         this.state = { ...this.state, location, isDirectory };
     }

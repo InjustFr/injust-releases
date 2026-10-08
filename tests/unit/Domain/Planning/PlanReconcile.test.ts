@@ -88,6 +88,6 @@ describe('Plan reconcile (P5)', () => {
         expect(plan.toState()).toEqual(once);
         const empty = Plan.empty(newId<'Release'>());
         empty.reconcile(PlanTemplates.for('album'), LATER);
-        expect(empty.isEmpty()).toBe(true);
+        expect(empty.steps()).toEqual([]);
     });
 });

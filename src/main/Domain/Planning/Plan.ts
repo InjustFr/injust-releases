@@ -62,10 +62,6 @@ export class Plan {
         return this.stepList;
     }
 
-    isEmpty(): boolean {
-        return this.stepList.length === 0;
-    }
-
     step(key: StepKey): PlanStep | null {
         return this.stepList.find((step) => step.key() === key) ?? null;
     }

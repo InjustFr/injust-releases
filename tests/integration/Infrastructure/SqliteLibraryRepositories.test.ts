@@ -60,13 +60,6 @@ describe('Library persistence', () => {
         expect(links.get(absolute.id()).toState()).toEqual(absolute.toState());
         expect(links.underRoot(music.id()).map((link) => link.id())).toEqual([rooted.id()]);
         expect(links.withoutRoot().map((link) => link.id())).toEqual([absolute.id()]);
-        expect(links.atLocation(rooted.location()).map((link) => link.id())).toEqual([rooted.id()]);
-        expect(
-            links
-                .ofSong(song.id())
-                .map((link) => link.id())
-                .sort(),
-        ).toEqual([rooted.id(), absolute.id()].sort());
         expect(links.ofTarget(target)).toHaveLength(2);
 
         music.rename('Studio');

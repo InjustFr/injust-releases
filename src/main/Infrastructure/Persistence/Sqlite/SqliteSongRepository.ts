@@ -128,10 +128,6 @@ export class SqliteSongRepository implements SongRepository {
         return this.get(row.song_id as Id<'Song'>);
     }
 
-    getMany(ids: readonly Id<'Song'>[]): Song[] {
-        return ids.map((id) => this.get(id));
-    }
-
     all(): Song[] {
         const stages = new Map<string, StageRow[]>();
         for (const stage of this.database.all<StageRow>(`${STAGE_SELECT} ORDER BY song_id, position, id`)) {

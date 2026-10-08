@@ -83,7 +83,7 @@ describe('Plan generation (P1)', () => {
     });
 
     it('starts empty for the back catalogue and round-trips its state', () => {
-        expect(Plan.empty(releaseId).isEmpty()).toBe(true);
+        expect(Plan.empty(releaseId).steps()).toEqual([]);
         const plan = Plan.generate(releaseId, PlanTemplates.for('album'), NOW);
         expect(Plan.restore(plan.toState()).toState()).toEqual(plan.toState());
     });
