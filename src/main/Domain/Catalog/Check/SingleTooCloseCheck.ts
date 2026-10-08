@@ -14,6 +14,8 @@ export class SingleTooCloseCheck implements ReleaseCheck {
             return [];
         }
         const days = leadDay.daysUntil(day);
-        return days < LEAD_SINGLE_MIN_DAYS ? [ReleaseWarnings.warning(WarningCode.SingleTooClose, { single: lead.title(), days })] : [];
+        return days < LEAD_SINGLE_MIN_DAYS
+            ? [ReleaseWarnings.warning(WarningCode.SingleTooClose, { single: lead.title(), singleId: lead.id(), days })]
+            : [];
     }
 }

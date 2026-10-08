@@ -10,11 +10,11 @@ export class FinalMasterMissingCheck implements ReleaseCheck {
             const finalMaster = song.finalMasterLinkId();
             if (finalMaster !== null) {
                 return context.missingLinks.has(finalMaster)
-                    ? [ReleaseWarnings.warning(WarningCode.FinalMasterNotFound, { song: song.title() })]
+                    ? [ReleaseWarnings.warning(WarningCode.FinalMasterNotFound, { song: song.title(), songId: song.id() })]
                     : [];
             }
             return song.stage(StageKey.Mastering)?.status() === WorkStatus.Done
-                ? [ReleaseWarnings.warning(WarningCode.FinalMasterMissing, { song: song.title() })]
+                ? [ReleaseWarnings.warning(WarningCode.FinalMasterMissing, { song: song.title(), songId: song.id() })]
                 : [];
         });
     }

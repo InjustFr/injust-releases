@@ -46,10 +46,12 @@ describe('trackLine', () => {
         expect(trackLine(track({ song }), [], TODAY).needed).toEqual({ day: '2027-06-28', late: 3 });
     });
 
-    it('flags a mastered song without a final master (W8)', () => {
-        const song = songSummary({ title: 'Song 5', state: 'finished', progress: 100, currentStage: null });
-        const warning: WarningView = { code: 'final_master_missing', severity: 'warning', params: { song: 'Song 5' } };
+    it('flags a mastered song without a final master (W8), by id since titles are not unique', () => {
+        const song = songSummary({ id: 'intro-1', title: 'Intro', state: 'finished', progress: 100, currentStage: null });
+        const twin = songSummary({ id: 'intro-2', title: 'Intro', state: 'finished', progress: 100, currentStage: null });
+        const warning: WarningView = { code: 'final_master_missing', severity: 'warning', params: { song: 'Intro', songId: 'intro-1' } };
         expect(trackLine(track({ song }), [warning], TODAY)).toMatchObject({ final: null, stage: null, flag: 'noFinal' });
+        expect(trackLine(track({ song: twin }), [warning], TODAY).flag).toBeNull();
     });
 
     it('flags a final master that is missing on disk (W8)', () => {

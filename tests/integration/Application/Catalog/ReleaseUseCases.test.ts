@@ -245,7 +245,7 @@ describe('Release use cases', () => {
             await app.data('choose-final-master', { songId: lost, linkId: lostLink });
             const release = await studio.release(ep);
             const codes = release.warnings.filter((warning) => warning.code.startsWith('final_master'));
-            expect(codes).toEqual([{ code: 'final_master_not_found', severity: 'warning', params: { song: 'Lost' } }]);
+            expect(codes).toEqual([{ code: 'final_master_not_found', severity: 'warning', params: { song: 'Lost', songId: lost } }]);
             expect(release.tracks.map((track) => [track.finalMaster?.id, track.finalMaster?.name, track.finalMaster?.missing])).toEqual([
                 [presentLink, 'Found - Master 2.wav', false],
                 [lostLink, 'Lost - Master 1.wav', true],

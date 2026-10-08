@@ -56,6 +56,12 @@ export function nearestFriday(day: DayString): DayString {
     return daysBetween(before, day) <= daysBetween(day, after) ? before : after;
 }
 
+export function suggestedFriday(day: DayString, today: DayString, prefer: 'before' | 'nearest'): DayString {
+    const candidate = prefer === 'before' ? fridayOnOrBefore(day) : nearestFriday(day);
+    const upcoming = daysBetween(today, day) > 0;
+    return upcoming && daysBetween(today, candidate) <= 0 ? fridayOnOrAfter(day) : candidate;
+}
+
 export function sentenceCase(text: string): string {
     const [first = '', ...rest] = Array.from(text);
     return `${first.toLocaleUpperCase()}${rest.join('')}`;

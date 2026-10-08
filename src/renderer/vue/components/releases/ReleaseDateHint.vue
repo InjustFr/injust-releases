@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { DayString } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
-import { daysBetween, isDay, isFriday, nearestFriday } from '../../dates/days';
+import { daysBetween, isDay, isFriday, suggestedFriday } from '../../dates/days';
 import { useDayFormat } from '../../composables/useDayFormat';
 import { useToday } from '../../composables/useToday';
 
@@ -16,7 +16,9 @@ const format = useDayFormat();
 const today = useToday();
 
 const valid = computed(() => props.day !== null && isDay(props.day));
-const friday = computed(() => (valid.value && props.day !== null && !isFriday(props.day) ? nearestFriday(props.day) : null));
+const friday = computed(() =>
+    valid.value && props.day !== null && !isFriday(props.day) ? suggestedFriday(props.day, today.value, 'nearest') : null,
+);
 const past = computed(() => valid.value && props.day !== null && daysBetween(today.value, props.day) < 0);
 </script>
 

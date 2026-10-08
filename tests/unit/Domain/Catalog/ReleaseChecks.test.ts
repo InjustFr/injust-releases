@@ -123,7 +123,7 @@ describe('ReleaseChecks', () => {
         const undated = singleOf(ep, 'Break Me', null);
         expect(codes(check, context(ep, { singles: [later, at42, undated] }))).toEqual([]);
         expect(check.warnings(context(ep, { singles: [undated, at41] }))).toEqual([
-            { code: 'single_too_close', severity: 'warning', params: { single: 'Life’s So Fucked Up', days: 41 } },
+            { code: 'single_too_close', severity: 'warning', params: { single: 'Life’s So Fucked Up', singleId: at41.id(), days: 41 } },
         ]);
         expect(codes(check, context(newRelease('Untitled EP', 'ep'), { singles: [at41] }))).toEqual([]);
     });
@@ -160,14 +160,18 @@ describe('ReleaseChecks', () => {
         const late = singleOf(ep, 'Life’s So Fucked Up', '2027-08-06');
         expect(codes(check, context(ep, { plan: planOf(ep), singles: [onTime] }))).toEqual([]);
         expect(check.warnings(context(ep, { plan: planOf(ep), singles: [late] }))).toEqual([
-            { code: 'single_after_slot', severity: 'warning', params: { single: 'Life’s So Fucked Up', deadline: '2027-07-30' } },
+            {
+                code: 'single_after_slot',
+                severity: 'warning',
+                params: { single: 'Life’s So Fucked Up', singleId: late.id(), deadline: '2027-07-30' },
+            },
         ]);
         expect(codes(check, context(newRelease('Untitled EP', 'ep'), { plan: planOf(ep), singles: [late] }))).toEqual([]);
         const album = newRelease('Darkest Memories', 'album', '2027-09-17');
         const second = singleOf(album, 'She Needs Help', '2027-08-20');
         const lead = singleOf(album, 'Break Me', '2027-07-16');
         expect(check.warnings(context(album, { plan: planOf(album), singles: [second, lead] })).map((warning) => warning.params)).toEqual([
-            { single: 'She Needs Help', deadline: '2027-08-13' },
+            { single: 'She Needs Help', singleId: second.id(), deadline: '2027-08-13' },
         ]);
     });
 
@@ -194,8 +198,8 @@ describe('ReleaseChecks', () => {
                 }),
             ),
         ).toEqual([
-            { code: 'final_master_missing', severity: 'warning', params: { song: 'Mastered' } },
-            { code: 'final_master_not_found', severity: 'warning', params: { song: 'Missing' } },
+            { code: 'final_master_missing', severity: 'warning', params: { song: 'Mastered', songId: mastered.id() } },
+            { code: 'final_master_not_found', severity: 'warning', params: { song: 'Missing', songId: missing.song.id() } },
         ]);
     });
 
@@ -221,7 +225,12 @@ describe('ReleaseChecks', () => {
             {
                 code: 'isrc_to_reuse',
                 severity: 'warning',
-                params: { song: 'Life’s So Fucked Up', single: 'Life’s So Fucked Up (single)' },
+                params: {
+                    song: 'Life’s So Fucked Up',
+                    songId: song.id(),
+                    single: 'Life’s So Fucked Up (single)',
+                    singleId: outSingle.id(),
+                },
             },
         ]);
         expect(codes(check, context(ep, { songs: [song], others: [upcomingSingle] }))).toEqual([]);

@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { ReleaseDetailView, WarningView } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
-import { fridayOnOrBefore, isDay } from '../../dates/days';
+import { isDay, suggestedFriday } from '../../dates/days';
 import { useApi } from '../../composables/useApi';
 import { useDayFormat } from '../../composables/useDayFormat';
 import { useReleaseDialogs } from '../../composables/useReleaseDialogs';
@@ -71,20 +71,22 @@ const fail = (error: unknown): void => {
     toast.failure(error, t('common.unexpected'));
 };
 
-function singleNamed(title: string) {
-    return props.release.singles.find((single) => single.title === title) ?? null;
+function singleOf(id: string) {
+    return props.release.singles.find((single) => single.id === id) ?? null;
 }
 
-function songNamed(title: string) {
-    return props.release.tracks.find((track) => track.song.title === title)?.song ?? null;
+function songOf(id: string) {
+    return props.release.tracks.find((track) => track.song.id === id)?.song ?? null;
 }
+
+const fridayFor = (day: string): string => suggestedFriday(day, props.release.today, 'before');
 
 function useFriday(): void {
     const day = props.release.releaseOn;
     if (day === null) {
         return;
     }
-    const friday = fridayOnOrBefore(day);
+    const friday = fridayFor(day);
     api.change('reschedule-release', { id: props.release.id, releaseOn: friday, shiftSingles: false }).then(() => {
         toast.success(t('release.date.moved', { dayYear: format.value.dayYear(friday) }));
     }, fail);
@@ -105,7 +107,7 @@ function action(warning: WarningView): WarningAction | null {
             const day = props.release.releaseOn;
             return day === null
                 ? null
-                : make(t('warnings.action.useFriday', { day: format.value.day(fridayOnOrBefore(day), props.release.today) }), useFriday);
+                : make(t('warnings.action.useFriday', { day: format.value.day(fridayFor(day), props.release.today) }), useFriday);
         }
         case 'type_mismatch':
             return make(t('warnings.action.changeType'), () => {
@@ -121,7 +123,7 @@ function action(warning: WarningView): WarningAction | null {
             });
         case 'single_too_close':
         case 'single_after_slot': {
-            const single = singleNamed(text(params['single']));
+            const single = singleOf(text(params['singleId']));
             return single === null
                 ? null
                 : make(t('warnings.action.changeSingleDate'), () => {
@@ -135,7 +137,7 @@ function action(warning: WarningView): WarningAction | null {
         case 'final_master_missing':
         case 'final_master_not_found':
         case 'isrc_to_reuse': {
-            const song = songNamed(text(params['song']));
+            const song = songOf(text(params['songId']));
             return song === null
                 ? null
                 : make(t('warnings.action.openSong', { song: song.title }), () => {

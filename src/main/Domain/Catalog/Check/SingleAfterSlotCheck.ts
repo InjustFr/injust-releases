@@ -14,7 +14,13 @@ export class SingleAfterSlotCheck implements ReleaseCheck {
             if (single === undefined || singleDay === null || deadline === null || !singleDay.isAfter(deadline)) {
                 return [];
             }
-            return [ReleaseWarnings.warning(WarningCode.SingleAfterSlot, { single: single.title(), deadline: deadline.toString() })];
+            return [
+                ReleaseWarnings.warning(WarningCode.SingleAfterSlot, {
+                    single: single.title(),
+                    singleId: single.id(),
+                    deadline: deadline.toString(),
+                }),
+            ];
         });
     }
 }

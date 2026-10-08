@@ -17,7 +17,14 @@ export class IsrcToReuseCheck implements ReleaseCheck {
             if (song.isrc() !== null || single === undefined) {
                 return [];
             }
-            return [ReleaseWarnings.warning(WarningCode.IsrcToReuse, { song: song.title(), single: single.title() })];
+            return [
+                ReleaseWarnings.warning(WarningCode.IsrcToReuse, {
+                    song: song.title(),
+                    songId: song.id(),
+                    single: single.title(),
+                    singleId: single.id(),
+                }),
+            ];
         });
     }
 }

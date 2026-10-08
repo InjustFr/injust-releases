@@ -11,6 +11,7 @@ import {
     nearestFriday,
     relativeDay,
     sentenceCase,
+    suggestedFriday,
     weekdayOf,
 } from './days';
 
@@ -46,6 +47,17 @@ describe('days', () => {
         expect(nearestFriday('2027-09-18')).toBe('2027-09-17');
         expect(nearestFriday('2027-09-14')).toBe('2027-09-17');
         expect(nearestFriday('2027-09-17')).toBe('2027-09-17');
+    });
+
+    it('never suggests a Friday that would make an upcoming release out (R3)', () => {
+        expect(suggestedFriday('2026-10-12', '2026-10-10', 'before')).toBe('2026-10-16');
+        expect(suggestedFriday('2026-10-12', '2026-10-09', 'before')).toBe('2026-10-16');
+        expect(suggestedFriday('2026-10-12', '2026-10-08', 'before')).toBe('2026-10-09');
+        expect(suggestedFriday('2026-10-13', '2026-10-10', 'nearest')).toBe('2026-10-16');
+        expect(suggestedFriday('2026-10-12', '2026-10-08', 'nearest')).toBe('2026-10-09');
+        expect(suggestedFriday('2026-10-07', '2026-10-10', 'before')).toBe('2026-10-02');
+        expect(suggestedFriday('2026-10-07', '2026-10-10', 'nearest')).toBe('2026-10-09');
+        expect(suggestedFriday('2026-10-10', '2026-10-10', 'before')).toBe('2026-10-09');
     });
 
     it('reads the local day of a date', () => {

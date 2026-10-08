@@ -24,7 +24,7 @@ function warningRows(markdown: string): WarningRow[] {
         if (match === null) {
             return [];
         }
-        const params = match[4] === '—' ? [] : [...(match[4] ?? '').matchAll(/`([a-z]+)`/gu)].map((param) => param[1] ?? '');
+        const params = match[4] === '—' ? [] : [...(match[4] ?? '').matchAll(/`([a-zA-Z]+)`/gu)].map((param) => param[1] ?? '');
         return [{ code: match[1] ?? '', rule: match[2] ?? '', severity: match[3] ?? '', params }];
     });
 }

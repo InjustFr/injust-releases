@@ -21,7 +21,7 @@ export function trackLine(track: TrackView, warnings: readonly WarningView[], to
                   late: song.neededBy.overdue ? Math.max(1, daysBetween(song.neededBy.day, today)) : null,
               }
             : null;
-    const unlinked = warnings.some((warning) => warning.code === 'final_master_missing' && warning.params['song'] === song.title);
+    const unlinked = warnings.some((warning) => warning.code === 'final_master_missing' && warning.params['songId'] === song.id);
     const flag = finalMaster?.missing === true ? 'finalMissing' : unlinked && finalMaster === null ? 'noFinal' : null;
     return {
         final,
