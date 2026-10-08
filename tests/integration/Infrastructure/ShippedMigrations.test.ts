@@ -1,0 +1,23 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const MIGRATIONS_DIR = join(import.meta.dirname, '../../../src/main/Infrastructure/Persistence/Sqlite/migrations');
+
+const SHIPPED: Readonly<Record<string, string>> = {
+    '0001_initial_schema.sql': 'd6cfa8221e68cb7688f4cafd4e83e9ebcb20f4da5111c136cad52e06b0d0cc5e',
+};
+
+describe('shipped migrations', () => {
+    it.each(Object.entries(SHIPPED))(
+        '%s stays byte for byte as shipped: Louis’s database already ran it, so change the schema with a new migration and never edit this hash',
+        (file, hash) => {
+            expect(
+                createHash('sha256')
+                    .update(readFileSync(join(MIGRATIONS_DIR, file)))
+                    .digest('hex'),
+            ).toBe(hash);
+        },
+    );
+});
