@@ -32,7 +32,7 @@
         "not_on_release": "“{song}” is not on this release.",
         "order_mismatch": "The tracklist changed meanwhile. Try again.",
         "is_a_single": "“{song}” is released as the single “{single}”. Detach or delete the single first.",
-        "single_needs_its_song": "“{single}” would be left without a track. Detach or delete the single instead."
+        "single_needs_its_song": "“{single}” must keep its song from “{parent}” as its first track. Detach the single first."
     },
     "song": {
         "empty_title": "Give the song a title.",

@@ -33,7 +33,7 @@ A song belongs to the catalogue, not to a release. An album and its singles shar
   - There is **no default** (the single is created unscheduled, and the dialog asks for a date) when the parent has no D, or when the default would fall before today.
   - The release page shows the default as `nextSingleDate`, with `nextSingleSlot` (the slot's rank, or null for the fallback) so the dialog can say where it comes from.
   - A song is promoted **at most once** per parent: no other single of that parent may carry it.
-  — `PromoteTrackToSingleHandler`, `SingleSchedule::defaultDate()`, `ReleaseLaunch`, `SongAlreadyASingle`, `SongNotOnRelease`, `SingleParentMustBeEpOrAlbum`
+  — `PromoteTrackToSingleHandler`, `SingleSchedule::defaultDate()`, `ReleaseLaunch`, `SingleFamily::ensureValid()`, `SongAlreadyASingle`, `SongNotOnRelease`, `SingleParentMustBeEpOrAlbum`
 - **K8** A single's D is **strictly before** its parent's D when both are set. This is enforced on both sides:
   - scheduling the single on or after the parent's day is refused;
   - moving the parent to a day on or before one of its singles is refused, unless "move the singles too" shifts every scheduled single **that is not out** by the same number of days (their plans follow through P3);
@@ -42,12 +42,14 @@ A song belongs to the catalogue, not to a release. An album and its singles shar
   — `SingleSchedule::ensureBefore()`, `SingleSchedule::shift()`, `RescheduleReleaseHandler`, `PromoteTrackToSingleHandler`, `AttachSingleHandler`, `SingleNotBeforeParent`, `SingleShiftedIntoThePast`
 - **K9** A single with a parent cannot become an EP or album (`OnlySinglesHaveParents`). An EP or album with singles cannot become a single (`ReleaseHasSingles`). — `ChangeReleaseTypeHandler`, `Release::retype()`
 - **K10** **Detaching** a single makes it standalone. It keeps its D, its plan and its track. Detaching a standalone single changes nothing. — `Release::detach()`, `DetachSingleHandler`
-- **K11** **Attaching** a single to an EP or album (back catalogue, or a single created on its own) is allowed when:
-  - its first track's song is on the parent's tracklist and no other single of that parent carries it;
-  - its D is before the parent's D, or either D is missing.
+- **K11** A single attached to an EP or album (promoted, attached from the back catalogue, or a single created on its own) is valid when:
+  - it has a track, and its first track's song is on the parent's tracklist;
+  - none of its songs that are on the parent is carried by another single of that parent (so a song is a single of its parent once);
+  - its D is before the parent's D, or either D is missing (K8).
   - Attaching a single that already has a parent moves it to the new one.
-  — `AttachSingleHandler`, `Release::attachTo()`, `SingleParentMustBeEpOrAlbum`, `OnlySinglesHaveParents`, `SingleHasNoTracks`, `SongNotOnRelease`, `SongAlreadyASingle`, `SingleNotBeforeParent`
-- **K12** Removing the **last track of a single attached to a parent** is refused: detach or delete the single instead. Otherwise the same song could be promoted twice, and a trackless single would fill a slot. — `RemoveTrackHandler`, `SingleNeedsItsSong`
+  One domain policy checks this family on attach, on promote, and after every tracklist change of an attached single (add, add a new song, remove, reorder).
+  — `SingleFamily::ensureValid()`, `SingleFamilies` (Application), `AttachSingleHandler`, `PromoteTrackToSingleHandler`, `AddTrackHandler`, `AddNewSongToReleaseHandler`, `RemoveTrackHandler`, `ReorderTracksHandler`, `Release::attachTo()`, `SingleParentMustBeEpOrAlbum`, `OnlySinglesHaveParents`, `SingleHasNoTracks`, `SongNotOnRelease`, `SongAlreadyASingle`, `SingleNotBeforeParent`
+- **K12** An attached single **keeps its song as its first track**: removing that track (its last one included) or reordering another track before it is refused; detach or delete the single instead. Its other tracks (B-sides) can be added, removed and reordered freely. Otherwise its song could leave it and be promoted again, a song that is not on the parent could lead it, and a trackless single would fill a slot. — `SingleFamily::ensureLeadKept()`, `SingleFamilies::editTracklist()`, `SingleNeedsItsSong`
 
 ## Checks
 

@@ -1,5 +1,4 @@
 import type { ReleaseDetailView } from '../../../../contract/views';
-import { SingleNeedsItsSong } from '../../../Domain/Catalog/Exception/SingleNeedsItsSong';
 import { SongNotOnRelease } from '../../../Domain/Catalog/Exception/SongNotOnRelease';
 import { TrackIsASingle } from '../../../Domain/Catalog/Exception/TrackIsASingle';
 import type { ReleaseRepository } from '../../../Domain/Catalog/ReleaseRepository';
@@ -7,12 +6,14 @@ import type { SongRepository } from '../../../Domain/Studio/SongRepository';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
 import type { ShowReleaseHandler } from '../ShowRelease/ShowReleaseHandler';
+import type { SingleFamilies } from '../SingleFamilies';
 import type { RemoveTrack } from './RemoveTrack';
 
 export class RemoveTrackHandler {
     constructor(
         private readonly releases: ReleaseRepository,
         private readonly songs: SongRepository,
+        private readonly families: SingleFamilies,
         private readonly transaction: Transaction,
         private readonly today: Today,
         private readonly show: ShowReleaseHandler,
@@ -30,10 +31,9 @@ export class RemoveTrackHandler {
             if (single !== undefined) {
                 throw new TrackIsASingle(song.title(), single.title());
             }
-            if (release.parentId() !== null && release.tracks().length === 1) {
-                throw new SingleNeedsItsSong(release.title());
-            }
-            release.removeTrack(song, now);
+            this.families.editTracklist(release, () => {
+                release.removeTrack(song, now);
+            });
             this.releases.save(release);
         });
         return this.show.handle(command.releaseId);

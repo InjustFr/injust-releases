@@ -17,6 +17,7 @@ import { PromoteTrackToSingleHandler } from './Application/Catalog/PromoteTrackT
 import { RemoveTrackHandler } from './Application/Catalog/RemoveTrack/RemoveTrackHandler';
 import { ReorderTracksHandler } from './Application/Catalog/ReorderTracks/ReorderTracksHandler';
 import { RescheduleReleaseHandler } from './Application/Catalog/RescheduleRelease/RescheduleReleaseHandler';
+import { SingleFamilies } from './Application/Catalog/SingleFamilies';
 import { ShowReleaseHandler } from './Application/Catalog/ShowRelease/ShowReleaseHandler';
 import type { Clock } from './Application/Clock';
 import { BackUpNowHandler } from './Application/Data/BackUpNow/BackUpNowHandler';
@@ -333,6 +334,7 @@ export class Kernel {
         const showSong = new ShowSongHandler(catalog, reader, today);
         const showRelease = new ShowReleaseHandler(catalog, reader, today);
         const showLibrary = new ShowLibraryHandler(roots, links, reader, probe, fileSystem);
+        const families = new SingleFamilies(releases, songs);
         const presenter = new FileLinkPresenter(roots, songs, reader);
         const targets = new LinkTargets(songs, releases, plans);
         const writer = new LinkWriter(links, roots, targets, fileSystem, probe, reader, transaction, today);
@@ -367,12 +369,12 @@ export class Kernel {
             rescheduleRelease: new RescheduleReleaseHandler(releases, transaction, today, showRelease),
             changeReleaseType: new ChangeReleaseTypeHandler(releases, plans, transaction, today, showRelease),
             deleteRelease: new DeleteReleaseHandler(releases, transaction),
-            addTrack: new AddTrackHandler(releases, songs, transaction, today, showRelease),
-            addNewSongToRelease: new AddNewSongToReleaseHandler(releases, songs, transaction, today, showRelease),
-            removeTrack: new RemoveTrackHandler(releases, songs, transaction, today, showRelease),
-            reorderTracks: new ReorderTracksHandler(releases, transaction, today, showRelease),
-            promoteTrackToSingle: new PromoteTrackToSingleHandler(releases, songs, plans, transaction, today),
-            attachSingle: new AttachSingleHandler(releases, songs, transaction, today, showRelease),
+            addTrack: new AddTrackHandler(releases, songs, families, transaction, today, showRelease),
+            addNewSongToRelease: new AddNewSongToReleaseHandler(releases, songs, families, transaction, today, showRelease),
+            removeTrack: new RemoveTrackHandler(releases, songs, families, transaction, today, showRelease),
+            reorderTracks: new ReorderTracksHandler(releases, families, transaction, today, showRelease),
+            promoteTrackToSingle: new PromoteTrackToSingleHandler(releases, songs, plans, families, transaction, today),
+            attachSingle: new AttachSingleHandler(releases, families, transaction, today, showRelease),
             detachSingle: new DetachSingleHandler(releases, transaction, today, showRelease),
             chooseCover: new ChooseCoverHandler(releases, new SqliteReleaseLinks(linkPaths), transaction, today, showRelease),
             acknowledgeReleaseDay: new AcknowledgeReleaseDayHandler(releases, transaction, today, showRelease),

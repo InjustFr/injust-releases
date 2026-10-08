@@ -4,12 +4,14 @@ import type { SongRepository } from '../../../Domain/Studio/SongRepository';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
 import type { ShowReleaseHandler } from '../ShowRelease/ShowReleaseHandler';
+import type { SingleFamilies } from '../SingleFamilies';
 import type { AddTrack } from './AddTrack';
 
 export class AddTrackHandler {
     constructor(
         private readonly releases: ReleaseRepository,
         private readonly songs: SongRepository,
+        private readonly families: SingleFamilies,
         private readonly transaction: Transaction,
         private readonly today: Today,
         private readonly show: ShowReleaseHandler,
@@ -20,7 +22,9 @@ export class AddTrackHandler {
         this.transaction.run(() => {
             const release = this.releases.get(command.releaseId);
             const song = this.songs.get(command.songId);
-            release.addTrack(song, now);
+            this.families.editTracklist(release, () => {
+                release.addTrack(song, now);
+            });
             if (song.isShelved()) {
                 song.unshelve(now);
                 this.songs.save(song);

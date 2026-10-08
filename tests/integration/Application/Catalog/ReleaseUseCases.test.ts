@@ -520,7 +520,7 @@ describe('Release use cases', () => {
                 failure('track.is_a_single', { song: 'She Needs Help', single: 'She Needs Help' }),
             );
             expect(await app.invoke('remove-track', { releaseId: single, songId: song })).toEqual(
-                failure('track.single_needs_its_song', { single: 'She Needs Help' }),
+                failure('track.single_needs_its_song', { single: 'She Needs Help', parent: 'Untitled EP' }),
             );
             await app.data('detach-single', { id: single });
             expect((await app.invoke('remove-track', { releaseId: single, songId: song })).ok).toBe(true);
@@ -534,6 +534,37 @@ describe('Release use cases', () => {
             const bSide = await studio.createSong('B-side');
             await studio.addTrack(single, bSide);
             expect((await app.invoke('remove-track', { releaseId: single, songId: bSide })).ok).toBe(true);
+        });
+
+        it('K12 keeps the song of an attached single first, so it cannot be promoted twice', async () => {
+            const ep = await studio.createRelease('Untitled EP', 'ep', '2027-09-17');
+            const [song = ''] = await studio.addSongs(ep, ['Song A']);
+            const single = await studio.promote(ep, song);
+            const bSide = await studio.createSong('Song B');
+            await studio.addTrack(single, bSide);
+            const refused = failure('track.single_needs_its_song', { single: 'Song A', parent: 'Untitled EP' });
+            expect(await app.invoke('remove-track', { releaseId: single, songId: song })).toEqual(refused);
+            expect(await app.invoke('reorder-tracks', { releaseId: single, songIds: [bSide, song] })).toEqual(refused);
+            expect(await app.invoke('promote-track-to-single', { releaseId: ep, songId: song, releaseOn: null })).toEqual(
+                failure('release.song_already_single', { song: 'Song A' }),
+            );
+            expect((await studio.release(single)).tracks.map((track) => track.song.id)).toEqual([song, bSide]);
+            expect((await studio.release(ep)).singles.map((summary) => summary.title)).toEqual(['Song A']);
+        });
+
+        it('K12 lets an attached single reorder its other tracks, and refuses a song another single carries', async () => {
+            const ep = await studio.createRelease('Untitled EP', 'ep', '2027-09-17');
+            const [a = '', b = ''] = await studio.addSongs(ep, ['Song A', 'Song B']);
+            const first = await studio.promote(ep, a);
+            await studio.promote(ep, b);
+            const [c = '', d = ''] = await studio.addSongs(first, ['Song C', 'Song D']);
+            expect(
+                (await app.data('reorder-tracks', { releaseId: first, songIds: [a, d, c] })).tracks.map((track) => track.song.id),
+            ).toEqual([a, d, c]);
+            expect(await app.invoke('add-track', { releaseId: first, songId: b })).toEqual(
+                failure('release.song_already_single', { song: 'Song B' }),
+            );
+            expect((await app.invoke('add-new-song-to-release', { releaseId: first, title: 'Song E' })).ok).toBe(true);
         });
 
         it('K3 reorders the tracks and refuses another list', async () => {

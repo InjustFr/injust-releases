@@ -3,11 +3,13 @@ import type { ReleaseRepository } from '../../../Domain/Catalog/ReleaseRepositor
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
 import type { ShowReleaseHandler } from '../ShowRelease/ShowReleaseHandler';
+import type { SingleFamilies } from '../SingleFamilies';
 import type { ReorderTracks } from './ReorderTracks';
 
 export class ReorderTracksHandler {
     constructor(
         private readonly releases: ReleaseRepository,
+        private readonly families: SingleFamilies,
         private readonly transaction: Transaction,
         private readonly today: Today,
         private readonly show: ShowReleaseHandler,
@@ -17,7 +19,9 @@ export class ReorderTracksHandler {
         const now = this.today.now();
         this.transaction.run(() => {
             const release = this.releases.get(command.releaseId);
-            release.reorderTracks(command.songIds, now);
+            this.families.editTracklist(release, () => {
+                release.reorderTracks(command.songIds, now);
+            });
             this.releases.save(release);
         });
         return this.show.handle(command.releaseId);
