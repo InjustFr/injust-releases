@@ -4,6 +4,7 @@ import { backupErrorText } from './backupStatus';
 const translator = {
     te: (key: string) => ['errors.data.backup_folder_unavailable', 'errors.shared.unexpected'].includes(key),
     t: (key: string, params?: Record<string, unknown>) => `${key}(${String(params?.['folder'])})`,
+    day: (iso: string) => iso,
 };
 
 describe('backup status', () => {

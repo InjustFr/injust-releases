@@ -20,9 +20,11 @@ import { useToast } from '../composables/useToast';
 import { useToday } from '../composables/useToday';
 import { backupErrorText } from '../settings/backupStatus';
 import { rememberLanguageChange, takeLanguageChange } from '../settings/languageNotice';
+import { translatorOf } from '../composables/useTranslator';
 
 const i18n = useI18n();
 const { t } = i18n;
+const translator = translatorOf({ t: (key, params) => t(key, params), te: (key) => i18n.te(key) });
 const api = useApi();
 const router = useRouter();
 const toast = useToast();
@@ -96,10 +98,7 @@ const backupStatus = computed(() => {
         return null;
     }
     if (backup.lastError !== null && backup.lastBackupAt !== null) {
-        const message = backupErrorText(backup.lastError, backupFolder.value ?? '', {
-            t: (key, params) => t(key, params ?? {}),
-            te: (key) => i18n.te(key),
-        });
+        const message = backupErrorText(backup.lastError, backupFolder.value ?? '', translator);
         return { failed: true, text: t('settings.backups.failed', { when: when(backup.lastBackupAt), message }) };
     }
     if (backup.lastBackupAt !== null) {
