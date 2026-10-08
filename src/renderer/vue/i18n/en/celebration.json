@@ -1,0 +1,10 @@
+{
+    "title": "{title} is out.",
+    "summary": "{n} song, {minutes} min. | {n} songs, {minutes} min.",
+    "summaryNoDuration": "{n} song. | {n} songs.",
+    "today": "Out today, {longDate}.",
+    "later": "{title} came out on {longDate}.",
+    "next": "Next on the plan: {step}, {longDate}.",
+    "nothingNext": "Every step of this release is closed.",
+    "continue": "Continue"
+}

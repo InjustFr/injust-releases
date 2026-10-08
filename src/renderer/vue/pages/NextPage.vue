@@ -2,6 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AgendaItemView, NextView, ReleasesView, SongsView, WorkStatus } from '../../../contract/views';
+import CelebrationLayer from '../components/celebration/CelebrationLayer.vue';
 import AgendaList, { type AgendaContext } from '../components/next/AgendaList.vue';
 import StudioList from '../components/next/StudioList.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -297,6 +298,7 @@ const listEvents = {
                 <StudioList :songs="studio" :ideas="ideas" :today="today" />
             </section>
         </div>
+        <CelebrationLayer :celebration="view?.celebration ?? null" :today="today" />
     </div>
 </template>
 

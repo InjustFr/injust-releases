@@ -7,7 +7,7 @@ import { linkUrl } from '../../files/mediaUrl';
 import type { ArtworkState } from '../../releases/facts';
 import { useDropTarget } from '../../composables/useDropTarget';
 
-const props = defineProps<{ state: ArtworkState; title: string }>();
+const props = withDefaults(defineProps<{ state: ArtworkState; title: string; pressed?: boolean }>(), { pressed: false });
 
 const emit = defineEmits<{
     link: [];
@@ -51,7 +51,7 @@ function loaded(event: Event): void {
                 'sleeve-front--drop': drop.active.value,
             },
         ]"
-        v-on="drop.on"
+        v-on="pressed ? {} : drop.on"
     >
         <img
             v-if="source !== null"
@@ -61,6 +61,9 @@ function loaded(event: Event): void {
             @load="loaded"
             @error="failed = true"
         />
+        <div v-else-if="pressed" class="sleeve-front__blank">
+            <span class="sleeve-front__title">{{ title }}</span>
+        </div>
         <div v-else class="sleeve-front__frame">
             <template v-if="state.kind === 'missing'">
                 <p class="sleeve-front__text">{{ t('release.artwork.moved', { name: state.link.name, folder: folderOf(state) }) }}</p>
@@ -107,6 +110,23 @@ function loaded(event: Event): void {
     padding: var(--space-5);
     border: var(--rule) dashed var(--color-subtle);
     background: var(--color-surface);
+}
+
+.sleeve-front__blank {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    height: 100%;
+    padding: var(--space-5);
+    border-radius: var(--radius-print);
+    background: var(--color-surface);
+}
+
+.sleeve-front__title {
+    color: var(--color-ink);
+    font: 600 var(--text-title) / 1.2 var(--font-sleeve);
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
 }
 
 .sleeve-front--missing .sleeve-front__frame {

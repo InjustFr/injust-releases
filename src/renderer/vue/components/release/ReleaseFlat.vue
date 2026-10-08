@@ -8,10 +8,14 @@ import SleeveFront from './SleeveFront.vue';
 import SleeveSpine from './SleeveSpine.vue';
 import { artworkState } from '../../releases/facts';
 
-const props = withDefaults(defineProps<{ release: ReleaseDetailView; songs?: readonly SongSummaryView[]; editable?: boolean }>(), {
-    songs: () => [],
-    editable: false,
-});
+const props = withDefaults(
+    defineProps<{ release: ReleaseDetailView; songs?: readonly SongSummaryView[]; editable?: boolean; pressed?: boolean }>(),
+    {
+        songs: () => [],
+        editable: false,
+        pressed: false,
+    },
+);
 
 const emit = defineEmits<{
     link: [];
@@ -28,12 +32,13 @@ const artwork = computed(() => artworkState(props.release));
 <template>
     <figure class="release-flat" :aria-label="t('release.flat.aria', { title: release.title })">
         <div class="release-flat__sheet">
-            <SleeveBack class="release-flat__back" :release="release" :songs="songs" :editable="editable" />
+            <SleeveBack class="release-flat__back" :release="release" :songs="songs" :editable="editable" :pressed="pressed" />
             <SleeveSpine class="release-flat__spine" :title="release.title" />
             <SleeveFront
                 class="release-flat__front"
                 :state="artwork"
                 :title="release.title"
+                :pressed="pressed"
                 @link="emit('link')"
                 @locate="emit('locate', $event)"
                 @open="emit('open', $event)"

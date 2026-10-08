@@ -18,6 +18,7 @@ const props = defineProps<{
     focusable: boolean;
     playing: boolean;
     loading: boolean;
+    pressed?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -159,7 +160,7 @@ function onKeydown(event: KeyboardEvent): void {
             <PlayDisc v-if="track.song.hasFinalMaster" :state="disc" :label="discLabel" tabindex="-1" @press="emit('play')" />
         </span>
         <span v-if="duration !== null" class="track-row__duration tnum">{{ duration }}</span>
-        <span v-else class="track-row__duration track-row__duration--unknown tnum" :title="t('release.track.noDuration')">{{
+        <span v-else-if="!pressed" class="track-row__duration track-row__duration--unknown tnum" :title="t('release.track.noDuration')">{{
             t('release.track.durationUnknown')
         }}</span>
     </li>

@@ -23,10 +23,14 @@ import { useReleaseDialogs } from '../../composables/useReleaseDialogs';
 import { useOptionalReleasePage } from '../../composables/useReleasePage';
 import { useToast } from '../../composables/useToast';
 
-const props = withDefaults(defineProps<{ release: ReleaseDetailView; songs?: readonly SongSummaryView[]; editable?: boolean }>(), {
-    songs: () => [],
-    editable: false,
-});
+const props = withDefaults(
+    defineProps<{ release: ReleaseDetailView; songs?: readonly SongSummaryView[]; editable?: boolean; pressed?: boolean }>(),
+    {
+        songs: () => [],
+        editable: false,
+        pressed: false,
+    },
+);
 
 const { t } = useI18n();
 const api = useApi();
@@ -189,6 +193,7 @@ function onListKeydown(event: KeyboardEvent): void {
                     :ink="inkIn.state(track.song.id, inkOf(track.song))"
                     :today="release.today"
                     :focusable="index === active"
+                    :pressed="pressed"
                     :playing="track.finalMaster !== null && player.playing(track.finalMaster.id)"
                     :loading="track.finalMaster !== null && player.loading(track.finalMaster.id)"
                     @play="play(track)"
@@ -214,7 +219,7 @@ function onListKeydown(event: KeyboardEvent): void {
                 <p v-if="totalTime !== null" class="tnum">{{ t('release.flat.totalTime', { duration: totalTime }) }}</p>
                 <p v-if="year !== null" class="tnum"><PhonogramMark />{{ t('release.flat.phonogram', { year }) }}</p>
             </div>
-            <UpcBox :upc="release.upc" @edit="releaseDialogs.edit(release, 'upc')" />
+            <UpcBox v-if="!pressed || release.upc !== null" :upc="release.upc" @edit="releaseDialogs.edit(release, 'upc')" />
         </div>
     </div>
 </template>

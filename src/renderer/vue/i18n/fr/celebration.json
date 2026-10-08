@@ -1,0 +1,10 @@
+{
+    "title": "{title} est sorti.",
+    "summary": "{n} titre, {minutes} min. | {n} titres, {minutes} min.",
+    "summaryNoDuration": "{n} titre. | {n} titres.",
+    "today": "Sorti aujourd’hui, {longDate}.",
+    "later": "{title} est sorti le {longDate}.",
+    "next": "Prochaine tâche : {step}, {longDate}.",
+    "nothingNext": "Toutes les tâches de cette sortie sont closes.",
+    "continue": "Continuer"
+}
