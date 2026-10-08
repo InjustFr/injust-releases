@@ -12,5 +12,59 @@
         "submit": "Ajouter le morceau",
         "done": "{title} ajouté.",
         "doneToRelease": "{title} ajouté à {release}."
-    }
+    },
+    "lede": "{n} morceau : {inProgress}, {ideas}, {finished}. | {n} morceaux : {inProgress}, {ideas}, {finished}.",
+    "count": {
+        "inProgress": "{n} en cours",
+        "ideas": "{n} idée | {n} idées",
+        "finished": "{n} terminé | {n} terminés"
+    },
+    "filter": {
+        "label": "Afficher",
+        "all": "Tous {n}",
+        "idea": "Idées {n}",
+        "in_progress": "En cours {n}",
+        "finished": "Terminés {n}",
+        "shelved": "De côté {n}"
+    },
+    "search": "Chercher un morceau",
+    "col": {
+        "title": "Titre",
+        "stage": "Étape",
+        "progress": "Avancement",
+        "on": "Sur",
+        "neededBy": "Attendu le"
+    },
+    "sortBy": "Trier par {column}",
+    "now": {
+        "finishedFinal": "Terminé, master final",
+        "finishedNoFinal": "Terminé, sans master final",
+        "shelved": "De côté",
+        "noStages": "Aucune étape"
+    },
+    "onSingle": "{parent}, single",
+    "rowNarrow": "{stage}, {progress}, attendu le {day}",
+    "rowNarrowShort": "{stage}, {progress}",
+    "empty": "Importe tes dossiers de morceaux depuis Music › Injust, ou commence par une idée.",
+    "noMatch": "Aucun morceau ne correspond à « {q} ». Vérifie l’orthographe, ou ajoute-le comme nouveau morceau.",
+    "noneInFilter": "Aucun morceau ici pour l’instant.",
+    "addNamed": "Ajouter « {q} »",
+    "menu": {
+        "open": "Ouvrir le morceau",
+        "addToRelease": "Ajouter à une sortie…",
+        "showFolder": "Afficher le dossier du morceau dans le Finder",
+        "shelve": "Mettre de côté",
+        "unshelve": "Reprendre le morceau",
+        "delete": "Supprimer le morceau…"
+    },
+    "addTo": {
+        "title": "Ajouter {title} à une sortie",
+        "label": "Sortie",
+        "placeholder": "Chercher une sortie",
+        "empty": "Aucune sortie ne correspond.",
+        "none": "Il n’y a encore aucune sortie où l’ajouter. Crées-en une d’abord.",
+        "submit": "Ajouter à la sortie",
+        "option": "{title}, {type}"
+    },
+    "rowAria": "{title}, {line}"
 }

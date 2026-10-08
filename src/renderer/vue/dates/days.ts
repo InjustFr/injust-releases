@@ -101,8 +101,19 @@ export interface DayFormat {
     monthYear: (day: DayString) => string;
     weekday: (day: DayString) => string;
     list: (names: readonly string[]) => string;
+    listParts: (names: readonly string[]) => ListPart[];
     number: (value: number, fractionDigits?: number) => string;
+    percent: (value: number) => string;
 }
+
+export interface ListPart {
+    type: 'element' | 'literal';
+    value: string;
+    index: number | null;
+}
+
+const NARROW_SPACE = /\u202f/g;
+const NO_BREAK_SPACE = '\u00a0';
 
 type Part = 'weekday' | 'day' | 'month' | 'year';
 
@@ -142,9 +153,23 @@ export function createDayFormat(language: Language): DayFormat {
         monthYear: (day) => parts(day, { month: 'short', year: 'numeric' }, ['month', 'year']),
         weekday: (day) => parts(day, { weekday: 'long' }, ['weekday']),
         list: (names) => lists.format(names),
+        listParts: (names) => {
+            let element = 0;
+            return lists.formatToParts(names).map((part): ListPart => {
+                if (part.type === 'element') {
+                    element += 1;
+                    return { type: 'element', value: part.value, index: element - 1 };
+                }
+                return { type: 'literal', value: part.value, index: null };
+            });
+        },
         number: (value, fractionDigits = 0) =>
             new Intl.NumberFormat(textLocale, { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits }).format(
                 value,
             ),
+        percent: (value) =>
+            new Intl.NumberFormat(textLocale, { style: 'percent', maximumFractionDigits: 0 })
+                .format(value / 100)
+                .replace(NARROW_SPACE, NO_BREAK_SPACE),
     };
 }

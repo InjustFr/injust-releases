@@ -73,6 +73,12 @@
   — `LinkSuggester`, `ScanLinkSuggestionsHandler`, `FolderWalker`
 - **I8** Suggestions are applied only after Louis selects them, and are checked again when applied (F3, F6). — `AcceptLinkSuggestionsHandler`, `LinkWriter`
 
+## Files on a song page
+
+- The song's **files** column merges the links of the song and of its stages, grouped in this order: Masters, Mixes, Demos, Voice memos, Stems, Logic project, Song folder, Lyrics, Notes, Visuals, Other. A link on a stage carries the stage's name; a link added in this session carries "New"; masters are listed by version (S8), named "Master 2", and the final one is circled and tagged "Final". Masters always have their heading, with "No master yet. It goes on the Mastering stage when it arrives." when there is none. — `SongFiles`, `songFiles()` in `songs/files.ts`, `isFreshLink()` in `useLinkFiles`
+- Each file has one visible action: the disc plays playable audio, a master adds **Compare with mix**, a missing file offers **Locate…** (F8), a file whose library folder is gone offers Open Library, and the others open in their app or show in Finder (F10). The menu adds Play as B, Copy path, Mark as final master, Change kind… (only the kinds its target takes, F3), Rename… (the label; empty shows the file name), Set version… (masters, mixes, demos), **Attach to a stage…** or **Attach to the song** and Unlink. Attaching links the same path to the new target with the same kind, label and version, then unlinks the old link; a missing file or a master (F3) cannot be attached to a stage. — `useFileActions`, `EditLinkDialog`, `AttachLinkDialog`, `files/kinds.ts`
+- **Drops**: files dropped on the page link to the song (the kind is inferred, F4), on a stage row to that stage, and on the Mastering row to the song as masters. The target is outlined while files are over it, with "Nothing is copied or moved." — `useDropTarget`, `SongPage`, `StageRow`
+
 ## The player
 
 - The player is docked under the page while something is loaded and keeps playing across pages. Any disc plays its file in slot **A**. **Compare with mix** loads the song's newest playable mix (highest version, then the newest link) in A and the master in **B**, then plays B; "Play as B" loads any playable file in B. Switching between A and B (the toggle, or `a` and `b`) keeps the position. Space plays or pauses and ←/→ move 5 seconds, when no row or field has the focus. A file that cannot be played offers to open it in its default app. — `usePlayer`, `AppTransport`

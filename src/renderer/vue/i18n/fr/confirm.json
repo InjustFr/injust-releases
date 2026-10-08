@@ -42,5 +42,20 @@
         "title": "Ignorer {n} tâches en retard ?",
         "body": "Les tâches automatiques restent telles quelles.",
         "action": "Ignorer {n} tâches"
+    },
+    "deleteSong": {
+        "title": "Supprimer {title} ?",
+        "body": "Il est retiré de toutes les sorties, singles compris, avec ses étapes et ses liens. Aucun fichier n’est touché.",
+        "action": "Supprimer le morceau"
+    },
+    "removeStage": {
+        "title": "Retirer {stage} ?",
+        "body": "Aucun fichier n’y est lié. | Son fichier passe sur le morceau lui-même. Aucun fichier n’est touché. | Ses {n} fichiers passent sur le morceau lui-même. Aucun fichier n’est touché.",
+        "action": "Retirer l’étape"
+    },
+    "completeStages": {
+        "title": "Marquer toutes les étapes ouvertes de {title} comme faites ?",
+        "body": "À utiliser pour les morceaux déjà sortis.",
+        "action": "Terminer les étapes"
     }
 }

@@ -16,6 +16,7 @@ Injust Releases plans Louis's albums, EPs and singles from the first idea to the
 | Ink (how dark a title is printed) | `src/renderer/vue/songs/ink.ts`, `InkedTitle` | [songs.md](songs.md) |
 | Shelf, coming out, countdown words | `src/renderer/vue/releases/{shelf,countdown,lede}.ts` | [releases.md](releases.md) |
 | Release page: flat, facts, tracklist editing, artwork check | `ReleasePage`, `components/release/*`, `src/renderer/vue/releases/{facts,trackLine,artworkCheck,barcode,files}.ts` | [releases.md](releases.md) |
+| Songs list (filter, find, order), song page (status line, facts, stages on screen) | `SongsPage`, `SongPage`, `components/song/*`, `src/renderer/vue/songs/{list,stages,traits}.ts` | [songs.md](songs.md) |
 | Ink-in (titles darken since last seen) | `src/renderer/vue/songs/inkSeen.ts`, `useInkIn` | [songs.md](songs.md) |
 | Plan, step, deadline, pinned | `Domain/Planning/Plan`, `PlanStep`, `Plan::deadlineOf()` | [plan.md](plan.md) |
 | Phase | `PlanPhase` | [plan.md](plan.md) |
@@ -24,6 +25,7 @@ Injust Releases plans Louis's albums, EPs and singles from the first idea to the
 | Plan tab: Friday weeks, today rule, release-day row | `src/renderer/vue/plan/{weeks,offsets}.ts`, `components/plan/*` | [plan.md](plan.md) |
 | What's next (agenda), overdue, due soon, catch up | `Application/Planning/ShowNext`, `AgendaWindow`, `Deadlines`, `Plan::catchUp()`, `src/renderer/vue/agenda/*` | [plan.md](plan.md) |
 | File link, kind, missing, relink | `Domain/Library/FileLink`, `FileKindPolicy`, `CachedFileProbe` | [files.md](files.md) |
+| Files on a song page, attach, drops | `SongFiles`, `src/renderer/vue/songs/files.ts`, `files/kinds.ts`, `useDropTarget` | [files.md](files.md) |
 | Player, A/B, match levels | `usePlayer`, `AppTransport`, `src/renderer/vue/player/loudness.ts` | [files.md](files.md) |
 | Library folder (root) | `Domain/Library/LibraryRoot` | [files.md](files.md) |
 | Import song folders, link suggestions | `ImportSongFoldersHandler`, `SongFolderClassifier`, `LinkSuggester` | [files.md](files.md) |

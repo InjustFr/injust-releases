@@ -9,8 +9,17 @@ withDefaults(
         maxlength?: number | undefined;
         describedBy?: string | undefined;
         label?: string | undefined;
+        inputmode?: 'text' | 'numeric' | undefined;
     }>(),
-    { id: undefined, placeholder: undefined, invalid: false, maxlength: undefined, describedBy: undefined, label: undefined },
+    {
+        id: undefined,
+        placeholder: undefined,
+        invalid: false,
+        maxlength: undefined,
+        describedBy: undefined,
+        label: undefined,
+        inputmode: undefined,
+    },
 );
 
 const model = defineModel<string>({ required: true });
@@ -31,6 +40,7 @@ defineExpose({ focus: () => input.value?.focus() });
         :aria-invalid="invalid || undefined"
         :aria-describedby="describedBy"
         :aria-label="label"
+        :inputmode="inputmode"
         autocomplete="off"
         spellcheck="false"
     />

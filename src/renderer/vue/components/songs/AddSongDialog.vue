@@ -12,9 +12,11 @@ import { useApi } from '../../composables/useApi';
 import { useFieldErrors } from '../../composables/useFieldErrors';
 import { useToast } from '../../composables/useToast';
 
-const TITLE_MAX = 120;
+const props = withDefaults(defineProps<{ initialTitle?: string }>(), { initialTitle: '' });
 
 const open = defineModel<boolean>('open', { required: true });
+
+const TITLE_MAX = 120;
 
 const { t } = useI18n();
 const api = useApi();
@@ -32,7 +34,7 @@ watch(open, async (value) => {
     if (!value) {
         return;
     }
-    title.value = '';
+    title.value = props.initialTitle;
     recording.value = null;
     releaseId.value = null;
     fields.clear();

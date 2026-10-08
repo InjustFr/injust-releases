@@ -5,6 +5,7 @@ import { fileMenu, openLabelKey, primaryAction } from '../files/fileActions';
 import { SEPARATOR, type MenuEntry } from '../ui/menu';
 import { useApi } from './useApi';
 import { useConfirm } from './useConfirm';
+import { useLinkEditor } from './useLinkEditor';
 import { useToast } from './useToast';
 
 export type FileHandlers = Partial<Record<RowMenuId, () => void>>;
@@ -36,6 +37,7 @@ export function useFileActions() {
     const api = useApi();
     const toast = useToast();
     const confirm = useConfirm();
+    const editor = useLinkEditor();
     const { t } = useI18n();
 
     const fail = (error: unknown): void => {
@@ -86,6 +88,15 @@ export function useFileActions() {
                 api.change('choose-cover', { releaseId: file.target.id, linkId: file.id }).then(() => {
                     toast.success(t('files.artworkSet'));
                 }, fail);
+            },
+            'change-kind': () => {
+                editor.open(file, 'kind');
+            },
+            rename: () => {
+                editor.open(file, 'rename');
+            },
+            'set-version': () => {
+                editor.open(file, 'version');
             },
             unlink: () => {
                 void unlink(file, context);

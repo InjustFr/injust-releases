@@ -1,0 +1,21 @@
+{
+    "pattern": "{tonic} {mode}",
+    "mode": {
+        "major": "majeur",
+        "minor": "mineur"
+    },
+    "tonic": {
+        "C": "do",
+        "Cs": "do♯",
+        "D": "ré",
+        "Eb": "mi♭",
+        "E": "mi",
+        "F": "fa",
+        "Fs": "fa♯",
+        "G": "sol",
+        "Ab": "la♭",
+        "A": "la",
+        "Bb": "si♭",
+        "B": "si"
+    }
+}

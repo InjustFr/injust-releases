@@ -9,12 +9,38 @@ export interface WavOptions {
     bits?: 16 | 24;
 }
 
+export interface ToneOptions {
+    seconds?: number;
+    rate?: number;
+    amplitude?: number;
+    frequency?: number;
+}
+
 const TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
 function write(path: string, bytes: Buffer): string {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, bytes);
     return path;
+}
+
+function wavHeader(dataSize: number, rate: number, channels: number, bits: number): Buffer {
+    const blockAlign = channels * (bits / 8);
+    const header = Buffer.alloc(44);
+    header.write('RIFF', 0, 'ascii');
+    header.writeUInt32LE(36 + dataSize, 4);
+    header.write('WAVE', 8, 'ascii');
+    header.write('fmt ', 12, 'ascii');
+    header.writeUInt32LE(16, 16);
+    header.writeUInt16LE(1, 20);
+    header.writeUInt16LE(channels, 22);
+    header.writeUInt32LE(rate, 24);
+    header.writeUInt32LE(rate * blockAlign, 28);
+    header.writeUInt16LE(blockAlign, 32);
+    header.writeUInt16LE(bits, 34);
+    header.write('data', 36, 'ascii');
+    header.writeUInt32LE(dataSize, 40);
+    return header;
 }
 
 function chunk(type: string, data: Buffer): Buffer {
@@ -38,23 +64,18 @@ function extended(rate: number): Buffer {
 export const AudioFixtures = {
     silentWav(path: string, options: WavOptions = {}): string {
         const { seconds = 1, rate = 44_100, channels = 2, bits = 16 } = options;
-        const blockAlign = channels * (bits / 8);
-        const dataSize = Math.round(seconds * rate) * blockAlign;
-        const header = Buffer.alloc(44);
-        header.write('RIFF', 0, 'ascii');
-        header.writeUInt32LE(36 + dataSize, 4);
-        header.write('WAVE', 8, 'ascii');
-        header.write('fmt ', 12, 'ascii');
-        header.writeUInt32LE(16, 16);
-        header.writeUInt16LE(1, 20);
-        header.writeUInt16LE(channels, 22);
-        header.writeUInt32LE(rate, 24);
-        header.writeUInt32LE(rate * blockAlign, 28);
-        header.writeUInt16LE(blockAlign, 32);
-        header.writeUInt16LE(bits, 34);
-        header.write('data', 36, 'ascii');
-        header.writeUInt32LE(dataSize, 40);
-        return write(path, Buffer.concat([header, Buffer.alloc(dataSize)]));
+        const dataSize = Math.round(seconds * rate) * channels * (bits / 8);
+        return write(path, Buffer.concat([wavHeader(dataSize, rate, channels, bits), Buffer.alloc(dataSize)]));
+    },
+
+    toneWav(path: string, options: ToneOptions = {}): string {
+        const { seconds = 3, rate = 22_050, amplitude = 0.25, frequency = 440 } = options;
+        const frames = Math.round(seconds * rate);
+        const data = Buffer.alloc(frames * 2);
+        for (let frame = 0; frame < frames; frame += 1) {
+            data.writeInt16LE(Math.round(amplitude * 32_767 * Math.sin((2 * Math.PI * frequency * frame) / rate)), frame * 2);
+        }
+        return write(path, Buffer.concat([wavHeader(data.length, rate, 1, 16), data]));
     },
 
     silentAiff(path: string, options: Pick<WavOptions, 'seconds' | 'rate' | 'channels' | 'bits'> = {}): string {

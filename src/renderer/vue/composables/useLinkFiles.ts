@@ -1,4 +1,6 @@
+import { reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { ChoosePathsPurpose } from '../../../contract/channels';
 import type { FileKind, LinkReportView, LinkTargetType } from '../../../contract/views';
 import { useApi } from './useApi';
 import { useToast } from './useToast';
@@ -9,6 +11,16 @@ export interface LinkTarget {
 }
 
 const baseName = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
+
+const fresh = reactive(new Set<string>());
+
+export const isFreshLink = (linkId: string): boolean => fresh.has(linkId);
+
+export function rememberFreshLinks(ids: readonly string[]): void {
+    for (const id of ids) {
+        fresh.add(id);
+    }
+}
 
 export function useLinkPaths() {
     const api = useApi();
@@ -36,6 +48,7 @@ export function useLinkPaths() {
     return async (target: LinkTarget, name: string, paths: string[], kind: FileKind | null = null): Promise<LinkReportView | null> => {
         try {
             const result = await api.change('link-files', { target, paths, kind });
+            rememberFreshLinks(result.linked.map((link) => link.id));
             report(result, name);
             return result;
         } catch (error) {
@@ -50,9 +63,9 @@ export function useChoosePaths() {
     const toast = useToast();
     const { t } = useI18n();
 
-    return async (): Promise<string[]> => {
+    return async (purpose: ChoosePathsPurpose = 'link-files'): Promise<string[]> => {
         try {
-            const chosen = await api.act('choose-paths', { purpose: 'link-files' });
+            const chosen = await api.act('choose-paths', { purpose });
             return chosen.canceled ? [] : chosen.paths;
         } catch (error) {
             toast.failure(error, t('common.unexpected'));
@@ -65,8 +78,13 @@ export function useLinkFiles() {
     const choose = useChoosePaths();
     const link = useLinkPaths();
 
-    return async (target: LinkTarget, name: string, kind: FileKind | null = null): Promise<LinkReportView | null> => {
-        const paths = await choose();
+    return async (
+        target: LinkTarget,
+        name: string,
+        kind: FileKind | null = null,
+        purpose: ChoosePathsPurpose = 'link-files',
+    ): Promise<LinkReportView | null> => {
+        const paths = await choose(purpose);
         return paths.length === 0 ? null : link(target, name, paths, kind);
     };
 }

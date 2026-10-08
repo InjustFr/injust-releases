@@ -1,0 +1,234 @@
+import { mkdirSync, renameSync } from 'node:fs';
+import { join } from 'node:path';
+import type { ElectronApplication, Locator, Page } from '@playwright/test';
+import type { ChannelName, RequestOf, ResponseOf } from '../../src/contract/channels';
+import { AudioFixtures } from '../support/AudioFixtures';
+import { expect, test } from './support/app';
+
+async function call<C extends ChannelName>(page: Page, channel: C, request: RequestOf<C>): Promise<ResponseOf<C>> {
+    return page.evaluate(
+        async ([name, payload]) => {
+            const envelope = await window.injust.invoke(name, payload);
+            if (!envelope.ok) {
+                throw new Error(envelope.error.type);
+            }
+            return envelope.data;
+        },
+        [channel, request] as const,
+    );
+}
+
+async function answerOpenDialog(app: ElectronApplication, paths: string[]): Promise<void> {
+    await app.evaluate(({ dialog }, chosen) => {
+        dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: chosen });
+    }, paths);
+}
+
+async function windowRefocused(app: ElectronApplication): Promise<void> {
+    await app.evaluate(({ app: electronApp, BrowserWindow }) => {
+        electronApp.emit('browser-window-focus', {}, BrowserWindow.getAllWindows()[0]);
+    });
+}
+
+async function dropFile(page: Page, target: Locator, path: string): Promise<void> {
+    await page.evaluate(() => {
+        document.querySelector('[data-test="drop-input"]')?.remove();
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.hidden = true;
+        input.dataset['test'] = 'drop-input';
+        document.body.append(input);
+    });
+    await page.getByTestId('drop-input').setInputFiles(path);
+    await target.evaluate((element) => {
+        const file = document.querySelector<HTMLInputElement>('[data-test="drop-input"]')?.files?.[0];
+        if (file === undefined) {
+            throw new Error('no file to drop');
+        }
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        for (const type of ['dragenter', 'dragover', 'drop']) {
+            element.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer }));
+        }
+    });
+}
+
+const toast = (page: Page, text: string): Locator => page.getByTestId('toast').filter({ hasText: text });
+const stages = (page: Page): Locator => page.getByRole('list', { name: 'Stages' });
+const stage = (page: Page, name: string): Locator => stages(page).getByRole('listitem', { name, exact: true });
+
+test('a song goes from idea to finished on its page, stage by stage', async ({ app, page }) => {
+    await page.getByRole('navigation', { name: 'Navigation' }).getByRole('link', { name: 'Songs', exact: true }).click();
+    await expect(page.getByText('Bring in your song folders from Music › Injust, or start with one idea.')).toBeVisible();
+    await page.getByRole('main').getByRole('button', { name: 'Add song' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add song' });
+    await dialog.getByRole('textbox', { name: 'Title' }).fill('She Needs Help');
+    await dialog.getByRole('button', { name: 'Add song' }).click();
+    await expect(toast(page, 'Added She Needs Help.')).toBeVisible();
+    await call(page, 'create-song', { title: 'Dark Anger' });
+    await windowRefocused(app);
+    await page.getByRole('button', { name: 'Ideas 2' }).click();
+    await expect(page.getByText('2 songs: 0 in progress, 2 ideas, 0 finished.')).toBeVisible();
+    expect(page.url()).toContain('state=idea');
+
+    const searchBox = page.getByRole('searchbox', { name: 'Find a song' });
+    await page.keyboard.press('/');
+    await expect(searchBox).toBeFocused();
+    await searchBox.fill('dark angr');
+    await expect(page.getByText('No song matches “dark angr”. Check the spelling, or add it as a new song.')).toBeVisible();
+    await page.getByRole('button', { name: 'Add “dark angr”' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add song' }).getByRole('textbox', { name: 'Title' })).toHaveValue('dark angr');
+    await page.keyboard.press('Escape');
+    await searchBox.fill('needs');
+    const rows = page.getByRole('table', { name: 'Songs' }).locator('[data-song-row]');
+    await expect(rows).toHaveCount(1);
+    await searchBox.press('ArrowDown');
+    await expect(rows.first()).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByRole('heading', { level: 1, name: 'She Needs Help' })).toBeVisible();
+    await expect(page.getByText('Ideation, stage 1 of 13, 0%.')).toBeVisible();
+    await expect(page.getByText('Not on a release yet.')).toBeVisible();
+
+    await stage(page, 'Ideation').getByRole('checkbox', { name: 'Ideation' }).click();
+    await expect(page.getByText('Composition, stage 2 of 13, 7%.')).toBeVisible();
+
+    const lyrics = stage(page, 'Lyrics');
+    await expect(lyrics.getByRole('checkbox', { name: 'Lyrics' })).toBeDisabled();
+    await expect(lyrics).toContainText('Start the vocal melody first.');
+    await stage(page, 'Vocal melody').focus();
+    await page.keyboard.press('p');
+    await expect(lyrics).toContainText('Lyrics can be marked done once the vocal melody is done.');
+    await lyrics.focus();
+    await page.keyboard.press('p');
+    await expect(lyrics.getByRole('checkbox', { name: 'Lyrics' })).toHaveAttribute('aria-checked', 'mixed');
+    await page.keyboard.press('ArrowUp');
+    await expect(stage(page, 'Vocal melody')).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(stage(page, 'Vocal melody').getByRole('checkbox', { name: 'Vocal melody' })).toBeChecked();
+    await expect(lyrics.getByRole('checkbox', { name: 'Lyrics' })).toBeEnabled();
+
+    await page.getByRole('button', { name: 'Edit stages' }).click();
+    const add = page.getByRole('textbox', { name: 'Add a stage' });
+    await expect(add).toBeFocused();
+    await add.fill('Re-amping');
+    await add.press('Enter');
+    await expect(toast(page, 'Added Re-amping.')).toBeVisible();
+    await expect(stages(page).getByRole('listitem')).toHaveCount(14);
+    await stage(page, 'Re-amping').focus();
+    await page.keyboard.press('Alt+ArrowUp');
+    await expect(stages(page).getByRole('listitem').nth(12)).toHaveAttribute('aria-label', 'Re-amping');
+    await page.getByRole('textbox', { name: 'Name of Re-amping' }).fill('Reamping');
+    await page.getByRole('textbox', { name: 'Name of Re-amping' }).press('Enter');
+    await expect(stage(page, 'Reamping')).toBeVisible();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(page.getByRole('textbox', { name: 'Add a stage' })).toBeHidden();
+
+    await stage(page, 'Reamping').focus();
+    await page.keyboard.press('s');
+    await expect(stage(page, 'Reamping')).toContainText('Skipped');
+    await page.keyboard.press('Backspace');
+    const confirm = page.getByRole('alertdialog', { name: 'Remove Reamping?' });
+    await expect(confirm).toContainText('No file is linked to it.');
+    await confirm.getByRole('button', { name: 'Remove stage' }).click();
+    await expect(stages(page).getByRole('listitem')).toHaveCount(13);
+    await toast(page, 'Removed Reamping.').getByRole('button', { name: 'Undo' }).click();
+    await expect(stage(page, 'Reamping')).toContainText('Skipped');
+    await expect(stages(page).getByRole('listitem').nth(12)).toHaveAttribute('aria-label', 'Reamping');
+
+    await page.locator('#strip-actions').getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Complete all stages…' }).click();
+    await page
+        .getByRole('alertdialog', { name: 'Mark every open stage of She Needs Help as done?' })
+        .getByRole('button', { name: 'Complete stages' })
+        .click();
+    await expect(toast(page, 'Marked every stage of She Needs Help as done.')).toBeVisible();
+    await expect(page.getByText('Finished, no final master yet.')).toBeVisible();
+
+    await page.getByRole('navigation', { name: 'Navigation' }).getByRole('link', { name: 'Songs', exact: true }).click();
+    await page.getByRole('button', { name: 'Finished 1' }).click();
+    await expect(page.getByRole('table', { name: 'Songs' }).locator('[data-song-row]')).toHaveCount(1);
+    await expect(page.getByRole('table', { name: 'Songs' })).toContainText('Finished, no final master');
+});
+
+test('a master is linked, played, compared with the mix, and relinked after it moved', async ({ app, page, sandbox }) => {
+    const library = join(sandbox.root, 'library');
+    const folder = join(library, 'LSFU');
+    mkdirSync(folder, { recursive: true });
+    const mix = AudioFixtures.toneWav(join(folder, 'LSFU Mix 7.wav'), { amplitude: 0.25 });
+    const master = AudioFixtures.toneWav(join(folder, 'Break me_Master02.wav'), { amplitude: 0.5 });
+    await call(page, 'add-library-root', { path: library, name: 'Music' });
+    const { id } = await call(page, 'create-song', { title: 'Life’s So Fucked Up' });
+    await page.evaluate((songId) => {
+        window.location.hash = `#/songs/${songId}`;
+    }, id);
+    await expect(page.getByRole('heading', { level: 1, name: 'Life’s So Fucked Up' })).toBeVisible();
+    await expect(page.getByText('Link the Logic project, demos, mixes and masters.', { exact: false })).toBeVisible();
+
+    await answerOpenDialog(app, [mix]);
+    await page.locator('#strip-actions').getByRole('button', { name: 'Link files' }).click();
+    await expect(toast(page, 'Linked 1 file to Life’s So Fucked Up.')).toBeVisible();
+    const mixes = page.getByRole('region', { name: 'Mixes' });
+    await expect(mixes).toContainText('Mix 7');
+    await expect(mixes).toContainText('New');
+    await expect(page.getByText('No master yet. It goes on the Mastering stage when it arrives.')).toBeVisible();
+
+    await dropFile(page, stage(page, 'Mastering'), master);
+    await expect(toast(page, 'Linked 1 file to Life’s So Fucked Up.').last()).toBeVisible();
+    const mastering = stage(page, 'Mastering');
+    await expect(mastering).toContainText('1 master, none final');
+    await mastering.getByRole('button', { name: 'Mark master 2 as final' }).click();
+    await expect(toast(page, 'Master 2 is now the final master.')).toBeVisible();
+    await expect(mastering).toContainText('Final master 2');
+    const masters = page.getByRole('region', { name: 'Masters' });
+    await expect(masters).toContainText('Final');
+    await expect(masters).toContainText('Break me_Master02.wav');
+
+    await masters.getByRole('button', { name: 'Play Master 2' }).click();
+    const player = page.getByTestId('player');
+    await expect(player).toBeVisible();
+    await expect(player).toContainText('Life’s So Fucked Up');
+    await expect(player).toContainText('/ 0:03');
+
+    await masters.getByRole('button', { name: 'Compare with mix' }).click();
+    const ab = player.getByRole('group', { name: 'Compare A and B' });
+    await expect(ab.getByRole('button', { name: 'A Mix 7' })).toBeVisible();
+    await expect(ab.getByRole('button', { name: 'B Master 2' })).toHaveAttribute('data-state', 'on');
+    await player.getByRole('switch').click();
+    await expect(player.getByRole('status')).toHaveText('B is 6.0 dB louder. It’s turned down while you compare.');
+    await page.locator('#main').focus();
+    await page.keyboard.press('a');
+    await expect(ab.getByRole('button', { name: 'A Mix 7' })).toHaveAttribute('data-state', 'on');
+    await page.keyboard.press('b');
+    await expect(ab.getByRole('button', { name: 'B Master 2' })).toHaveAttribute('data-state', 'on');
+    await player.getByRole('button', { name: 'Close player' }).click();
+    await expect(player).toBeHidden();
+
+    mkdirSync(join(folder, 'Old bounces'));
+    renameSync(mix, join(folder, 'Old bounces', 'LSFU Mix 7.wav'));
+    await windowRefocused(app);
+    await expect(mixes).toContainText('This file is no longer at');
+    await mixes.getByRole('button', { name: 'Locate…' }).click();
+    const locate = page.getByRole('dialog', { name: 'Locate LSFU Mix 7.wav' });
+    await expect(locate.getByRole('radio', { name: /Old bounces/ })).toBeChecked();
+    await locate.getByRole('button', { name: 'Use this file' }).click();
+    await expect(toast(page, 'Found it. The link is fixed.')).toBeVisible();
+    await expect(mixes).not.toContainText('This file is no longer at');
+    await expect(mixes.getByRole('button', { name: 'Play Mix 7' })).toBeVisible();
+
+    await app.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()[0]?.setSize(720, 560);
+    });
+    for (const hash of [`#/songs/${id}`, '#/songs']) {
+        await page.evaluate((target) => {
+            window.location.hash = target;
+        }, hash);
+        await page.waitForTimeout(200);
+        expect(
+            await page.evaluate(() => {
+                const main = document.getElementById('main');
+                return main !== null && main.scrollWidth <= main.clientWidth && document.documentElement.scrollWidth <= window.innerWidth;
+            }),
+        ).toBe(true);
+    }
+});

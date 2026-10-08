@@ -43,7 +43,7 @@
     "markFinal": "Mark as final master",
     "attachStage": "Attach to a stage",
     "attachSong": "Attach to the song",
-    "changeKind": "Change kind",
+    "changeKind": "Change kind…",
     "rename": "Rename…",
     "setVersion": "Set version…",
     "unlink": "Unlink",
@@ -77,7 +77,14 @@
         "notes": "Notes",
         "mix": "Mixes",
         "other": "Other",
-        "onSteps": "On plan steps"
+        "onSteps": "On plan steps",
+        "master": "Masters",
+        "demo": "Demos",
+        "voice_memo": "Voice memos",
+        "stems": "Stems",
+        "logic_project": "Logic project",
+        "songFolder": "Song folder",
+        "lyrics": "Lyrics"
     },
     "onStep": "On {step}",
     "linkedNotFound": "{name} wasn’t found.",
@@ -107,5 +114,27 @@
         "kilo": "{n} KB",
         "mega": "{n} MB",
         "giga": "{n} GB"
-    }
+    },
+    "renameHelp": "Leave it empty to show the file name.",
+    "version": "Version",
+    "labelField": "Label",
+    "kindField": "Kind",
+    "kindChanged": "Kind changed to {kind}.",
+    "renamed": "Renamed.",
+    "versionSet": "Version changed to {n}.",
+    "aiffOpened": "Master {n} is an AIFF file. It opened in your default app.",
+    "editLink": {
+        "rename": "Rename {name}",
+        "version": "Set the version of {name}",
+        "kind": "Change the kind of {name}"
+    },
+    "attach": {
+        "title": "Attach {name} to a stage",
+        "label": "Stage",
+        "submit": "Attach",
+        "done": "Attached {name} to {target}.",
+        "option": "{n}. {stage}"
+    },
+    "versionDown": "Lower the version",
+    "versionUp": "Raise the version"
 }

@@ -5,7 +5,9 @@ import type {
     NextView,
     ReleaseRefView,
     ReleaseSummaryView,
+    SongDetailView,
     SongSummaryView,
+    StageView,
     WorkStatus,
 } from '../../../contract/views';
 
@@ -122,5 +124,37 @@ export const fileLink = (over: Partial<FileLinkView> = {}): FileLinkView => ({
     final: false,
     target: { type: 'song', id: 'song' },
     addedAt: '2027-06-30T10:00:00.000Z',
+    ...over,
+});
+
+export const stageView = (over: Partial<StageView> = {}): StageView => ({
+    id: 'stage',
+    key: 'mixing',
+    title: null,
+    position: 11,
+    status: 'todo',
+    notes: null,
+    startedAt: null,
+    completedAt: null,
+    locked: null,
+    neededBy: null,
+    files: [],
+    ...over,
+});
+
+export const songDetail = (over: Partial<SongDetailView> = {}): SongDetailView => ({
+    ...songSummary(),
+    today: '2027-07-01',
+    bpm: null,
+    key: null,
+    tuning: null,
+    isrc: null,
+    notes: null,
+    shelvedAt: null,
+    updatedAt: '2027-06-30T10:00:00.000Z',
+    stages: [],
+    masters: [],
+    files: [],
+    finalMasterId: null,
     ...over,
 });

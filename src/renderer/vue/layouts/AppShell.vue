@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 import type { ReleasesView, SongsView } from '../../../contract/views';
 import AppSidebar from '../components/shell/AppSidebar.vue';
 import AppTitlebar from '../components/shell/AppTitlebar.vue';
+import EditLinkDialog from '../components/files/EditLinkDialog.vue';
 import LocateDialog from '../components/files/LocateDialog.vue';
 import AppTransport from '../components/player/AppTransport.vue';
 import ReleaseDialogs from '../components/releases/ReleaseDialogs.vue';
@@ -103,6 +104,7 @@ onBeforeUnmount(() => {
             <ReleaseDialogs />
             <SongDialogs />
             <LocateDialog />
+            <EditLinkDialog />
             <ConfirmHost />
             <ToastHost />
         </TooltipProvider>

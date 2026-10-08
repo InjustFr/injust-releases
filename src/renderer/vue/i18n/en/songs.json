@@ -12,5 +12,59 @@
         "submit": "Add song",
         "done": "Added {title}.",
         "doneToRelease": "Added {title} to {release}."
-    }
+    },
+    "lede": "{n} song: {inProgress}, {ideas}, {finished}. | {n} songs: {inProgress}, {ideas}, {finished}.",
+    "count": {
+        "inProgress": "{n} in progress",
+        "ideas": "{n} idea | {n} ideas",
+        "finished": "{n} finished | {n} finished"
+    },
+    "filter": {
+        "label": "Show",
+        "all": "All {n}",
+        "idea": "Ideas {n}",
+        "in_progress": "In progress {n}",
+        "finished": "Finished {n}",
+        "shelved": "Shelved {n}"
+    },
+    "search": "Find a song",
+    "col": {
+        "title": "Title",
+        "stage": "Stage",
+        "progress": "Progress",
+        "on": "On",
+        "neededBy": "Needed by"
+    },
+    "sortBy": "Sort by {column}",
+    "now": {
+        "finishedFinal": "Finished, final master",
+        "finishedNoFinal": "Finished, no final master",
+        "shelved": "Shelved",
+        "noStages": "No stages"
+    },
+    "onSingle": "{parent}, single",
+    "rowNarrow": "{stage}, {progress}, needed {day}",
+    "rowNarrowShort": "{stage}, {progress}",
+    "empty": "Bring in your song folders from Music › Injust, or start with one idea.",
+    "noMatch": "No song matches “{q}”. Check the spelling, or add it as a new song.",
+    "noneInFilter": "No song here yet.",
+    "addNamed": "Add “{q}”",
+    "menu": {
+        "open": "Open song",
+        "addToRelease": "Add to a release…",
+        "showFolder": "Show song folder in Finder",
+        "shelve": "Shelve song",
+        "unshelve": "Unshelve song",
+        "delete": "Delete song…"
+    },
+    "addTo": {
+        "title": "Add {title} to a release",
+        "label": "Release",
+        "placeholder": "Find a release",
+        "empty": "No release matches.",
+        "none": "There is no release to add it to yet. Create one first.",
+        "submit": "Add to release",
+        "option": "{title}, {type}"
+    },
+    "rowAria": "{title}, {line}"
 }

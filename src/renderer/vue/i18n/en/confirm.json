@@ -42,5 +42,20 @@
         "title": "Skip {n} overdue steps?",
         "body": "Automatic steps are left as they are.",
         "action": "Skip {n} steps"
+    },
+    "deleteSong": {
+        "title": "Delete {title}?",
+        "body": "It’s removed from every release, singles included, with its stages and links. No file is touched.",
+        "action": "Delete song"
+    },
+    "removeStage": {
+        "title": "Remove {stage}?",
+        "body": "No file is linked to it. | Its file moves to the song itself. No file is touched. | Its {n} files move to the song itself. No file is touched.",
+        "action": "Remove stage"
+    },
+    "completeStages": {
+        "title": "Mark every open stage of {title} as done?",
+        "body": "Use this for songs that are already out.",
+        "action": "Complete stages"
     }
 }

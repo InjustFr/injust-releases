@@ -43,7 +43,7 @@
     "markFinal": "Choisir comme master final",
     "attachStage": "Rattacher à une étape",
     "attachSong": "Rattacher au morceau",
-    "changeKind": "Changer le type",
+    "changeKind": "Changer le type…",
     "rename": "Renommer…",
     "setVersion": "Changer la version…",
     "unlink": "Retirer le lien",
@@ -77,7 +77,14 @@
         "notes": "Notes",
         "mix": "Mixes",
         "other": "Autres",
-        "onSteps": "Sur les tâches du plan"
+        "onSteps": "Sur les tâches du plan",
+        "master": "Masters",
+        "demo": "Démos",
+        "voice_memo": "Mémos vocaux",
+        "stems": "Stems",
+        "logic_project": "Projet Logic",
+        "songFolder": "Dossier du morceau",
+        "lyrics": "Paroles"
     },
     "onStep": "Sur {step}",
     "linkedNotFound": "{name} est introuvable.",
@@ -107,5 +114,27 @@
         "kilo": "{n} Ko",
         "mega": "{n} Mo",
         "giga": "{n} Go"
-    }
+    },
+    "renameHelp": "Laisse vide pour afficher le nom du fichier.",
+    "version": "Version",
+    "labelField": "Libellé",
+    "kindField": "Type",
+    "kindChanged": "Type changé : {kind}.",
+    "renamed": "Renommé.",
+    "versionSet": "Version changée : {n}.",
+    "aiffOpened": "Le master {n} est un fichier AIFF. Il s’est ouvert dans ton app par défaut.",
+    "editLink": {
+        "rename": "Renommer {name}",
+        "version": "Changer la version de {name}",
+        "kind": "Changer le type de {name}"
+    },
+    "attach": {
+        "title": "Rattacher {name} à une étape",
+        "label": "Étape",
+        "submit": "Rattacher",
+        "done": "{name} rattaché à {target}.",
+        "option": "{n}. {stage}"
+    },
+    "versionDown": "Baisser la version",
+    "versionUp": "Monter la version"
 }
