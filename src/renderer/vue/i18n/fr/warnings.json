@@ -11,5 +11,17 @@
     "open_stages_after_release": "{count} titre a encore des étapes ouvertes alors que la sortie est parue. | {count} titres ont encore des étapes ouvertes alors que la sortie est parue.",
     "isrc_to_reuse": "« {song} » est déjà sorti en « {single} » mais son ISRC n’est pas noté ici. Copie-le depuis DistroKid pour que cette sortie le réutilise et que les écoutes restent réunies.",
     "pitch_window_closed": "Moins de 7 jours avant la sortie : Spotify n’accepte plus de pitch pour cette sortie.",
-    "upload_too_late": "Cette sortie n’est pas encore sur DistroKid et elle est à moins de trois semaines. Envoie-la maintenant ou décale la date : les playlists demandent trois semaines."
+    "upload_too_late": "Cette sortie n’est pas encore sur DistroKid et elle est à moins de trois semaines. Envoie-la maintenant ou décale la date : les playlists demandent trois semaines.",
+    "action": {
+        "useFriday": "Prendre le {day}",
+        "changeType": "Changer le type…",
+        "openSongs": "Ouvrir Morceaux",
+        "addSongs": "Ajouter des morceaux",
+        "changeSingleDate": "Changer la date du single…",
+        "changeReleaseDate": "Changer la date de sortie…",
+        "openSong": "Ouvrir {song}",
+        "openTracklist": "Ouvrir la tracklist",
+        "skipPitch": "Ignorer la tâche de pitch",
+        "openPlan": "Ouvrir le plan"
+    }
 }

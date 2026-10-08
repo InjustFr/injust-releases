@@ -23,5 +23,24 @@
         "title": "Retirer le lien de {name} ?",
         "body": "C’est la pochette de {title}. Le fichier lui-même n’est pas touché.",
         "action": "Retirer le lien"
+    },
+    "detach": {
+        "title": "Détacher {single} de {parent} ?",
+        "body": "Il reste un single avec sa date et son plan, et n’occupe plus le créneau du premier single de l’{parentType}.",
+        "action": "Détacher"
+    },
+    "deleteStep": {
+        "title": "Supprimer « {title} » ?",
+        "action": "Supprimer la tâche"
+    },
+    "catchUpDone": {
+        "title": "Marquer {n} tâches en retard comme faites ?",
+        "body": "Les tâches automatiques restent telles quelles.",
+        "action": "Marquer {n} tâches faites"
+    },
+    "catchUpSkip": {
+        "title": "Ignorer {n} tâches en retard ?",
+        "body": "Les tâches automatiques restent telles quelles.",
+        "action": "Ignorer {n} tâches"
     }
 }

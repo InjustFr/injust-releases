@@ -39,7 +39,10 @@ No Docker: tests run on the host, on Electron's own Node (`ELECTRON_RUN_AS_NODE`
   - Row menus are a `MenuEntry[]` (`vue/ui/menu.ts`): `RowMenu` shows it as the `⋯` dropdown, and right-click sends the same items to the native menu through `useContextMenu` and the `show-context-menu` action (S9; ids from `ROW_MENU_IDS` in the contract, labels already translated).
   - Files render as `FileRow` / `FileChip` (states ok, missing, playing, loading); `useFileActions` builds their visible action and menu from `files/fileActions.ts`, and pages pass the handlers they own (play, locate…).
   - "Today" is the `today` of the views (`useToday`, fed by `list-releases`), not the renderer clock. Dates go through `useDayFormat` (`dates/days.ts`: "Fri 17 Sep", "Friday 17 September 2027").
-  - Pure modules (`dates/`, `agenda/`, `releases/`, `songs/ink.ts`, `files/fileActions.ts`, `ui/`) carry the display rules and have Vitest tests beside them, with view fixtures in `vue/testing/fixtures.ts`.
+  - Pure modules (`dates/`, `agenda/`, `releases/`, `plan/`, `songs/ink.ts`, `songs/inkSeen.ts`, `files/`, `ui/`) carry the display rules and have Vitest tests beside them, with view fixtures in `vue/testing/fixtures.ts`.
+  - The release page provides `useReleasePage()` (its view, its dialogs and the actions its rows share) to the flat, the plan and the files tab; page dialogs (mark as single, attach, add/edit/move step) live in `ReleasePage`, global ones (edit release, locate) in `AppShell`. `useInkIn` runs the ink-in on the back cover from `songs/inkSeen.ts` (localStorage `injust.inkSeen.v1`, display memory only).
+  - `usePlayer` is a single `<audio>` element without a transport yet; the release page stops it when it unmounts. `useDropTarget` gives the innermost drop target the file drag (the window refuses drops elsewhere). `useLocate` opens `LocateDialog` (scan, relink, offer the siblings).
+  - vue-i18n's `postTranslation` collapses the doubled full stop that a French abbreviated date ("juil.") leaves at the end of a sentence (`i18n/stops.ts`).
 - Appearance is `system | light | dark` (design amendment S1): main sets `nativeTheme.themeSource`, Chromium flips `prefers-color-scheme`, and `tokens.css` follows. There is no theme class or attribute on `<html>`.
 
 ## Rules

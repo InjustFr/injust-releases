@@ -12,7 +12,9 @@ interface WarningRow {
 }
 
 const releasesDoc = readFileSync(new URL('../../../docs/business/releases.md', import.meta.url), 'utf8');
-const messages = { en: en as Record<string, string>, fr: fr as Record<string, string> };
+const sentences = (tree: object): Record<string, string> =>
+    Object.fromEntries(Object.entries(tree).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
+const messages = { en: sentences(en), fr: sentences(fr) };
 const placeholders = (message: string): string[] =>
     [...new Set([...message.matchAll(/\{(\w+)\}/gu)].map((match) => match[1] ?? ''))].sort();
 

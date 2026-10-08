@@ -57,10 +57,55 @@
     "finalSet": "Master {n} is now the final master.",
     "artworkSet": "Artwork set.",
     "drop": {
-        "refused": "Open a song or a release to link files to it."
+        "refused": "Open a song or a release to link files to it.",
+        "song": "Drop to link {n} file to {target} | Drop to link {n} files to {target}",
+        "release": "Drop to link {n} file to {target} | Drop to link {n} files to {target}",
+        "stage": "Link to {target}",
+        "step": "Link to {target}",
+        "masters": "Link as masters",
+        "artwork": "Use as artwork",
+        "safe": "Nothing is copied or moved."
     },
     "linked": "Linked {n} file to {target}. | Linked {n} files to {target}.",
     "linkedSkipped": "Linked {n} files. {name} was already linked.",
     "linkedNone": "{name} was already linked.",
-    "useAsArtwork": "Use as artwork"
+    "useAsArtwork": "Use as artwork",
+    "group": {
+        "folder": "Folder",
+        "artwork": "Artwork",
+        "visual": "Visuals",
+        "notes": "Notes",
+        "mix": "Mixes",
+        "other": "Other",
+        "onSteps": "On plan steps"
+    },
+    "onStep": "On {step}",
+    "linkedNotFound": "{name} wasn’t found.",
+    "linkedOutside": "Linked {name} by its full path: it’s outside your library folders and won’t follow a move.",
+    "releaseEmpty": "Link the release folder, the artwork and the press kit. Drop files here, or",
+    "releaseDrop": "Drop files anywhere on this page to link them to {title}. Nothing is copied or moved.",
+    "locateDialog": {
+        "title": "Locate {name}",
+        "wasAt": "It was at {folder}.",
+        "looking": "Looking in {root}…",
+        "none": "No file named {name} under {root}. Choose it yourself.",
+        "truncated": "Showing the first 20 matches.",
+        "meta": "{size}, edited {dayYear}",
+        "choose": "Choose a file…",
+        "use": "Use this file",
+        "fixed": "Found it. The link is fixed.",
+        "candidates": "Files with the same name"
+    },
+    "siblings": {
+        "offer": "{n} other missing file was in the same folder. Relink it too? | {n} other missing files were in the same folder. Relink them too?",
+        "action": "Relink {n} file | Relink {n} files",
+        "done": "Relinked {n} file. | Relinked {n} files.",
+        "partial": "Relinked {n} files. {name} wasn’t in the new folder."
+    },
+    "size": {
+        "bytes": "{n} B",
+        "kilo": "{n} KB",
+        "mega": "{n} MB",
+        "giga": "{n} GB"
+    }
 }

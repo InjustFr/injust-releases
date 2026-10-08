@@ -15,10 +15,13 @@ Injust Releases plans Louis's albums, EPs and singles from the first idea to the
 | Final master, master version | `Song.finalMasterLinkId`, `MasterVersion` | [songs.md](songs.md) |
 | Ink (how dark a title is printed) | `src/renderer/vue/songs/ink.ts`, `InkedTitle` | [songs.md](songs.md) |
 | Shelf, coming out, countdown words | `src/renderer/vue/releases/{shelf,countdown,lede}.ts` | [releases.md](releases.md) |
+| Release page: flat, facts, tracklist editing, artwork check | `ReleasePage`, `components/release/*`, `src/renderer/vue/releases/{facts,trackLine,artworkCheck,barcode,files}.ts` | [releases.md](releases.md) |
+| Ink-in (titles darken since last seen) | `src/renderer/vue/songs/inkSeen.ts`, `useInkIn` | [songs.md](songs.md) |
 | Plan, step, deadline, pinned | `Domain/Planning/Plan`, `PlanStep`, `Plan::deadlineOf()` | [plan.md](plan.md) |
 | Phase | `PlanPhase` | [plan.md](plan.md) |
 | Template (single, EP, album) | `Planning/Template/*PlanTemplate`, `StepCatalogue` | [plan.md](plan.md) |
 | Gate, needed by, single slot | `Gate`, `GateEvaluator`, `NeededBy` | [plan.md](plan.md) |
+| Plan tab: Friday weeks, today rule, release-day row | `src/renderer/vue/plan/{weeks,offsets}.ts`, `components/plan/*` | [plan.md](plan.md) |
 | What's next (agenda), overdue, due soon, catch up | `Application/Planning/ShowNext`, `AgendaWindow`, `Deadlines`, `Plan::catchUp()`, `src/renderer/vue/agenda/*` | [plan.md](plan.md) |
 | File link, kind, missing, relink | `Domain/Library/FileLink`, `FileKindPolicy`, `CachedFileProbe` | [files.md](files.md) |
 | Library folder (root) | `Domain/Library/LibraryRoot` | [files.md](files.md) |

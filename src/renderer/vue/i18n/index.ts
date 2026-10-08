@@ -1,10 +1,14 @@
-import { createI18n } from 'vue-i18n';
+import { createI18n, type PostTranslationHandler, type VueMessageType } from 'vue-i18n';
 import type { Language } from '../../../contract/views';
 import { collectMessages, twoFormsCountingZeroAsOne, type MessageTree } from './messages';
+import { tidyStops } from './stops';
 
 const files = import.meta.glob<MessageTree>('./*/*.json', { eager: true, import: 'default' });
 
 export const MESSAGES = collectMessages(files);
+
+const postTranslation: PostTranslationHandler<VueMessageType> = (translated) =>
+    typeof translated === 'string' ? tidyStops(translated) : translated;
 
 export function createI18nFor(language: Language) {
     return createI18n({
@@ -15,6 +19,7 @@ export function createI18nFor(language: Language) {
         pluralRules: { fr: twoFormsCountingZeroAsOne },
         missingWarn: false,
         fallbackWarn: false,
+        postTranslation,
     });
 }
 

@@ -10,7 +10,9 @@
         "outFor": "out for {n} day, since {longDate}. | out for {n} days, since {longDate}.",
         "outSince": "out since {longDate}.",
         "noDate": "No release date yet.",
-        "late": "One step is late. | {n} steps are late."
+        "late": "One step is late. | {n} steps are late.",
+        "collectionAlone": "{type} of {n} song. | {type} of {n} songs.",
+        "singleOfAlone": "Single from {parent}."
     },
     "setReleaseDate": "Set release date",
     "changeReleaseDate": "Change release date",
@@ -23,11 +25,23 @@
     "delete": "Delete release…",
     "deleted": "Deleted {title}.",
     "artwork": {
-        "alt": "{title} artwork"
+        "alt": "{title} artwork",
+        "none": "No artwork yet. Link a 3000 × 3000 px image.",
+        "link": "Link the artwork",
+        "moved": "The artwork moved: {name} was in {folder}.",
+        "unsupported": "{name} can’t be shown here. Link a PNG or JPG export.",
+        "ready": "{w} × {h} px. Ready for DistroKid.",
+        "small": "{w} × {h} px. DistroKid asks for at least 3000 × 3000.",
+        "notSquare": "{w} × {h} px. Covers must be square.",
+        "fact": "{name}, {check}",
+        "use": "Use as artwork",
+        "tag": "Cover",
+        "set": "Artwork set."
     },
     "p13": {
         "date": "{title} is already uploaded to DistroKid. Change the date there too: a new upload starts delivery over and can cost the pitch. The pre-save, Canvas and cover reveal also carry the old date.",
-        "type": "{title} is already uploaded to DistroKid. Change the type there too: a new upload starts delivery over and can cost the pitch."
+        "type": "{title} is already uploaded to DistroKid. Change the type there too: a new upload starts delivery over and can cost the pitch.",
+        "tracklist": "{title} is already uploaded to DistroKid. Change the tracklist there too: a new upload starts delivery over and can cost the pitch."
     },
     "date": {
         "field": "Release date",
@@ -54,5 +68,119 @@
         "consequence": "The plan switches to the {type} template. Steps you’ve done, skipped, moved or added stay; untouched steps the {type} plan doesn’t have are removed.",
         "submit": "Change type",
         "changed": "Type changed to {type}."
+    },
+    "tabs": {
+        "label": "Release sections",
+        "overview": "Overview",
+        "plan": "Plan",
+        "files": "Files",
+        "late": "{n} late"
+    },
+    "facts": {
+        "title": "Facts",
+        "type": "Type",
+        "release": "Release",
+        "singles": "Singles",
+        "from": "From",
+        "masters": "Masters",
+        "upc": "UPC",
+        "folder": "Folder",
+        "artwork": "Artwork"
+    },
+    "fit": {
+        "single": "{n} song, {minutes} min: fits a single. | {n} songs, {minutes} min: fits a single.",
+        "ep": "{n} songs, {minutes} min: fits an EP.",
+        "album": "{n} songs, {minutes} min: fits an album.",
+        "count": "{n} song. | {n} songs.",
+        "missing": "{m} has no duration yet. | {m} have no duration yet."
+    },
+    "mastersCount": "{final} of {total} final",
+    "upcNone": "Not assigned yet",
+    "singleItem": "{dayYear}, {weeks} weeks before",
+    "singleItemDays": "{dayYear}, {n} days before",
+    "noDateYet": "No date yet",
+    "markTrackSingle": "Mark a track as single",
+    "nextOnPlan": "Next on the plan",
+    "openPlan": "Open the plan",
+    "checks": "Checks",
+    "notes": "Notes",
+    "notesPlaceholder": "Ideas, links, reminders for this release.",
+    "flat": {
+        "aria": "{title}, back cover and artwork",
+        "legend": "Titles darken as songs get finished.",
+        "totalTime": "Total time {duration}",
+        "phonogram": "{year} Injust",
+        "upcNone": "UPC not assigned yet",
+        "upcAria": "UPC {digits}",
+        "addSongs": "Add songs",
+        "tracklist": "Tracklist"
+    },
+    "track": {
+        "final": "Final master {n}.",
+        "finalNoVersion": "Final master.",
+        "needed": "{stage}, needed {day}",
+        "late": "{stage}, {late}",
+        "single": "Single, {day}.",
+        "singleNoDate": "Single, no date yet.",
+        "noFinal": "No final master linked",
+        "finalMissing": "Final master missing",
+        "playAria": "Play master {n} of {song}",
+        "playFinalAria": "Play the final master of {song}",
+        "noDuration": "No duration yet",
+        "open": "Open song",
+        "markSingle": "Mark as single…",
+        "openSingle": "Open the single",
+        "remove": "Remove from {release}",
+        "removed": "Removed {song} from {release}.",
+        "aiffOpened": "The final master of {song} doesn’t play here. It opened in your default app.",
+        "durationUnknown": "–:––"
+    },
+    "combobox": {
+        "label": "Add songs to {release}",
+        "placeholder": "Find a song or type a new title",
+        "inProgress": "In progress",
+        "ideas": "Ideas",
+        "finished": "Finished",
+        "addNew": "Add “{title}” as a new song",
+        "added": "Added {song} to {release}.",
+        "empty": "Every song is already on this release."
+    },
+    "edit": {
+        "title": "Edit release",
+        "name": "Title",
+        "upc": "UPC",
+        "upcHelp": "12 or 13 digits. DistroKid gives it when you upload.",
+        "notes": "Notes",
+        "submit": "Save",
+        "saved": "Saved {title}."
+    },
+    "promote": {
+        "title": "Release {song} as a single",
+        "hintLead": "The lead single slot of {parent}: {weeks} weeks before the {parentType}.",
+        "hintSecond": "The second single slot of {parent}.",
+        "hintFallback": "4 weeks after the last single, and at least 4 weeks before {parent}.",
+        "hintNone": "{parent} has no release date yet. Pick a date, or leave it empty to plan the single later.",
+        "planNote": "The single gets its own release plan of {n} steps.",
+        "past": "This date has passed: the single is entered as already out, with no plan.",
+        "submit": "Mark as single",
+        "done": "{song} is now a single, out {dayYear}.",
+        "doneNoDate": "{song} is now a single, with no date yet.",
+        "open": "Open the single"
+    },
+    "attachDialog": {
+        "title": "Attach {single} to an EP or album",
+        "field": "EP or album",
+        "placeholder": "Find an EP or album",
+        "empty": "No EP or album to attach it to yet.",
+        "submit": "Attach",
+        "done": "Attached {single} to {parent}."
+    },
+    "detached": "{single} is now a standalone single.",
+    "catchUp": {
+        "text": "{n} steps are overdue. If this release was already under way when you added it, close them in one go.",
+        "done": "Mark them done…",
+        "skip": "Skip them…",
+        "doneToast": "Marked {n} steps done.",
+        "skipToast": "Skipped {n} steps."
     }
 }

@@ -13,6 +13,8 @@ export interface LedeSource {
 
 export type LedeClause =
     | { key: 'release.lede.collection'; type: ReleaseType; count: number }
+    | { key: 'release.lede.collectionAlone'; type: ReleaseType; count: number }
+    | { key: 'release.lede.singleOfAlone'; parent: string }
     | { key: 'release.lede.singleOf'; parent: string }
     | { key: 'release.lede.single' }
     | { key: 'release.lede.noDate' }
@@ -31,6 +33,13 @@ function typeClause(release: LedeSource): LedeClause {
         return { key: 'release.lede.collection', type: release.type, count: release.trackCount };
     }
     return release.parent === null ? { key: 'release.lede.single' } : { key: 'release.lede.singleOf', parent: release.parent.title };
+}
+
+function aloneClause(release: LedeSource): LedeClause[] {
+    if (release.type !== 'single') {
+        return [{ key: 'release.lede.collectionAlone', type: release.type, count: release.trackCount }];
+    }
+    return release.parent === null ? [] : [{ key: 'release.lede.singleOfAlone', parent: release.parent.title }];
 }
 
 function weeksBeforeParent(release: LedeSource): number | null {
@@ -68,7 +77,7 @@ function dateClause(release: LedeSource): LedeClause | null {
 
 export function releaseLede(release: LedeSource): LedeClause[] {
     const date = dateClause(release);
-    const clauses: LedeClause[] = date === null ? [{ key: 'release.lede.noDate' }] : [typeClause(release), date];
+    const clauses: LedeClause[] = date === null ? [...aloneClause(release), { key: 'release.lede.noDate' }] : [typeClause(release), date];
     if (release.lateCount > 0) {
         clauses.push({ key: 'release.lede.late', count: release.lateCount });
     }

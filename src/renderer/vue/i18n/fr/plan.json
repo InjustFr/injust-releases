@@ -49,5 +49,75 @@
         "in_progress": "En cours",
         "done": "Faite",
         "skipped": "Ignorée"
-    }
+    },
+    "intro": "Calculé à rebours depuis le jour de sortie. Chaque trait épais clôt une semaine.",
+    "view": {
+        "label": "Affichage du plan",
+        "weeks": "Semaines",
+        "phases": "Phases"
+    },
+    "addStep": "Ajouter une tâche",
+    "offset": {
+        "before": "J−{n}",
+        "day": "J",
+        "after": "J+{n}"
+    },
+    "collapsed": "{n} semaine, tout est fait. | {n} semaines, tout est fait.",
+    "emptyWeek": "Rien à rendre",
+    "weekAria": "Semaine jusqu’au {day}, {offset}",
+    "weekAriaNoDate": "Semaine jusqu’à {offset}",
+    "today": "Aujourd’hui, {day}. Ensuite : {step}, {due}.",
+    "todayAllClosed": "Aujourd’hui, {day}. Toutes les tâches sont closes.",
+    "releaseDay": "Sortie. {longDate}",
+    "releaseDayToday": "Sortie aujourd’hui. {longDate}",
+    "releaseDayNoDate": "Jour de sortie",
+    "noDate": "Fixe une date de sortie pour dater ce plan.",
+    "allClosed": "Les {n} tâches sont closes.",
+    "backCatalogue": "Cette sortie a été ajoutée après sa parution, elle n’a donc pas de plan.",
+    "doneOn": "Faite le {day}",
+    "moved": "Déplacée",
+    "movedTip": "Le modèle la place le {day}.",
+    "pinnedTip": "Fixée au {day}. Elle ne bouge pas avec la date de sortie.",
+    "pinned": "Date fixée",
+    "add": {
+        "title": "Ajouter une tâche",
+        "name": "Titre",
+        "phase": "Phase",
+        "when": "Quand",
+        "weeksFromRelease": "Semaines depuis la sortie",
+        "onDate": "À une date",
+        "keepDate": "Garder cette date si la sortie bouge",
+        "weeksBefore": "{n} semaine avant la sortie, {day} | {n} semaines avant la sortie, {day}",
+        "weeksAfter": "{n} semaine après la sortie, {day} | {n} semaines après la sortie, {day}",
+        "releaseDay": "Jour de sortie, {day}",
+        "weeksBeforeNoDate": "{n} semaine avant la sortie | {n} semaines avant la sortie",
+        "weeksAfterNoDate": "{n} semaine après la sortie | {n} semaines après la sortie",
+        "releaseDayNoDate": "Jour de sortie",
+        "fixedNote": "Fixée au {day}. Elle ne bouge pas avec la date de sortie.",
+        "submit": "Ajouter la tâche",
+        "done": "Tâche ajoutée : {title}."
+    },
+    "edit": {
+        "title": "Modifier la tâche",
+        "name": "Titre",
+        "titleHelp": "Laisse vide pour reprendre « {template} ».",
+        "notes": "Notes",
+        "date": "Date",
+        "files": "Fichiers",
+        "due": "Pour le {dayYear} ({offset})",
+        "dueNoDate": "{offset}, une fois la sortie datée",
+        "submit": "Enregistrer la tâche",
+        "saved": "{title} enregistrée.",
+        "deleted": "Tâche supprimée."
+    },
+    "move": {
+        "title": "Déplacer {step}",
+        "field": "Nouveau jour",
+        "submit": "Déplacer la tâche",
+        "done": "{step} déplacée au {dayYear}."
+    },
+    "pinnedToast": "{step} fixée au {dayYear}.",
+    "unpinnedToast": "{step} suit de nouveau la date de sortie.",
+    "restored": "{n} tâches du modèle rétablies.",
+    "restoredNone": "Toutes les tâches du modèle sont déjà là."
 }

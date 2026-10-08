@@ -23,5 +23,24 @@
         "title": "Unlink {name}?",
         "body": "It’s the artwork of {title}. The file itself is not touched.",
         "action": "Unlink"
+    },
+    "detach": {
+        "title": "Detach {single} from {parent}?",
+        "body": "It stays a single with its date and plan, and no longer fills the {parentType}’s lead single slot.",
+        "action": "Detach"
+    },
+    "deleteStep": {
+        "title": "Delete “{title}”?",
+        "action": "Delete step"
+    },
+    "catchUpDone": {
+        "title": "Mark {n} overdue steps as done?",
+        "body": "Automatic steps are left as they are.",
+        "action": "Mark {n} steps done"
+    },
+    "catchUpSkip": {
+        "title": "Skip {n} overdue steps?",
+        "body": "Automatic steps are left as they are.",
+        "action": "Skip {n} steps"
     }
 }

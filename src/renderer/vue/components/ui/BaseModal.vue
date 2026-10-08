@@ -3,7 +3,10 @@ import { X } from '@lucide/vue';
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 
-withDefaults(defineProps<{ title: string; width?: 'form' | 'wide' }>(), { width: 'form' });
+const props = withDefaults(defineProps<{ title: string; width?: 'form' | 'wide' | 'sheet'; focus?: string | null }>(), {
+    width: 'form',
+    focus: null,
+});
 
 const open = defineModel<boolean>('open', { required: true });
 
@@ -13,9 +16,12 @@ const { t } = useI18n();
 
 function focusFirstField(event: Event): void {
     const panel = event.target instanceof HTMLElement ? event.target : null;
-    const field = panel?.querySelector<HTMLElement>(
-        '.modal__body :is(input, textarea, [role="combobox"], [role="radio"][data-state="checked"], button)',
-    );
+    const wanted = props.focus === null ? null : panel?.querySelector<HTMLElement>(`.modal__body ${props.focus}`);
+    const field =
+        wanted ??
+        panel?.querySelector<HTMLElement>(
+            '.modal__body :is(input, textarea, [role="combobox"], [role="radio"][data-state="checked"], button)',
+        );
     if (field) {
         event.preventDefault();
         field.focus();
@@ -80,6 +86,10 @@ function focusFirstField(event: Event): void {
 
 .modal__panel--wide {
     width: min(34rem, 100%);
+}
+
+.modal__panel--sheet {
+    width: min(40rem, 100%);
 }
 
 .modal__panel[data-state='open'] {

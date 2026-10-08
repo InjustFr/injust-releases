@@ -49,5 +49,75 @@
         "in_progress": "In progress",
         "done": "Done",
         "skipped": "Skipped"
-    }
+    },
+    "intro": "Counted back from release day. Each heavy rule closes a week.",
+    "view": {
+        "label": "Plan view",
+        "weeks": "Weeks",
+        "phases": "Phases"
+    },
+    "addStep": "Add a step",
+    "offset": {
+        "before": "D−{n}",
+        "day": "D",
+        "after": "D+{n}"
+    },
+    "collapsed": "{n} week, all done. | {n} weeks, all done.",
+    "emptyWeek": "Nothing due",
+    "weekAria": "Week ending {day}, {offset}",
+    "weekAriaNoDate": "Week ending {offset}",
+    "today": "Today, {day}. Next: {step}, {due}.",
+    "todayAllClosed": "Today, {day}. Every step is closed.",
+    "releaseDay": "Out. {longDate}",
+    "releaseDayToday": "Out today. {longDate}",
+    "releaseDayNoDate": "Release day",
+    "noDate": "Set a release date to put dates on this plan.",
+    "allClosed": "All {n} steps are closed.",
+    "backCatalogue": "This release was added after it came out, so it has no plan.",
+    "doneOn": "Done {day}",
+    "moved": "Moved",
+    "movedTip": "The template puts it on {day}.",
+    "pinnedTip": "Fixed on {day}. It won’t move with the release date.",
+    "pinned": "Fixed date",
+    "add": {
+        "title": "Add a step",
+        "name": "Title",
+        "phase": "Phase",
+        "when": "When",
+        "weeksFromRelease": "Weeks from release day",
+        "onDate": "On a date",
+        "keepDate": "Keep this date if the release moves",
+        "weeksBefore": "{n} week before release, {day} | {n} weeks before release, {day}",
+        "weeksAfter": "{n} week after release, {day} | {n} weeks after release, {day}",
+        "releaseDay": "Release day, {day}",
+        "weeksBeforeNoDate": "{n} week before release | {n} weeks before release",
+        "weeksAfterNoDate": "{n} week after release | {n} weeks after release",
+        "releaseDayNoDate": "Release day",
+        "fixedNote": "Fixed on {day}. It won’t move with the release date.",
+        "submit": "Add step",
+        "done": "Step added: {title}."
+    },
+    "edit": {
+        "title": "Edit step",
+        "name": "Title",
+        "titleHelp": "Leave it empty to use “{template}”.",
+        "notes": "Notes",
+        "date": "Date",
+        "files": "Files",
+        "due": "Due {dayYear} ({offset})",
+        "dueNoDate": "{offset}, once the release has a date",
+        "submit": "Save step",
+        "saved": "Saved {title}.",
+        "deleted": "Step deleted."
+    },
+    "move": {
+        "title": "Move {step}",
+        "field": "New day",
+        "submit": "Move step",
+        "done": "Moved {step} to {dayYear}."
+    },
+    "pinnedToast": "Fixed {step} on {dayYear}.",
+    "unpinnedToast": "{step} moves with the release date again.",
+    "restored": "Restored {n} template steps.",
+    "restoredNone": "Every template step is already there."
 }

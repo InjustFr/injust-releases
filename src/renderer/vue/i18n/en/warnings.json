@@ -11,5 +11,17 @@
     "open_stages_after_release": "{count} song still has open stages although the release is out. | {count} songs still have open stages although the release is out.",
     "isrc_to_reuse": "“{song}” is already out as “{single}” but its ISRC is not recorded here. Copy it from DistroKid so this release reuses it and the streams stay together.",
     "pitch_window_closed": "Fewer than 7 days to go: Spotify no longer takes a pitch for this release.",
-    "upload_too_late": "This release is not on DistroKid yet and is less than three weeks away. Upload now or move the date: playlist consideration needs three weeks."
+    "upload_too_late": "This release is not on DistroKid yet and is less than three weeks away. Upload now or move the date: playlist consideration needs three weeks.",
+    "action": {
+        "useFriday": "Use {day}",
+        "changeType": "Change type…",
+        "openSongs": "Open Songs",
+        "addSongs": "Add songs",
+        "changeSingleDate": "Change the single’s date…",
+        "changeReleaseDate": "Change release date…",
+        "openSong": "Open {song}",
+        "openTracklist": "Open the tracklist",
+        "skipPitch": "Skip the pitch step",
+        "openPlan": "Open the plan"
+    }
 }

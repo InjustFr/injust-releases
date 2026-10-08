@@ -57,10 +57,55 @@
     "finalSet": "Le master {n} est maintenant le master final.",
     "artworkSet": "Pochette choisie.",
     "drop": {
-        "refused": "Ouvre un morceau ou une sortie pour y lier des fichiers."
+        "refused": "Ouvre un morceau ou une sortie pour y lier des fichiers.",
+        "song": "Dépose pour lier {n} fichier à {target} | Dépose pour lier {n} fichiers à {target}",
+        "release": "Dépose pour lier {n} fichier à {target} | Dépose pour lier {n} fichiers à {target}",
+        "stage": "Lier à {target}",
+        "step": "Lier à {target}",
+        "masters": "Lier comme masters",
+        "artwork": "Utiliser comme pochette",
+        "safe": "Rien n’est copié ni déplacé."
     },
     "linked": "{n} fichier lié à {target}. | {n} fichiers liés à {target}.",
     "linkedSkipped": "{n} fichiers liés. {name} était déjà lié.",
     "linkedNone": "{name} était déjà lié.",
-    "useAsArtwork": "Utiliser comme pochette"
+    "useAsArtwork": "Utiliser comme pochette",
+    "group": {
+        "folder": "Dossier",
+        "artwork": "Pochette",
+        "visual": "Visuels",
+        "notes": "Notes",
+        "mix": "Mixes",
+        "other": "Autres",
+        "onSteps": "Sur les tâches du plan"
+    },
+    "onStep": "Sur {step}",
+    "linkedNotFound": "{name} est introuvable.",
+    "linkedOutside": "{name} lié par son chemin complet : il est hors de tes dossiers de bibliothèque et ne suivra pas un déplacement.",
+    "releaseEmpty": "Lie le dossier de la sortie, la pochette et le dossier de presse. Dépose des fichiers ici, ou",
+    "releaseDrop": "Dépose des fichiers n’importe où sur cette page pour les lier à {title}. Rien n’est copié ni déplacé.",
+    "locateDialog": {
+        "title": "Localiser {name}",
+        "wasAt": "Il était dans {folder}.",
+        "looking": "Recherche dans {root}…",
+        "none": "Aucun fichier nommé {name} dans {root}. Choisis-le toi-même.",
+        "truncated": "Seules les 20 premières correspondances sont affichées.",
+        "meta": "{size}, modifié le {dayYear}",
+        "choose": "Choisir un fichier…",
+        "use": "Utiliser ce fichier",
+        "fixed": "Retrouvé. Le lien est réparé.",
+        "candidates": "Fichiers du même nom"
+    },
+    "siblings": {
+        "offer": "{n} autre fichier introuvable était dans le même dossier. Le relier aussi ? | {n} autres fichiers introuvables étaient dans le même dossier. Les relier aussi ?",
+        "action": "Relier {n} fichier | Relier {n} fichiers",
+        "done": "{n} fichier relié. | {n} fichiers reliés.",
+        "partial": "{n} fichiers reliés. {name} n’était pas dans le nouveau dossier."
+    },
+    "size": {
+        "bytes": "{n} o",
+        "kilo": "{n} Ko",
+        "mega": "{n} Mo",
+        "giga": "{n} Go"
+    }
 }

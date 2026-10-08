@@ -26,6 +26,7 @@ const props = withDefaults(
         rootMissing?: { name: string; path: string } | null;
         primary?: { label: string; run: () => void } | null;
         menu?: readonly MenuEntry[];
+        detail?: { text: string; warn: boolean } | null;
     }>(),
     {
         playing: false,
@@ -37,6 +38,7 @@ const props = withDefaults(
         rootMissing: null,
         primary: null,
         menu: () => [],
+        detail: null,
     },
 );
 
@@ -108,6 +110,9 @@ const discLabel = computed(() => (props.playing ? t('files.pause') : t('files.pl
                 t('files.missing', { path: file.displayPath })
             }}</span>
             <span v-else class="file-row__meta" :title="file.displayPath">
+                <span v-if="detail !== null" :class="['file-row__detail', { 'file-row__detail--warn': detail.warn }]">{{
+                    detail.text
+                }}</span>
                 <span class="file-row__path">{{ versioned && file.label === null ? file.name : path }}</span>
                 <span v-if="note !== null" class="file-row__aside">
                     {{ note.key === 'files.noPreview' ? t(note.key, { type: t(`files.type.${note.type}`) }) : t(note.key) }}
@@ -205,6 +210,14 @@ const discLabel = computed(() => (props.playing ? t('files.pause') : t('files.pl
 .file-row__path {
     min-width: 0;
     overflow-wrap: anywhere;
+}
+
+.file-row__detail {
+    color: var(--color-ink);
+}
+
+.file-row__detail--warn {
+    color: var(--color-missing);
 }
 
 .file-row__note {

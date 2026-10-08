@@ -13,8 +13,14 @@ describe('release lede', () => {
         ]);
     });
 
-    it('says when there is no date yet', () => {
-        expect(releaseLede({ ...ep, daysToGo: null, releaseOn: null, lateCount: 0 })).toEqual([{ key: 'release.lede.noDate' }]);
+    it('says when there is no date yet, after the type of an EP, an album or a single of one', () => {
+        expect(releaseLede({ ...ep, daysToGo: null, releaseOn: null, lateCount: 0 })).toEqual([
+            { key: 'release.lede.collectionAlone', type: 'ep', count: 5 },
+            { key: 'release.lede.noDate' },
+        ]);
+        const single: LedeSource = { type: 'single', trackCount: 1, parent: releaseRef(), daysToGo: null, releaseOn: null, lateCount: 0 };
+        expect(releaseLede(single)).toEqual([{ key: 'release.lede.singleOfAlone', parent: 'Untitled EP' }, { key: 'release.lede.noDate' }]);
+        expect(releaseLede({ ...single, parent: null })).toEqual([{ key: 'release.lede.noDate' }]);
     });
 
     it('counts a single in weeks before its parent when the gap is whole weeks', () => {
