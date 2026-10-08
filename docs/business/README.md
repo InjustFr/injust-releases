@@ -8,7 +8,7 @@ Injust Releases plans Louis's albums, EPs and singles from the first idea to the
 | Release date (D), out, countdown | `Release.releaseOn`, `Release::isOut()`, `Release::daysToGo()` | [releases.md](releases.md) |
 | Tracklist, track | `Domain/Catalog/Track` | [releases.md](releases.md) |
 | Single of an album or EP, promote, detach | `Release.parentId`, `PromoteTrackToSingleHandler`, `DetachSingleHandler` | [releases.md](releases.md) |
-| Warning | `Domain/Catalog/ReleaseChecks` (`*Check`) | [releases.md](releases.md) |
+| Warning | `Domain/Catalog/Check/ReleaseChecks` (`*Check`) | [releases.md](releases.md) |
 | Song, shelved, finished | `Domain/Studio/Song`, `SongState` | [songs.md](songs.md) |
 | Stage (Ideation … Mastering) | `Domain/Studio/Stage`, `DefaultStageTemplate` | [songs.md](songs.md) |
 | Progress, current stage | `SongProgress`, `Song::currentStage()` | [songs.md](songs.md) |
