@@ -1,0 +1,13 @@
+{
+    "lede": "Planifie tes sorties et garde les fichiers de chaque morceau sous la main, sans en déplacer aucun.",
+    "where": "Où sont tes fichiers ?",
+    "whereHelp": "Les fichiers sont liés par rapport à ces dossiers. Si l’un d’eux bouge, tu changes son emplacement une fois et tous les liens suivent.",
+    "addAnother": "Ajouter un autre dossier…",
+    "noneFound": "Music › Injust et Nextcloud › Injust sont introuvables. Choisis les dossiers où vivent tes morceaux.",
+    "chooseFolder": "Choisir un dossier…",
+    "folders": "Dossiers de bibliothèque",
+    "added": "Déjà dans ta bibliothèque",
+    "language": "Langue",
+    "start": "Commencer",
+    "promise": "Rien dans ces dossiers n’est jamais déplacé, renommé ni modifié."
+}

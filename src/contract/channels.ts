@@ -122,6 +122,7 @@ export interface ChannelMap {
     'show-settings': { request: Record<string, never>; response: SettingsView };
     'choose-language': { request: { language: Language | null }; response: SessionView };
     'choose-appearance': { request: { appearance: Appearance }; response: SessionView };
+    'complete-onboarding': { request: Record<string, never>; response: SessionView };
     'list-releases': { request: Record<string, never>; response: ReleasesView };
     'show-release': { request: { id: string }; response: ReleaseDetailView };
     'create-release': {
@@ -216,6 +217,7 @@ export const CHANNELS = {
     'show-settings': 'query',
     'choose-language': 'command',
     'choose-appearance': 'command',
+    'complete-onboarding': 'command',
     'list-releases': 'query',
     'show-release': 'query',
     'create-release': 'command',

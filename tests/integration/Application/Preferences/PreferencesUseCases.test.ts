@@ -43,6 +43,23 @@ describe('Preferences use cases', () => {
         expect((await app.data('show-session', {})).appearance).toBe('dark');
     });
 
+    it('complete-onboarding marks the first run done once, and it stays done across restarts', async () => {
+        const data = createTempDir();
+        try {
+            const first = TestKernel.boot({ userDataDir: data.path });
+            expect((await first.data('complete-onboarding', {})).onboarded).toBe(true);
+            expect((await first.data('complete-onboarding', {})).onboarded).toBe(true);
+            first.close();
+            app = TestKernel.boot({ userDataDir: data.path });
+            expect((await app.data('show-session', {})).onboarded).toBe(true);
+            expect(await app.invoke('complete-onboarding', { language: 'fr' })).toMatchObject({ ok: false, error: { type: 'validation' } });
+        } finally {
+            app?.close();
+            app = null;
+            data.dispose();
+        }
+    });
+
     it('refuses unknown languages and appearances', async () => {
         app = TestKernel.boot();
         expect(await app.invoke('choose-language', { language: 'de' })).toEqual({

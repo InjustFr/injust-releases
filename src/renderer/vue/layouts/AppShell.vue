@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { ConfigProvider, TooltipProvider } from 'reka-ui';
-import { RouterView } from 'vue-router';
+import { RouterView, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { ReleasesView, SongsView } from '../../../contract/views';
 import AppSidebar from '../components/shell/AppSidebar.vue';
@@ -26,6 +26,8 @@ import { releaseInks } from '../songs/ink';
 
 const { t } = useI18n();
 const api = useApi();
+const route = useRoute();
+const bare = computed(() => route.meta.bare === true);
 const session = useSession();
 const { rail, toggle } = useRail();
 const releaseDialogs = useReleaseDialogs();
@@ -92,7 +94,13 @@ onBeforeUnmount(() => {
 <template>
     <ConfigProvider :locale="intlLocaleOf(session?.language ?? 'en')">
         <TooltipProvider :delay-duration="500" :skip-delay-duration="0">
-            <div :class="['shell', { 'shell--rail': rail }]">
+            <div v-if="bare" class="shell shell--bare">
+                <div class="shell__drag" />
+                <main id="main" class="shell__main" tabindex="-1">
+                    <RouterView />
+                </main>
+            </div>
+            <div v-else :class="['shell', { 'shell--rail': rail }]">
                 <a class="shell__skip" href="#main">{{ t('ui.skipToContent') }}</a>
                 <AppSidebar class="shell__side" :rail="rail" :releases="releases" :inks="inks" @new-release="releaseDialogs.create()" />
                 <AppTitlebar class="shell__strip" />
@@ -123,6 +131,19 @@ onBeforeUnmount(() => {
         'side transport';
     height: 100vh;
     overflow: hidden;
+}
+
+.shell--bare {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--titlebar-height) minmax(0, 1fr);
+    grid-template-areas:
+        'strip'
+        'main';
+}
+
+.shell__drag {
+    grid-area: strip;
+    -webkit-app-region: drag;
 }
 
 .shell--rail {
@@ -168,6 +189,16 @@ onBeforeUnmount(() => {
 
 .shell__main > :deep(*) {
     max-width: var(--page-max);
+}
+
+.shell--bare .shell__main {
+    padding-left: 4rem;
+}
+
+@media (max-width: 48rem) {
+    .shell--bare .shell__main {
+        padding-inline: var(--page-gutter-narrow);
+    }
 }
 
 .shell--rail .shell__main {

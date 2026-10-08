@@ -53,9 +53,23 @@ export function launch(sandbox: Sandbox): Promise<ElectronApplication> {
     });
 }
 
-export async function mainWindow(app: ElectronApplication): Promise<Page> {
+export async function mainWindow(app: ElectronApplication, options: { onboard?: boolean } = {}): Promise<Page> {
     const page = await app.firstWindow();
     await page.waitForLoadState('domcontentloaded');
+    if (options.onboard ?? true) {
+        const onboarded = await page.evaluate(async () => {
+            const session = await window.injust.invoke('show-session', {});
+            return session.ok && session.data.onboarded;
+        });
+        if (!onboarded) {
+            await page.evaluate(async () => {
+                await window.injust.invoke('complete-onboarding', {});
+                window.location.hash = '#/next';
+            });
+            await page.reload();
+            await page.waitForLoadState('domcontentloaded');
+        }
+    }
     return page;
 }
 

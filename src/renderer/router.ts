@@ -8,11 +8,14 @@ import ReleasesPage from './vue/pages/ReleasesPage.vue';
 import SettingsPage from './vue/pages/SettingsPage.vue';
 import SongPage from './vue/pages/SongPage.vue';
 import SongsPage from './vue/pages/SongsPage.vue';
+import WelcomePage from './vue/pages/WelcomePage.vue';
+import { currentSession } from './vue/composables/useSession';
 
 export const router = createRouter({
     history: createWebHashHistory(),
     routes: [
         { path: '/', redirect: '/next' },
+        { path: '/welcome', name: 'welcome', component: WelcomePage, meta: { bare: true } },
         { path: '/next', name: 'next', component: NextPage },
         { path: '/releases', name: 'releases', component: ReleasesPage },
         { path: '/releases/:id', name: 'release', component: ReleasePage },
@@ -27,4 +30,20 @@ export const router = createRouter({
         document.getElementById('main')?.scrollTo({ top: 0 });
         return false;
     },
+});
+
+const OPEN_DURING_ONBOARDING = new Set(['welcome', 'credits']);
+
+router.beforeEach((to) => {
+    const session = currentSession();
+    if (session === null) {
+        return true;
+    }
+    if (!session.onboarded && !OPEN_DURING_ONBOARDING.has(String(to.name))) {
+        return { name: 'welcome' };
+    }
+    if (session.onboarded && to.name === 'welcome') {
+        return { name: 'next' };
+    }
+    return true;
 });

@@ -19,6 +19,7 @@ No Docker: tests run on the host, on Electron's own Node (`ELECTRON_RUN_AS_NODE`
   - `INJUST_USER_DATA_DIR`, `INJUST_NOW` (an `OffsetClock`), `INJUST_SYSTEM_LANGUAGES` (comma-separated, replaces `app.getPreferredSystemLanguages()`, which ignores `LANG` on macOS);
   - `ELECTRON_RENDERER_URL` (set by `electron-vite dev`).
 - Playwright emulates `prefers-color-scheme: light` unless launched with `colorScheme: null`; the fixture does that so the appearance follows `nativeTheme`.
+- A fresh database opens the Welcome page (A4). The e2e helper `mainWindow(app)` completes onboarding through `complete-onboarding` and reloads on What's next; pass `{ onboard: false }` to test the first run.
 
 ## Architecture
 

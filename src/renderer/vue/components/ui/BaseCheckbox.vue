@@ -3,7 +3,7 @@ import { useId } from 'vue';
 import { Check } from '@lucide/vue';
 import { CheckboxIndicator, CheckboxRoot } from 'reka-ui';
 
-defineProps<{ label: string }>();
+withDefaults(defineProps<{ label: string; disabled?: boolean }>(), { disabled: false });
 
 const model = defineModel<boolean>({ required: true });
 const id = useId();
@@ -11,7 +11,7 @@ const id = useId();
 
 <template>
     <span class="checkbox">
-        <CheckboxRoot :id="id" v-model="model" class="checkbox__box">
+        <CheckboxRoot :id="id" v-model="model" class="checkbox__box" :disabled="disabled">
             <CheckboxIndicator class="checkbox__indicator"
                 ><Check class="checkbox__glyph" :stroke-width="3" aria-hidden="true"
             /></CheckboxIndicator>
@@ -45,6 +45,12 @@ const id = useId();
 .checkbox__box[data-state='checked'] {
     border-color: var(--color-ink);
     background: var(--color-ink);
+}
+
+.checkbox__box[data-disabled] {
+    border-color: var(--color-subtle);
+    background: var(--color-subtle);
+    cursor: default;
 }
 
 .checkbox__indicator {

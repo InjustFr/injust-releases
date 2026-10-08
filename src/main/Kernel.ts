@@ -50,6 +50,7 @@ import { SongFolderScanner } from './Application/Library/SongFolderScanner';
 import { UnlinkFileHandler } from './Application/Library/UnlinkFile/UnlinkFileHandler';
 import type { Logger } from './Application/Logger';
 import { ChooseAppearanceHandler } from './Application/Preferences/ChooseAppearance/ChooseAppearanceHandler';
+import { CompleteOnboardingHandler } from './Application/Preferences/CompleteOnboarding/CompleteOnboardingHandler';
 import { AddPlanStepHandler } from './Application/Planning/AddPlanStep/AddPlanStepHandler';
 import { CatchUpPlanHandler } from './Application/Planning/CatchUpPlan/CatchUpPlanHandler';
 import { DeletePlanStepHandler } from './Application/Planning/DeletePlanStep/DeletePlanStepHandler';
@@ -157,6 +158,7 @@ import { setStepStatusChannel } from './Presentation/Ipc/Planning/SetStepStatusC
 import { showNextChannel } from './Presentation/Ipc/Planning/ShowNextChannel';
 import { chooseAppearanceChannel } from './Presentation/Ipc/Preferences/ChooseAppearanceChannel';
 import { chooseLanguageChannel } from './Presentation/Ipc/Preferences/ChooseLanguageChannel';
+import { completeOnboardingChannel } from './Presentation/Ipc/Preferences/CompleteOnboardingChannel';
 import { showSessionChannel } from './Presentation/Ipc/Preferences/ShowSessionChannel';
 import { showSettingsChannel } from './Presentation/Ipc/Preferences/ShowSettingsChannel';
 import type { TrustPolicy } from './Presentation/Ipc/SenderGuard';
@@ -203,6 +205,7 @@ export interface KernelHandlers {
     showSettings: ShowSettingsHandler;
     chooseLanguage: ChooseLanguageHandler;
     chooseAppearance: ChooseAppearanceHandler;
+    completeOnboarding: CompleteOnboardingHandler;
     listReleases: ListReleasesHandler;
     showRelease: ShowReleaseHandler;
     createRelease: CreateReleaseHandler;
@@ -349,6 +352,7 @@ export class Kernel {
             showSettings,
             chooseLanguage: new ChooseLanguageHandler(preferences, transaction, showSession),
             chooseAppearance: new ChooseAppearanceHandler(preferences, transaction, showSession),
+            completeOnboarding: new CompleteOnboardingHandler(preferences, transaction, today, showSession),
             listReleases: new ListReleasesHandler(catalog, reader, today),
             showRelease,
             createRelease: new CreateReleaseHandler(releases, plans, transaction, today),
@@ -426,6 +430,7 @@ export class Kernel {
             showSettingsChannel(handlers.showSettings),
             chooseLanguageChannel(handlers.chooseLanguage, native.menu),
             chooseAppearanceChannel(handlers.chooseAppearance, native.appearance),
+            completeOnboardingChannel(handlers.completeOnboarding),
             listReleasesChannel(handlers.listReleases),
             showReleaseChannel(handlers.showRelease),
             createReleaseChannel(handlers.createRelease),

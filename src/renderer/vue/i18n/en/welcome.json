@@ -1,0 +1,13 @@
+{
+    "lede": "Plan your releases and keep every song’s files in reach, without moving any of them.",
+    "where": "Where are your files?",
+    "whereHelp": "Files are linked relative to these folders. If one moves, you change its location once and every link follows.",
+    "addAnother": "Add another folder…",
+    "noneFound": "Music › Injust and Nextcloud › Injust weren’t found. Choose the folders where your songs live.",
+    "chooseFolder": "Choose a folder…",
+    "folders": "Library folders",
+    "added": "Already in your library",
+    "language": "Language",
+    "start": "Start",
+    "promise": "Nothing in these folders is ever moved, renamed or changed."
+}

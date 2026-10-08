@@ -12,6 +12,10 @@ export async function loadSession(): Promise<SessionView> {
     return envelope.data;
 }
 
+export function currentSession(): SessionView | null {
+    return current.value;
+}
+
 export function rememberSession(session: SessionView): void {
     current.value = session;
 }

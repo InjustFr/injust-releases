@@ -30,7 +30,7 @@ Injust Releases plans Louis's albums, EPs and singles from the first idea to the
 | Library folder (root) | `Domain/Library/LibraryRoot` | [files.md](files.md) |
 | Import song folders, link suggestions | `ImportSongFoldersHandler`, `SongFolderClassifier`, `LinkSuggester` | [files.md](files.md) |
 | Backup, export, restore, migrations | `Application/Data/*`, `BackupScheduler`, `NodeBackupStore`, `SqliteRestorer`, `ExportDocument`, `Migrator` | [data.md](data.md) |
-| Language, appearance, onboarding | `Domain/Preferences/*` | [preferences.md](preferences.md) |
+| Language, appearance, onboarding, Welcome page | `Domain/Preferences/*`, `WelcomePage` | [preferences.md](preferences.md) |
 
 A page is added with the feature that first implements its rules; the links above point at the final set of pages.
 
