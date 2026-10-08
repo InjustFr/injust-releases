@@ -49,6 +49,8 @@ import { RenameLibraryRootHandler } from './Application/Library/RenameLibraryRoo
 import { ResolveLinkedFileHandler } from './Application/Library/ResolveLinkedFile/ResolveLinkedFileHandler';
 import { ScanLinkSuggestionsHandler } from './Application/Library/ScanLinkSuggestions/ScanLinkSuggestionsHandler';
 import { ShowLibraryHandler } from './Application/Library/ShowLibrary/ShowLibraryHandler';
+import { SongRemoval } from './Application/Studio/SongRemoval';
+import { SongFolderImportPlanner } from './Application/Library/SongFolderImportPlanner';
 import { SongFolderScanner } from './Application/Library/SongFolderScanner';
 import { UnlinkFileHandler } from './Application/Library/UnlinkFile/UnlinkFileHandler';
 import type { Logger } from './Application/Logger';
@@ -334,17 +336,14 @@ export class Kernel {
         const showRelease = new ShowReleaseHandler(catalog, reader, today);
         const showLibrary = new ShowLibraryHandler(roots, links, reader, probe, fileSystem);
         const families = new SingleFamilies(releases, songs);
+        const removal = new SongRemoval(songs, releases);
         const presenter = new FileLinkPresenter(roots, songs, reader);
         const targets = new LinkTargets(songs, releases, plans);
         const writer = new LinkWriter(links, roots, targets, fileSystem, probe, reader, transaction, today);
         const resolveLinkedFile = new ResolveLinkedFileHandler(links, presenter);
         const walker = new FolderWalker(fileSystem);
-        const previewSongFolderImport = new PreviewSongFolderImportHandler(
-            new SongFolderScanner(fileSystem, probe),
-            catalog,
-            preferences,
-            config.home,
-        );
+        const importPlanner = new SongFolderImportPlanner(new SongFolderScanner(fileSystem, probe), catalog, preferences);
+        const previewSongFolderImport = new PreviewSongFolderImportHandler(importPlanner, config.home);
 
         const showSession = new ShowSessionHandler(preferences, config.systemLanguages, config.appVersion, bootNotice);
         const showSettings = new ShowSettingsHandler(
@@ -381,7 +380,7 @@ export class Kernel {
             showSong,
             createSong: new CreateSongHandler(songs, transaction, today),
             editSong: new EditSongHandler(songs, transaction, today, showSong),
-            deleteSong: new DeleteSongHandler(songs, releases, transaction, today),
+            deleteSong: new DeleteSongHandler(songs, removal, transaction, today),
             shelveSong: new ShelveSongHandler(songs, releases, transaction, today, showSong),
             unshelveSong: new UnshelveSongHandler(songs, transaction, today, showSong),
             setStageStatus: new SetStageStatusHandler(songs, transaction, today, showSong),
@@ -412,8 +411,8 @@ export class Kernel {
             unlinkFile: new UnlinkFileHandler(links, transaction),
             locateMissingFile: new LocateMissingFileHandler(links, presenter, fileSystem, probe, walker, preferences),
             previewSongFolderImport,
-            importSongFolders: new ImportSongFoldersHandler(previewSongFolderImport, songs, links, roots, probe, transaction, today),
-            undoSongFolderImport: new UndoSongFolderImportHandler(songs, releases, links, probe, transaction, today),
+            importSongFolders: new ImportSongFoldersHandler(importPlanner, songs, writer, probe, transaction, today),
+            undoSongFolderImport: new UndoSongFolderImportHandler(songs, removal, links, probe, transaction, today),
             resolveLibraryRoot: new ResolveLibraryRootHandler(roots, probe),
             scanLinkSuggestions: new ScanLinkSuggestionsHandler(roots, catalog, walker, reader, probe, preferences),
             acceptLinkSuggestions: new AcceptLinkSuggestionsHandler(writer),

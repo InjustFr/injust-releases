@@ -26,6 +26,12 @@ export interface LinkRequest {
     readonly target: LinkTarget;
     readonly kind: FileKind | null;
     readonly version: number | null | 'parse';
+    readonly label?: string | null;
+}
+
+export interface ResolvedLink {
+    readonly request: LinkRequest;
+    readonly file: ReadablePath | null;
 }
 
 export interface LinkOutcome {
@@ -53,36 +59,40 @@ export class LinkWriter {
                 throw new KindNotAllowedHere(request.kind, request.target.type);
             }
         }
-        const found = await Promise.all(
-            requests.map(async (request) => ({ request, file: await ReadablePaths.read(this.fileSystem, request.path) })),
-        );
+        const found = await Promise.all(requests.map(async (request) => ({ request, file: await this.readable(request.path) })));
         const now = this.today.now();
-        const outcome = this.transaction.run((): LinkOutcome => {
-            const roots = this.roots.all();
-            const taken = new Map<string, Set<string>>();
-            const created: FileLink[] = [];
-            const skipped: LinkOutcome['skipped'] = [];
-            for (const { request, file } of found) {
-                if (file === null) {
-                    skipped.push({ path: request.path, reason: 'not_found' });
-                    continue;
-                }
-                const locations = this.taken(taken, request.target);
-                const location = LinkLocation.of(file.path, roots);
-                const key = LinkLocation.key(location);
-                if (locations.has(key)) {
-                    skipped.push({ path: file.path, reason: 'already_linked' });
-                    continue;
-                }
-                const link = this.create(request, file, location, now);
-                this.links.add(link);
-                locations.add(key);
-                created.push(link);
-            }
-            return { links: created, skipped };
-        });
+        const outcome = this.transaction.run(() => this.write(found, now));
         this.probe.clear();
         return outcome;
+    }
+
+    readable(path: string): Promise<ReadablePath | null> {
+        return ReadablePaths.read(this.fileSystem, path);
+    }
+
+    write(found: readonly ResolvedLink[], now: Instant): LinkOutcome {
+        const roots = this.roots.all();
+        const taken = new Map<string, Set<string>>();
+        const created: FileLink[] = [];
+        const skipped: LinkOutcome['skipped'] = [];
+        for (const { request, file } of found) {
+            if (file === null) {
+                skipped.push({ path: request.path, reason: 'not_found' });
+                continue;
+            }
+            const locations = this.taken(taken, request.target);
+            const location = LinkLocation.of(file.path, roots);
+            const key = LinkLocation.key(location);
+            if (locations.has(key)) {
+                skipped.push({ path: file.path, reason: 'already_linked' });
+                continue;
+            }
+            const link = this.create(request, file, location, now);
+            this.links.add(link);
+            locations.add(key);
+            created.push(link);
+        }
+        return { links: created, skipped };
     }
 
     async views(links: readonly FileLink[]): Promise<FileLinkView[]> {
@@ -101,10 +111,17 @@ export class LinkWriter {
         return locations;
     }
 
+    static versionOf(kind: FileKind, name: string): number | null {
+        return FileKindPolicy.isVersioned(kind) ? MasterVersion.parse(name) : null;
+    }
+
     private create(request: LinkRequest, file: ReadablePath, location: LinkLocation, now: Instant): FileLink {
         const kind = request.kind ?? FileKindPolicy.infer(file.path, file.isDirectory, request.target.type);
-        const version =
-            request.version === 'parse' ? (FileKindPolicy.isVersioned(kind) ? MasterVersion.parse(file.name) : null) : request.version;
-        return FileLink.create(newId<'FileLink'>(), location, file.isDirectory, kind, request.target, version, now);
+        const version = request.version === 'parse' ? LinkWriter.versionOf(kind, file.name) : request.version;
+        const link = FileLink.create(newId<'FileLink'>(), location, file.isDirectory, kind, request.target, version, now);
+        if (request.label !== undefined) {
+            link.relabel(request.label);
+        }
+        return link;
     }
 }

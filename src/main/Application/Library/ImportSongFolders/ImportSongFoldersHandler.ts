@@ -1,14 +1,9 @@
 import type { ImportReportView } from '../../../../contract/views';
 import { FileKind } from '../../../Domain/Library/FileKind';
 import { FileKindPolicy } from '../../../Domain/Library/FileKindPolicy';
-import { FileLink } from '../../../Domain/Library/FileLink';
-import type { FileLinkRepository } from '../../../Domain/Library/FileLinkRepository';
+import { FileTypes } from '../../../Domain/Library/FileType';
 import { FolderTitle } from '../../../Domain/Library/FolderTitle';
-import type { LibraryRoot } from '../../../Domain/Library/LibraryRoot';
-import type { LibraryRootRepository } from '../../../Domain/Library/LibraryRootRepository';
-import { LinkLocation } from '../../../Domain/Library/LinkLocation';
-import { LinkTargetType, type LinkTarget } from '../../../Domain/Library/LinkTarget';
-import { MasterVersion } from '../../../Domain/Library/MasterVersion';
+import { LinkTargetType } from '../../../Domain/Library/LinkTarget';
 import { ImportClassification } from '../../../Domain/Library/SongFolderClassifier';
 import { newId, type Id } from '../../../Domain/Shared/Id';
 import type { Instant } from '../../../Domain/Shared/Instant';
@@ -19,7 +14,9 @@ import type { SongRepository } from '../../../Domain/Studio/SongRepository';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
 import type { FileProbe } from '../FileProbe';
-import type { ClassifiedFolder, PreviewSongFolderImportHandler } from '../PreviewSongFolderImport/PreviewSongFolderImportHandler';
+import type { LinkWriter, ResolvedLink } from '../LinkWriter';
+import type { ReadablePath } from '../ReadablePath';
+import type { ClassifiedFolder, SongFolderImportPlanner } from '../SongFolderImportPlanner';
 import type { ImportSongFolders } from './ImportSongFolders';
 
 export const IMPORT_FAILURE_UNREADABLE = 'unreadable';
@@ -31,6 +28,10 @@ interface PlannedLink {
     readonly kind: FileKind;
     readonly label: string | null;
 }
+
+const isSameType = (planned: PlannedLink, file: ReadablePath): boolean =>
+    file.isDirectory === planned.isDirectory &&
+    FileTypes.of(file.path, file.isDirectory).type === FileTypes.of(planned.path, planned.isDirectory).type;
 
 class ImportRun {
     readonly report: ImportReportView = {
@@ -44,29 +45,29 @@ class ImportRun {
         songIds: [],
         linkIds: [],
     };
-    private readonly taken = new Map<string, Set<string>>();
+    readonly requests: ResolvedLink[] = [];
 
     constructor(
         private readonly songs: SongRepository,
-        private readonly links: FileLinkRepository,
-        private readonly roots: readonly LibraryRoot[],
+        private readonly files: ReadonlyMap<string, ReadablePath | null>,
         private readonly now: Instant,
     ) {}
 
     link(songId: Id<'Song'>, planned: PlannedLink): void {
-        const target: LinkTarget = { type: LinkTargetType.Song, id: songId };
-        const location = LinkLocation.of(planned.path, this.roots);
-        const locations = this.locationsOf(target);
-        if (locations.has(LinkLocation.key(location))) {
+        const file = this.files.get(planned.path) ?? null;
+        if (file === null || !isSameType(planned, file)) {
             return;
         }
-        const version = FileKindPolicy.isVersioned(planned.kind) ? MasterVersion.parse(planned.path) : null;
-        const link = FileLink.create(newId<'FileLink'>(), location, planned.isDirectory, planned.kind, target, version, this.now);
-        link.relabel(planned.label);
-        this.links.add(link);
-        this.report.linkIds.push(link.id());
-        locations.add(LinkLocation.key(location));
-        this.report.linksAdded += 1;
+        this.requests.push({
+            request: {
+                path: file.path,
+                target: { type: LinkTargetType.Song, id: songId },
+                kind: planned.kind,
+                version: 'parse',
+                label: planned.label,
+            },
+            file,
+        });
     }
 
     create(title: string): Id<'Song'> {
@@ -74,16 +75,6 @@ class ImportRun {
         this.songs.add(song);
         this.report.songIds.push(song.id());
         return song.id();
-    }
-
-    private locationsOf(target: LinkTarget): Set<string> {
-        const key = `${target.type}:${target.id}`;
-        let locations = this.taken.get(key);
-        if (locations === undefined) {
-            locations = new Set(this.links.ofTarget(target).map((link) => LinkLocation.key(link.location())));
-            this.taken.set(key, locations);
-        }
-        return locations;
     }
 }
 
@@ -104,23 +95,29 @@ function songLinks(entry: ClassifiedFolder): PlannedLink[] {
     return links;
 }
 
+function variantLink(entry: ClassifiedFolder): PlannedLink | null {
+    const { project } = entry.folder;
+    return project === null ? null : { path: project.path, isDirectory: true, kind: FileKind.LogicProject, label: entry.folder.name };
+}
+
 export class ImportSongFoldersHandler {
     constructor(
-        private readonly preview: PreviewSongFolderImportHandler,
+        private readonly planner: SongFolderImportPlanner,
         private readonly songs: SongRepository,
-        private readonly links: FileLinkRepository,
-        private readonly roots: LibraryRootRepository,
+        private readonly writer: LinkWriter,
         private readonly probe: FileProbe,
         private readonly transaction: Transaction,
         private readonly today: Today,
     ) {}
 
     async handle(command: ImportSongFolders): Promise<ImportReportView> {
-        const plan = await this.preview.plan(command.folder);
+        const plan = await this.planner.plan(command.folder);
         const wanted = new Set(command.names);
         const selected = plan.folders.filter((entry) => wanted.has(entry.folder.name));
+        const files = await this.resolve(selected);
+        const now = this.today.now();
         const report = this.transaction.run(() => {
-            const run = new ImportRun(this.songs, this.links, this.roots.all(), this.today.now());
+            const run = new ImportRun(this.songs, files, now);
             const songOfFolder = new Map<string, Id<'Song'>>();
             for (const entry of plan.folders) {
                 if (entry.result.song !== null && entry.result.classification !== ImportClassification.Variant) {
@@ -133,10 +130,22 @@ export class ImportSongFoldersHandler {
             for (const entry of selected.filter((candidate) => candidate.result.classification === ImportClassification.Variant)) {
                 this.importVariant(run, entry, songOfFolder);
             }
+            const outcome = this.writer.write(run.requests, now);
+            run.report.linkIds.push(...outcome.links.map((link) => link.id()));
+            run.report.linksAdded = outcome.links.length;
             return run.report;
         });
         this.probe.clear();
         return report;
+    }
+
+    private async resolve(selected: readonly ClassifiedFolder[]): Promise<Map<string, ReadablePath | null>> {
+        const paths = new Set(
+            selected.flatMap((entry) =>
+                [...songLinks(entry), variantLink(entry)].flatMap((planned) => (planned === null ? [] : [planned.path])),
+            ),
+        );
+        return new Map(await Promise.all([...paths].map(async (path) => [path, await this.writer.readable(path)] as const)));
     }
 
     private importOne(run: ImportRun, entry: ClassifiedFolder, songOfFolder: Map<string, Id<'Song'>>): void {
@@ -181,8 +190,9 @@ export class ImportSongFoldersHandler {
             return;
         }
         run.report.variants += 1;
-        if (entry.folder.project !== null) {
-            run.link(base, { path: entry.folder.project.path, isDirectory: true, kind: FileKind.LogicProject, label: entry.folder.name });
+        const planned = variantLink(entry);
+        if (planned !== null) {
+            run.link(base, planned);
         }
     }
 }

@@ -1,4 +1,4 @@
-import { rmSync } from 'node:fs';
+import { mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { newId } from '../../../src/main/Domain/Shared/Id';
@@ -82,6 +82,19 @@ describe('injust-media requests (F9)', () => {
         rmSync(gone);
         expect((await get(`injust-media://link/${goneId}`)).status).toBe(404);
         expect((await get(`injust-media://link/${newId<'FileLink'>()}`)).status).toBe(404);
+    });
+
+    it('refuses a linked file that was swapped for a symbolic link after it was linked (F9)', async () => {
+        const wav = AudioFixtures.silentWav(join(library.music, 'Break Me', 'Bounces', 'Break Me - Mix 9.wav'));
+        const id = await linkId(wav);
+        mkdirSync(app.dir.join('home', 'private'));
+        const diary = app.dir.join('home', 'private', 'diary.txt');
+        writeFileSync(diary, 'SECRET DIARY CONTENTS');
+        renameSync(wav, `${wav}.moved`);
+        symlinkSync(diary, wav);
+        const response = await get(`injust-media://link/${id}`);
+        expect(response.status).toBe(404);
+        expect(await response.text()).not.toContain('SECRET');
     });
 
     it('lets the app page read linked media for level matching, and no other origin', async () => {

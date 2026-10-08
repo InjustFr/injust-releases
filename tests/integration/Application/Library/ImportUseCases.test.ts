@@ -1,4 +1,4 @@
-import { chmodSync } from 'node:fs';
+import { chmodSync, mkdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LibraryFixture } from '../../../support/LibraryFixture';
@@ -180,6 +180,36 @@ describe('Import song folders', () => {
                 names: ['Don’t know how to live my life - mix test'],
             });
             expect(report).toMatchObject({ variants: 1, linksAdded: 1, failures: [] });
+        });
+
+        it('links the file a symlinked bounce points to, and never a file of another type behind an audio name (I4, F1)', async () => {
+            const bounces = join(library.music, 'Break Me', 'Bounces');
+            mkdirSync(app.dir.join('home', 'private'));
+            const diary = app.dir.join('home', 'private', 'diary.txt');
+            writeFileSync(diary, 'SECRET DIARY CONTENTS');
+            renameSync(join(bounces, 'Break Me - Mix 3.wav'), app.dir.join('home', 'private', 'real mix.wav'));
+            symlinkSync(diary, join(bounces, 'Break Me - Mix 3.wav'));
+            const report = await app.data('import-song-folders', { folder: library.music, names: ['Break Me', 'Dark Anger'] });
+            const songs = (await app.data('list-songs', {})).songs;
+            const breakMe = await studio.song(songs.find((song) => song.title === 'Break Me')?.id ?? '');
+            expect(breakMe.files.map((file) => file.kind)).toEqual(['folder', 'logic_project']);
+            expect(breakMe.files.some((file) => file.absolutePath.includes('diary'))).toBe(false);
+            expect(report.linksAdded).toBe(4);
+        });
+
+        it('stores the real path of a bounce reached through a symbolic link', async () => {
+            const bounces = join(library.music, 'Break Me', 'Bounces');
+            const real = app.dir.join('home', 'Elsewhere', 'Break Me - Mix 3.wav');
+            mkdirSync(app.dir.join('home', 'Elsewhere'));
+            renameSync(join(bounces, 'Break Me - Mix 3.wav'), real);
+            symlinkSync(real, join(bounces, 'Break Me - Mix 3.wav'));
+            await app.data('import-song-folders', { folder: library.music, names: ['Break Me'] });
+            const song = (await app.data('list-songs', {})).songs[0]?.id ?? '';
+            expect((await studio.song(song)).files.map((file) => [file.kind, file.absolutePath])).toEqual([
+                ['folder', join(library.music, 'Break Me')],
+                ['logic_project', join(library.music, 'Break Me', 'Break Me.logicx')],
+                ['mix', real],
+            ]);
         });
 
         it('lists unreadable folders as failures without stopping (I6)', async () => {

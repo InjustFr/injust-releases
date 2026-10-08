@@ -3,23 +3,9 @@ import { FileKindPolicy } from '../../../Domain/Library/FileKindPolicy';
 import { FolderTitle } from '../../../Domain/Library/FolderTitle';
 import { LibraryPath } from '../../../Domain/Library/LibraryPath';
 import { LinkTargetType } from '../../../Domain/Library/LinkTarget';
-import { MasterVersion } from '../../../Domain/Library/MasterVersion';
-import { SongFolderClassifier, type FolderClassification } from '../../../Domain/Library/SongFolderClassifier';
-import type { PreferencesRepository } from '../../../Domain/Preferences/PreferencesRepository';
-import type { CatalogReader } from '../../CatalogReader';
-import { ImportCatalogues } from '../ImportCatalogues';
-import type { ScannedFolder, SongFolderScanner } from '../SongFolderScanner';
-
-export interface ClassifiedFolder {
-    readonly folder: ScannedFolder;
-    readonly result: FolderClassification;
-}
-
-export interface ImportPlan {
-    readonly folder: string;
-    readonly folders: ClassifiedFolder[];
-    readonly truncated: boolean;
-}
+import { SongFolderClassifier } from '../../../Domain/Library/SongFolderClassifier';
+import { LinkWriter } from '../LinkWriter';
+import type { ClassifiedFolder, SongFolderImportPlanner } from '../SongFolderImportPlanner';
 
 function candidate(entry: ClassifiedFolder): ImportCandidateView {
     const { folder, result } = entry;
@@ -39,7 +25,7 @@ function candidate(entry: ClassifiedFolder): ImportCandidateView {
                 : {
                       name: folder.bounce.name,
                       kind: bounceKind,
-                      version: FileKindPolicy.isVersioned(bounceKind) ? MasterVersion.parse(folder.bounce.name) : null,
+                      version: LinkWriter.versionOf(bounceKind, folder.bounce.name),
                       modifiedAt: folder.bounce.modifiedAt.toString(),
                   },
         selectedByDefault: SongFolderClassifier.selectedByDefault(result.classification),
@@ -48,28 +34,12 @@ function candidate(entry: ClassifiedFolder): ImportCandidateView {
 
 export class PreviewSongFolderImportHandler {
     constructor(
-        private readonly scanner: SongFolderScanner,
-        private readonly reader: CatalogReader,
-        private readonly preferences: PreferencesRepository,
+        private readonly planner: SongFolderImportPlanner,
         private readonly home: string,
     ) {}
 
-    async plan(folder: string): Promise<ImportPlan> {
-        const backup = this.preferences.get().backup().folder;
-        const scan = await this.scanner.scan(folder, backup === null ? [] : [backup]);
-        const catalogue = ImportCatalogues.of(this.reader.snapshot());
-        return {
-            folder: scan.folder,
-            folders: scan.folders.map((scanned) => ({
-                folder: scanned,
-                result: SongFolderClassifier.classify(scanned, scan.folders, catalogue),
-            })),
-            truncated: scan.truncated,
-        };
-    }
-
     async handle(folder: string): Promise<ImportPreviewView> {
-        const plan = await this.plan(folder);
+        const plan = await this.planner.plan(folder);
         return {
             folder: plan.folder,
             displayFolder: LibraryPath.display(plan.folder, this.home),

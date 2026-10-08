@@ -1,7 +1,7 @@
-import type { ReleaseRepository } from '../../../Domain/Catalog/ReleaseRepository';
 import type { FileLinkRepository } from '../../../Domain/Library/FileLinkRepository';
 import { NotFound } from '../../../Domain/Shared/Exception/NotFound';
 import type { SongRepository } from '../../../Domain/Studio/SongRepository';
+import type { SongRemoval } from '../../Studio/SongRemoval';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
 import type { FileProbe } from '../FileProbe';
@@ -21,7 +21,7 @@ const unlessGone = <T>(read: () => T): T | null => {
 export class UndoSongFolderImportHandler {
     constructor(
         private readonly songs: SongRepository,
-        private readonly releases: ReleaseRepository,
+        private readonly removal: SongRemoval,
         private readonly links: FileLinkRepository,
         private readonly probe: FileProbe,
         private readonly transaction: Transaction,
@@ -39,14 +39,9 @@ export class UndoSongFolderImportHandler {
             }
             for (const id of command.songIds) {
                 const song = unlessGone(() => this.songs.get(id));
-                if (song === null) {
-                    continue;
+                if (song !== null) {
+                    this.removal.remove(song, now);
                 }
-                for (const release of this.releases.containing(song.id())) {
-                    release.removeTrack(song, now);
-                    this.releases.save(release);
-                }
-                this.songs.remove(song);
             }
         });
         this.probe.clear();
