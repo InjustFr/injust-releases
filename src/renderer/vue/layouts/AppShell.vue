@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { ConfigProvider, TooltipProvider } from 'reka-ui';
 import { RouterView, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -65,6 +65,13 @@ watch(releases, (view) => {
         rememberToday(view.today);
     }
 });
+
+const main = useTemplateRef<HTMLElement>('main');
+
+function focusMain(): void {
+    main.value?.scrollTo({ top: 0 });
+    main.value?.focus({ preventScroll: true });
+}
 
 const inks = computed(() => releaseInks(songs.value?.songs ?? [], releases.value?.releases ?? []));
 
@@ -168,11 +175,11 @@ onBeforeUnmount(() => {
                 </main>
             </div>
             <div v-else :class="['shell', { 'shell--rail': rail }]">
-                <a class="shell__skip" href="#main">{{ t('ui.skipToContent') }}</a>
+                <a class="shell__skip" href="#main" @click.prevent="focusMain">{{ t('ui.skipToContent') }}</a>
                 <AppSidebar class="shell__side" :rail="rail" :releases="releases" :inks="inks" @new-release="releaseDialogs.create()" />
                 <AppTitlebar class="shell__strip" />
                 <LibraryBanner class="shell__banner" />
-                <main id="main" class="shell__main" tabindex="-1">
+                <main id="main" ref="main" class="shell__main" tabindex="-1">
                     <RouterView />
                 </main>
                 <AppTransport class="shell__transport" />
@@ -225,7 +232,7 @@ onBeforeUnmount(() => {
 .shell__skip {
     position: absolute;
     top: -10rem;
-    left: var(--space-4);
+    left: calc(var(--sidebar-width) + var(--page-gutter));
     z-index: var(--z-toast);
     padding: var(--space-2) var(--space-4);
     border-radius: var(--radius-control);
@@ -235,7 +242,11 @@ onBeforeUnmount(() => {
 }
 
 .shell__skip:focus {
-    top: var(--space-4);
+    top: calc(var(--titlebar-height) + var(--space-2));
+}
+
+.shell--rail .shell__skip {
+    left: calc(var(--rail-width) + var(--page-gutter-narrow));
 }
 
 .shell__side {

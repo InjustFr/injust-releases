@@ -27,6 +27,28 @@ test('the sidebar navigates between the sections', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
 });
 
+test('Skip to content focuses the main column, over it, without leaving the page', async ({ page }) => {
+    await page.evaluate(() => {
+        window.location.hash = '#/releases';
+    });
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Releases' })).toBeVisible();
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Skip to content' });
+    await expect(skip).toBeFocused();
+    const link = await skip.boundingBox();
+    const main = await page.locator('#main').boundingBox();
+    expect(link !== null && main !== null && link.x >= main.x && link.y >= main.y).toBe(true);
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('main');
+    expect(page.url()).toBe('app://renderer/index.html#/releases');
+    await expect(page.getByRole('heading', { level: 1, name: 'Releases' })).toBeVisible();
+    await skip.focus();
+    await skip.click();
+    await expect.poll(() => page.evaluate(() => document.activeElement?.id)).toBe('main');
+    expect(page.url()).toBe('app://renderer/index.html#/releases');
+});
+
 test('an unknown route shows the not-found page', async ({ page }) => {
     await page.evaluate(() => {
         window.location.hash = '#/nowhere';
