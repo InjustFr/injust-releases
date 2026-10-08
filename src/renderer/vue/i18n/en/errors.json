@@ -59,6 +59,7 @@
     },
     "file": {
         "kind_not_allowed": "A {kind} can’t be attached here.",
+        "not_on_its_song": "A file only moves between its song and that song’s stages.",
         "already_linked": "“{name}” is already linked here.",
         "not_found_on_disk": "“{name}” can’t be found on disk.",
         "cannot_open": "macOS could not open “{name}”.",

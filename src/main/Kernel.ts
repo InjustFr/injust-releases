@@ -53,6 +53,7 @@ import { LinkChoices } from './Application/Library/LinkChoices';
 import { SongRemoval } from './Application/Studio/SongRemoval';
 import { SongFolderImportPlanner } from './Application/Library/SongFolderImportPlanner';
 import { SongFolderScanner } from './Application/Library/SongFolderScanner';
+import { AttachFileLinkHandler } from './Application/Library/AttachFileLink/AttachFileLinkHandler';
 import { UnlinkFileHandler } from './Application/Library/UnlinkFile/UnlinkFileHandler';
 import type { Logger } from './Application/Logger';
 import { ChooseAppearanceHandler } from './Application/Preferences/ChooseAppearance/ChooseAppearanceHandler';
@@ -155,6 +156,7 @@ import { renameLibraryRootChannel } from './Presentation/Ipc/Library/RenameLibra
 import { scanLinkSuggestionsChannel } from './Presentation/Ipc/Library/ScanLinkSuggestionsChannel';
 import { showLibraryChannel } from './Presentation/Ipc/Library/ShowLibraryChannel';
 import { unlinkFileChannel } from './Presentation/Ipc/Library/UnlinkFileChannel';
+import { attachFileLinkChannel } from './Presentation/Ipc/Library/AttachFileLinkChannel';
 import { addPlanStepChannel } from './Presentation/Ipc/Planning/AddPlanStepChannel';
 import { catchUpPlanChannel } from './Presentation/Ipc/Planning/CatchUpPlanChannel';
 import { deletePlanStepChannel } from './Presentation/Ipc/Planning/DeletePlanStepChannel';
@@ -265,6 +267,7 @@ export interface KernelHandlers {
     relinkFile: RelinkFileHandler;
     editFileLink: EditFileLinkHandler;
     unlinkFile: UnlinkFileHandler;
+    attachFileLink: AttachFileLinkHandler;
     locateMissingFile: LocateMissingFileHandler;
     previewSongFolderImport: PreviewSongFolderImportHandler;
     importSongFolders: ImportSongFoldersHandler;
@@ -412,6 +415,7 @@ export class Kernel {
             relinkFile: new RelinkFileHandler(links, roots, fileSystem, probe, choices, transaction, today, presenter),
             editFileLink: new EditFileLinkHandler(links, choices, transaction, today, presenter),
             unlinkFile: new UnlinkFileHandler(links, transaction),
+            attachFileLink: new AttachFileLinkHandler(links, songs, roots, transaction, presenter),
             locateMissingFile: new LocateMissingFileHandler(links, presenter, fileSystem, probe, walker, preferences),
             previewSongFolderImport,
             importSongFolders: new ImportSongFoldersHandler(importPlanner, songs, writer, probe, transaction, today),
@@ -493,6 +497,7 @@ export class Kernel {
             relinkFileChannel(handlers.relinkFile),
             editFileLinkChannel(handlers.editFileLink),
             unlinkFileChannel(handlers.unlinkFile),
+            attachFileLinkChannel(handlers.attachFileLink),
             locateMissingFileChannel(handlers.locateMissingFile),
             previewSongFolderImportChannel(handlers.previewSongFolderImport),
             importSongFoldersChannel(handlers.importSongFolders),

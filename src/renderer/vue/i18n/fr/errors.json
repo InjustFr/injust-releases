@@ -59,6 +59,7 @@
     },
     "file": {
         "kind_not_allowed": "Un fichier de type {kind} ne peut pas être lié ici.",
+        "not_on_its_song": "Un fichier ne passe que de son morceau aux étapes de ce morceau, et inversement.",
         "already_linked": "« {name} » est déjà lié ici.",
         "not_found_on_disk": "« {name} » est introuvable sur le disque.",
         "cannot_open": "macOS n’a pas pu ouvrir « {name} ».",

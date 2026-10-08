@@ -284,16 +284,7 @@ export function provideSongPage(song: Ref<SongDetailView | null>): SongPage {
         const target = stage === null ? { type: 'song' as const, id: current.id } : { type: 'stage' as const, id: stage.id };
         const name = file.label ?? file.name;
         try {
-            const report = await api.change('link-files', { target, paths: [file.absolutePath], kind: file.kind });
-            const created = report.linked[0];
-            if (created === undefined) {
-                toast.info(t('files.linkedNone', { name }));
-                return false;
-            }
-            if (created.label !== file.label || created.version !== file.version) {
-                await api.change('edit-file-link', { linkId: created.id, label: file.label, kind: file.kind, version: file.version });
-            }
-            await api.change('unlink-file', { linkId: file.id });
+            await api.change('attach-file-link', { linkId: file.id, target });
             toast.success(t('files.attach.done', { name, target: stage === null ? current.title : stageTitle(stage) }));
             return true;
         } catch (error) {

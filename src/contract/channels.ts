@@ -207,6 +207,7 @@ export interface ChannelMap {
     'relink-file': { request: { linkId: string; path: string }; response: FileLinkView };
     'edit-file-link': { request: { linkId: string; label: string | null; kind: FileKind; version: number | null }; response: FileLinkView };
     'unlink-file': { request: { linkId: string }; response: null };
+    'attach-file-link': { request: { linkId: string; target: { type: 'song' | 'stage'; id: string } }; response: FileLinkView };
     'locate-missing-file': { request: { linkId: string }; response: LocateView };
     'preview-song-folder-import': { request: { folder: string }; response: ImportPreviewView };
     'import-song-folders': { request: { folder: string; names: string[] }; response: ImportReportView };
@@ -284,6 +285,7 @@ export const CHANNELS = {
     'relink-file': 'command',
     'edit-file-link': 'command',
     'unlink-file': 'command',
+    'attach-file-link': 'command',
     'locate-missing-file': 'scan',
     'preview-song-folder-import': 'scan',
     'import-song-folders': 'command',

@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { AudioFixtures } from '../support/AudioFixtures';
 import { expect, test } from './support/app';
-import { answerDialogs, call } from './support/helpers';
+import { answerDialogs, call, toast } from './support/helpers';
 
 test('release files: an AIFF opens in the default app, a PNG previews and becomes the cover on the sleeve (F10, R7, §10.16)', async ({
     app,
@@ -98,4 +98,33 @@ test('Compare loads the mix and the master in two slots (S4, §14.3)', async ({ 
             linkIds,
         );
     await expect.poll(() => loaded(report.linked.map((link) => link.id))).toEqual([true, true]);
+});
+
+test('a mix moves to its stage and back as the same link (F12)', async ({ page, sandbox }) => {
+    const folder = join(sandbox.root, 'SNH');
+    mkdirSync(folder);
+    const rough = AudioFixtures.silentWav(join(folder, 'SNH rough mix.wav'));
+    const song = (await call(page, 'create-song', { title: 'She Needs Help' })).id;
+    const [link] = (await call(page, 'link-files', { target: { type: 'song', id: song }, paths: [rough], kind: 'mix' })).linked;
+    await page.evaluate((target) => {
+        window.location.hash = target;
+    }, `#/songs/${song}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'She Needs Help' })).toBeVisible();
+
+    const mixes = page.getByRole('region', { name: 'Mixes' });
+    await mixes.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Attach to a stage' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Attach SNH rough mix.wav to a stage' });
+    await dialog.getByRole('combobox').click();
+    await page.getByRole('option', { name: /Mixing$/ }).click();
+    await dialog.getByRole('button', { name: 'Attach', exact: true }).click();
+    await expect(toast(page, 'Attached SNH rough mix.wav to Mixing.')).toBeVisible();
+    await expect(mixes).toContainText('Mixing');
+    const onStage = (await call(page, 'show-song', { id: song })).stages.find((stage) => stage.key === 'mixing')?.files ?? [];
+    expect(onStage.map((file) => [file.id, file.addedAt])).toEqual([[link?.id, link?.addedAt]]);
+
+    await mixes.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Attach to the song' }).click();
+    await expect(toast(page, 'Attached SNH rough mix.wav to She Needs Help.')).toBeVisible();
+    expect((await call(page, 'show-song', { id: song })).files.map((file) => file.id)).toEqual([link?.id]);
 });

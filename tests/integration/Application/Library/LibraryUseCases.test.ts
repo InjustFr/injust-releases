@@ -536,6 +536,75 @@ describe('Library use cases', () => {
         });
     });
 
+    describe('attach-file-link', () => {
+        const attach = (linkId: string, target: { type: string; id: string }) => app.invoke('attach-file-link', { linkId, target });
+
+        it('moves a link between its song and its stages, keeping its id, date, label and version (F3)', async () => {
+            const song = await studio.createSong('She Needs Help');
+            const rough = AudioFixtures.silentWav(join(library.music, 'She needs help', 'SNH rough mix.wav'));
+            const mix = await linkOne({ type: 'song', id: song }, rough, 'mix');
+            await app.data('edit-file-link', { linkId: mix.id, label: 'Rough mix', kind: 'mix', version: 1 });
+            const before = library.fingerprints();
+            app.clock.advance(86_400_000);
+            const mixing = await studio.stage(song, 'mixing');
+
+            const moved = await attach(mix.id, { type: 'stage', id: mixing.id });
+            expect(moved).toMatchObject({
+                ok: true,
+                data: {
+                    id: mix.id,
+                    addedAt: mix.addedAt,
+                    label: 'Rough mix',
+                    kind: 'mix',
+                    version: 1,
+                    target: { type: 'stage', id: mixing.id },
+                },
+            });
+            expect((await studio.stage(song, 'mixing')).files.map((file) => file.id)).toEqual([mix.id]);
+            expect(rows.count('file_links')).toBe(1);
+
+            expect(await attach(mix.id, { type: 'song', id: song })).toMatchObject({
+                ok: true,
+                data: { id: mix.id, target: { type: 'song', id: song } },
+            });
+            expect((await studio.stage(song, 'mixing')).files).toEqual([]);
+            expect(await attach(mix.id, { type: 'song', id: song })).toMatchObject({ ok: true, data: { id: mix.id } });
+            expect(library.fingerprints()).toEqual(before);
+        });
+
+        it('refuses a kind the stage does not take, a file already on the target, and a target outside the song', async () => {
+            const song = await studio.createSong('Break Me');
+            const other = await studio.createSong('Dark Anger');
+            const mixing = await studio.stage(song, 'mixing');
+            const mastering = await studio.stage(song, 'mastering');
+            const masterPath = join(library.nextcloud, 'wetransfer_break-me_master02', 'Break me_Master02.wav');
+            const master = await linkOne({ type: 'song', id: song }, masterPath, 'master');
+            expect(await attach(master.id, { type: 'stage', id: mastering.id })).toMatchObject({
+                error: { type: 'file.kind_not_allowed', params: { kind: 'master', target: 'stage' } },
+            });
+
+            const mixPath = join(library.music, 'Break Me', 'Bounces', 'Break Me - Mix 3.wav');
+            const onSong = await linkOne({ type: 'song', id: song }, mixPath);
+            await linkOne({ type: 'stage', id: mixing.id }, mixPath);
+            expect(await attach(onSong.id, { type: 'stage', id: mixing.id })).toEqual({
+                ok: false,
+                error: { type: 'file.already_linked', params: { name: 'Break Me - Mix 3.wav' }, violations: [] },
+            });
+
+            const outside = { ok: false, error: { type: 'file.not_on_its_song', params: {}, violations: [] } };
+            expect(await attach(onSong.id, { type: 'song', id: other })).toEqual(outside);
+            expect(await attach(onSong.id, { type: 'stage', id: (await studio.stage(other, 'mixing')).id })).toEqual(outside);
+            const release = await studio.createRelease('Darkest Memories', 'single');
+            const art = await linkOne({ type: 'release', id: release }, join(library.nextcloud, 'Darkest Memories Release', 'photo.png'));
+            expect(await attach(art.id, { type: 'song', id: song })).toEqual(outside);
+            expect(await attach(UNKNOWN_ID, { type: 'song', id: song })).toMatchObject({ error: { type: 'shared.not_found.file' } });
+            expect(await attach(onSong.id, { type: 'release', id: release })).toMatchObject({
+                error: { type: 'validation', violations: [{ path: 'target.type', key: 'invalid_choice' }] },
+            });
+            expect((await studio.song(song)).files.map((file) => file.id)).toContain(onSong.id);
+        });
+    });
+
     describe('open-linked-file and reveal-linked-file', () => {
         it('opens allowlisted types with the default app or Logic, and only shows the others in Finder (F10)', async () => {
             const song = await studio.createSong('Break Me');
