@@ -1,3 +1,16 @@
 {
-    "title": "Songs"
+    "title": "Songs",
+    "importFolders": "Import song folders",
+    "addSong": "Add song",
+    "add": {
+        "title": "Add song",
+        "name": "Title",
+        "recording": "Start from a recording",
+        "chooseRecording": "Choose a recording…",
+        "release": "Add to a release",
+        "noRelease": "No release",
+        "submit": "Add song",
+        "done": "Added {title}.",
+        "doneToRelease": "Added {title} to {release}."
+    }
 }

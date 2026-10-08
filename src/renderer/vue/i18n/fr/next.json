@@ -1,3 +1,42 @@
 {
-    "title": "À faire"
+    "title": "À faire",
+    "lede": {
+        "date": "{longDate}.",
+        "late": "Une échéance est en retard. | {n} échéances sont en retard.",
+        "due": "Une tombe d’ici vendredi. | {n} tombent d’ici vendredi.",
+        "dueOnly": "Une échéance tombe d’ici vendredi. | {n} échéances tombent d’ici vendredi.",
+        "nothingElse": "Rien d’autre à rendre cette semaine.",
+        "quiet": "Rien à rendre cette semaine. Ensuite : {step}, {day}.",
+        "nothingDue": "Rien à rendre cette semaine.",
+        "noDates": "Rien n’est daté pour l’instant.",
+        "empty": "Rien ici pour l’instant."
+    },
+    "steps": "Tâches de sortie",
+    "studio": "En studio",
+    "late": "En retard",
+    "today": "Aujourd’hui, {day}",
+    "thisWeek": "Cette semaine, jusqu’au {day}",
+    "nextWeek": "Semaine prochaine, jusqu’au {day}",
+    "weekOf": "Semaine du {day}",
+    "nothingDue": "Rien à rendre.",
+    "showMore": "Afficher {n} de plus, jusqu’au {day}",
+    "beyond": "{n} de plus après le {day}, dans le plan de chaque sortie.",
+    "unscheduled": "{title} n’a pas encore de date de sortie.",
+    "stageFor": "{stage} pour {release}",
+    "stageStarted": "{stage}, commencé",
+    "stageOf": "{stage} de {song}",
+    "gateLine": "{release}. {count}.",
+    "studioLine": "{stage}, étape {position} sur {total}.",
+    "studioNeeded": "Attendu le {day} pour {release}.",
+    "studioNeededLate": "Attendu le {day} pour {release}, {late}.",
+    "ideas": "{n} idée dans Morceaux | {n} idées dans Morceaux",
+    "ticked": "{title} marquée comme faite.",
+    "quiet": "Rien à rendre avant le {day}. Ensuite : {step}, pour {release}.",
+    "empty": {
+        "firstRun": "Importe tes dossiers de morceaux, puis ajoute la sortie en cours.",
+        "noDates": "Fixe une date de sortie pour obtenir un plan calculé à rebours.",
+        "studio": "Aucun morceau en cours. Choisis une idée dans Morceaux et commence sa première étape."
+    },
+    "openInPlan": "Ouvrir dans le plan",
+    "openSong": "Ouvrir le morceau"
 }

@@ -14,5 +14,11 @@
     "skippedDesc": "Skipped",
     "lockedDesc": "Locked",
     "navigation": "Navigation",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "date": {
+        "none": "No date",
+        "clear": "Clear the date",
+        "previousMonth": "Previous month",
+        "nextMonth": "Next month"
+    }
 }

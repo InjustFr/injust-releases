@@ -4,7 +4,7 @@ import { trackPageTitle } from '../../composables/useCompactTitle';
 
 const props = withDefaults(defineProps<{ title: string; lede?: string | null }>(), { lede: null });
 
-const slots = defineSlots<{ title?: () => unknown; tabs?: () => unknown }>();
+const slots = defineSlots<{ title?: () => unknown; tabs?: () => unknown; actions?: () => unknown; lede?: () => unknown }>();
 
 const heading = ref<HTMLElement | null>(null);
 trackPageTitle(heading, toRef(props, 'title'));
@@ -15,8 +15,10 @@ trackPageTitle(heading, toRef(props, 'title'));
         <h1 ref="heading" class="page-header__title">
             <slot name="title">{{ title }}</slot>
         </h1>
-        <p v-if="lede !== null" class="page-header__lede">{{ lede }}</p>
+        <p v-if="slots.lede" class="page-header__lede"><slot name="lede" /></p>
+        <p v-else-if="lede !== null" class="page-header__lede">{{ lede }}</p>
         <div v-if="slots.tabs" class="page-header__tabs"><slot name="tabs" /></div>
+        <Teleport v-if="slots.actions" defer to="#strip-actions"><slot name="actions" /></Teleport>
     </header>
 </template>
 

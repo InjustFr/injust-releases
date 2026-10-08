@@ -32,5 +32,22 @@
         "reuse": "Reprends l’ISRC de {song} : {isrc}.",
         "missing": "{song} est déjà sorti en single, mais son ISRC n’est pas noté.",
         "copied": "ISRC copié."
+    },
+    "menu": {
+        "edit": "Modifier la tâche…",
+        "inProgress": "Marquer en cours",
+        "skip": "Ignorer la tâche",
+        "reopen": "Rouvrir la tâche",
+        "link": "Lier des fichiers…",
+        "move": "Déplacer à un autre jour…",
+        "pin": "Fixer cette date",
+        "unpin": "La laisser suivre la sortie",
+        "delete": "Supprimer la tâche…"
+    },
+    "status": {
+        "todo": "À faire",
+        "in_progress": "En cours",
+        "done": "Faite",
+        "skipped": "Ignorée"
     }
 }

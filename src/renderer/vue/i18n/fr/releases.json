@@ -4,5 +4,38 @@
         "single": "Single",
         "ep": "EP",
         "album": "Album"
+    },
+    "lede": {
+        "coming": "{n} à paraître",
+        "nothingComing": "Rien à paraître",
+        "out": "{n} déjà sortie | {n} déjà sorties",
+        "join": "{coming}, {out}.",
+        "single": "{part}."
+    },
+    "albumsEps": "Albums et EP",
+    "singles": "Singles",
+    "todayMark": "Aujourd’hui",
+    "legend": "La taille des pochettes suit les formats : albums 12″, EP 10″, singles 7″.",
+    "noun": {
+        "single": "single",
+        "ep": "EP",
+        "album": "album"
+    },
+    "typeDate": "{type}, {dayYear}",
+    "fromParent": "Extrait de {title}",
+    "singleCount": "{n} single | {n} singles",
+    "countdown": {
+        "noDate": "Pas encore de date",
+        "tomorrow": "Sort demain",
+        "today": "Sort aujourd’hui",
+        "outFor": "Sorti depuis {n} jour | Sorti depuis {n} jours",
+        "outSince": "Sorti depuis {monthYear}"
+    },
+    "newRelease": "Nouvelle sortie",
+    "empty": "Ta discographie commence ici. Ajoute l’EP en cours, ou les singles déjà sortis.",
+    "rule": {
+        "single": "1 à 3 titres de moins de 10 min chacun, moins de 30 min au total",
+        "ep": "4 à 6 titres, moins de 30 min au total, ou jusqu’à 3 dont un de 10 min ou plus",
+        "album": "7 titres ou plus, ou 30 min et plus"
     }
 }

@@ -1,0 +1,66 @@
+{
+    "kind": {
+        "folder": "Folder",
+        "logic_project": "Logic project",
+        "voice_memo": "Voice memo",
+        "demo": "Demo",
+        "mix": "Mix",
+        "master": "Master",
+        "stems": "Stems",
+        "artwork": "Artwork",
+        "visual": "Visual",
+        "lyrics": "Lyrics",
+        "notes": "Notes",
+        "other": "Other"
+    },
+    "type": {
+        "gimp": "GIMP image",
+        "raw": "RAW photo",
+        "psd": "Photoshop image",
+        "tiff": "TIFF image",
+        "heic": "HEIC photo"
+    },
+    "noPreview": "{type}. No preview here.",
+    "aiff": "AIFF plays in your default app.",
+    "caf": "CAF plays in your default app.",
+    "label": {
+        "master": "Master {n}",
+        "mix": "Mix {n}",
+        "demo": "Demo {n}"
+    },
+    "tag": {
+        "final": "Final",
+        "cover": "Cover",
+        "new": "New"
+    },
+    "edited": "Edited {day}",
+    "outside": "Linked by full path.",
+    "play": "Play",
+    "playNamed": "Play {name}",
+    "pause": "Pause",
+    "playAsB": "Play as B",
+    "compare": "Compare with mix",
+    "markFinal": "Mark as final master",
+    "attachStage": "Attach to a stage",
+    "attachSong": "Attach to the song",
+    "changeKind": "Change kind",
+    "rename": "Rename…",
+    "setVersion": "Set version…",
+    "unlink": "Unlink",
+    "locate": "Locate…",
+    "addFolderToLibrary": "Add this folder to the library…",
+    "linkFiles": "Link files",
+    "missing": "This file is no longer at {path}. Locate it, or unlink it if you deleted it.",
+    "rootMissing": "The {root} folder isn’t at {path} anymore.",
+    "openLibrary": "Open Library",
+    "unlinked": "Unlinked {name}. The file itself was not touched.",
+    "finalSet": "Master {n} is now the final master.",
+    "artworkSet": "Artwork set.",
+    "drop": {
+        "refused": "Open a song or a release to link files to it."
+    },
+    "linked": "Linked {n} file to {target}. | Linked {n} files to {target}.",
+    "linkedSkipped": "Linked {n} files. {name} was already linked.",
+    "linkedNone": "{name} was already linked.",
+    "useAsArtwork": "Use as artwork"
+}

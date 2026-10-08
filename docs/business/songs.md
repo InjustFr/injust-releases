@@ -53,6 +53,12 @@ Stages split a song's production into big steps. Louis improvises in session, so
 - **G7** **Complete stages** marks every open stage done: Vocal melody first, then the others in position order, so G3 holds whatever order Louis dragged the stages into. It is meant for back-catalogue songs. — `Song::completeAllStages()`
 - **G8** The default template lives in the code. Changing it only affects songs created afterwards. Keys are stable: they are stored in `stages.template_key` and used as i18n keys (`stages.<key>.title`, `stages.<key>.hint`); a key is never renamed, a new one is added instead. — `DefaultStageTemplate`, `StageKey`
 
+## Song views
+
+- A song summary names its **current stage** (G5) with its position and the number of stages, so lists say "Mixing, stage 12 of 13". — `SongViews` (`currentStage.position`, `stageCount`)
+- **Ink**: a song title is printed as dark as the song is finished. Its ink is the progress (G4) divided by 100, from the muted colour and a light weight at 0 to full ink at 1. A finished song with a final master (S7) is printed heavier still ("final"). The meaning is always repeated in words beside the title (the stage line or a percentage). — `inkOf()` in `songs/ink.ts`, `InkedTitle`
+- A release title on the shelf and in the sidebar takes the **release ink**: the mean ink of the songs on it, or full ink once the release is out (R3). — `releaseInk()`, `releaseInks()` in `songs/ink.ts`
+
 ## Stage template
 
 Order follows Louis's own words ("ideaing, arrangement, guitar tracking, drums programming") and his 2023 prototype's checkpoints (pre drums, pre vocals): the guitars are tracked against the demo drums, the final drums are programmed after them, and the bass locks to the final drums. The French column writes the no-break space before `: ;` as a normal space.

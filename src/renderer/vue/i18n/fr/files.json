@@ -1,0 +1,66 @@
+{
+    "kind": {
+        "folder": "Dossier",
+        "logic_project": "Projet Logic",
+        "voice_memo": "Mémo vocal",
+        "demo": "Démo",
+        "mix": "Mix",
+        "master": "Master",
+        "stems": "Stems",
+        "artwork": "Pochette",
+        "visual": "Visuel",
+        "lyrics": "Paroles",
+        "notes": "Notes",
+        "other": "Autre"
+    },
+    "type": {
+        "gimp": "Image GIMP",
+        "raw": "Photo RAW",
+        "psd": "Image Photoshop",
+        "tiff": "Image TIFF",
+        "heic": "Photo HEIC"
+    },
+    "noPreview": "{type}. Pas d’aperçu ici.",
+    "aiff": "L’AIFF se lit dans ton app par défaut.",
+    "caf": "Le CAF se lit dans ton app par défaut.",
+    "label": {
+        "master": "Master {n}",
+        "mix": "Mix {n}",
+        "demo": "Démo {n}"
+    },
+    "tag": {
+        "final": "Final",
+        "cover": "Pochette",
+        "new": "Nouveau"
+    },
+    "edited": "Modifié le {day}",
+    "outside": "Lié par son chemin complet.",
+    "play": "Lire",
+    "playNamed": "Lire {name}",
+    "pause": "Pause",
+    "playAsB": "Lire en B",
+    "compare": "Comparer avec le mix",
+    "markFinal": "Choisir comme master final",
+    "attachStage": "Rattacher à une étape",
+    "attachSong": "Rattacher au morceau",
+    "changeKind": "Changer le type",
+    "rename": "Renommer…",
+    "setVersion": "Changer la version…",
+    "unlink": "Retirer le lien",
+    "locate": "Localiser…",
+    "addFolderToLibrary": "Ajouter ce dossier à la bibliothèque…",
+    "linkFiles": "Lier des fichiers",
+    "missing": "Ce fichier n’est plus à {path}. Localise-le, ou retire le lien si tu l’as supprimé.",
+    "rootMissing": "Le dossier {root} n’est plus à {path}.",
+    "openLibrary": "Ouvrir la bibliothèque",
+    "unlinked": "Lien vers {name} retiré. Le fichier n’a pas été touché.",
+    "finalSet": "Le master {n} est maintenant le master final.",
+    "artworkSet": "Pochette choisie.",
+    "drop": {
+        "refused": "Ouvre un morceau ou une sortie pour y lier des fichiers."
+    },
+    "linked": "{n} fichier lié à {target}. | {n} fichiers liés à {target}.",
+    "linkedSkipped": "{n} fichiers liés. {name} était déjà lié.",
+    "linkedNone": "{name} était déjà lié.",
+    "useAsArtwork": "Utiliser comme pochette"
+}

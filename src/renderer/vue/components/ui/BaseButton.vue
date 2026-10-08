@@ -1,7 +1,7 @@
 <script setup lang="ts">
 withDefaults(
     defineProps<{
-        variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+        variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'destructive';
         size?: 'default' | 'compact';
         type?: 'button' | 'submit';
         loading?: boolean;
@@ -74,6 +74,20 @@ withDefaults(
 .button--danger {
     border-color: var(--color-late-mark);
     color: var(--color-late);
+}
+
+.button--danger:hover:not(:disabled) {
+    background: var(--color-hover);
+}
+
+.button--destructive {
+    border-color: var(--color-danger);
+    background: var(--color-danger);
+    color: var(--color-on-danger);
+}
+
+.button--destructive:active:not(:disabled) {
+    background: color-mix(in oklch, var(--color-danger) 85%, var(--color-bg));
 }
 
 .button:disabled {

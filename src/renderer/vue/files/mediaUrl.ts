@@ -10,3 +10,7 @@ export function mediaUrl(file: MediaCandidate): string | null {
     }
     return `${MEDIA_ORIGIN}${encodeURIComponent(file.id)}`;
 }
+
+export function linkUrl(linkId: string): string {
+    return `${MEDIA_ORIGIN}${encodeURIComponent(linkId)}`;
+}

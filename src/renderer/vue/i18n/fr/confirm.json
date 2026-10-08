@@ -1,0 +1,27 @@
+{
+    "deleteRelease": {
+        "title": "Supprimer {title} ?",
+        "body": "Sa tracklist, son plan et ses liens sont supprimés. Ses morceaux restent dans ta bibliothèque, ses singles deviennent indépendants, et aucun fichier n’est touché.",
+        "action": "Supprimer la sortie"
+    },
+    "deleteSingle": {
+        "title": "Supprimer le single {title} ?",
+        "body": "Son plan ({n} tâches, dont {done} faites) est supprimé. Le morceau reste sur {parent}.",
+        "action": "Supprimer le single"
+    },
+    "removeDate": {
+        "title": "Retirer la date de sortie ?",
+        "body": "Le plan garde ses tâches sans dates. Les dates fixées restent.",
+        "action": "Retirer la date"
+    },
+    "unlinkFinal": {
+        "title": "Retirer le lien du master {n} ?",
+        "body": "C’est le master final de {song}. Le fichier lui-même n’est pas touché.",
+        "action": "Retirer le lien"
+    },
+    "unlinkCover": {
+        "title": "Retirer le lien de {name} ?",
+        "body": "C’est la pochette de {title}. Le fichier lui-même n’est pas touché.",
+        "action": "Retirer le lien"
+    }
+}

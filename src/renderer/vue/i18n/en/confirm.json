@@ -1,0 +1,27 @@
+{
+    "deleteRelease": {
+        "title": "Delete {title}?",
+        "body": "Its tracklist, plan and links are deleted. Its songs stay in your library, its singles become standalone, and no file is touched.",
+        "action": "Delete release"
+    },
+    "deleteSingle": {
+        "title": "Delete the single {title}?",
+        "body": "Its plan ({n} steps, {done} done) is deleted. The song stays on {parent}.",
+        "action": "Delete single"
+    },
+    "removeDate": {
+        "title": "Remove the release date?",
+        "body": "The plan keeps its steps without dates. Fixed dates stay.",
+        "action": "Remove date"
+    },
+    "unlinkFinal": {
+        "title": "Unlink master {n}?",
+        "body": "It’s the final master of {song}. The file itself is not touched.",
+        "action": "Unlink"
+    },
+    "unlinkCover": {
+        "title": "Unlink {name}?",
+        "body": "It’s the artwork of {title}. The file itself is not touched.",
+        "action": "Unlink"
+    }
+}

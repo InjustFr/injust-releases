@@ -1,3 +1,16 @@
 {
-    "title": "Morceaux"
+    "title": "Morceaux",
+    "importFolders": "Importer des dossiers de morceaux",
+    "addSong": "Ajouter un morceau",
+    "add": {
+        "title": "Ajouter un morceau",
+        "name": "Titre",
+        "recording": "Partir d’un enregistrement",
+        "chooseRecording": "Choisir un enregistrement…",
+        "release": "Ajouter à une sortie",
+        "noRelease": "Aucune sortie",
+        "submit": "Ajouter le morceau",
+        "done": "{title} ajouté.",
+        "doneToRelease": "{title} ajouté à {release}."
+    }
 }

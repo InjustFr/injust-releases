@@ -4,5 +4,38 @@
         "single": "Single",
         "ep": "EP",
         "album": "Album"
+    },
+    "lede": {
+        "coming": "{n} coming",
+        "nothingComing": "Nothing coming",
+        "out": "{n} out | {n} out",
+        "join": "{coming}, {out}.",
+        "single": "{part}."
+    },
+    "albumsEps": "Albums and EPs",
+    "singles": "Singles",
+    "todayMark": "Today",
+    "legend": "Sleeve sizes follow the record formats: 12″ albums, 10″ EPs, 7″ singles.",
+    "noun": {
+        "single": "single",
+        "ep": "EP",
+        "album": "album"
+    },
+    "typeDate": "{type}, {dayYear}",
+    "fromParent": "From {title}",
+    "singleCount": "{n} single | {n} singles",
+    "countdown": {
+        "noDate": "No date yet",
+        "tomorrow": "Out tomorrow",
+        "today": "Out today",
+        "outFor": "Out for {n} day | Out for {n} days",
+        "outSince": "Out since {monthYear}"
+    },
+    "newRelease": "New release",
+    "empty": "Your discography starts here. Add the EP you’re making, or the singles already out.",
+    "rule": {
+        "single": "1 to 3 songs, each under 10 min, under 30 min in all",
+        "ep": "4 to 6 songs under 30 min in all, or up to 3 with one of 10 min or more",
+        "album": "7 songs or more, or 30 min and up"
     }
 }

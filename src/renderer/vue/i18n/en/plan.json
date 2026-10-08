@@ -32,5 +32,22 @@
         "reuse": "Reuse the ISRC of {song}: {isrc}.",
         "missing": "{song} is already out as a single, but its ISRC isn’t recorded.",
         "copied": "ISRC copied."
+    },
+    "menu": {
+        "edit": "Edit step…",
+        "inProgress": "Mark as in progress",
+        "skip": "Skip step",
+        "reopen": "Reopen step",
+        "link": "Link files…",
+        "move": "Move to another day…",
+        "pin": "Fix this date",
+        "unpin": "Let it move with the release",
+        "delete": "Delete step…"
+    },
+    "status": {
+        "todo": "To do",
+        "in_progress": "In progress",
+        "done": "Done",
+        "skipped": "Skipped"
     }
 }

@@ -1,0 +1,58 @@
+{
+    "lede": {
+        "collection": "{type} of {n} song, | {type} of {n} songs,",
+        "singleOf": "Single from {parent},",
+        "single": "Single,",
+        "outOn": "out {longDate}, in {n} days.",
+        "beforeParent": "out {longDate}, {weeks} weeks before the {parentType}.",
+        "tomorrow": "out tomorrow, {longDate}.",
+        "today": "out today.",
+        "outFor": "out for {n} day, since {longDate}. | out for {n} days, since {longDate}.",
+        "outSince": "out since {longDate}.",
+        "noDate": "No release date yet.",
+        "late": "One step is late. | {n} steps are late."
+    },
+    "setReleaseDate": "Set release date",
+    "changeReleaseDate": "Change release date",
+    "editRelease": "Edit release…",
+    "changeType": "Change type…",
+    "attach": "Attach to an EP or album…",
+    "detach": "Detach from {parent}",
+    "restoreTemplate": "Restore template steps",
+    "showFolder": "Show folder in Finder",
+    "delete": "Delete release…",
+    "deleted": "Deleted {title}.",
+    "artwork": {
+        "alt": "{title} artwork"
+    },
+    "p13": {
+        "date": "{title} is already uploaded to DistroKid. Change the date there too: a new upload starts delivery over and can cost the pitch. The pre-save, Canvas and cover reveal also carry the old date.",
+        "type": "{title} is already uploaded to DistroKid. Change the type there too: a new upload starts delivery over and can cost the pitch."
+    },
+    "date": {
+        "field": "Release date",
+        "remove": "Remove the date",
+        "moveSingles": "Move the singles too",
+        "moveSinglesHint": "{singles} moves by the same number of days. | {singles} move by the same number of days.",
+        "notFriday": "That’s a {weekday}. Streaming services refresh their playlists on Fridays.",
+        "useFriday": "Use {day}",
+        "past": "This date has passed: the release is entered as already out, with no plan.",
+        "set": "Release date set to {dayYear}. The plan has {n} steps.",
+        "moved": "Release date moved to {dayYear}. The plan moved with it.",
+        "removed": "Release date removed."
+    },
+    "new": {
+        "title": "New release",
+        "name": "Title",
+        "type": "Type",
+        "date": "Release date",
+        "submit": "Create release",
+        "created": "Created {title}."
+    },
+    "type": {
+        "title": "Change type",
+        "consequence": "The plan switches to the {type} template. Steps you’ve done, skipped, moved or added stay; untouched steps the {type} plan doesn’t have are removed.",
+        "submit": "Change type",
+        "changed": "Type changed to {type}."
+    }
+}

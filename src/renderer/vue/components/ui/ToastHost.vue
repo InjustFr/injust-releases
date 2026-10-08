@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue';
-import { ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui';
+import { ToastAction, ToastClose, ToastDescription, ToastProvider, ToastRoot, ToastViewport } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { useToast } from '../../composables/useToast';
 
 const { t } = useI18n();
 const { toasts, dismiss } = useToast();
+
+async function run(id: number, action: () => void | Promise<void>): Promise<void> {
+    dismiss(id);
+    await action();
+}
 </script>
 
 <template>
@@ -20,6 +25,9 @@ const { toasts, dismiss } = useToast();
             @update:open="(open: boolean) => !open && dismiss(toast.id)"
         >
             <ToastDescription class="toast__message">{{ toast.message }}</ToastDescription>
+            <ToastAction v-if="toast.action !== null" as-child :alt-text="toast.action.label">
+                <button type="button" class="toast__action" @click="run(toast.id, toast.action.run)">{{ toast.action.label }}</button>
+            </ToastAction>
             <ToastClose class="toast__close" :aria-label="t('ui.dismiss')"><X class="toast__close-icon" aria-hidden="true" /></ToastClose>
         </ToastRoot>
         <ToastViewport class="toast-host" />
@@ -62,6 +70,22 @@ const { toasts, dismiss } = useToast();
 .toast__message {
     flex: 1;
     font: 400 var(--notes-small) / 1.55 var(--font-notes);
+}
+
+.toast__action {
+    flex-shrink: 0;
+    height: var(--control-height-compact);
+    margin: calc(-1 * var(--space-1)) 0;
+    padding: 0 var(--space-3);
+    border: var(--rule) solid var(--color-subtle);
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--color-ink);
+    font: 500 var(--text-meta) / 1 var(--font-sleeve);
+}
+
+.toast__action:hover {
+    background: var(--color-hover);
 }
 
 .toast__close {

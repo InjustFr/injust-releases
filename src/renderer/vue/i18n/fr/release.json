@@ -1,0 +1,58 @@
+{
+    "lede": {
+        "collection": "{type} de {n} titre, | {type} de {n} titres,",
+        "singleOf": "Single extrait de {parent},",
+        "single": "Single,",
+        "outOn": "sortie le {longDate}, dans {n} jours.",
+        "beforeParent": "sortie le {longDate}, {weeks} semaines avant l’{parentType}.",
+        "tomorrow": "sortie demain, {longDate}.",
+        "today": "sortie aujourd’hui.",
+        "outFor": "sorti depuis {n} jour, le {longDate}. | sorti depuis {n} jours, le {longDate}.",
+        "outSince": "sorti depuis le {longDate}.",
+        "noDate": "Pas encore de date de sortie.",
+        "late": "Une tâche est en retard. | {n} tâches sont en retard."
+    },
+    "setReleaseDate": "Fixer la date de sortie",
+    "changeReleaseDate": "Changer la date de sortie",
+    "editRelease": "Modifier la sortie…",
+    "changeType": "Changer le type…",
+    "attach": "Rattacher à un EP ou un album…",
+    "detach": "Détacher de {parent}",
+    "restoreTemplate": "Rétablir les tâches du modèle",
+    "showFolder": "Afficher le dossier dans le Finder",
+    "delete": "Supprimer la sortie…",
+    "deleted": "{title} supprimée.",
+    "artwork": {
+        "alt": "Pochette de {title}"
+    },
+    "p13": {
+        "date": "{title} est déjà envoyée sur DistroKid. Change aussi la date là-bas : un nouvel envoi relance la livraison et peut coûter le pitch. La pré-sauvegarde, le Canvas et la révélation de la pochette portent aussi l’ancienne date.",
+        "type": "{title} est déjà envoyée sur DistroKid. Change aussi le type là-bas : un nouvel envoi relance la livraison et peut coûter le pitch."
+    },
+    "date": {
+        "field": "Date de sortie",
+        "remove": "Retirer la date",
+        "moveSingles": "Déplacer aussi les singles",
+        "moveSinglesHint": "{singles} bouge du même nombre de jours. | {singles} bougent du même nombre de jours.",
+        "notFriday": "C’est un {weekday}. Les plateformes renouvellent leurs playlists le vendredi.",
+        "useFriday": "Prendre le {day}",
+        "past": "Cette date est passée : la sortie est enregistrée comme déjà parue, sans plan.",
+        "set": "Date de sortie fixée au {dayYear}. Le plan compte {n} tâches.",
+        "moved": "Date de sortie déplacée au {dayYear}. Le plan a suivi.",
+        "removed": "Date de sortie retirée."
+    },
+    "new": {
+        "title": "Nouvelle sortie",
+        "name": "Titre",
+        "type": "Type",
+        "date": "Date de sortie",
+        "submit": "Créer la sortie",
+        "created": "{title} créée."
+    },
+    "type": {
+        "title": "Changer le type",
+        "consequence": "Le plan passe au modèle {type}. Les tâches faites, ignorées, déplacées ou ajoutées restent ; les tâches intactes absentes du plan {type} sont retirées.",
+        "submit": "Changer le type",
+        "changed": "Type changé : {type}."
+    }
+}

@@ -1,3 +1,42 @@
 {
-    "title": "What’s next"
+    "title": "What’s next",
+    "lede": {
+        "date": "{longDate}.",
+        "late": "One deadline is late. | {n} deadlines are late.",
+        "due": "One is due by Friday. | {n} are due by Friday.",
+        "dueOnly": "One deadline is due by Friday. | {n} deadlines are due by Friday.",
+        "nothingElse": "Nothing else is due this week.",
+        "quiet": "Nothing is due this week. Next: {step}, {day}.",
+        "nothingDue": "Nothing is due this week.",
+        "noDates": "Nothing is dated yet.",
+        "empty": "Nothing here yet."
+    },
+    "steps": "Release steps",
+    "studio": "In the studio",
+    "late": "Late",
+    "today": "Today, {day}",
+    "thisWeek": "This week, until {day}",
+    "nextWeek": "Next week, until {day}",
+    "weekOf": "Week of {day}",
+    "nothingDue": "Nothing due.",
+    "showMore": "Show {n} more, until {day}",
+    "beyond": "{n} more after {day}, on each release’s plan.",
+    "unscheduled": "{title} has no release date yet.",
+    "stageFor": "{stage} for {release}",
+    "stageStarted": "{stage}, started",
+    "stageOf": "{stage} of {song}",
+    "gateLine": "{release}. {count}.",
+    "studioLine": "{stage}, stage {position} of {total}.",
+    "studioNeeded": "Needed {day} for {release}.",
+    "studioNeededLate": "Needed {day} for {release}, {late}.",
+    "ideas": "{n} idea in Songs | {n} ideas in Songs",
+    "ticked": "Marked {title} as done.",
+    "quiet": "Nothing due before {day}. First up: {step}, for {release}.",
+    "empty": {
+        "firstRun": "Bring in your song folders, then add the release you’re working on.",
+        "noDates": "Set a release date to get a plan that counts back from it.",
+        "studio": "No song in progress. Pick an idea in Songs and start its first stage."
+    },
+    "openInPlan": "Open in the plan",
+    "openSong": "Open song"
 }
