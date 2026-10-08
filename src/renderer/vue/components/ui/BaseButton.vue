@@ -1,0 +1,103 @@
+<script setup lang="ts">
+withDefaults(
+    defineProps<{
+        variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+        size?: 'default' | 'compact';
+        type?: 'button' | 'submit';
+        loading?: boolean;
+        disabled?: boolean;
+    }>(),
+    { variant: 'secondary', size: 'default', type: 'button', loading: false, disabled: false },
+);
+</script>
+
+<template>
+    <button
+        :type="type"
+        :class="['button', `button--${variant}`, `button--${size}`]"
+        :disabled="disabled || loading"
+        :aria-busy="loading || undefined"
+    >
+        <span v-if="loading" class="button__spinner" aria-hidden="true" />
+        <slot />
+    </button>
+</template>
+
+<style scoped>
+.button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    height: var(--control-height);
+    padding: 0 0.875rem;
+    border: var(--rule) solid transparent;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--color-ink);
+    font: 500 var(--text-ui) / 1 var(--font-sleeve);
+    white-space: nowrap;
+    user-select: none;
+}
+
+.button--compact {
+    height: var(--control-height-compact);
+    padding: 0 var(--space-3);
+    font-size: var(--text-meta);
+}
+
+.button--primary {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-on-ink);
+}
+
+.button--primary:active:not(:disabled) {
+    background: color-mix(in oklch, var(--color-ink) 85%, var(--color-bg));
+}
+
+.button--secondary {
+    border-color: var(--color-subtle);
+}
+
+.button--secondary:hover:not(:disabled),
+.button--ghost:hover:not(:disabled) {
+    background: var(--color-hover);
+}
+
+.button--secondary:active:not(:disabled),
+.button--ghost:active:not(:disabled) {
+    background: var(--color-selected);
+}
+
+.button--danger {
+    border-color: var(--color-late-mark);
+    color: var(--color-late);
+}
+
+.button:disabled {
+    border-color: var(--color-subtle);
+    background: transparent;
+    color: var(--color-muted);
+}
+
+.button--ghost:disabled {
+    border-color: transparent;
+}
+
+.button__spinner {
+    width: 0.875rem;
+    height: 0.875rem;
+    border: var(--focus-width) solid currentColor;
+    border-right-color: transparent;
+    border-radius: var(--radius-sound);
+    animation: button-spin 0.7s linear infinite;
+}
+
+@keyframes button-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+</style>

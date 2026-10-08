@@ -1,0 +1,18 @@
+{
+    "skipToContent": "Skip to content",
+    "back": "Back",
+    "forward": "Forward",
+    "hideSidebar": "Hide sidebar",
+    "showSidebar": "Show sidebar",
+    "tooltipWithKeys": "{label} ({keys})",
+    "dismiss": "Dismiss",
+    "dragToReorder": "Drag to reorder",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "tagNew": "New",
+    "inProgressDesc": "In progress",
+    "skippedDesc": "Skipped",
+    "lockedDesc": "Locked",
+    "navigation": "Navigation",
+    "notifications": "Notifications"
+}

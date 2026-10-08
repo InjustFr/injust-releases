@@ -1,0 +1,53 @@
+{
+    "title": "Réglages",
+    "language": {
+        "title": "Langue",
+        "follow": "Comme macOS ({language})",
+        "en": "English",
+        "fr": "Français",
+        "changed": "Langue : {language}."
+    },
+    "appearance": {
+        "title": "Apparence",
+        "system": "Comme macOS",
+        "light": "Clair",
+        "dark": "Sombre"
+    },
+    "library": {
+        "title": "Dossiers de bibliothèque",
+        "open": "Ouvrir la bibliothèque"
+    },
+    "backups": {
+        "title": "Sauvegardes",
+        "auto": "Sauvegarder automatiquement",
+        "folder": "Dossier",
+        "choose": "Choisir…",
+        "policy": "Sauvegarde 10 minutes après une modification et à la fermeture. Un fichier par jour ; les 30 plus récents sont gardés.",
+        "last": "Dernière sauvegarde {when}.",
+        "never": "Aucune sauvegarde pour l’instant.",
+        "failed": "La dernière sauvegarde a échoué {when} : {message} Vérifie que le dossier existe toujours, ou choisis-en un autre.",
+        "now": "Sauvegarder maintenant",
+        "done": "Sauvegardé dans {folder}."
+    },
+    "when": {
+        "today": "aujourd’hui à {time}",
+        "on": "le {day} à {time}"
+    },
+    "data": {
+        "title": "Données",
+        "help": "Garde la base hors de Nextcloud : une base synchronisée pendant qu’elle est ouverte s’abîme. Les sauvegardes, elles, vont dans Nextcloud.",
+        "export": "Exporter les données…",
+        "restore": "Restaurer depuis un export…",
+        "exported": "{n} lignes exportées dans {file}."
+    },
+    "about": {
+        "title": "À propos",
+        "versions": "Injust Releases {app}. Electron {electron}, Chromium {chrome}, Node {node}, SQLite {sqlite}.",
+        "credits": "Crédits et licences",
+        "shortcuts": "Raccourcis clavier"
+    },
+    "boot": {
+        "restored": "Tes données ont été restaurées depuis l’export : {n} lignes.",
+        "failed": "La restauration n’a pas eu lieu : {error} Tes données sont inchangées."
+    }
+}

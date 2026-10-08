@@ -1,0 +1,18 @@
+{
+    "skipToContent": "Aller au contenu",
+    "back": "Précédent",
+    "forward": "Suivant",
+    "hideSidebar": "Masquer la barre latérale",
+    "showSidebar": "Afficher la barre latérale",
+    "tooltipWithKeys": "{label} ({keys})",
+    "dismiss": "Fermer",
+    "dragToReorder": "Glisser pour réordonner",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "tagNew": "Nouveau",
+    "inProgressDesc": "En cours",
+    "skippedDesc": "Ignorée",
+    "lockedDesc": "Verrouillée",
+    "navigation": "Navigation",
+    "notifications": "Notifications"
+}

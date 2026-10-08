@@ -1,0 +1,84 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, test } from './support/app';
+
+test('the app starts on What’s next with its own data folder', async ({ page, sandbox }) => {
+    await expect(page.getByRole('heading', { level: 1, name: 'What’s next' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Navigation' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'injust' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'What’s next' })).toHaveAttribute('aria-current', 'page');
+    expect(page.url()).toBe('app://renderer/index.html#/next');
+    expect(existsSync(join(sandbox.userData, 'injust-releases.sqlite'))).toBe(true);
+    expect(existsSync(join(sandbox.home, 'Library'))).toBe(false);
+});
+
+test('the sidebar navigates between the sections', async ({ page }) => {
+    for (const [link, heading] of [
+        ['Releases', 'Releases'],
+        ['Songs', 'Songs'],
+        ['Library', 'Library'],
+        ['Settings', 'Settings'],
+    ] as const) {
+        await page.getByRole('link', { name: link, exact: true }).click();
+        await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+        await expect(page.getByRole('link', { name: link, exact: true })).toHaveAttribute('aria-current', 'page');
+    }
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
+});
+
+test('an unknown route shows the not-found page', async ({ page }) => {
+    await page.evaluate(() => {
+        window.location.hash = '#/nowhere';
+    });
+    await expect(page.getByRole('heading', { level: 1, name: 'This page doesn’t exist' })).toBeVisible();
+    await page.getByRole('button', { name: 'Go to What’s next' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'What’s next' })).toBeVisible();
+});
+
+test('the native menu navigates', async ({ app, page }) => {
+    await app.evaluate(({ Menu }) => {
+        const settings = Menu.getApplicationMenu()?.items[0]?.submenu?.items.find((item) => item.accelerator === 'CmdOrCtrl+,');
+        settings?.click();
+    });
+    await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+});
+
+test('the window keeps a 720 × 560 minimum and switches to the rail without horizontal scroll', async ({ app, page }) => {
+    const minimum = await app.evaluate(({ BrowserWindow }) => {
+        const window = BrowserWindow.getAllWindows()[0];
+        window?.setSize(400, 300);
+        return window?.getMinimumSize();
+    });
+    expect(minimum).toEqual([720, 560]);
+    await expect(page.getByRole('link', { name: 'injust' })).toBeHidden();
+    await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
+    for (const hash of ['#/next', '#/settings', '#/credits']) {
+        await page.evaluate((target) => {
+            window.location.hash = target;
+        }, hash);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    }
+});
+
+test('the page is isolated from Node and served with a strict policy', async ({ app, page }) => {
+    expect(await page.evaluate(() => typeof (window as unknown as { require?: unknown }).require)).toBe('undefined');
+    expect(await page.evaluate(() => typeof (window as unknown as { process?: unknown }).process)).toBe('undefined');
+    expect(await page.evaluate(() => Object.keys(window.injust).sort())).toEqual(['invoke', 'on', 'pathForFile']);
+    const header = await app.evaluate(async ({ net }) =>
+        (await net.fetch('app://renderer/index.html')).headers.get('content-security-policy'),
+    );
+    expect(header).toContain("script-src 'self'");
+    expect(header).toContain("frame-ancestors 'none'");
+    expect(await app.evaluate(async ({ net }) => (await net.fetch('app://renderer/../package.json')).status)).toBe(404);
+    const refused = await page.evaluate(() =>
+        window.injust.invoke('drop-database' as never, {} as never).then(
+            () => 'ok',
+            (error: unknown) => String(error),
+        ),
+    );
+    expect(refused).toContain('Unknown channel');
+    const smuggled = await page.evaluate(() => window.injust.invoke('show-session', { path: '/etc/passwd' } as never));
+    expect(smuggled).toMatchObject({ ok: false, error: { type: 'validation' } });
+});

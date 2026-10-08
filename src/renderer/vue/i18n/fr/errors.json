@@ -1,0 +1,82 @@
+{
+    "shared": {
+        "not_found": {
+            "release": "Cette sortie n’existe plus.",
+            "song": "Ce morceau n’existe plus.",
+            "stage": "Cette étape n’existe plus.",
+            "step": "Cette tâche du plan n’existe plus.",
+            "file": "Ce lien de fichier n’existe plus.",
+            "root": "Ce dossier de bibliothèque n’existe plus."
+        },
+        "invalid_day": "« {day} » n’est pas une date valide.",
+        "forbidden": "Cette requête a été bloquée.",
+        "unexpected": "Un problème est survenu. Réessaie."
+    },
+    "release": {
+        "empty_title": "Donne un titre à la sortie.",
+        "invalid_upc": "« {upc} » n’est pas un UPC : utilise 12 ou 13 chiffres.",
+        "duplicate_upc": "« {upc} » appartient déjà à « {release} ».",
+        "parent_not_ep_or_album": "Un single ne peut appartenir qu’à un EP ou un album, et « {parent} » n’en est pas un.",
+        "only_singles_have_parents": "Seul un single peut appartenir à une autre sortie. Détache-le d’abord.",
+        "has_singles": "Cette sortie a des singles, elle ne peut pas devenir un single.",
+        "single_not_before_parent": "« {single} » doit sortir avant « {parent} » ({day}).",
+        "song_already_single": "« {song} » est déjà un single de cette sortie.",
+        "single_shifted_into_past": "Déplacer aussi les singles mettrait « {single} » au {day}, qui n’est pas après aujourd’hui. Déplace d’abord ce single toi-même.",
+        "single_has_no_tracks": "« {single} » n’a pas encore de titre. Ajoute son morceau avant de le rattacher.",
+        "cover_not_image": "La pochette doit être une image PNG, JPEG, WebP ou GIF.",
+        "cover_not_linked": "Lie l’image à cette sortie avant d’en faire la pochette.",
+        "not_out": "« {title} » n’est pas encore sortie."
+    },
+    "track": {
+        "already_on_release": "« {song} » est déjà sur cette sortie.",
+        "not_on_release": "« {song} » n’est pas sur cette sortie.",
+        "order_mismatch": "La tracklist a changé entre-temps. Réessaie.",
+        "is_a_single": "« {song} » sort en single (« {single} »). Détache ou supprime le single d’abord.",
+        "single_needs_its_song": "« {single} » se retrouverait sans titre. Détache ou supprime plutôt le single."
+    },
+    "song": {
+        "empty_title": "Donne un titre au morceau.",
+        "invalid_bpm": "Le tempo doit être compris entre 20 et 400 BPM.",
+        "unknown_key": "Tonalité inconnue « {key} ».",
+        "invalid_duration": "La durée doit être comprise entre 1 seconde et 99:59.",
+        "invalid_isrc": "« {isrc} » n’est pas un ISRC (par exemple FRX202612345).",
+        "duplicate_isrc": "« {isrc} » appartient déjà à « {song} ».",
+        "on_upcoming_release": "« {release} » contient encore ce morceau. Retire-le de la tracklist avant de le mettre de côté.",
+        "final_master_not_linked": "Le master final doit être un master lié à ce morceau."
+    },
+    "stage": {
+        "empty_title": "Donne un nom à l’étape.",
+        "lyrics_before_melody": "Commence la mélodie vocale avant les paroles.",
+        "lyrics_done_before_melody": "Termine la mélodie vocale avant de marquer les paroles comme faites.",
+        "order_mismatch": "Les étapes ont changé entre-temps. Réessaie."
+    },
+    "step": {
+        "empty_title": "Donne un titre à la tâche.",
+        "offset_out_of_range": "Une tâche doit se situer entre {min} et {max} jours de la date de sortie.",
+        "needs_release_date": "Choisis une date de sortie avant de fixer une échéance.",
+        "template_not_deletable": "Les tâches du modèle ne se suppriment pas. Ignore-la plutôt.",
+        "gated_automatic": "Cette tâche se valide toute seule quand tous les morceaux y arrivent."
+    },
+    "file": {
+        "kind_not_allowed": "Un fichier de type {kind} ne peut pas être lié ici.",
+        "already_linked": "« {name} » est déjà lié ici.",
+        "not_found_on_disk": "« {name} » est introuvable sur le disque.",
+        "cannot_open": "macOS n’a pas pu ouvrir « {name} ».",
+        "not_openable": "Injust Releases n’ouvre pas ce type de fichier. Affiche « {name} » dans le Finder à la place.",
+        "not_playable": "« {name} » ne peut pas être lu ni prévisualisé ici. Ouvre-le dans son app par défaut.",
+        "invalid_version": "La version doit être comprise entre 1 et 999."
+    },
+    "library": {
+        "empty_name": "Donne un nom au dossier.",
+        "duplicate_name": "Un dossier de bibliothèque s’appelle déjà « {name} ».",
+        "duplicate_path": "Ce dossier est déjà dans la bibliothèque.",
+        "nested_root": "Ce dossier chevauche « {other} », déjà dans la bibliothèque.",
+        "not_a_directory": "« {name} » n’est pas un dossier."
+    },
+    "data": {
+        "backup_folder_unavailable": "Impossible d’écrire les sauvegardes dans {folder}.",
+        "backup_not_configured": "Choisis d’abord un dossier de sauvegarde.",
+        "not_an_export": "« {name} » n’est pas un export d’Injust Releases.",
+        "newer_export": "Cet export vient d’une version plus récente de l’app (schéma {version}). Mets l’app à jour d’abord."
+    }
+}

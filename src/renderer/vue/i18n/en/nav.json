@@ -1,0 +1,15 @@
+{
+    "next": "What’s next",
+    "releases": "Releases",
+    "songs": "Songs",
+    "library": "Library",
+    "settings": "Settings",
+    "credits": "Credits and licences",
+    "comingOut": "Coming out",
+    "newRelease": "New release",
+    "allReleases": "All releases",
+    "lateCount": "{n} late",
+    "lateCountAria": "{n} late deadline | {n} late deadlines",
+    "releaseWhen": "{day}, {countdown}",
+    "nothingScheduled": "Nothing scheduled."
+}

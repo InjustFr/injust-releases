@@ -1,0 +1,13 @@
+{
+    "required": "Required.",
+    "too_long": "Too long.",
+    "invalid_date": "Not a valid date.",
+    "invalid_id": "Unknown item.",
+    "invalid_choice": "Not a valid choice.",
+    "invalid_number": "Not a valid number.",
+    "too_many": "Too many items.",
+    "invalid_path": "Not a valid file path.",
+    "invalid_url": "Not a valid web address.",
+    "unexpected_field": "Unexpected field.",
+    "invalid_payload": "Invalid request."
+}

@@ -1,0 +1,78 @@
+import { _electron as electron, test as base, type ElectronApplication, type Page } from '@playwright/test';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+export const PROJECT_ROOT = resolve(import.meta.dirname, '../../..');
+export const E2E_NOW = '2026-10-08T09:00:00+02:00';
+
+export interface Sandbox {
+    root: string;
+    home: string;
+    userData: string;
+    dispose(): void;
+}
+
+export function createSandbox(): Sandbox {
+    const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'injust-e2e-')));
+    const home = join(root, 'home');
+    const userData = join(root, 'userData');
+    mkdirSync(home, { recursive: true });
+    mkdirSync(userData, { recursive: true });
+    return {
+        root,
+        home,
+        userData,
+        dispose: () => {
+            rmSync(root, { recursive: true, force: true });
+        },
+    };
+}
+
+export function launch(sandbox: Sandbox): Promise<ElectronApplication> {
+    const env: Record<string, string> = {};
+    for (const [key, value] of Object.entries(process.env)) {
+        if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE' && key !== 'ELECTRON_RENDERER_URL') {
+            env[key] = value;
+        }
+    }
+    return electron.launch({
+        args: ['--disable-audio-output', '--use-mock-keychain', PROJECT_ROOT],
+        cwd: PROJECT_ROOT,
+        colorScheme: null,
+        env: {
+            ...env,
+            HOME: sandbox.home,
+            INJUST_E2E: '1',
+            INJUST_USER_DATA_DIR: sandbox.userData,
+            INJUST_NOW: E2E_NOW,
+            INJUST_SYSTEM_LANGUAGES: 'en-GB',
+            TZ: 'Europe/Paris',
+            LANG: 'en_GB.UTF-8',
+        },
+    });
+}
+
+export async function mainWindow(app: ElectronApplication): Promise<Page> {
+    const page = await app.firstWindow();
+    await page.waitForLoadState('domcontentloaded');
+    return page;
+}
+
+export const test = base.extend<{ sandbox: Sandbox; app: ElectronApplication; page: Page }>({
+    sandbox: async ({}, use) => {
+        const sandbox = createSandbox();
+        await use(sandbox);
+        sandbox.dispose();
+    },
+    app: async ({ sandbox }, use) => {
+        const app = await launch(sandbox);
+        await use(app);
+        await app.close();
+    },
+    page: async ({ app }, use) => {
+        await use(await mainWindow(app));
+    },
+});
+
+export { expect } from '@playwright/test';

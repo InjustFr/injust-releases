@@ -1,0 +1,53 @@
+{
+    "title": "Settings",
+    "language": {
+        "title": "Language",
+        "follow": "Follow macOS ({language})",
+        "en": "English",
+        "fr": "Français",
+        "changed": "Language: {language}."
+    },
+    "appearance": {
+        "title": "Appearance",
+        "system": "Match macOS",
+        "light": "Light",
+        "dark": "Dark"
+    },
+    "library": {
+        "title": "Library folders",
+        "open": "Open Library"
+    },
+    "backups": {
+        "title": "Backups",
+        "auto": "Back up automatically",
+        "folder": "Folder",
+        "choose": "Choose…",
+        "policy": "Backs up 10 minutes after a change and when you quit. One file a day; the 30 newest are kept.",
+        "last": "Last backup {when}.",
+        "never": "No backup yet.",
+        "failed": "The last backup failed {when}: {message} Check that the folder is still there, or choose another.",
+        "now": "Back up now",
+        "done": "Backed up to {folder}."
+    },
+    "when": {
+        "today": "today at {time}",
+        "on": "on {day} at {time}"
+    },
+    "data": {
+        "title": "Data",
+        "help": "Keep the database out of Nextcloud: a database that syncs while it’s open gets damaged. Backups go to Nextcloud instead.",
+        "export": "Export data…",
+        "restore": "Restore from export…",
+        "exported": "Exported {n} rows to {file}."
+    },
+    "about": {
+        "title": "About",
+        "versions": "Injust Releases {app}. Electron {electron}, Chromium {chrome}, Node {node}, SQLite {sqlite}.",
+        "credits": "Credits and licences",
+        "shortcuts": "Keyboard shortcuts"
+    },
+    "boot": {
+        "restored": "Your data was restored from the export: {n} rows.",
+        "failed": "The restore didn’t happen: {error} Your data is unchanged."
+    }
+}

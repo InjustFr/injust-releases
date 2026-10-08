@@ -1,0 +1,15 @@
+{
+    "next": "À faire",
+    "releases": "Sorties",
+    "songs": "Morceaux",
+    "library": "Bibliothèque",
+    "settings": "Réglages",
+    "credits": "Crédits et licences",
+    "comingOut": "À paraître",
+    "newRelease": "Nouvelle sortie",
+    "allReleases": "Toutes les sorties",
+    "lateCount": "{n} en retard",
+    "lateCountAria": "{n} échéance en retard | {n} échéances en retard",
+    "releaseWhen": "{day}, {countdown}",
+    "nothingScheduled": "Rien de prévu."
+}

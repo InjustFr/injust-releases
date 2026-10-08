@@ -1,0 +1,13 @@
+{
+    "required": "Obligatoire.",
+    "too_long": "Trop long.",
+    "invalid_date": "Date invalide.",
+    "invalid_id": "Élément inconnu.",
+    "invalid_choice": "Choix invalide.",
+    "invalid_number": "Nombre invalide.",
+    "too_many": "Trop d’éléments.",
+    "invalid_path": "Chemin de fichier invalide.",
+    "invalid_url": "Adresse web invalide.",
+    "unexpected_field": "Champ inattendu.",
+    "invalid_payload": "Requête invalide."
+}
