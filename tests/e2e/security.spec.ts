@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from './support/app';
 
 test('navigating away from the app is blocked', async ({ page }) => {
@@ -34,4 +36,41 @@ test('window.open never opens a window, and only https links go to the default b
         .poll(() => app.evaluate(() => (globalThis as unknown as { externalInTest: string[] }).externalInTest))
         .toEqual(['https://example.com/']);
     expect(app.windows()).toHaveLength(1);
+});
+
+test('the page can neither download a file nor open a File System Access picker', async ({ app, page, sandbox }) => {
+    await app.evaluate(({ session }) => {
+        const downloads: { name: string; prevented: boolean }[] = [];
+        Object.assign(globalThis, { downloadsInTest: downloads });
+        session.defaultSession.on('will-download', (event, item) => {
+            downloads.push({ name: item.getFilename(), prevented: event.defaultPrevented });
+        });
+    });
+    await page.evaluate(() => {
+        const save = (href: string, name: string): void => {
+            const anchor = document.createElement('a');
+            anchor.href = href;
+            anchor.download = name;
+            document.body.append(anchor);
+            anchor.click();
+            anchor.remove();
+        };
+        save(URL.createObjectURL(new Blob(['not a master'], { type: 'audio/wav' })), 'Break Me - Master.wav');
+        save('data:text/plain,hello', 'evil.command');
+    });
+    await expect
+        .poll(() =>
+            app.evaluate(() => (globalThis as unknown as { downloadsInTest: { name: string; prevented: boolean }[] }).downloadsInTest),
+        )
+        .toEqual([
+            { name: 'Break Me - Master.wav', prevented: true },
+            { name: 'evil.command', prevented: true },
+        ]);
+    await page.waitForTimeout(300);
+    expect(existsSync(join(sandbox.home, 'Downloads'))).toBe(false);
+    expect(
+        await page.evaluate(() =>
+            ['showSaveFilePicker', 'showOpenFilePicker', 'showDirectoryPicker'].map((name) => typeof Reflect.get(window, name)),
+        ),
+    ).toEqual(['undefined', 'undefined', 'undefined']);
 });

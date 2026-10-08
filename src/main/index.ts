@@ -198,6 +198,9 @@ function boot(): void {
         callback(false);
     });
     session.defaultSession.setPermissionCheckHandler(() => false);
+    session.defaultSession.on('will-download', (event) => {
+        event.preventDefault();
+    });
 
     mainWindow = MainWindow.create({
         preload: join(import.meta.dirname, '../preload/index.cjs'),

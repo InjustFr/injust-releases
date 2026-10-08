@@ -43,6 +43,7 @@ export const MainWindow = {
                 webSecurity: true,
                 allowRunningInsecureContent: false,
                 experimentalFeatures: false,
+                disableBlinkFeatures: 'FileSystemAccessLocal',
                 navigateOnDragDrop: false,
                 spellcheck: true,
                 devTools: options.devTools,
