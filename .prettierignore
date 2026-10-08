@@ -1,0 +1,9 @@
+node_modules/
+out/
+dist/
+build/
+test-results/
+tests/e2e/report/
+package-lock.json
+*.md
+*.sql

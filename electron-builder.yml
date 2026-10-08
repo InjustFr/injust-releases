@@ -1,0 +1,32 @@
+appId: studio.mossyleaf.injust-releases
+productName: Injust Releases
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+extraResources:
+  - from: node_modules/electron/dist/LICENSE
+    to: licenses/LICENSE.electron.txt
+  - from: node_modules/electron/dist/LICENSES.chromium.html
+    to: licenses/LICENSES.chromium.html
+asar: true
+npmRebuild: false
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+mac:
+  target:
+    - target: dmg
+      arch: [arm64]
+  identity: '-'
+  hardenedRuntime: false
+  category: public.app-category.music
+  icon: build/icon.icns
+dmg:
+  writeUpdateInfo: false
+publish: null

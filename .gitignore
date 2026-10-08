@@ -1,0 +1,8 @@
+node_modules/
+out/
+dist/
+tests/e2e/report/
+test-results/
+build/icon.iconset/
+.DS_Store
+*.tsbuildinfo

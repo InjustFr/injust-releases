@@ -1,0 +1,106 @@
+import js from '@eslint/js';
+import { defineConfig } from 'eslint/config';
+import tseslint from 'typescript-eslint';
+import vue from 'eslint-plugin-vue';
+import vueParser from 'vue-eslint-parser';
+import prettier from 'eslint-config-prettier';
+import globals from 'globals';
+import noComments from './eslint/no-comments.js';
+
+const READ_SYNC_API = ['stat', 'lstat', 'readdir', 'readFile', 'access', 'constants', 'createReadStream', 'opendir'];
+const READ_PROMISE_API = [...READ_SYNC_API, 'realpath'];
+const NO_CHILD_PROCESS = ['node:child_process', 'child_process'].map((name) => ({ name, message: 'No child processes.' }));
+const READ_ONLY_FS = [
+    ...['node:fs', 'fs', 'original-fs'].map((name) => ({ name, allowImportNames: READ_SYNC_API })),
+    ...['node:fs/promises', 'fs/promises'].map((name) => ({ name, allowImportNames: READ_PROMISE_API })),
+];
+const WRITE_ALLOWED = ['src/main/Infrastructure/Persistence/**', 'src/main/Infrastructure/Backup/**', 'src/main/Infrastructure/System/**'];
+const ELECTRON_SHELL = 'src/main/Presentation/Native/ElectronShell.ts';
+
+export default defineConfig(
+    { ignores: ['out/**', 'dist/**', 'build/**', 'tests/e2e/report/**', 'test-results/**'] },
+    js.configs.recommended,
+    tseslint.configs.strictTypeChecked,
+    tseslint.configs.stylisticTypeChecked,
+    vue.configs['flat/recommended'],
+    {
+        languageOptions: {
+            parserOptions: {
+                projectService: { allowDefaultProject: ['eslint.config.js', '.dependency-cruiser.cjs', 'eslint/*.js', 'scripts/*.mjs'] },
+                tsconfigRootDir: import.meta.dirname,
+                extraFileExtensions: ['.vue'],
+            },
+        },
+        plugins: { local: { rules: { 'no-comments': noComments } } },
+        rules: {
+            'local/no-comments': 'error',
+            'no-restricted-syntax': ['error', { selector: 'TSEnumDeclaration', message: 'Use an as-const object.' }],
+            '@typescript-eslint/consistent-type-imports': 'error',
+            '@typescript-eslint/explicit-member-accessibility': ['error', { accessibility: 'no-public' }],
+        },
+    },
+    { files: ['**/*.vue'], languageOptions: { parser: vueParser, parserOptions: { parser: tseslint.parser } } },
+    {
+        files: ['src/renderer/**/*.{ts,vue}'],
+        languageOptions: { globals: globals.browser },
+        rules: {
+            'vue/no-bare-strings-in-template': [
+                'error',
+                { allowlist: ['injust', '·', '—', '–', '/', '×', '+', '−', '%', ':', '(', ')', '›'] },
+            ],
+            'vue/block-lang': ['error', { script: { lang: 'ts' } }],
+            'vue/component-api-style': ['error', ['script-setup']],
+            'vue/define-macros-order': 'error',
+            'vue/no-v-html': 'error',
+            'no-restricted-imports': [
+                'error',
+                { patterns: ['electron', 'node:*', 'fs', 'fs/*', 'original-fs', 'child_process', '**/main/**', '**/preload/**'] },
+            ],
+        },
+    },
+    {
+        files: ['src/main/**/*.ts'],
+        ignores: WRITE_ALLOWED,
+        languageOptions: { globals: globals.node },
+        rules: { 'no-restricted-imports': ['error', { paths: [...READ_ONLY_FS, ...NO_CHILD_PROCESS] }] },
+    },
+    {
+        files: WRITE_ALLOWED,
+        languageOptions: { globals: globals.node },
+        rules: { 'no-restricted-imports': ['error', { paths: NO_CHILD_PROCESS }] },
+    },
+    {
+        files: ['src/main/**/*.ts'],
+        ignores: [ELECTRON_SHELL],
+        rules: {
+            'no-restricted-properties': [
+                'error',
+                { object: 'shell', property: 'trashItem' },
+                { object: 'shell', property: 'openExternal', message: 'Use the Shell port (Presentation/Native).' },
+                { object: 'shell', property: 'openPath', message: 'Use the Shell port (Presentation/Native).' },
+            ],
+        },
+    },
+    {
+        files: [ELECTRON_SHELL],
+        rules: { 'no-restricted-properties': ['error', { object: 'shell', property: 'trashItem' }] },
+    },
+    {
+        files: ['src/main/Infrastructure/Persistence/**/*.ts'],
+        rules: { '@typescript-eslint/no-unnecessary-type-parameters': 'off' },
+    },
+    {
+        files: ['src/preload/**/*.ts', 'src/contract/**/*.ts', 'tests/**/*.ts'],
+        rules: { 'no-restricted-imports': ['error', { paths: NO_CHILD_PROCESS }] },
+    },
+    {
+        files: ['tests/e2e/**/*.ts'],
+        rules: { 'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }] },
+    },
+    {
+        files: ['**/*.{js,cjs,mjs}'],
+        extends: [tseslint.configs.disableTypeChecked],
+        languageOptions: { globals: globals.node },
+    },
+    prettier,
+);
