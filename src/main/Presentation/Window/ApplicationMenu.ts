@@ -10,7 +10,11 @@ export interface MenuActions {
     showLogFile(): void;
 }
 
+export const LINK_FILES_ITEM = 'link-files';
+
 export class ApplicationMenu implements MenuControl {
+    private linkFiles = false;
+
     constructor(
         private readonly actions: MenuActions,
         private readonly development: boolean,
@@ -18,6 +22,14 @@ export class ApplicationMenu implements MenuControl {
 
     rebuild(language: Language): void {
         Menu.setApplicationMenu(Menu.buildFromTemplate(this.template(language)));
+    }
+
+    enableLinkFiles(enabled: boolean): void {
+        this.linkFiles = enabled;
+        const item = Menu.getApplicationMenu()?.getMenuItemById(LINK_FILES_ITEM);
+        if (item) {
+            item.enabled = enabled;
+        }
     }
 
     template(language: Language): MenuItemConstructorOptions[] {
@@ -32,6 +44,7 @@ export class ApplicationMenu implements MenuControl {
         const command = (label: string, name: MenuCommand, accelerator?: string, enabled = true): MenuItemConstructorOptions => ({
             label,
             enabled,
+            ...(name === LINK_FILES_ITEM ? { id: LINK_FILES_ITEM } : {}),
             ...(accelerator === undefined ? {} : { accelerator }),
             click: () => {
                 this.actions.send({ type: 'command', name });
@@ -67,7 +80,7 @@ export class ApplicationMenu implements MenuControl {
                     command(labels.file.addSong, 'new-song', 'CmdOrCtrl+N'),
                     command(labels.file.newRelease, 'new-release', 'Shift+CmdOrCtrl+N'),
                     command(labels.file.importSongFolders, 'import-song-folders', 'Shift+CmdOrCtrl+I'),
-                    command(labels.file.linkFiles, 'link-files', 'CmdOrCtrl+L', false),
+                    command(labels.file.linkFiles, 'link-files', 'CmdOrCtrl+L', this.linkFiles),
                     { type: 'separator' },
                     command(labels.file.backUpNow, 'back-up-now', 'Shift+CmdOrCtrl+B'),
                     command(labels.file.exportData, 'export-data'),

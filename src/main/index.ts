@@ -125,6 +125,9 @@ function boot(): void {
                 language = next;
                 menu.rebuild(next);
             },
+            enableLinkFiles: (enabled: boolean) => {
+                menu.enableLinkFiles(enabled);
+            },
         },
     };
     const licenceFolder = unpackaged ? join(app.getAppPath(), 'node_modules', 'electron', 'dist') : join(process.resourcesPath, 'licenses');

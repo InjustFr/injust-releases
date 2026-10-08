@@ -227,4 +227,15 @@ describe('Kernel channels', () => {
         }
         expect(app.native.contextMenu.shown).toHaveLength(0);
     });
+
+    it('enables File › Link Files… only for the pages that link files, and changes no data', async () => {
+        expect(await app.invoke('set-page-context', { linkFiles: true })).toEqual({ ok: true, data: null });
+        expect(await app.invoke('set-page-context', { linkFiles: false })).toEqual({ ok: true, data: null });
+        expect(await app.invoke('set-page-context', { linkFiles: 'yes' })).toMatchObject({ ok: false, error: { type: 'validation' } });
+        expect(await app.invoke('set-page-context', { linkFiles: true, page: '/songs' })).toMatchObject({
+            ok: false,
+            error: { type: 'validation' },
+        });
+        expect(app.native.menu.linkFiles).toEqual([true, false]);
+    });
 });

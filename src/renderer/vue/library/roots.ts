@@ -38,6 +38,10 @@ export function folderCrumbs(path: string, roots: readonly Pick<LibraryRootView,
     return [root.name, ...parts(path.slice(root.path.length))];
 }
 
+export function pathCrumbs(path: string, displayPath: string | null): string[] {
+    return parts(displayPath ?? path).filter((part, index) => !(index === 0 && part === '~'));
+}
+
 export function missingRoots<R extends Pick<LibraryRootView, 'exists'>>(roots: readonly R[]): R[] {
     return roots.filter((root) => !root.exists);
 }

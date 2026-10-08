@@ -1,0 +1,84 @@
+export type ShortcutGroup = 'everywhere' | 'player' | 'rows' | 'tracklist' | 'lists';
+
+export interface Shortcut {
+    keys: readonly (readonly string[])[];
+    label: string;
+}
+
+export const SHORTCUTS: Readonly<Record<ShortcutGroup, readonly Shortcut[]>> = {
+    everywhere: [
+        { keys: [['⌘', '1']], label: 'shortcuts.goNext' },
+        { keys: [['⌘', '2']], label: 'shortcuts.goReleases' },
+        { keys: [['⌘', '3']], label: 'shortcuts.goSongs' },
+        { keys: [['⌘', '4']], label: 'shortcuts.goLibrary' },
+        { keys: [['⌘', ',']], label: 'shortcuts.settings' },
+        { keys: [['⌘', 'N']], label: 'shortcuts.addSong' },
+        { keys: [['⇧', '⌘', 'N']], label: 'shortcuts.newRelease' },
+        { keys: [['⇧', '⌘', 'I']], label: 'shortcuts.importFolders' },
+        { keys: [['⌘', 'L']], label: 'shortcuts.linkFiles' },
+        { keys: [['⇧', '⌘', 'B']], label: 'shortcuts.backUpNow' },
+        { keys: [['⌘', '[']], label: 'shortcuts.back' },
+        { keys: [['⌘', ']']], label: 'shortcuts.forward' },
+        { keys: [['⌃', '⌘', 'S']], label: 'shortcuts.sidebar' },
+        { keys: [['⌘', 'F'], ['/']], label: 'shortcuts.focusFilter' },
+        { keys: [['n']], label: 'shortcuts.focusComposer' },
+        { keys: [['?'], ['⌘', '/']], label: 'shortcuts.showShortcuts' },
+        { keys: [['Esc']], label: 'shortcuts.closeOverlay' },
+        {
+            keys: [
+                ['⌘', '⌥', '1'],
+                ['⌘', '⌥', '2'],
+                ['⌘', '⌥', '3'],
+            ],
+            label: 'shortcuts.releaseTabs',
+        },
+    ],
+    player: [
+        { keys: [['Space']], label: 'shortcuts.playPause' },
+        { keys: [['←']], label: 'shortcuts.back5' },
+        { keys: [['→']], label: 'shortcuts.forward5' },
+        { keys: [['a']], label: 'shortcuts.listenA' },
+        { keys: [['b']], label: 'shortcuts.listenB' },
+    ],
+    rows: [
+        { keys: [['↑'], ['↓']], label: 'shortcuts.moveRows' },
+        { keys: [['Space']], label: 'shortcuts.toggleDone' },
+        { keys: [['p']], label: 'shortcuts.inProgress' },
+        { keys: [['s']], label: 'shortcuts.skip' },
+        { keys: [['↩']], label: 'shortcuts.openDetails' },
+        { keys: [['r']], label: 'shortcuts.rename' },
+        { keys: [['l']], label: 'shortcuts.link' },
+        { keys: [['⌫']], label: 'shortcuts.remove' },
+        {
+            keys: [
+                ['⌥', '↑'],
+                ['⌥', '↓'],
+            ],
+            label: 'shortcuts.move',
+        },
+    ],
+    tracklist: [
+        { keys: [['↩']], label: 'shortcuts.openSong' },
+        { keys: [['Space']], label: 'shortcuts.playFinal' },
+        {
+            keys: [
+                ['⌥', '↑'],
+                ['⌥', '↓'],
+            ],
+            label: 'shortcuts.reorder',
+        },
+        { keys: [['⌫']], label: 'shortcuts.removeTrack' },
+    ],
+    lists: [
+        { keys: [['↑'], ['↓']], label: 'shortcuts.moveRows' },
+        { keys: [['←'], ['→']], label: 'shortcuts.shelfMove' },
+        { keys: [['↩']], label: 'shortcuts.open' },
+        { keys: [['Space']], label: 'shortcuts.toggleCheck' },
+    ],
+};
+
+export const SHORTCUT_GROUPS = Object.keys(SHORTCUTS) as ShortcutGroup[];
+
+export function isShortcutsKey(event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey'>): boolean {
+    return event.key === '?' && !event.metaKey && !event.ctrlKey && !event.altKey;
+}

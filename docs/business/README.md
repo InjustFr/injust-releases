@@ -30,8 +30,9 @@ Injust Releases plans Louis's albums, EPs and singles from the first idea to the
 | Library folder (root) | `Domain/Library/LibraryRoot` | [files.md](files.md) |
 | Import song folders, undo import, link suggestions | `ImportSongFoldersHandler`, `UndoSongFolderImportHandler`, `SongFolderClassifier`, `LinkSuggester` | [files.md](files.md) |
 | Library page, root banner, import sheet, find files to link | `LibraryPage`, `LibraryBanner`, `ImportWizard`, `LinkSuggestionsDialog`, `src/renderer/vue/library/*` | [files.md](files.md) |
-| Backup, export, restore, migrations | `Application/Data/*`, `BackupScheduler`, `NodeBackupStore`, `SqliteRestorer`, `ExportDocument`, `Migrator` | [data.md](data.md) |
+| Backup, export, restore, migrations, Settings › Backups and Data | `Application/Data/*`, `BackupScheduler`, `NodeBackupStore`, `SqliteRestorer`, `ExportDocument`, `Migrator` | [data.md](data.md) |
 | Language, appearance, onboarding, Welcome page | `Domain/Preferences/*`, `WelcomePage` | [preferences.md](preferences.md) |
+| Settings page, menus, keyboard shortcuts | `SettingsPage`, `ApplicationMenu`, `ShortcutsSheet`, `src/renderer/vue/shell/shortcuts.ts` | [preferences.md](preferences.md) |
 
 A page is added with the feature that first implements its rules; the links above point at the final set of pages.
 

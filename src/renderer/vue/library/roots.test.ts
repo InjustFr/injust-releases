@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baseName, folderCrumbs, missingRoots, parentName, rootNameFor } from './roots';
+import { baseName, folderCrumbs, missingRoots, parentName, pathCrumbs, rootNameFor } from './roots';
 
 describe('library roots', () => {
     it('reads the folder and parent names of a path', () => {
@@ -35,6 +35,11 @@ describe('library roots', () => {
         expect(folderCrumbs('/Users/louis/Music/Injust', roots)).toEqual(['Music']);
         expect(folderCrumbs('/Users/louis/Music/Injust/02 - Album', roots)).toEqual(['Music', '02 - Album']);
         expect(folderCrumbs('/Users/louis/Music/Injustice', roots)).toEqual(['Users', 'louis', 'Music', 'Injustice']);
+    });
+
+    it('shows a folder path as crumbs without the home sign', () => {
+        expect(pathCrumbs('/Users/louis/Nextcloud/Injust/backup', '~/Nextcloud/Injust/backup')).toEqual(['Nextcloud', 'Injust', 'backup']);
+        expect(pathCrumbs('/Volumes/Backup', null)).toEqual(['Volumes', 'Backup']);
     });
 
     it('lists the roots that are not found', () => {

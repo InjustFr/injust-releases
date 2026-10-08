@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n';
 import type { ReleasesView, SongsView } from '../../../contract/views';
 import AppSidebar from '../components/shell/AppSidebar.vue';
 import AppTitlebar from '../components/shell/AppTitlebar.vue';
+import ShortcutsSheet from '../components/shell/ShortcutsSheet.vue';
 import EditLinkDialog from '../components/files/EditLinkDialog.vue';
 import ImportWizard from '../components/library/ImportWizard.vue';
 import LibraryBanner from '../components/library/LibraryBanner.vue';
@@ -18,6 +19,11 @@ import SongDialogs from '../components/songs/SongDialogs.vue';
 import ConfirmHost from '../components/ui/ConfirmHost.vue';
 import ToastHost from '../components/ui/ToastHost.vue';
 import { useApi } from '../composables/useApi';
+import { useDataActions } from '../composables/useDataActions';
+import { useShortcuts } from '../composables/useShortcuts';
+import { translateError } from '../errors/translateError';
+import { isShortcutsKey } from '../shell/shortcuts';
+import { isTyping } from '../ui/roving';
 import { onMenuCommand } from '../composables/useEvents';
 import { useImportWizard } from '../composables/useImportWizard';
 import { useRail } from '../composables/useRail';
@@ -29,7 +35,8 @@ import { rememberToday } from '../composables/useToday';
 import { intlLocaleOf } from '../i18n/locale';
 import { releaseInks } from '../songs/ink';
 
-const { t } = useI18n();
+const i18n = useI18n();
+const { t } = i18n;
 const api = useApi();
 const route = useRoute();
 const bare = computed(() => route.meta.bare === true);
@@ -38,6 +45,8 @@ const { rail, toggle } = useRail();
 const releaseDialogs = useReleaseDialogs();
 const songDialogs = useSongDialogs();
 const importWizard = useImportWizard();
+const data = useDataActions();
+const shortcuts = useShortcuts();
 const toast = useToast();
 
 const releases = ref<ReleasesView | null>(null);
@@ -70,6 +79,37 @@ function onKeydown(event: KeyboardEvent): void {
     if (event.metaKey && event.ctrlKey && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's') {
         event.preventDefault();
         toggle();
+    } else if (
+        isShortcutsKey(event) &&
+        !isTyping(event.target) &&
+        document.querySelector('[role="dialog"], [role="alertdialog"]') === null
+    ) {
+        event.preventDefault();
+        shortcuts.open();
+    }
+}
+
+watch(
+    () => route.name,
+    (name) => {
+        api.act('set-page-context', { linkFiles: name === 'song' || name === 'release' }).catch(() => undefined);
+    },
+    { immediate: true },
+);
+
+function showBootNotice(): void {
+    const notice = session.value?.bootNotice ?? null;
+    if (notice === null) {
+        return;
+    }
+    if (notice.type === 'restored') {
+        toast.success(t('settings.boot.restored', { n: notice.rows }));
+    } else {
+        toast.error(
+            t('settings.boot.failed', {
+                error: translateError(notice.error, { t: (key, params) => t(key, params ?? {}), te: (key) => i18n.te(key) }),
+            }),
+        );
     }
 }
 
@@ -83,9 +123,22 @@ const stops = [
     onMenuCommand('import-song-folders', () => {
         importWizard.open();
     }),
+    onMenuCommand('back-up-now', () => {
+        void data.backUpNow();
+    }),
+    onMenuCommand('export-data', () => {
+        void data.exportData();
+    }),
+    onMenuCommand('restore-from-export', () => {
+        void data.restore();
+    }),
+    onMenuCommand('show-shortcuts', () => {
+        shortcuts.open();
+    }),
 ];
 
 onMounted(() => {
+    showBootNotice();
     window.addEventListener('dragover', cancelFileDrag);
     window.addEventListener('drop', refuseFileDrop);
     window.addEventListener('keydown', onKeydown);
@@ -126,6 +179,7 @@ onBeforeUnmount(() => {
             <ImportWizard />
             <LinkSuggestionsDialog />
             <RootNameDialog />
+            <ShortcutsSheet />
             <ConfirmHost />
             <ToastHost />
         </TooltipProvider>

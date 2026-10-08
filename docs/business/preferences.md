@@ -16,3 +16,18 @@
 - **Start** adds each checked folder as a library root (L1; a refused folder shows why under its row and the page stays), completes onboarding, applies the chosen language (which reloads the window, A1) and opens What's next. Folders already added by an earlier, interrupted Start are shown as already in the library.
 - The page promises, and the app keeps, that nothing in these folders is ever moved, renamed or changed (F1).
 — `WelcomePage`, `library/roots.ts` (`rootNameFor`)
+
+## The Settings page
+
+One column, labels on the left (above the controls in a narrow window):
+- **Language** (A1) and **Appearance** (A2), as cards drawn in each appearance;
+- **Library folders**: their names and the number of linked files, with **Open Library**;
+- **Backups** and **Data**, described in [data.md](data.md);
+- **About**: the versions of the app, Electron, Chromium, Node and SQLite, and links to Credits and licences and to the keyboard shortcuts.
+— `SettingsPage`
+
+## Menus and keyboard
+
+- The native menu is built in the effective language and rebuilt when it changes (A1). File › Link Files… (⌘L) is enabled only on song and release pages: the window tells main which page is open, and nothing else (`set-page-context`, an action that changes no data). — `ApplicationMenu`, `setPageContextChannel`
+- Edit › Find… (⌘F) focuses the page's filter, the same as `/`. Help › Keyboard Shortcuts (⌘/) and `?` open the shortcuts sheet, which lists every shortcut by group (everywhere, player, plan steps and stages, tracklist, lists). Single-key shortcuts never fire while typing in a field or while a dialog or menu is open. — `ShortcutsSheet`, `shell/shortcuts.ts`, `AppShell`
+- The window's position and size are remembered between launches (`window-state.json` in the data folder) and kept on a visible screen. — `MainWindow`, `WindowBounds`, `JsonWindowStateStore`

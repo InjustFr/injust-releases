@@ -214,6 +214,7 @@ export interface ChannelMap {
     'export-data': { request: Record<string, never>; response: ExportReportView };
     'restore-from-export': { request: Record<string, never>; response: RestoreRequestView };
     'show-context-menu': { request: { items: ContextMenuItemRequest[] }; response: { chosen: RowMenuId | null } };
+    'set-page-context': { request: { linkFiles: boolean }; response: null };
 }
 
 export const CHANNELS = {
@@ -290,6 +291,7 @@ export const CHANNELS = {
     'export-data': 'action',
     'restore-from-export': 'action',
     'show-context-menu': 'action',
+    'set-page-context': 'action',
 } as const satisfies Record<keyof ChannelMap, ChannelKind>;
 
 export type ChannelName = keyof ChannelMap;

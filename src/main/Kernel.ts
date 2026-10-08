@@ -170,6 +170,7 @@ import { openDataFolderChannel } from './Presentation/Ipc/Shell/OpenDataFolderCh
 import { openExternalChannel } from './Presentation/Ipc/Shell/OpenExternalChannel';
 import { showContextMenuChannel } from './Presentation/Ipc/Shell/ShowContextMenuChannel';
 import { showLibraryRootChannel } from './Presentation/Ipc/Shell/ShowLibraryRootChannel';
+import { setPageContextChannel } from './Presentation/Ipc/Shell/SetPageContextChannel';
 import { openLicencesChannel } from './Presentation/Ipc/Shell/OpenLicencesChannel';
 import { openLinkedFileChannel } from './Presentation/Ipc/Shell/OpenLinkedFileChannel';
 import { revealLinkedFileChannel } from './Presentation/Ipc/Shell/RevealLinkedFileChannel';
@@ -507,6 +508,7 @@ export class Kernel {
             restoreFromExportChannel(handlers.restoreFromExport, native.dialogs, native.lifecycle),
             showContextMenuChannel(native.contextMenu),
             showLibraryRootChannel(handlers.resolveLibraryRoot, native.shell),
+            setPageContextChannel(native.menu),
         ];
 
         const windowState = new JsonWindowStateStore(join(config.userDataDir, 'window-state.json'));

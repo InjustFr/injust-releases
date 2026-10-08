@@ -24,6 +24,11 @@
   — `Migrator`, `Snapshots`, `DatabaseFromNewerApp`, `MigrationBrokeIntegrity`, `schema_migrations`
 - **B7** The export format is `{format: "injust-releases", schemaVersion, appVersion, exportedAt, tables}`, pretty-printed with 2 spaces so that Nextcloud diffs stay readable. `tables` holds, in this order, `library_roots`, `songs`, `stages`, `releases`, `tracks`, `plan_steps`, `file_links` and `preferences`, each a list of rows exactly as stored (column name → value, in column order). `schemaVersion` is the highest applied migration. — `SqliteDataDump`, `ExportTables`, `ExportDocument`
 
+## Backups and data on screen
+
+- **Settings › Backups**: the switch **Back up automatically** turns backups on; with no folder yet it opens the folder dialog first, and canceling it leaves backups off. **Choose…** picks another folder (B2), shown as "Nextcloud › Injust › injust-releases-backup". Under the policy sentence, a status line says "Last backup today at 09:12.", "No backup yet." or, in ember, "The last backup failed today at 09:12: Can’t write backups to …. Check that the folder is still there, or choose another." (B3; the recorded error is translated when it is one of the app's own). **Back up now** (also File › Back Up Now, ⇧⌘B) runs it at once and names the folder in its toast; it is disabled while backups are off, and the menu then says to choose a folder first. A scheduled backup refreshes the page when it finishes. — `SettingsPage`, `useDataActions`, `settings/backupStatus.ts`
+- **Settings › Data** shows where the live database is, its file name and size, and **Show in Finder** (the data folder), then the reason it stays out of Nextcloud (B1). **Export data…** (also File › Export Data…) opens the save dialog in main and its toast counts the rows and names the file (B4). **Restore from export…** (also File › Restore From Export…) asks first ("Everything in Injust Releases is replaced by the export you choose…"), then opens the file dialog in main; the app restarts and a toast says how many rows were restored, or why the restore did not happen (B5). — `SettingsPage`, `useDataActions`, `AppShell` (boot notice)
+
 ## Export format
 
 ```json

@@ -76,6 +76,11 @@ export class FakeAppearance implements AppearanceControl {
 
 export class FakeMenu implements MenuControl {
     readonly languages: Language[] = [];
+    readonly linkFiles: boolean[] = [];
+
+    enableLinkFiles(enabled: boolean): void {
+        this.linkFiles.push(enabled);
+    }
 
     rebuild(language: Language): void {
         this.languages.push(language);

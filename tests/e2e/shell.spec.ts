@@ -23,7 +23,7 @@ test('the sidebar navigates between the sections', async ({ page }) => {
         await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
         await expect(page.getByRole('link', { name: link, exact: true })).toHaveAttribute('aria-current', 'page');
     }
-    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
 });
 

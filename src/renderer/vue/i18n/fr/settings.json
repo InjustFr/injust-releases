@@ -27,7 +27,9 @@
         "never": "Aucune sauvegarde pour l’instant.",
         "failed": "La dernière sauvegarde a échoué {when} : {message} Vérifie que le dossier existe toujours, ou choisis-en un autre.",
         "now": "Sauvegarder maintenant",
-        "done": "Sauvegardé dans {folder}."
+        "done": "Sauvegardé dans {folder}.",
+        "noFolder": "Aucun dossier choisi pour l’instant.",
+        "failedTitle": "La dernière sauvegarde a échoué"
     },
     "when": {
         "today": "aujourd’hui à {time}",
@@ -38,7 +40,10 @@
         "help": "Garde la base hors de Nextcloud : une base synchronisée pendant qu’elle est ouverte s’abîme. Les sauvegardes, elles, vont dans Nextcloud.",
         "export": "Exporter les données…",
         "restore": "Restaurer depuis un export…",
-        "exported": "{n} lignes exportées dans {file}."
+        "exported": "{n} lignes exportées dans {file}.",
+        "file": "{name}, {size}",
+        "schema": "Version du schéma {n}",
+        "exportedNone": "Export annulé."
     },
     "about": {
         "title": "À propos",
