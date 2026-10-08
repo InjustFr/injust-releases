@@ -14,6 +14,26 @@ const READ_ONLY_FS = [
     ...['node:fs', 'fs', 'original-fs'].map((name) => ({ name, allowImportNames: READ_SYNC_API })),
     ...['node:fs/promises', 'fs/promises'].map((name) => ({ name, allowImportNames: READ_PROMISE_API })),
 ];
+const NO_WRITE_MODULES = ['node:sqlite', 'sqlite', 'node:module', 'module', 'node:worker_threads', 'worker_threads'].map((name) => ({
+    name,
+    message: 'Write-capable module: only Infrastructure/{Persistence,Backup,System} may use it.',
+}));
+const ENUM_SELECTOR = { selector: 'TSEnumDeclaration', message: 'Use an as-const object.' };
+const NO_DYNAMIC_WRITE_API = [
+    ENUM_SELECTOR,
+    {
+        selector: 'ImportExpression[source.value=/^(node:)?(fs|fs\\/promises|original-fs|sqlite|module|child_process|worker_threads)$/]',
+        message: 'No dynamic import of a write-capable module outside Infrastructure/{Persistence,Backup,System}.',
+    },
+    {
+        selector: 'MemberExpression[property.name=/^(getBuiltinModule|dlopen)$/]',
+        message: 'No getBuiltinModule or dlopen: they bypass the read-only import rules.',
+    },
+    {
+        selector: "MemberExpression[object.name='process'][property.name='binding']",
+        message: 'No process.binding: it bypasses the read-only import rules.',
+    },
+];
 const WRITE_ALLOWED = ['src/main/Infrastructure/Persistence/**', 'src/main/Infrastructure/Backup/**', 'src/main/Infrastructure/System/**'];
 const ELECTRON_SHELL = 'src/main/Presentation/Native/ElectronShell.ts';
 
@@ -34,7 +54,7 @@ export default defineConfig(
         plugins: { local: { rules: { 'no-comments': noComments } } },
         rules: {
             'local/no-comments': 'error',
-            'no-restricted-syntax': ['error', { selector: 'TSEnumDeclaration', message: 'Use an as-const object.' }],
+            'no-restricted-syntax': ['error', ENUM_SELECTOR],
             '@typescript-eslint/consistent-type-imports': 'error',
             '@typescript-eslint/explicit-member-accessibility': ['error', { accessibility: 'no-public' }],
         },
@@ -62,7 +82,15 @@ export default defineConfig(
         files: ['src/main/**/*.ts'],
         ignores: WRITE_ALLOWED,
         languageOptions: { globals: globals.node },
-        rules: { 'no-restricted-imports': ['error', { paths: [...READ_ONLY_FS, ...NO_CHILD_PROCESS] }] },
+        rules: {
+            'no-restricted-imports': ['error', { paths: [...READ_ONLY_FS, ...NO_CHILD_PROCESS, ...NO_WRITE_MODULES] }],
+            'no-restricted-syntax': ['error', ...NO_DYNAMIC_WRITE_API],
+            'no-restricted-globals': [
+                'error',
+                { name: 'require', message: 'No require: import read-only APIs statically.' },
+                { name: 'module', message: 'No module.require: import read-only APIs statically.' },
+            ],
+        },
     },
     {
         files: WRITE_ALLOWED,

@@ -56,7 +56,7 @@ No Docker: tests run on the host, on Electron's own Node (`ELECTRON_RUN_AS_NODE`
 - Entities: private state, named constructors, `restore`/`toState`, intention-named mutators, no setters. `now`/`today` are passed in.
 - Value objects validate in their named constructors. Enums are `as const` objects; there is no TS `enum`.
 - Strict TypeScript; no `any`, no non-null assertions; `import type` for types.
-- Never write, move, rename or delete user files. Write APIs only in `Infrastructure/{Persistence,Backup,System}`. No `child_process`, no `shell.trashItem`.
+- Never write, move, rename or delete user files. Write APIs only in `Infrastructure/{Persistence,Backup,System}`. No `child_process`, no `shell.trashItem`. ESLint enforces it elsewhere in `src/main`: static `fs` imports limited to read APIs, no `node:sqlite`, `node:module` or `node:worker_threads`, no dynamic `import()` of those, no `require`, no `getBuiltinModule`/`dlopen`/`process.binding` (`tests/unit/Conventions/ReadOnlyLint.test.ts` keeps the guard honest).
 - **No channel accepts a path the app writes to.** Write destinations come only from dialogs that main opens itself (`choose-backup-folder`, `export-data`, `restore-from-export`). Paths from the window are only read, after `fs.promises.realpath` + NFC.
 - Open only allowlisted file types (`FileType.openable`); everything else is Reveal only.
 - The media protocol serves only linked files by id. Never add a path-based file read to the renderer bridge. No `v-html`.
