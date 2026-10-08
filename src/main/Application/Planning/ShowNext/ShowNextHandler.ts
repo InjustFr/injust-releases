@@ -4,14 +4,14 @@ import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import { releaseRef } from '../../Catalog/ReleaseRef';
 import { ReleaseViews } from '../../Catalog/ReleaseViews';
 import type { CatalogReader } from '../../CatalogReader';
-import type { MissingLinks } from '../../Library/MissingLinks';
+import type { LinkReader } from '../../Library/LinkReader';
 import type { Today } from '../../Today';
 import { AgendaViews } from '../AgendaViews';
 
 export class ShowNextHandler {
     constructor(
         private readonly reader: CatalogReader,
-        private readonly missing: MissingLinks,
+        private readonly links: LinkReader,
         private readonly today: Today,
     ) {}
 
@@ -19,7 +19,7 @@ export class ShowNextHandler {
         const index = new CatalogIndex(this.reader.snapshot());
         const today = this.today.date();
         const releases = index.releases();
-        const missing = await this.missing.among(index.linksToProbe(releases));
+        const missing = await this.links.missing(index.linksAmong(index.linksToProbe(releases)), index.rootMap());
         const views = new ReleaseViews(index, today, missing);
         const agenda = new AgendaViews(index, views, today);
         const next = releases.find((release) => release.releaseOn() !== null && !release.isOut(today)) ?? null;

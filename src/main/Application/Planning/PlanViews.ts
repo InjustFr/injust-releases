@@ -1,4 +1,4 @@
-import type { GateView, PlanCountsView, PlanStepView, PlanView } from '../../../contract/views';
+import type { FileLinkView, GateView, PlanCountsView, PlanStepView, PlanView } from '../../../contract/views';
 import type { Release } from '../../Domain/Catalog/Release';
 import { Deadlines } from '../../Domain/Planning/Deadlines';
 import { GateKind } from '../../Domain/Planning/Gate';
@@ -35,7 +35,11 @@ function gateView(gate: GateResult, today: Day): GateView {
     };
 }
 
-function stepView(reading: StepReading, today: Day): PlanStepView {
+export type StepFiles = (stepId: string) => FileLinkView[];
+
+const NO_STEP_FILES: StepFiles = () => [];
+
+function stepView(reading: StepReading, today: Day, files: StepFiles): PlanStepView {
     const { step } = reading;
     return {
         id: step.id(),
@@ -52,7 +56,7 @@ function stepView(reading: StepReading, today: Day): PlanStepView {
         dueSoon: reading.dueSoon,
         deletable: !step.isTemplate(),
         gate: reading.gate === null ? null : gateView(reading.gate, today),
-        files: [],
+        files: files(step.id()),
     };
 }
 
@@ -93,11 +97,11 @@ export const PlanViews = {
         };
     },
 
-    view(readings: readonly StepReading[], release: Release, today: Day): PlanView {
+    view(readings: readonly StepReading[], release: Release, today: Day, files: StepFiles = NO_STEP_FILES): PlanView {
         return {
             scheduled: release.releaseOn() !== null,
             overdueCount: readings.filter((reading) => reading.overdue).length,
-            steps: readings.map((reading) => stepView(reading, today)),
+            steps: readings.map((reading) => stepView(reading, today, files)),
         };
     },
 };

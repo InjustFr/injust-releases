@@ -1,3 +1,5 @@
+import { LibraryPath } from './LibraryPath';
+
 export const FileType = {
     Folder: 'folder',
     LogicProject: 'logic_project',
@@ -102,15 +104,16 @@ const facts = (type: FileType, flags: Partial<Omit<FileTypeFacts, 'type'>> = {})
     contentType: flags.contentType ?? null,
 });
 
-function extensionOf(path: string): string {
-    const name = path.slice(path.lastIndexOf('/') + 1);
-    const dot = name.lastIndexOf('.');
-    return dot <= 0 ? '' : name.slice(dot + 1).toLowerCase();
-}
+const OTHER_PACKAGES: ReadonlySet<string> = new Set(['logicx', 'band', 'pages', 'numbers', 'key', 'rtfd', 'photoslibrary', 'musiclibrary']);
 
 export const FileTypes = {
+    isPackage(name: string): boolean {
+        const extension = LibraryPath.extension(name);
+        return CODE_PACKAGES.has(extension) || OTHER_PACKAGES.has(extension);
+    },
+
     of(path: string, isDirectory: boolean): FileTypeFacts {
-        const extension = extensionOf(path);
+        const extension = LibraryPath.extension(path);
         if (isDirectory) {
             if (extension === 'logicx') {
                 return facts(FileType.LogicProject);

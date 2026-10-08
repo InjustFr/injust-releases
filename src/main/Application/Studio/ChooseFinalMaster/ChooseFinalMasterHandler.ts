@@ -15,7 +15,7 @@ export class ChooseFinalMasterHandler {
         private readonly show: ShowSongHandler,
     ) {}
 
-    handle(command: ChooseFinalMaster): SongDetailView {
+    handle(command: ChooseFinalMaster): Promise<SongDetailView> {
         this.transaction.run(() => {
             const song = this.songs.get(command.songId);
             song.chooseFinalMaster(command.linkId === null ? null : this.links.get(command.linkId), this.today.now());

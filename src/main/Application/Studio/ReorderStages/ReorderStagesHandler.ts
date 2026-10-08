@@ -13,7 +13,7 @@ export class ReorderStagesHandler {
         private readonly show: ShowSongHandler,
     ) {}
 
-    handle(command: ReorderStages): SongDetailView {
+    handle(command: ReorderStages): Promise<SongDetailView> {
         this.transaction.run(() => {
             const song = this.songs.get(command.songId);
             song.reorderStages(command.stageIds, this.today.now());

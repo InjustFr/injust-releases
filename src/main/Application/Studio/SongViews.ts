@@ -1,5 +1,7 @@
-import type { NeededByView, SongDetailView, SongSummaryView, StageView } from '../../../contract/views';
+import type { FileLinkView, NeededByView, SongDetailView, SongSummaryView, StageView } from '../../../contract/views';
 import type { Release } from '../../Domain/Catalog/Release';
+import type { FileLink } from '../../Domain/Library/FileLink';
+import { LinkTargetType } from '../../Domain/Library/LinkTarget';
 import { Gates } from '../../Domain/Planning/Gate';
 import { NeededBy, type NeededByDay } from '../../Domain/Planning/NeededBy';
 import type { Day } from '../../Domain/Shared/Day';
@@ -7,6 +9,19 @@ import type { Song } from '../../Domain/Studio/Song';
 import { SongStates } from '../../Domain/Studio/SongState';
 import type { Stage } from '../../Domain/Studio/Stage';
 import { releaseRef } from '../Catalog/ReleaseRef';
+import { FileLinkViews } from '../Library/FileLinkViews';
+import type { LinkReadings } from '../Library/LinkReader';
+
+export interface SongFiles {
+    readonly links: readonly FileLink[];
+    readonly readings: LinkReadings;
+    readonly home: string;
+}
+
+const NO_FILES: SongFiles = { links: [], readings: new Map(), home: '/' };
+
+const linksOn = (files: SongFiles, type: LinkTargetType, id: string): FileLink[] =>
+    files.links.filter((link) => link.target().type === type && link.target().id === id);
 
 const neededByView = (entry: NeededByDay, song: Song, today: Day): NeededByView => ({
     stage: entry.stage,
@@ -24,7 +39,7 @@ function stageNeededBy(song: Song, stage: Stage, neededBy: readonly NeededByDay[
     return entry === undefined ? null : neededByView(entry, song, today);
 }
 
-const stageView = (song: Song, stage: Stage, neededBy: readonly NeededByDay[], today: Day): StageView => ({
+const stageView = (song: Song, stage: Stage, neededBy: readonly NeededByDay[], today: Day, files: FileLinkView[]): StageView => ({
     id: stage.id(),
     key: stage.key(),
     title: stage.title(),
@@ -35,7 +50,7 @@ const stageView = (song: Song, stage: Stage, neededBy: readonly NeededByDay[], t
     completedAt: stage.completedAt()?.toString() ?? null,
     locked: song.lockOf(stage),
     neededBy: stageNeededBy(song, stage, neededBy, today),
-    files: [],
+    files,
 });
 
 export const SongViews = {
@@ -58,8 +73,16 @@ export const SongViews = {
         };
     },
 
-    detail(song: Song, releases: readonly Release[], today: Day, neededBy: readonly NeededByDay[]): SongDetailView {
+    detail(
+        song: Song,
+        releases: readonly Release[],
+        today: Day,
+        neededBy: readonly NeededByDay[],
+        files: SongFiles = NO_FILES,
+    ): SongDetailView {
         const traits = song.traits();
+        const finalId = song.finalMasterLinkId();
+        const own = linksOn(files, LinkTargetType.Song, song.id());
         return {
             ...SongViews.summary(song, releases, today, neededBy),
             today: today.toString(),
@@ -70,10 +93,29 @@ export const SongViews = {
             notes: song.notes(),
             shelvedAt: song.shelvedAt()?.toString() ?? null,
             updatedAt: song.updatedAt().toString(),
-            stages: song.stages().map((stage) => stageView(song, stage, neededBy, today)),
-            masters: [],
-            files: [],
-            finalMasterId: song.finalMasterLinkId(),
+            stages: song
+                .stages()
+                .map((stage) =>
+                    stageView(
+                        song,
+                        stage,
+                        neededBy,
+                        today,
+                        FileLinkViews.list(linksOn(files, LinkTargetType.Stage, stage.id()), files.readings, files.home),
+                    ),
+                ),
+            masters: FileLinkViews.masters(
+                own.filter((link) => FileLinkViews.isMaster(link)),
+                files.readings,
+                files.home,
+                finalId,
+            ),
+            files: FileLinkViews.list(
+                own.filter((link) => !FileLinkViews.isMaster(link)),
+                files.readings,
+                files.home,
+            ),
+            finalMasterId: finalId,
         };
     },
 };

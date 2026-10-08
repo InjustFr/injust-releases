@@ -20,6 +20,24 @@ import { RescheduleReleaseHandler } from './Application/Catalog/RescheduleReleas
 import { ShowReleaseHandler } from './Application/Catalog/ShowRelease/ShowReleaseHandler';
 import type { Clock } from './Application/Clock';
 import { BackupScheduler } from './Application/Data/BackupScheduler';
+import { AddLibraryRootHandler } from './Application/Library/AddLibraryRoot/AddLibraryRootHandler';
+import { EditFileLinkHandler } from './Application/Library/EditFileLink/EditFileLinkHandler';
+import { FileLinkPresenter } from './Application/Library/FileLinkPresenter';
+import type { FileProbe } from './Application/Library/FileProbe';
+import { FolderWalker } from './Application/Library/FolderWalker';
+import { LinkFilesHandler } from './Application/Library/LinkFiles/LinkFilesHandler';
+import { LinkReader } from './Application/Library/LinkReader';
+import { LinkTargets } from './Application/Library/LinkTargets';
+import { LinkWriter } from './Application/Library/LinkWriter';
+import { LocateMissingFileHandler } from './Application/Library/LocateMissingFile/LocateMissingFileHandler';
+import { MoveLibraryRootHandler } from './Application/Library/MoveLibraryRoot/MoveLibraryRootHandler';
+import { OpenLinkedMediaHandler } from './Application/Library/OpenLinkedMedia/OpenLinkedMediaHandler';
+import { RelinkFileHandler } from './Application/Library/RelinkFile/RelinkFileHandler';
+import { RemoveLibraryRootHandler } from './Application/Library/RemoveLibraryRoot/RemoveLibraryRootHandler';
+import { RenameLibraryRootHandler } from './Application/Library/RenameLibraryRoot/RenameLibraryRootHandler';
+import { ResolveLinkedFileHandler } from './Application/Library/ResolveLinkedFile/ResolveLinkedFileHandler';
+import { ShowLibraryHandler } from './Application/Library/ShowLibrary/ShowLibraryHandler';
+import { UnlinkFileHandler } from './Application/Library/UnlinkFile/UnlinkFileHandler';
 import type { Logger } from './Application/Logger';
 import { ChooseAppearanceHandler } from './Application/Preferences/ChooseAppearance/ChooseAppearanceHandler';
 import { AddPlanStepHandler } from './Application/Planning/AddPlanStep/AddPlanStepHandler';
@@ -51,15 +69,20 @@ import { ShowSongHandler } from './Application/Studio/ShowSong/ShowSongHandler';
 import { UnshelveSongHandler } from './Application/Studio/UnshelveSong/UnshelveSongHandler';
 import type { SystemLanguages } from './Application/SystemLanguages';
 import { Today } from './Application/Today';
+import type { UrlSchemes } from './Application/UrlSchemes';
 import type { WindowStateStore } from './Application/WindowStateStore';
 import type { PreferencesRepository } from './Domain/Preferences/PreferencesRepository';
-import { StatMissingLinks } from './Infrastructure/Files/StatMissingLinks';
+import { CachedFileProbe } from './Infrastructure/Files/CachedFileProbe';
+import { NodeFileSystem } from './Infrastructure/Files/NodeFileSystem';
+import { NodeMediaSource } from './Infrastructure/Files/NodeMediaSource';
 import { Migrator } from './Infrastructure/Persistence/Sqlite/Migrator';
 import { SCHEMA_MIGRATIONS } from './Infrastructure/Persistence/Sqlite/SchemaMigrations';
 import { Snapshots } from './Infrastructure/Persistence/Sqlite/Snapshots';
 import { SqliteCatalogReader } from './Infrastructure/Persistence/Sqlite/SqliteCatalogReader';
 import { SqliteDatabase } from './Infrastructure/Persistence/Sqlite/SqliteDatabase';
 import { SqliteDatabaseFacts } from './Infrastructure/Persistence/Sqlite/SqliteDatabaseFacts';
+import { SqliteFileLinkRepository } from './Infrastructure/Persistence/Sqlite/SqliteFileLinkRepository';
+import { SqliteLibraryRootRepository } from './Infrastructure/Persistence/Sqlite/SqliteLibraryRootRepository';
 import { SqliteLinkPaths } from './Infrastructure/Persistence/Sqlite/SqliteLinkPaths';
 import { SqlitePlanRepository } from './Infrastructure/Persistence/Sqlite/SqlitePlanRepository';
 import { SqlitePreferencesRepository } from './Infrastructure/Persistence/Sqlite/SqlitePreferencesRepository';
@@ -89,6 +112,16 @@ import type { AnyChannel } from './Presentation/Ipc/Channel';
 import { CommandQueue } from './Presentation/Ipc/CommandQueue';
 import { Dispatcher } from './Presentation/Ipc/Dispatcher';
 import { ErrorMapper } from './Presentation/Ipc/ErrorMapper';
+import { addLibraryRootChannel } from './Presentation/Ipc/Library/AddLibraryRootChannel';
+import { editFileLinkChannel } from './Presentation/Ipc/Library/EditFileLinkChannel';
+import { linkFilesChannel } from './Presentation/Ipc/Library/LinkFilesChannel';
+import { locateMissingFileChannel } from './Presentation/Ipc/Library/LocateMissingFileChannel';
+import { moveLibraryRootChannel } from './Presentation/Ipc/Library/MoveLibraryRootChannel';
+import { relinkFileChannel } from './Presentation/Ipc/Library/RelinkFileChannel';
+import { removeLibraryRootChannel } from './Presentation/Ipc/Library/RemoveLibraryRootChannel';
+import { renameLibraryRootChannel } from './Presentation/Ipc/Library/RenameLibraryRootChannel';
+import { showLibraryChannel } from './Presentation/Ipc/Library/ShowLibraryChannel';
+import { unlinkFileChannel } from './Presentation/Ipc/Library/UnlinkFileChannel';
 import { addPlanStepChannel } from './Presentation/Ipc/Planning/AddPlanStepChannel';
 import { catchUpPlanChannel } from './Presentation/Ipc/Planning/CatchUpPlanChannel';
 import { deletePlanStepChannel } from './Presentation/Ipc/Planning/DeletePlanStepChannel';
@@ -103,8 +136,12 @@ import { chooseLanguageChannel } from './Presentation/Ipc/Preferences/ChooseLang
 import { showSessionChannel } from './Presentation/Ipc/Preferences/ShowSessionChannel';
 import { showSettingsChannel } from './Presentation/Ipc/Preferences/ShowSettingsChannel';
 import type { TrustPolicy } from './Presentation/Ipc/SenderGuard';
+import { choosePathsChannel } from './Presentation/Ipc/Shell/ChoosePathsChannel';
+import { openDataFolderChannel } from './Presentation/Ipc/Shell/OpenDataFolderChannel';
 import { openExternalChannel } from './Presentation/Ipc/Shell/OpenExternalChannel';
 import { openLicencesChannel } from './Presentation/Ipc/Shell/OpenLicencesChannel';
+import { openLinkedFileChannel } from './Presentation/Ipc/Shell/OpenLinkedFileChannel';
+import { revealLinkedFileChannel } from './Presentation/Ipc/Shell/RevealLinkedFileChannel';
 import { addStageChannel } from './Presentation/Ipc/Studio/AddStageChannel';
 import { chooseFinalMasterChannel } from './Presentation/Ipc/Studio/ChooseFinalMasterChannel';
 import { completeSongStagesChannel } from './Presentation/Ipc/Studio/CompleteSongStagesChannel';
@@ -131,6 +168,7 @@ export interface KernelConfig {
     appVersion: string;
     versions: Versions;
     systemLanguages: SystemLanguages;
+    urlSchemes: UrlSchemes;
     logger: Logger;
     licences: Readonly<Record<Licence, string>>;
 }
@@ -180,6 +218,18 @@ export interface KernelHandlers {
     deletePlanStep: DeletePlanStepHandler;
     restoreTemplateSteps: RestoreTemplateStepsHandler;
     catchUpPlan: CatchUpPlanHandler;
+    showLibrary: ShowLibraryHandler;
+    addLibraryRoot: AddLibraryRootHandler;
+    renameLibraryRoot: RenameLibraryRootHandler;
+    moveLibraryRoot: MoveLibraryRootHandler;
+    removeLibraryRoot: RemoveLibraryRootHandler;
+    linkFiles: LinkFilesHandler;
+    relinkFile: RelinkFileHandler;
+    editFileLink: EditFileLinkHandler;
+    unlinkFile: UnlinkFileHandler;
+    locateMissingFile: LocateMissingFileHandler;
+    resolveLinkedFile: ResolveLinkedFileHandler;
+    openLinkedMedia: OpenLinkedMediaHandler;
 }
 
 export class Kernel {
@@ -192,6 +242,7 @@ export class Kernel {
         readonly backupScheduler: BackupScheduler,
         readonly windowState: WindowStateStore,
         readonly queue: CommandQueue,
+        readonly probe: FileProbe,
     ) {}
 
     static databasePath(userDataDir: string): string {
@@ -220,10 +271,19 @@ export class Kernel {
         const plans = new SqlitePlanRepository(database);
         const linkPaths = new SqliteLinkPaths(database);
         const songLinks = new SqliteSongLinks(database);
-        const catalog = new SqliteCatalogReader(releases, songs, plans);
-        const showSong = new ShowSongHandler(catalog, today);
-        const missingLinks = new StatMissingLinks(linkPaths);
-        const showRelease = new ShowReleaseHandler(catalog, missingLinks, today);
+        const links = new SqliteFileLinkRepository(database);
+        const roots = new SqliteLibraryRootRepository(database);
+        const catalog = new SqliteCatalogReader(releases, songs, plans, links, roots);
+        const fileSystem = new NodeFileSystem();
+        const probe = new CachedFileProbe(fileSystem, config.clock);
+        const reader = new LinkReader(probe, config.urlSchemes, config.home);
+        const showSong = new ShowSongHandler(catalog, reader, today);
+        const showRelease = new ShowReleaseHandler(catalog, reader, today);
+        const showLibrary = new ShowLibraryHandler(roots, links, reader, probe, fileSystem);
+        const presenter = new FileLinkPresenter(roots, songs, reader);
+        const targets = new LinkTargets(songs, releases, plans);
+        const writer = new LinkWriter(links, roots, targets, fileSystem, probe, reader, transaction, today);
+        const resolveLinkedFile = new ResolveLinkedFileHandler(links, presenter);
 
         const showSession = new ShowSessionHandler(preferences, config.systemLanguages, config.appVersion, bootNotice);
         const handlers: KernelHandlers = {
@@ -238,7 +298,7 @@ export class Kernel {
             ),
             chooseLanguage: new ChooseLanguageHandler(preferences, transaction, showSession),
             chooseAppearance: new ChooseAppearanceHandler(preferences, transaction, showSession),
-            listReleases: new ListReleasesHandler(catalog, missingLinks, today),
+            listReleases: new ListReleasesHandler(catalog, reader, today),
             showRelease,
             createRelease: new CreateReleaseHandler(releases, plans, transaction, today),
             editRelease: new EditReleaseHandler(releases, transaction, today, showRelease),
@@ -269,7 +329,7 @@ export class Kernel {
             removeStage: new RemoveStageHandler(songs, songLinks, transaction, today, showSong),
             completeSongStages: new CompleteSongStagesHandler(songs, transaction, today, showSong),
             chooseFinalMaster: new ChooseFinalMasterHandler(songs, songLinks, transaction, today, showSong),
-            showNext: new ShowNextHandler(catalog, missingLinks, today),
+            showNext: new ShowNextHandler(catalog, reader, today),
             setStepStatus: new SetStepStatusHandler(plans, transaction, today, showRelease),
             addPlanStep: new AddPlanStepHandler(releases, plans, transaction, today, showRelease),
             editPlanStep: new EditPlanStepHandler(plans, transaction, showRelease),
@@ -278,6 +338,18 @@ export class Kernel {
             deletePlanStep: new DeletePlanStepHandler(plans, transaction, showRelease),
             restoreTemplateSteps: new RestoreTemplateStepsHandler(releases, plans, transaction, today, showRelease),
             catchUpPlan: new CatchUpPlanHandler(releases, plans, transaction, today, showRelease),
+            showLibrary,
+            addLibraryRoot: new AddLibraryRootHandler(roots, links, fileSystem, probe, transaction, today, showLibrary),
+            renameLibraryRoot: new RenameLibraryRootHandler(roots, transaction, showLibrary),
+            moveLibraryRoot: new MoveLibraryRootHandler(roots, fileSystem, probe, transaction, showLibrary),
+            removeLibraryRoot: new RemoveLibraryRootHandler(roots, links, probe, transaction, showLibrary),
+            linkFiles: new LinkFilesHandler(targets, writer),
+            relinkFile: new RelinkFileHandler(links, roots, fileSystem, probe, transaction, presenter),
+            editFileLink: new EditFileLinkHandler(links, songs, releases, transaction, today, presenter),
+            unlinkFile: new UnlinkFileHandler(links, transaction),
+            locateMissingFile: new LocateMissingFileHandler(links, presenter, fileSystem, probe, new FolderWalker(fileSystem), preferences),
+            resolveLinkedFile,
+            openLinkedMedia: new OpenLinkedMediaHandler(links, roots, new NodeMediaSource()),
         };
 
         const channels: AnyChannel[] = [
@@ -325,14 +397,28 @@ export class Kernel {
             deletePlanStepChannel(handlers.deletePlanStep),
             restoreTemplateStepsChannel(handlers.restoreTemplateSteps),
             catchUpPlanChannel(handlers.catchUpPlan),
+            showLibraryChannel(handlers.showLibrary),
+            addLibraryRootChannel(handlers.addLibraryRoot),
+            renameLibraryRootChannel(handlers.renameLibraryRoot),
+            moveLibraryRootChannel(handlers.moveLibraryRoot),
+            removeLibraryRootChannel(handlers.removeLibraryRoot),
+            linkFilesChannel(handlers.linkFiles),
+            relinkFileChannel(handlers.relinkFile),
+            editFileLinkChannel(handlers.editFileLink),
+            unlinkFileChannel(handlers.unlinkFile),
+            locateMissingFileChannel(handlers.locateMissingFile),
+            openLinkedFileChannel(handlers.resolveLinkedFile, native.shell),
+            revealLinkedFileChannel(handlers.resolveLinkedFile, native.shell),
+            choosePathsChannel(native.dialogs),
             openExternalChannel(native.shell),
+            openDataFolderChannel(native.shell, config.userDataDir),
             openLicencesChannel(native.shell, config.licences),
         ];
 
         const backupScheduler = new BackupScheduler(() => preferences.get().backup().enabled, preferences.get().lastBackupAt());
         const windowState = new JsonWindowStateStore(join(config.userDataDir, 'window-state.json'));
 
-        return new Kernel(config, database, handlers, channels, preferences, backupScheduler, windowState, new CommandQueue());
+        return new Kernel(config, database, handlers, channels, preferences, backupScheduler, windowState, new CommandQueue(), probe);
     }
 
     dispatcher(guard: TrustPolicy): Dispatcher {

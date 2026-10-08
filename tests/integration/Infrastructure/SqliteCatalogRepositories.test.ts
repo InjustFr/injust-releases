@@ -6,11 +6,15 @@ import { FileType } from '../../../src/main/Domain/Library/FileType';
 import { PlanTemplates } from '../../../src/main/Domain/Planning/Template/PlanTemplates';
 import { NotFound } from '../../../src/main/Domain/Shared/Exception/NotFound';
 import { newId, type Id } from '../../../src/main/Domain/Shared/Id';
-import { StatMissingLinks } from '../../../src/main/Infrastructure/Files/StatMissingLinks';
+import { LinkReader } from '../../../src/main/Application/Library/LinkReader';
+import { CachedFileProbe } from '../../../src/main/Infrastructure/Files/CachedFileProbe';
+import { NodeFileSystem } from '../../../src/main/Infrastructure/Files/NodeFileSystem';
 import { Migrator } from '../../../src/main/Infrastructure/Persistence/Sqlite/Migrator';
 import { SCHEMA_MIGRATIONS } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
 import { SqliteCatalogReader } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteCatalogReader';
 import { SqliteDatabase } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase';
+import { SqliteFileLinkRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteFileLinkRepository';
+import { SqliteLibraryRootRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteLibraryRootRepository';
 import { SqliteLinkPaths } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteLinkPaths';
 import { SqlitePlanRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqlitePlanRepository';
 import { SqliteReleaseLinks } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteReleaseLinks';
@@ -216,7 +220,13 @@ describe('Catalog persistence', () => {
             const ep = newRelease('Untitled EP', 'ep');
             releases.add(ep);
             plans.save(planOf(ep));
-            const snapshot = new SqliteCatalogReader(releases, songs, plans).snapshot();
+            const snapshot = new SqliteCatalogReader(
+                releases,
+                songs,
+                plans,
+                new SqliteFileLinkRepository(database),
+                new SqliteLibraryRootRepository(database),
+            ).snapshot();
             expect([snapshot.releases.length, snapshot.songs.map((candidate) => candidate.id()), snapshot.plans.length]).toEqual([
                 1,
                 [song.id()],
@@ -265,7 +275,9 @@ describe('Catalog persistence', () => {
             writeFileSync(dir.join('cover.png'), 'png');
             const present = rows.link({ kind: 'artwork', target, path: dir.join('cover.png') });
             const gone = rows.link({ kind: 'artwork', target, path: dir.join('gone.png') });
-            const missing = await new StatMissingLinks(new SqliteLinkPaths(database)).among([present, gone] as Id<'FileLink'>[]);
+            const reader = new LinkReader(new CachedFileProbe(new NodeFileSystem(), new FrozenClock()), { canOpen: () => false }, dir.path);
+            const missing = await reader.missing(new SqliteFileLinkRepository(database).all(), LinkReader.rootsById([]));
+            expect(missing.has(present as Id<'FileLink'>)).toBe(false);
             expect([...missing]).toEqual([gone]);
         });
     });

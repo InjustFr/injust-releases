@@ -15,6 +15,8 @@ import { ElectronAppLifecycle } from './Presentation/Native/ElectronAppLifecycle
 import { ElectronDialogs } from './Presentation/Native/ElectronDialogs';
 import { ElectronShell } from './Presentation/Native/ElectronShell';
 import { AppProtocol } from './Presentation/Protocol/AppProtocol';
+import { MediaProtocol } from './Presentation/Protocol/MediaProtocol';
+import { MEDIA_SCHEME, MediaRequest } from './Presentation/Protocol/MediaRequest';
 import { APP_ENTRY, APP_ORIGIN, APP_SCHEME } from './Presentation/Protocol/RendererPath';
 import { ApplicationMenu } from './Presentation/Window/ApplicationMenu';
 import { MainWindow } from './Presentation/Window/MainWindow';
@@ -64,12 +66,13 @@ if (!app.requestSingleInstanceLock()) {
 
     protocol.registerSchemesAsPrivileged([
         { scheme: APP_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, codeCache: true } },
-        { scheme: 'injust-media', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } },
+        { scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true, corsEnabled: true } },
     ]);
 
     void app.whenReady().then(boot);
 
     app.on('browser-window-focus', () => {
+        kernel?.probe.clear();
         send({ type: 'focus' });
     });
 
@@ -131,6 +134,7 @@ function boot(): void {
                     sqlite: process.versions['sqlite'] ?? '',
                 },
                 systemLanguages,
+                urlSchemes: { canOpen: (scheme) => app.getApplicationNameForProtocol(`${scheme}://`) !== '' },
                 logger,
                 licences: {
                     electron: join(licenceFolder, unpackaged ? 'LICENSE' : 'LICENSE.electron.txt'),
@@ -155,6 +159,11 @@ function boot(): void {
     const origins = env.rendererUrl === null ? [APP_ORIGIN] : [APP_ORIGIN, env.rendererUrl];
     kernel.dispatcher(new SenderGuard(() => currentWindow()?.webContents ?? null, origins)).registerAll(ipcMain, kernel.channels);
     AppProtocol.register(protocol, join(import.meta.dirname, '../renderer'));
+    MediaProtocol.register(
+        protocol,
+        kernel.handlers.openLinkedMedia,
+        origins.map((origin) => MediaRequest.originOf(origin)),
+    );
 
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => {
         callback(false);

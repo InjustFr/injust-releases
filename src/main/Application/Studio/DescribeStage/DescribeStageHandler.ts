@@ -13,7 +13,7 @@ export class DescribeStageHandler {
         private readonly show: ShowSongHandler,
     ) {}
 
-    handle(command: DescribeStage): SongDetailView {
+    handle(command: DescribeStage): Promise<SongDetailView> {
         const song = this.transaction.run(() => {
             const owner = this.songs.getByStage(command.stageId);
             owner.describeStage(command.stageId, command.notes, this.today.now());

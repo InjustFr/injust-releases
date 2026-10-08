@@ -304,3 +304,106 @@ export interface NextView {
     unscheduled: ReleaseSummaryView[];
     focusSongs: SongSummaryView[];
 }
+
+export interface LibraryRootView {
+    id: string;
+    name: string;
+    path: string;
+    displayPath: string;
+    exists: boolean;
+    linkCount: number;
+    missingCount: number;
+}
+
+export interface SuggestedRootView {
+    name: string;
+    path: string;
+    displayPath: string;
+}
+
+export interface LibraryView {
+    roots: LibraryRootView[];
+    suggestedRoots: SuggestedRootView[];
+    outsideRoots: { count: number; missing: number };
+}
+
+export type LinkSkipReason = 'already_linked' | 'not_found';
+
+export interface LinkReportView {
+    linked: FileLinkView[];
+    skipped: { path: string; reason: LinkSkipReason }[];
+}
+
+export interface LocateCandidateView {
+    path: string;
+    displayPath: string;
+    sizeBytes: number;
+    modifiedAt: InstantString;
+}
+
+export interface LocateView {
+    link: FileLinkView;
+    candidates: LocateCandidateView[];
+    truncated: boolean;
+}
+
+export type ImportClassification = 'song' | 'matched' | 'already_imported' | 'variant' | 'collection' | 'empty' | 'unreadable';
+
+export interface ImportCandidateView {
+    name: string;
+    path: string;
+    classification: ImportClassification;
+    title: string;
+    song: SongRefView | null;
+    variantOf: string | null;
+    songFolders: number;
+    logicProject: { name: string; modifiedAt: InstantString } | null;
+    bounce: { name: string; kind: FileKind; version: number | null; modifiedAt: InstantString } | null;
+    selectedByDefault: boolean;
+}
+
+export interface ImportPreviewView {
+    folder: string;
+    displayFolder: string;
+    candidates: ImportCandidateView[];
+    truncated: boolean;
+}
+
+export interface ImportReportView {
+    created: number;
+    matched: number;
+    alreadyImported: number;
+    variants: number;
+    skipped: number;
+    linksAdded: number;
+    failures: { name: string; reason: string }[];
+    songIds: string[];
+}
+
+export type LinkSuggestionReason = 'release_folder' | 'master_name' | 'artwork_name' | 'image_in_release_folder';
+
+export interface LinkSuggestionView {
+    key: string;
+    path: string;
+    displayPath: string;
+    kind: FileKind;
+    version: number | null;
+    target: { type: 'song' | 'release'; id: string; title: string };
+    reason: LinkSuggestionReason;
+}
+
+export interface LinkSuggestionsView {
+    root: LibraryRootView;
+    suggestions: LinkSuggestionView[];
+    truncated: boolean;
+}
+
+export interface BackupReportView {
+    file: string;
+    at: InstantString;
+    pruned: number;
+}
+
+export type ExportReportView = CanceledView | { canceled: false; file: string; rows: number };
+
+export type RestoreRequestView = CanceledView | { canceled: false };

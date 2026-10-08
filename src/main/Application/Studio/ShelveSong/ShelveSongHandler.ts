@@ -16,7 +16,7 @@ export class ShelveSongHandler {
         private readonly show: ShowSongHandler,
     ) {}
 
-    handle(command: ShelveSong): SongDetailView {
+    handle(command: ShelveSong): Promise<SongDetailView> {
         const today = this.today.date();
         this.transaction.run(() => {
             const song = this.songs.get(command.id);

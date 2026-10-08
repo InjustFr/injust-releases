@@ -15,7 +15,7 @@ export class RemoveStageHandler {
         private readonly show: ShowSongHandler,
     ) {}
 
-    handle(command: RemoveStage): SongDetailView {
+    handle(command: RemoveStage): Promise<SongDetailView> {
         const song = this.transaction.run(() => {
             const owner = this.songs.getByStage(command.stageId);
             this.links.moveToSong(command.stageId, owner.id());

@@ -13,7 +13,7 @@ export class SetStageStatusHandler {
         private readonly show: ShowSongHandler,
     ) {}
 
-    handle(command: SetStageStatus): SongDetailView {
+    handle(command: SetStageStatus): Promise<SongDetailView> {
         const song = this.transaction.run(() => {
             const owner = this.songs.getByStage(command.stageId);
             owner.setStageStatus(command.stageId, command.status, this.today.now());

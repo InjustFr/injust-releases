@@ -85,3 +85,27 @@ export interface LinkPathRow {
     relative_path: string | null;
     root_path: string | null;
 }
+
+export interface LibraryRootRow {
+    id: string;
+    name: string;
+    path: string;
+    position: number;
+    created_at: string;
+}
+
+export interface FileLinkRow {
+    id: string;
+    root_id: string | null;
+    relative_path: string | null;
+    absolute_path: string | null;
+    is_directory: number;
+    kind: string;
+    label: string | null;
+    version: number | null;
+    song_id: string | null;
+    stage_id: string | null;
+    release_id: string | null;
+    plan_step_id: string | null;
+    added_at: string;
+}

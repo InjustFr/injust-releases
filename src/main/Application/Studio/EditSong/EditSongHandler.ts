@@ -19,7 +19,7 @@ export class EditSongHandler {
         private readonly show: ShowSongHandler,
     ) {}
 
-    handle(command: EditSong): SongDetailView {
+    handle(command: EditSong): Promise<SongDetailView> {
         const key = blankToNull(command.key);
         const rawIsrc = blankToNull(command.isrc);
         const traits = SongTraits.of({

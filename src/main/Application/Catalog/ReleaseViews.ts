@@ -1,19 +1,35 @@
-import type { ReleaseDetailView, ReleaseSummaryView, ReusedIsrcView, SongRefView, TrackView, WarningView } from '../../../contract/views';
+import type {
+    FileLinkView,
+    ReleaseDetailView,
+    ReleaseSummaryView,
+    ReusedIsrcView,
+    SongRefView,
+    TrackView,
+    WarningView,
+} from '../../../contract/views';
 import { ReleaseChecks } from '../../Domain/Catalog/Check/ReleaseChecks';
 import type { ReleaseWarning } from '../../Domain/Catalog/Check/ReleaseWarning';
 import type { Release } from '../../Domain/Catalog/Release';
 import { ReleaseTypes } from '../../Domain/Catalog/ReleaseType';
 import { ReleaseTypeClassifier } from '../../Domain/Catalog/ReleaseTypeClassifier';
 import { SingleSchedule } from '../../Domain/Catalog/SingleSchedule';
+import { LinkTargetType } from '../../Domain/Library/LinkTarget';
 import { StepKey } from '../../Domain/Planning/Template/StepKey';
 import type { Day } from '../../Domain/Shared/Day';
 import type { Id } from '../../Domain/Shared/Id';
 import { WorkStatus } from '../../Domain/Shared/WorkStatus';
 import type { Song } from '../../Domain/Studio/Song';
+import { FileLinkViews } from '../Library/FileLinkViews';
+import type { LinkReadings } from '../Library/LinkReader';
 import { PlanViews, type StepReading } from '../Planning/PlanViews';
 import { SongViews } from '../Studio/SongViews';
 import type { CatalogIndex } from './CatalogIndex';
 import { releaseRef } from './ReleaseRef';
+
+export interface ReleaseFiles {
+    readonly readings: LinkReadings;
+    readonly home: string;
+}
 
 const songRef = (song: Song): SongRefView => ({ id: song.id(), title: song.title() });
 
@@ -31,6 +47,7 @@ export class ReleaseViews {
         private readonly index: CatalogIndex,
         private readonly today: Day,
         private readonly missing: ReadonlySet<Id<'FileLink'>>,
+        private readonly files: ReleaseFiles | null = null,
         private readonly checks: ReleaseChecks = ReleaseChecks.standard(),
     ) {}
 
@@ -80,10 +97,17 @@ export class ReleaseViews {
             deliveredToDistributor: readings.some(
                 (reading) => reading.step.key() === StepKey.DistributionSubmitted && reading.status === WorkStatus.Done,
             ),
-            plan: PlanViews.view(readings, release, today),
-            files: [],
+            plan: PlanViews.view(readings, release, today, (stepId) => this.filesOn(LinkTargetType.PlanStep, stepId)),
+            files: this.filesOn(LinkTargetType.Release, release.id()),
             warnings: this.warnings(release).map(warningView),
         };
+    }
+
+    private filesOn(type: LinkTargetType, id: string): FileLinkView[] {
+        if (this.files === null) {
+            return [];
+        }
+        return FileLinkViews.list(this.index.linksOf({ type, id }), this.files.readings, this.files.home);
     }
 
     private tracks(release: Release, songs: readonly Song[]): TrackView[] {

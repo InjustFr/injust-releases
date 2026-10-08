@@ -14,7 +14,7 @@ export class AddStageHandler {
         private readonly show: ShowSongHandler,
     ) {}
 
-    handle(command: AddStage): SongDetailView {
+    handle(command: AddStage): Promise<SongDetailView> {
         this.transaction.run(() => {
             const song = this.songs.get(command.songId);
             song.addStage(newId<'Stage'>(), command.title, command.position, this.today.now());

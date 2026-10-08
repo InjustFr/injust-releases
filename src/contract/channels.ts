@@ -2,7 +2,14 @@ import type {
     Appearance,
     CreatedView,
     DayString,
+    DialogResultView,
+    FileKind,
+    FileLinkView,
     Language,
+    LibraryView,
+    LinkReportView,
+    LinkTargetType,
+    LocateView,
     NextView,
     PlanPhase,
     ReleaseDetailView,
@@ -21,6 +28,13 @@ export type ChannelKind = 'query' | 'scan' | 'command' | 'action';
 export type Licence = 'electron' | 'chromium';
 
 export type CatchUpStatus = 'done' | 'skipped';
+
+export type ChoosePathsPurpose = 'link-files' | 'logic-project' | 'folder' | 'relink' | 'library-root' | 'import-folder';
+
+export interface LinkTargetRequest {
+    type: LinkTargetType;
+    id: string;
+}
 
 export interface ChannelMap {
     'show-session': { request: Record<string, never>; response: SessionView };
@@ -88,7 +102,21 @@ export interface ChannelMap {
     'delete-plan-step': { request: { stepId: string }; response: ReleaseDetailView };
     'restore-template-steps': { request: { releaseId: string }; response: ReleaseDetailView };
     'catch-up-plan': { request: { releaseId: string; status: CatchUpStatus }; response: ReleaseDetailView };
+    'show-library': { request: Record<string, never>; response: LibraryView };
+    'add-library-root': { request: { path: string; name: string }; response: LibraryView };
+    'rename-library-root': { request: { id: string; name: string }; response: LibraryView };
+    'move-library-root': { request: { id: string; path: string }; response: LibraryView };
+    'remove-library-root': { request: { id: string }; response: LibraryView };
+    'link-files': { request: { target: LinkTargetRequest; paths: string[]; kind: FileKind | null }; response: LinkReportView };
+    'relink-file': { request: { linkId: string; path: string }; response: FileLinkView };
+    'edit-file-link': { request: { linkId: string; label: string | null; kind: FileKind; version: number | null }; response: FileLinkView };
+    'unlink-file': { request: { linkId: string }; response: null };
+    'locate-missing-file': { request: { linkId: string }; response: LocateView };
+    'open-linked-file': { request: { linkId: string }; response: null };
+    'reveal-linked-file': { request: { linkId: string }; response: null };
+    'choose-paths': { request: { purpose: ChoosePathsPurpose }; response: DialogResultView };
     'open-external': { request: { url: string }; response: null };
+    'open-data-folder': { request: Record<string, never>; response: null };
     'open-licences': { request: { which: Licence }; response: null };
 }
 
@@ -137,7 +165,21 @@ export const CHANNELS = {
     'delete-plan-step': 'command',
     'restore-template-steps': 'command',
     'catch-up-plan': 'command',
+    'show-library': 'query',
+    'add-library-root': 'command',
+    'rename-library-root': 'command',
+    'move-library-root': 'command',
+    'remove-library-root': 'command',
+    'link-files': 'command',
+    'relink-file': 'command',
+    'edit-file-link': 'command',
+    'unlink-file': 'command',
+    'locate-missing-file': 'scan',
+    'open-linked-file': 'action',
+    'reveal-linked-file': 'action',
+    'choose-paths': 'action',
     'open-external': 'action',
+    'open-data-folder': 'action',
     'open-licences': 'action',
 } as const satisfies Record<keyof ChannelMap, ChannelKind>;
 

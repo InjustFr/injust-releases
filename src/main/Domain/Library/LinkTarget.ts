@@ -10,3 +10,5 @@ export interface LinkTarget {
     readonly type: LinkTargetType;
     readonly id: string;
 }
+
+export const LINK_TARGET_TYPES: readonly LinkTargetType[] = Object.values(LinkTargetType);

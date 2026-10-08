@@ -72,3 +72,13 @@ describe('FileType (F9, F10)', () => {
         }
     });
 });
+
+describe('packages', () => {
+    it.each(['Break Me.logicx', 'Song.band', 'Tool.app', 'Plugin.vst3', 'Old.pages', 'Loop.BUNDLE'])('treats %s as a package', (name) => {
+        expect(FileTypes.isPackage(name)).toBe(true);
+    });
+
+    it.each(['Break Me', 'Bounces', 'Mix.wav', 'Audio Files'])('treats %s as an ordinary name', (name) => {
+        expect(FileTypes.isPackage(name)).toBe(false);
+    });
+});

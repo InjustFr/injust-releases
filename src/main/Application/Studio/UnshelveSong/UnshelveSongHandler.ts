@@ -13,7 +13,7 @@ export class UnshelveSongHandler {
         private readonly show: ShowSongHandler,
     ) {}
 
-    handle(command: UnshelveSong): SongDetailView {
+    handle(command: UnshelveSong): Promise<SongDetailView> {
         this.transaction.run(() => {
             const song = this.songs.get(command.id);
             song.unshelve(this.today.now());

@@ -1,4 +1,7 @@
 import type { Release } from '../../Domain/Catalog/Release';
+import type { FileLink } from '../../Domain/Library/FileLink';
+import type { LibraryRoot } from '../../Domain/Library/LibraryRoot';
+import { LinkTargetType, type LinkTarget } from '../../Domain/Library/LinkTarget';
 import { ReleaseOrder } from '../../Domain/Catalog/ReleaseOrder';
 import { NeededBy, type NeededByDay, type NeededByDays } from '../../Domain/Planning/NeededBy';
 import { Plan } from '../../Domain/Planning/Plan';
@@ -17,6 +20,8 @@ const push = <T>(map: Map<string, T[]>, key: string, value: T): void => {
     }
 };
 
+const targetKey = (target: LinkTarget): string => `${target.type}:${target.id}`;
+
 export class CatalogIndex {
     private readonly ordered: readonly Release[];
     private readonly releasesById: ReadonlyMap<string, Release>;
@@ -25,6 +30,10 @@ export class CatalogIndex {
     private readonly children = new Map<string, Release[]>();
     private readonly bySong = new Map<string, Release[]>();
     private readonly songList: readonly Song[];
+    private readonly linksByTarget = new Map<string, FileLink[]>();
+    private readonly linksById: ReadonlyMap<string, FileLink>;
+    private readonly rootsById: ReadonlyMap<string, LibraryRoot>;
+    private readonly rootList: readonly LibraryRoot[];
     private neededByCache: { today: Day; days: NeededByDays } | null = null;
 
     constructor(snapshot: CatalogSnapshot) {
@@ -33,6 +42,12 @@ export class CatalogIndex {
         this.songList = snapshot.songs;
         this.songsById = new Map(snapshot.songs.map((song) => [song.id(), song]));
         this.plansByRelease = new Map(snapshot.plans.map((plan) => [plan.releaseId(), plan]));
+        this.linksById = new Map(snapshot.links.map((link) => [link.id(), link]));
+        this.rootList = snapshot.roots;
+        this.rootsById = new Map(snapshot.roots.map((root) => [root.id(), root]));
+        for (const link of snapshot.links) {
+            push(this.linksByTarget, targetKey(link.target()), link);
+        }
         for (const release of this.ordered) {
             const parentId = release.parentId();
             if (parentId !== null) {
@@ -108,6 +123,45 @@ export class CatalogIndex {
 
     releasesOf(songId: Id<'Song'>): readonly Release[] {
         return this.bySong.get(songId) ?? [];
+    }
+
+    roots(): readonly LibraryRoot[] {
+        return this.rootList;
+    }
+
+    rootMap(): ReadonlyMap<string, LibraryRoot> {
+        return this.rootsById;
+    }
+
+    link(id: Id<'FileLink'>): FileLink | null {
+        return this.linksById.get(id) ?? null;
+    }
+
+    linksAmong(ids: readonly Id<'FileLink'>[]): FileLink[] {
+        return ids.flatMap((id) => {
+            const link = this.linksById.get(id);
+            return link === undefined ? [] : [link];
+        });
+    }
+
+    linksOf(target: LinkTarget): readonly FileLink[] {
+        return this.linksByTarget.get(targetKey(target)) ?? [];
+    }
+
+    songLinks(song: Song): FileLink[] {
+        return [
+            ...this.linksOf({ type: LinkTargetType.Song, id: song.id() }),
+            ...song.stages().flatMap((stage) => this.linksOf({ type: LinkTargetType.Stage, id: stage.id() })),
+        ];
+    }
+
+    releaseLinks(release: Release): FileLink[] {
+        return [
+            ...this.linksOf({ type: LinkTargetType.Release, id: release.id() }),
+            ...this.planOf(release)
+                .steps()
+                .flatMap((step) => this.linksOf({ type: LinkTargetType.PlanStep, id: step.id() })),
+        ];
     }
 
     linksToProbe(releases: readonly Release[]): Id<'FileLink'>[] {

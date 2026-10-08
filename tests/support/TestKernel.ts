@@ -13,6 +13,7 @@ export interface TestKernelOptions {
     zone?: string;
     systemLanguages?: readonly string[];
     userDataDir?: string;
+    schemes?: readonly string[];
 }
 
 export const TRUSTED_EVENT: GuardedEvent = { sender: { mainFrame: null }, senderFrame: null };
@@ -26,6 +27,7 @@ export class TestKernel {
         readonly dir: TempDir,
         readonly dispatcher: Dispatcher,
         readonly systemLanguages: string[],
+        readonly schemes: Set<string>,
     ) {}
 
     static boot(options: TestKernelOptions = {}): TestKernel {
@@ -34,6 +36,7 @@ export class TestKernel {
         const logger = new RecordingLogger();
         const native = new FakeNative();
         const systemLanguages = [...(options.systemLanguages ?? ['en-GB'])];
+        const schemes = new Set<string>(options.schemes ?? []);
         const config: KernelConfig = {
             userDataDir: options.userDataDir ?? dir.join('userData'),
             home: dir.join('home'),
@@ -41,12 +44,13 @@ export class TestKernel {
             appVersion: '0.1.0',
             versions: { app: '0.1.0', electron: '44.7.0', chrome: '152.0.7977.130', node: '24.21.0', sqlite: '3.53.4' },
             systemLanguages: () => systemLanguages,
+            urlSchemes: { canOpen: (scheme) => schemes.has(scheme) },
             logger,
             licences: { electron: dir.join('licenses', 'LICENSE'), chromium: dir.join('licenses', 'LICENSES.chromium.html') },
         };
         const kernel = Kernel.boot(config, native);
         const dispatcher = kernel.dispatcher({ trusted: () => true });
-        return new TestKernel(kernel, native, clock, logger, dir, dispatcher, systemLanguages);
+        return new TestKernel(kernel, native, clock, logger, dir, dispatcher, systemLanguages, schemes);
     }
 
     async invoke<C extends ChannelName>(name: C, payload: unknown): Promise<Envelope<ResponseOf<C>>> {

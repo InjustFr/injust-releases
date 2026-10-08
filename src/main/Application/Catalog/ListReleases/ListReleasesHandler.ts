@@ -3,7 +3,7 @@ import type { Release } from '../../../Domain/Catalog/Release';
 import { ReleaseOrder } from '../../../Domain/Catalog/ReleaseOrder';
 import type { Day } from '../../../Domain/Shared/Day';
 import type { CatalogReader } from '../../CatalogReader';
-import type { MissingLinks } from '../../Library/MissingLinks';
+import type { LinkReader } from '../../Library/LinkReader';
 import type { Today } from '../../Today';
 import { CatalogIndex } from '../CatalogIndex';
 import { ReleaseViews } from '../ReleaseViews';
@@ -17,14 +17,14 @@ function shelfOrder(releases: readonly Release[], today: Day): Release[] {
 export class ListReleasesHandler {
     constructor(
         private readonly reader: CatalogReader,
-        private readonly missing: MissingLinks,
+        private readonly links: LinkReader,
         private readonly today: Today,
     ) {}
 
     async handle(): Promise<ReleasesView> {
         const index = new CatalogIndex(this.reader.snapshot());
         const today = this.today.date();
-        const missing = await this.missing.among(index.linksToProbe(index.releases()));
+        const missing = await this.links.missing(index.linksAmong(index.linksToProbe(index.releases())), index.rootMap());
         const views = new ReleaseViews(index, today, missing);
         return {
             today: today.toString(),

@@ -13,7 +13,7 @@ export class CompleteSongStagesHandler {
         private readonly show: ShowSongHandler,
     ) {}
 
-    handle(command: CompleteSongStages): SongDetailView {
+    handle(command: CompleteSongStages): Promise<SongDetailView> {
         this.transaction.run(() => {
             const song = this.songs.get(command.songId);
             song.completeAllStages(this.today.now());

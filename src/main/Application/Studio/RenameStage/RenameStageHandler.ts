@@ -13,7 +13,7 @@ export class RenameStageHandler {
         private readonly show: ShowSongHandler,
     ) {}
 
-    handle(command: RenameStage): SongDetailView {
+    handle(command: RenameStage): Promise<SongDetailView> {
         const song = this.transaction.run(() => {
             const owner = this.songs.getByStage(command.stageId);
             owner.renameStage(command.stageId, command.title, this.today.now());
