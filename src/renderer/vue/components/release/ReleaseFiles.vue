@@ -1,18 +1,20 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { FileLinkView, ReleaseDetailView } from '../../../../contract/views';
+import type { FileLinkView, LibraryView, ReleaseDetailView } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import FileRow from '../files/FileRow.vue';
 import { linkUrl } from '../../files/mediaUrl';
 import { artworkCheck } from '../../releases/artworkCheck';
 import { releaseFiles } from '../../releases/files';
+import { useApi } from '../../composables/useApi';
 import { useFileActions } from '../../composables/useFileActions';
 import { useImageSize } from '../../composables/useImageSize';
 import { useLocate } from '../../composables/useLocate';
 import { usePlayer } from '../../composables/usePlayer';
 import { useReleasePage } from '../../composables/useReleasePage';
+import { useRootMissing } from '../../composables/useRootMissing';
 
 const props = defineProps<{ release: ReleaseDetailView }>();
 
@@ -20,7 +22,12 @@ const { t } = useI18n();
 const page = useReleasePage();
 const player = usePlayer();
 const locate = useLocate();
+const api = useApi();
 const fileActions = useFileActions();
+const library = ref<LibraryView | null>(null);
+const { rootMissing, openLibrary } = useRootMissing(library);
+
+void api.load('show-library', {}, library).catch(() => undefined);
 
 const grouped = computed(() => releaseFiles(props.release.files, props.release.plan.steps));
 const everything = computed(() => [...props.release.files, ...grouped.value.onSteps.map((entry) => entry.file)]);
@@ -35,6 +42,7 @@ const handlers = (file: FileLinkView) => ({
         locate.open(file, everything.value);
     },
 });
+const primary = (file: FileLinkView, owner: string) => openLibrary(file) ?? fileActions.primary(file, context(file, owner), handlers(file));
 
 function coverDetail(file: FileLinkView): { text: string; warn: boolean } | null {
     if (!isCover(file)) {
@@ -71,7 +79,8 @@ function play(file: FileLinkView): void {
                     :playing="player.playing(file.id)"
                     :loading="player.loading(file.id)"
                     :detail="coverDetail(file)"
-                    :primary="fileActions.primary(file, context(file, release.title), handlers(file))"
+                    :root-missing="rootMissing(file)"
+                    :primary="primary(file, release.title)"
                     :menu="fileActions.menu(file, context(file, release.title), handlers(file))"
                     @play="play(file)"
                 />
@@ -85,7 +94,8 @@ function play(file: FileLinkView): void {
                     :playing="player.playing(entry.file.id)"
                     :loading="player.loading(entry.file.id)"
                     :detail="{ text: t('files.onStep', { step: page.stepTitle(entry.step) }), warn: false }"
-                    :primary="fileActions.primary(entry.file, context(entry.file, page.stepTitle(entry.step)), handlers(entry.file))"
+                    :root-missing="rootMissing(entry.file)"
+                    :primary="primary(entry.file, page.stepTitle(entry.step))"
                     :menu="fileActions.menu(entry.file, context(entry.file, page.stepTitle(entry.step)), handlers(entry.file))"
                     @play="play(entry.file)"
                 />

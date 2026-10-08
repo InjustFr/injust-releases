@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { FileLinkView, LibraryView, SongDetailView } from '../../../../contract/views';
+import type { LibraryView, SongDetailView } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import FileRow from '../files/FileRow.vue';
 import { kindAllowed } from '../../files/kinds';
@@ -10,12 +9,12 @@ import { newestMix, songFiles, type SongFile } from '../../songs/files';
 import { useFileActions, type FileHandlers } from '../../composables/useFileActions';
 import { isFreshLink } from '../../composables/useLinkFiles';
 import { usePlayer } from '../../composables/usePlayer';
+import { useRootMissing } from '../../composables/useRootMissing';
 import { useSongPage } from '../../composables/useSongPage';
 
 const props = defineProps<{ song: SongDetailView; library: LibraryView | null }>();
 
 const { t } = useI18n();
-const router = useRouter();
 const page = useSongPage();
 const player = usePlayer();
 const fileActions = useFileActions();
@@ -27,12 +26,7 @@ const hasMasters = computed(() => files.value.groups.some((group) => group.key =
 const empty = computed(() => filterStage.value === null && files.value.count === 0);
 const hasMix = computed(() => newestMix(props.song) !== null);
 
-const missingRoots = computed(() => new Map((props.library?.roots ?? []).filter((root) => !root.exists).map((root) => [root.id, root])));
-
-function rootMissing(file: FileLinkView): { name: string; path: string } | null {
-    const root = file.root === null ? undefined : missingRoots.value.get(file.root.id);
-    return root === undefined ? null : { name: root.name, path: root.displayPath };
-}
+const { rootMissing, openLibrary } = useRootMissing(toRef(props, 'library'));
 
 const context = computed(() => ({ owner: props.song.title, cover: false }));
 
@@ -61,9 +55,9 @@ function handlers(entry: SongFile): FileHandlers {
 
 function primary(entry: SongFile): { label: string; run: () => void } | null {
     const { file } = entry;
-    const root = rootMissing(file);
-    if (root !== null) {
-        return { label: t('files.openLibrary'), run: () => void router.push('/library') };
+    const library = openLibrary(file);
+    if (library !== null) {
+        return library;
     }
     if (file.kind === 'master' && file.playable && !file.missing && hasMix.value) {
         return { label: t('files.compare'), run: () => void page.compare(file) };

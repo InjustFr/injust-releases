@@ -97,20 +97,30 @@ test('a library folder that moved shows a banner until it is located again', asy
     await call(page, 'add-library-root', { path: library.music, name: 'Music' });
     const song = await call(page, 'create-song', { title: 'Break Me' });
     await call(page, 'link-files', { target: { type: 'song', id: song.id }, paths: [`${library.music}/Break Me`], kind: null });
+    const release = await call(page, 'create-release', { title: 'Break Me', type: 'single', releaseOn: null, tone: null });
+    await call(page, 'link-files', { target: { type: 'release', id: release.id }, paths: [`${library.music}/Break Me`], kind: null });
 
     renameSync(library.music, `${library.music} 2026`);
     await windowRefocused(app);
     const banner = page.getByRole('status').filter({ hasText: 'Music isn’t at ~/Music/Injust anymore.' });
-    await expect(banner).toContainText('1 linked file points there.');
+    await expect(banner).toContainText('2 linked files point there.');
 
-    await page.getByRole('link', { name: 'Library', exact: true }).click();
+    await page.evaluate((target) => {
+        window.location.hash = target;
+    }, `#/releases/${release.id}?tab=files`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Break Me' })).toBeVisible();
+    const files = page.getByRole('region', { name: 'Folder' });
+    await expect(files).toContainText('The Music folder isn’t at ~/Music/Injust anymore.');
+    await expect(files.getByRole('button', { name: 'Locate…' })).toHaveCount(0);
+    await files.getByRole('button', { name: 'Open Library' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
     await expect(page.getByRole('listitem').filter({ hasText: 'Not found at ~/Music/Injust.' })).toBeVisible();
 
     await answerDialogs(app, [`${library.music} 2026`]);
     await banner.getByRole('button', { name: 'Locate the folder…' }).click();
-    await expect(toast(page, 'Music found again. 1 linked file follows it.')).toBeVisible();
+    await expect(toast(page, 'Music found again. 2 linked files follow it.')).toBeVisible();
     await expect(banner).toBeHidden();
-    await expect(page.getByRole('listitem').filter({ hasText: '~/Music/Injust 2026' })).toContainText('1 linked file');
+    await expect(page.getByRole('listitem').filter({ hasText: '~/Music/Injust 2026' })).toContainText('2 linked files');
 });
 
 test('files in Nextcloud are proposed for the releases and songs, and linked only when chosen', async ({ app, page, sandbox }) => {
