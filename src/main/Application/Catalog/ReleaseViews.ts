@@ -14,6 +14,7 @@ import { ReleaseTypes } from '../../Domain/Catalog/ReleaseType';
 import { ReleaseTypeClassifier } from '../../Domain/Catalog/ReleaseTypeClassifier';
 import { SingleSchedule } from '../../Domain/Catalog/SingleSchedule';
 import { LinkTargetType } from '../../Domain/Library/LinkTarget';
+import { PitchCandidates } from '../../Domain/Planning/PitchCandidates';
 import { StepKey } from '../../Domain/Planning/Template/StepKey';
 import type { Day } from '../../Domain/Shared/Day';
 import type { Id } from '../../Domain/Shared/Id';
@@ -92,7 +93,7 @@ export class ReleaseViews {
             singles: this.index.childrenOf(release).map((single) => this.summary(single)),
             nextSingleDate: nextSingle?.day.toString() ?? null,
             nextSingleSlot: nextSingle?.slot ?? null,
-            pitchCandidates: songs.filter((song) => !this.isReleased(song)).map(songRef),
+            pitchCandidates: this.pitchCandidates(release, songs),
             reusedIsrcs: songs.flatMap((song) => this.reusedIsrc(release, song)),
             deliveredToDistributor: readings.some(
                 (reading) => reading.step.key() === StepKey.DistributionSubmitted && reading.status === WorkStatus.Done,
@@ -135,8 +136,11 @@ export class ReleaseViews {
         return reading === undefined || this.files === null ? null : FileLinkViews.view(reading, this.files.home, id);
     }
 
-    private isReleased(song: Song): boolean {
-        return this.index.releasesOf(song.id()).some((release) => release.isOut(this.today));
+    private pitchCandidates(release: Release, songs: readonly Song[]): SongRefView[] {
+        const candidates = new Set(
+            PitchCandidates.of(release, this.index.planOf(release), (songId) => this.index.releasesOf(songId), this.today),
+        );
+        return songs.filter((song) => candidates.has(song.id())).map(songRef);
     }
 
     private reusedIsrc(release: Release, song: Song): ReusedIsrcView[] {

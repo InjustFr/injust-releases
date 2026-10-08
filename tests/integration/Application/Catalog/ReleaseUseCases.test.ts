@@ -167,11 +167,7 @@ describe('Release use cases', () => {
                 [single, '2027-07-30', ep],
             ]);
             expect([release.nextSingleDate, release.nextSingleSlot]).toEqual(['2027-08-20', null]);
-            expect(release.pitchCandidates.map((song) => song.title)).toEqual([
-                'Life’s So Fucked Up',
-                'She Needs Help',
-                'Never Good Enough',
-            ]);
+            expect(release.pitchCandidates.map((song) => song.title)).toEqual(['She Needs Help', 'Never Good Enough']);
             expect(release.warnings).toEqual([
                 { code: 'type_mismatch', severity: 'warning', params: { expected: 'single', count: 3, minutes: 4 } },
                 { code: 'durations_missing', severity: 'info', params: { count: 2 } },

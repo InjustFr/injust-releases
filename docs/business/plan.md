@@ -83,7 +83,7 @@ The plan of a release watches the stages of its songs and its singles.
 Each plan row shows one computed note instead of its hint, built from the release view:
 - a stage gate names the songs it still waits for ("She Needs Help and Song 5 aren't mixed yet.") and counts them ("1 of 5 mixed"); without tracks it asks for songs first;
 - a single slot names the single that fills it, or offers to mark a track as single;
-- **Spotify editorial pitch sent** lists the songs that can still be pitched: those on no release that is out (`pitchCandidates`);
+- **Spotify editorial pitch sent** lists the songs that can still be pitched: those on no other release that is out by the pitch step's deadline (`pitchCandidates`, `PitchCandidates`);
 - **Metadata and credits ready** and **Uploaded to DistroKid** list each song already out on another release, with its ISRC to reuse or a request to record it (`reusedIsrcs`, W10).
 
 — `ReleaseViews`, `GateEvaluator`, `src/renderer/vue/plan/gateNote.ts`
