@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidRelease } from './InvalidRelease';
 
-export class CoverNotLinkedToRelease extends DomainException {
+export class CoverNotLinkedToRelease extends InvalidRelease {
     constructor() {
         super('release.cover_not_linked');
     }

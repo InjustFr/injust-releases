@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidFileLink } from './InvalidFileLink';
 
-export class InvalidVersion extends DomainException {
+export class InvalidVersion extends InvalidFileLink {
     constructor() {
         super('file.invalid_version');
     }

@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidRelease } from './InvalidRelease';
 
-export class CoverMustBeAnImage extends DomainException {
+export class CoverMustBeAnImage extends InvalidRelease {
     constructor() {
         super('release.cover_not_image');
     }

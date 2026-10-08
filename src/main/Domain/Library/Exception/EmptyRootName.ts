@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidLibraryRoot } from './InvalidLibraryRoot';
 
-export class EmptyRootName extends DomainException {
+export class EmptyRootName extends InvalidLibraryRoot {
     constructor() {
         super('library.empty_name');
     }

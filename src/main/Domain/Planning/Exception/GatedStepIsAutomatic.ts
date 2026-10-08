@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidPlan } from './InvalidPlan';
 
-export class GatedStepIsAutomatic extends DomainException {
+export class GatedStepIsAutomatic extends InvalidPlan {
     constructor() {
         super('step.gated_automatic');
     }

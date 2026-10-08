@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidRelease } from './InvalidRelease';
 
-export class ReleaseNotOut extends DomainException {
+export class ReleaseNotOut extends InvalidRelease {
     constructor(title: string) {
         super('release.not_out', { title });
     }

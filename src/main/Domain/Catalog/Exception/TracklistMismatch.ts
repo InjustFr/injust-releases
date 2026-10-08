@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidRelease } from './InvalidRelease';
 
-export class TracklistMismatch extends DomainException {
+export class TracklistMismatch extends InvalidRelease {
     constructor() {
         super('track.order_mismatch');
     }

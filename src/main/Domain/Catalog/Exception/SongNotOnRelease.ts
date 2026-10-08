@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidRelease } from './InvalidRelease';
 
-export class SongNotOnRelease extends DomainException {
+export class SongNotOnRelease extends InvalidRelease {
     constructor(song: string) {
         super('track.not_on_release', { song });
     }

@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidExport } from './InvalidExport';
 
-export class ExportFromNewerVersion extends DomainException {
+export class ExportFromNewerVersion extends InvalidExport {
     constructor(version: number) {
         super('data.newer_export', { version });
     }

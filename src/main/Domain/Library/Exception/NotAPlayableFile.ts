@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidFileLink } from './InvalidFileLink';
 
-export class NotAPlayableFile extends DomainException {
+export class NotAPlayableFile extends InvalidFileLink {
     constructor(name: string) {
         super('file.not_playable', { name });
     }

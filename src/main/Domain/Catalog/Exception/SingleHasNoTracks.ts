@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidRelease } from './InvalidRelease';
 
-export class SingleHasNoTracks extends DomainException {
+export class SingleHasNoTracks extends InvalidRelease {
     constructor(single: string) {
         super('release.single_has_no_tracks', { single });
     }

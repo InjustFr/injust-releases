@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidSong } from './InvalidSong';
 
-export class InvalidDuration extends DomainException {
+export class InvalidDuration extends InvalidSong {
     constructor() {
         super('song.invalid_duration');
     }

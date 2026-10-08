@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidSong } from './InvalidSong';
 
-export class InvalidIsrc extends DomainException {
+export class InvalidIsrc extends InvalidSong {
     constructor(isrc: string) {
         super('song.invalid_isrc', { isrc });
     }

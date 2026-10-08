@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidSong } from './InvalidSong';
 
-export class EmptyStageTitle extends DomainException {
+export class EmptyStageTitle extends InvalidSong {
     constructor() {
         super('stage.empty_title');
     }

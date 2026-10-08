@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidRelease } from './InvalidRelease';
 
-export class EmptyReleaseTitle extends DomainException {
+export class EmptyReleaseTitle extends InvalidRelease {
     constructor() {
         super('release.empty_title');
     }

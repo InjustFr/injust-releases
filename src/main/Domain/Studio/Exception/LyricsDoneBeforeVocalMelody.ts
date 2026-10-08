@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidSong } from './InvalidSong';
 
-export class LyricsDoneBeforeVocalMelody extends DomainException {
+export class LyricsDoneBeforeVocalMelody extends InvalidSong {
     constructor() {
         super('stage.lyrics_done_before_melody');
     }

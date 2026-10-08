@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidSong } from './InvalidSong';
 
-export class StageOrderMismatch extends DomainException {
+export class StageOrderMismatch extends InvalidSong {
     constructor() {
         super('stage.order_mismatch');
     }

@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidRelease } from './InvalidRelease';
 
-export class InvalidUpc extends DomainException {
+export class InvalidUpc extends InvalidRelease {
     constructor(upc: string) {
         super('release.invalid_upc', { upc });
     }

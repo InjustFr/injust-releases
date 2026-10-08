@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidPlan } from './InvalidPlan';
 
-export class PlanNeedsReleaseDate extends DomainException {
+export class PlanNeedsReleaseDate extends InvalidPlan {
     constructor() {
         super('step.needs_release_date');
     }

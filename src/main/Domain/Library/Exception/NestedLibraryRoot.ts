@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidLibraryRoot } from './InvalidLibraryRoot';
 
-export class NestedLibraryRoot extends DomainException {
+export class NestedLibraryRoot extends InvalidLibraryRoot {
     constructor(other: string) {
         super('library.nested_root', { other });
     }

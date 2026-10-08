@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidRelease } from './InvalidRelease';
 
-export class ReleaseHasSingles extends DomainException {
+export class ReleaseHasSingles extends InvalidRelease {
     constructor(count: number) {
         super('release.has_singles', { count });
     }

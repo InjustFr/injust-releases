@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidLibraryRoot } from './InvalidLibraryRoot';
 
-export class DuplicateRootPath extends DomainException {
+export class DuplicateRootPath extends InvalidLibraryRoot {
     constructor(path: string) {
         super('library.duplicate_path', { path });
     }

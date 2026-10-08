@@ -1,6 +1,6 @@
-import { DomainException } from '../../Shared/Exception/DomainException';
+import { InvalidFileLink } from './InvalidFileLink';
 
-export class CannotOpenFile extends DomainException {
+export class CannotOpenFile extends InvalidFileLink {
     constructor(name: string) {
         super('file.cannot_open', { name });
     }
