@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import type { ChoosePathsPurpose } from '../../../contract/channels';
 import type { FileKind, LinkReportView, LinkTargetType } from '../../../contract/views';
 import { useApi } from './useApi';
+import { folderOfFile, useLibraryRoots } from './useLibraryRoots';
 import { useToast } from './useToast';
 
 export interface LinkTarget {
@@ -25,6 +26,7 @@ export function rememberFreshLinks(ids: readonly string[]): void {
 export function useLinkPaths() {
     const api = useApi();
     const toast = useToast();
+    const roots = useLibraryRoots();
     const { t } = useI18n();
 
     function report(result: LinkReportView, name: string): void {
@@ -37,7 +39,10 @@ export function useLinkPaths() {
                     : t('files.linkedNone', { name: baseName(skipped.path) }),
             );
         } else if (outside !== undefined) {
-            toast.info(t('files.linkedOutside', { name: outside.name }));
+            toast.info(t('files.linkedOutside', { name: outside.name }), {
+                label: t('files.addFolderToLibrary'),
+                run: () => void roots.add(folderOfFile(outside)),
+            });
         } else if (skipped !== undefined) {
             toast.success(t('files.linkedSkipped', { n: result.linked.length, name: baseName(skipped.path) }));
         } else {

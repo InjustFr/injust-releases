@@ -588,7 +588,7 @@ describe('Library use cases', () => {
         });
     });
 
-    describe('choose-paths and open-data-folder', () => {
+    describe('choose-paths, show-library-root and open-data-folder', () => {
         it('returns the paths chosen in a read-only dialog', async () => {
             app.native.dialogs.answerOpen([join(library.music, 'Break Me')]);
             expect(await app.data('choose-paths', { purpose: 'import-folder' })).toEqual({
@@ -602,6 +602,22 @@ describe('Library use cases', () => {
                     error: { type: 'validation', violations: [{ path: 'purpose', key: 'invalid_choice' }] },
                 });
             }
+        });
+
+        it('shows a library folder in Finder by its id, and says when it is not found', async () => {
+            const view = await addRoot(library.music, 'Music');
+            const id = view.roots[0]?.id ?? '';
+            expect(await app.invoke('show-library-root', { id })).toEqual({ ok: true, data: null });
+            expect(app.native.shell.revealed).toEqual([library.music]);
+
+            renameSync(library.music, `${library.music} moved`);
+            app.kernel.probe.clear();
+            expect(await app.invoke('show-library-root', { id })).toMatchObject({ ok: false, error: { type: 'file.not_found_on_disk' } });
+            renameSync(`${library.music} moved`, library.music);
+
+            expect(await app.invoke('show-library-root', { id: UNKNOWN_ID })).toMatchObject({ ok: false });
+            expect(await app.invoke('show-library-root', { path: library.music })).toMatchObject({ error: { type: 'validation' } });
+            expect(app.native.shell.revealed).toEqual([library.music]);
         });
 
         it('opens the app data folder', async () => {

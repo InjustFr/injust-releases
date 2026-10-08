@@ -28,7 +28,8 @@ Injust Releases plans Louis's albums, EPs and singles from the first idea to the
 | Files on a song page, attach, drops | `SongFiles`, `src/renderer/vue/songs/files.ts`, `files/kinds.ts`, `useDropTarget` | [files.md](files.md) |
 | Player, A/B, match levels | `usePlayer`, `AppTransport`, `src/renderer/vue/player/loudness.ts` | [files.md](files.md) |
 | Library folder (root) | `Domain/Library/LibraryRoot` | [files.md](files.md) |
-| Import song folders, link suggestions | `ImportSongFoldersHandler`, `SongFolderClassifier`, `LinkSuggester` | [files.md](files.md) |
+| Import song folders, undo import, link suggestions | `ImportSongFoldersHandler`, `UndoSongFolderImportHandler`, `SongFolderClassifier`, `LinkSuggester` | [files.md](files.md) |
+| Library page, root banner, import sheet, find files to link | `LibraryPage`, `LibraryBanner`, `ImportWizard`, `LinkSuggestionsDialog`, `src/renderer/vue/library/*` | [files.md](files.md) |
 | Backup, export, restore, migrations | `Application/Data/*`, `BackupScheduler`, `NodeBackupStore`, `SqliteRestorer`, `ExportDocument`, `Migrator` | [data.md](data.md) |
 | Language, appearance, onboarding, Welcome page | `Domain/Preferences/*`, `WelcomePage` | [preferences.md](preferences.md) |
 

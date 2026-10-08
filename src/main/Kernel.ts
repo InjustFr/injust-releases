@@ -32,6 +32,8 @@ import { FileLinkPresenter } from './Application/Library/FileLinkPresenter';
 import type { FileProbe } from './Application/Library/FileProbe';
 import { FolderWalker } from './Application/Library/FolderWalker';
 import { ImportSongFoldersHandler } from './Application/Library/ImportSongFolders/ImportSongFoldersHandler';
+import { UndoSongFolderImportHandler } from './Application/Library/UndoSongFolderImport/UndoSongFolderImportHandler';
+import { ResolveLibraryRootHandler } from './Application/Library/ResolveLibraryRoot/ResolveLibraryRootHandler';
 import { LinkFilesHandler } from './Application/Library/LinkFiles/LinkFilesHandler';
 import { LinkReader } from './Application/Library/LinkReader';
 import { LinkTargets } from './Application/Library/LinkTargets';
@@ -137,6 +139,7 @@ import { acceptLinkSuggestionsChannel } from './Presentation/Ipc/Library/AcceptL
 import { addLibraryRootChannel } from './Presentation/Ipc/Library/AddLibraryRootChannel';
 import { editFileLinkChannel } from './Presentation/Ipc/Library/EditFileLinkChannel';
 import { importSongFoldersChannel } from './Presentation/Ipc/Library/ImportSongFoldersChannel';
+import { undoSongFolderImportChannel } from './Presentation/Ipc/Library/UndoSongFolderImportChannel';
 import { linkFilesChannel } from './Presentation/Ipc/Library/LinkFilesChannel';
 import { locateMissingFileChannel } from './Presentation/Ipc/Library/LocateMissingFileChannel';
 import { moveLibraryRootChannel } from './Presentation/Ipc/Library/MoveLibraryRootChannel';
@@ -166,6 +169,7 @@ import { choosePathsChannel } from './Presentation/Ipc/Shell/ChoosePathsChannel'
 import { openDataFolderChannel } from './Presentation/Ipc/Shell/OpenDataFolderChannel';
 import { openExternalChannel } from './Presentation/Ipc/Shell/OpenExternalChannel';
 import { showContextMenuChannel } from './Presentation/Ipc/Shell/ShowContextMenuChannel';
+import { showLibraryRootChannel } from './Presentation/Ipc/Shell/ShowLibraryRootChannel';
 import { openLicencesChannel } from './Presentation/Ipc/Shell/OpenLicencesChannel';
 import { openLinkedFileChannel } from './Presentation/Ipc/Shell/OpenLinkedFileChannel';
 import { revealLinkedFileChannel } from './Presentation/Ipc/Shell/RevealLinkedFileChannel';
@@ -258,6 +262,8 @@ export interface KernelHandlers {
     locateMissingFile: LocateMissingFileHandler;
     previewSongFolderImport: PreviewSongFolderImportHandler;
     importSongFolders: ImportSongFoldersHandler;
+    undoSongFolderImport: UndoSongFolderImportHandler;
+    resolveLibraryRoot: ResolveLibraryRootHandler;
     scanLinkSuggestions: ScanLinkSuggestionsHandler;
     acceptLinkSuggestions: AcceptLinkSuggestionsHandler;
     configureBackup: ConfigureBackupHandler;
@@ -405,6 +411,8 @@ export class Kernel {
             locateMissingFile: new LocateMissingFileHandler(links, presenter, fileSystem, probe, walker, preferences),
             previewSongFolderImport,
             importSongFolders: new ImportSongFoldersHandler(previewSongFolderImport, songs, links, roots, probe, transaction, today),
+            undoSongFolderImport: new UndoSongFolderImportHandler(songs, releases, links, probe, transaction, today),
+            resolveLibraryRoot: new ResolveLibraryRootHandler(roots, probe),
             scanLinkSuggestions: new ScanLinkSuggestionsHandler(roots, catalog, walker, reader, probe, preferences),
             acceptLinkSuggestions: new AcceptLinkSuggestionsHandler(writer),
             configureBackup: new ConfigureBackupHandler(preferences, backupStore, transaction, showSettings, config.home),
@@ -483,6 +491,7 @@ export class Kernel {
             locateMissingFileChannel(handlers.locateMissingFile),
             previewSongFolderImportChannel(handlers.previewSongFolderImport),
             importSongFoldersChannel(handlers.importSongFolders),
+            undoSongFolderImportChannel(handlers.undoSongFolderImport),
             scanLinkSuggestionsChannel(handlers.scanLinkSuggestions),
             acceptLinkSuggestionsChannel(handlers.acceptLinkSuggestions),
             openLinkedFileChannel(handlers.resolveLinkedFile, native.shell),
@@ -497,6 +506,7 @@ export class Kernel {
             exportDataChannel(handlers.exportData, native.dialogs),
             restoreFromExportChannel(handlers.restoreFromExport, native.dialogs, native.lifecycle),
             showContextMenuChannel(native.contextMenu),
+            showLibraryRootChannel(handlers.resolveLibraryRoot, native.shell),
         ];
 
         const windowState = new JsonWindowStateStore(join(config.userDataDir, 'window-state.json'));

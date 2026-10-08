@@ -57,5 +57,15 @@
         "title": "Mark every open stage of {title} as done?",
         "body": "Use this for songs that are already out.",
         "action": "Complete stages"
+    },
+    "removeRoot": {
+        "title": "Remove {name} from the library?",
+        "body": "Its {n} link keeps working with its full path, but won’t follow if the folder moves. No file is touched. | Its {n} links keep working with full paths, but won’t follow if the folder moves. No file is touched.",
+        "action": "Remove folder"
+    },
+    "restore": {
+        "title": "Restore from an export?",
+        "body": "Everything in Injust Releases is replaced by the export you choose. Your current data is kept in a snapshot first, then the app restarts. No file in your folders is touched.",
+        "action": "Choose an export…"
     }
 }

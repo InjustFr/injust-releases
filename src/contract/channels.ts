@@ -102,6 +102,8 @@ export const ROW_MENU_IDS = [
     'set-version',
     'locate',
     'add-folder-to-library',
+    'change-location',
+    'remove-root',
     'unlink',
 ] as const;
 
@@ -196,10 +198,12 @@ export interface ChannelMap {
     'locate-missing-file': { request: { linkId: string }; response: LocateView };
     'preview-song-folder-import': { request: { folder: string }; response: ImportPreviewView };
     'import-song-folders': { request: { folder: string; names: string[] }; response: ImportReportView };
+    'undo-song-folder-import': { request: { songIds: string[]; linkIds: string[] }; response: null };
     'scan-link-suggestions': { request: { rootId: string }; response: LinkSuggestionsView };
     'accept-link-suggestions': { request: { items: AcceptedSuggestionRequest[] }; response: LinkReportView };
     'open-linked-file': { request: { linkId: string }; response: null };
     'reveal-linked-file': { request: { linkId: string }; response: null };
+    'show-library-root': { request: { id: string }; response: null };
     'choose-paths': { request: { purpose: ChoosePathsPurpose }; response: DialogResultView };
     'open-external': { request: { url: string }; response: null };
     'open-data-folder': { request: Record<string, never>; response: null };
@@ -270,10 +274,12 @@ export const CHANNELS = {
     'locate-missing-file': 'scan',
     'preview-song-folder-import': 'scan',
     'import-song-folders': 'command',
+    'undo-song-folder-import': 'command',
     'scan-link-suggestions': 'scan',
     'accept-link-suggestions': 'command',
     'open-linked-file': 'action',
     'reveal-linked-file': 'action',
+    'show-library-root': 'action',
     'choose-paths': 'action',
     'open-external': 'action',
     'open-data-folder': 'action',

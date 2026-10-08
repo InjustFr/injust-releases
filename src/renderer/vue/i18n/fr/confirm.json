@@ -57,5 +57,15 @@
         "title": "Marquer toutes les étapes ouvertes de {title} comme faites ?",
         "body": "À utiliser pour les morceaux déjà sortis.",
         "action": "Terminer les étapes"
+    },
+    "removeRoot": {
+        "title": "Retirer {name} de la bibliothèque ?",
+        "body": "Son {n} lien continue de fonctionner avec son chemin complet, mais ne suivra pas si le dossier bouge. Aucun fichier n’est touché. | Ses {n} liens continuent de fonctionner avec des chemins complets, mais ne suivront pas si le dossier bouge. Aucun fichier n’est touché.",
+        "action": "Retirer le dossier"
+    },
+    "restore": {
+        "title": "Restaurer depuis un export ?",
+        "body": "Tout le contenu d’Injust Releases est remplacé par l’export choisi. Tes données actuelles sont d’abord gardées dans un instantané, puis l’app redémarre. Aucun fichier de tes dossiers n’est touché.",
+        "action": "Choisir un export…"
     }
 }

@@ -1,0 +1,58 @@
+{
+    "title": "Import song folders",
+    "intro": "Nothing is copied or moved: the app only remembers where your files are.",
+    "folder": "Folder",
+    "chooseAnother": "Choose another folder…",
+    "chooseFolder": "Choose a folder…",
+    "noFolder": "Choose the folder that holds your song folders.",
+    "reading": "Reading {folder}…",
+    "group": {
+        "song": "New songs",
+        "matched": "Matched to your songs",
+        "variant": "Versions of another folder",
+        "collection": "Collections",
+        "already_imported": "Already imported",
+        "skipped": "Skipped"
+    },
+    "row": {
+        "logic": "Logic project {name}, {dayYear}",
+        "noLogic": "No Logic project.",
+        "bounce": "Bounce {name} ({version})",
+        "noBounce": "No bounce.",
+        "matched": "Links to {song}: {items}",
+        "matchedItems": "folder",
+        "variant": "Links its Logic project to {song}",
+        "collection": "Holds {n} song folder. | Holds {n} song folders.",
+        "already": "Already linked to {song}.",
+        "empty": "No Logic project or audio inside.",
+        "unreadable": "Can’t be read."
+    },
+    "importCollection": "Import this collection",
+    "backTo": "‹ {folder}",
+    "truncated": "Only the first 500 folders are listed. Import them, then choose a smaller folder for the rest.",
+    "note": "Audio files inside Logic projects are never listed.",
+    "submit": "Import {n} folder | Import {n} folders",
+    "nothing": "No song folder found in {folder}. Song folders hold a Logic project or audio files.",
+    "report": {
+        "title": "Imported. Nothing in your folders was changed.",
+        "created": "New songs",
+        "matched": "Matched",
+        "variants": "Versions",
+        "links": "Files linked",
+        "already": "Already imported",
+        "failures": "{n} folder wasn’t imported | {n} folders weren’t imported",
+        "showNew": "Show the new songs",
+        "findFiles": "Find files in {root}"
+    },
+    "reason": {
+        "unreadable": "It can’t be read.",
+        "no_base_song": "Its song folder wasn’t imported."
+    },
+    "toast": {
+        "text": "{songs} and {files}.",
+        "songs": "Imported {n} song | Imported {n} songs",
+        "files": "linked {n} file | linked {n} files"
+    },
+    "undo": "Undo import",
+    "undone": "Import undone. {n} song was removed, and nothing in your folders was changed. | Import undone. {n} songs were removed, and nothing in your folders was changed."
+}

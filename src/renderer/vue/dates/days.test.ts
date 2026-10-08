@@ -96,6 +96,8 @@ describe('day formats', () => {
         expect(fr.number(5.8, 1)).toBe('5,8');
         expect(en.percent(88)).toBe('88%');
         expect(fr.percent(88)).toBe('88\u00a0%');
+        expect(fr.number(1204)).toBe('1\u00a0204');
+        expect(en.number(1204)).toBe('1,204');
         expect(en.listParts(['A', 'B'])).toEqual([
             { type: 'element', value: 'A', index: 0 },
             { type: 'literal', value: ' and ', index: null },

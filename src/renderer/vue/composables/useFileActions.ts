@@ -5,6 +5,7 @@ import { fileMenu, openLabelKey, primaryAction } from '../files/fileActions';
 import { SEPARATOR, type MenuEntry } from '../ui/menu';
 import { useApi } from './useApi';
 import { useConfirm } from './useConfirm';
+import { folderOfFile, useLibraryRoots } from './useLibraryRoots';
 import { useLinkEditor } from './useLinkEditor';
 import { useToast } from './useToast';
 
@@ -38,6 +39,7 @@ export function useFileActions() {
     const toast = useToast();
     const confirm = useConfirm();
     const editor = useLinkEditor();
+    const roots = useLibraryRoots();
     const { t } = useI18n();
 
     const fail = (error: unknown): void => {
@@ -97,6 +99,9 @@ export function useFileActions() {
             },
             'set-version': () => {
                 editor.open(file, 'version');
+            },
+            'add-folder-to-library': () => {
+                void roots.add(folderOfFile(file));
             },
             unlink: () => {
                 void unlink(file, context);

@@ -100,7 +100,7 @@ describe('Import song folders', () => {
 
             const report = await app.data('import-song-folders', { folder: library.music, names: [...names, 'Old stuff'] });
 
-            expect({ ...report, songIds: report.songIds.length }).toEqual({
+            expect({ ...report, songIds: report.songIds.length, linkIds: report.linkIds.length }).toEqual({
                 created: 3,
                 matched: 1,
                 alreadyImported: 0,
@@ -109,6 +109,7 @@ describe('Import song folders', () => {
                 linksAdded: 10,
                 failures: [],
                 songIds: 3,
+                linkIds: 10,
             });
             const songs = (await app.data('list-songs', {})).songs;
             expect(songs.map((song) => [song.title, song.state, song.currentStage?.key, song.currentStage?.status]).sort()).toEqual([
@@ -160,6 +161,7 @@ describe('Import song folders', () => {
                 skipped: 2,
                 linksAdded: 0,
                 songIds: [],
+                linkIds: [],
             });
             expect((await app.data('list-songs', {})).songs).toHaveLength(4);
         });
@@ -191,6 +193,51 @@ describe('Import song folders', () => {
                 await app.invoke('import-song-folders', { folder: library.music, names: Array.from({ length: 501 }, () => 'x') }),
             ).toMatchObject({
                 error: { type: 'validation', violations: [{ path: 'names', key: 'too_many' }] },
+            });
+        });
+    });
+
+    describe('undo-song-folder-import', () => {
+        it('deletes the songs an import created and the links it added to existing songs, and nothing else', async () => {
+            const helped = await studio.createSong('She Needs Help');
+            const kept = await studio.createSong('Written by hand');
+            const names = (await preview()).candidates
+                .filter((candidate) => candidate.selectedByDefault)
+                .map((candidate) => candidate.name);
+            const report = await app.data('import-song-folders', { folder: library.music, names });
+            expect(report.songIds).toHaveLength(3);
+            expect((await studio.song(helped)).files).toHaveLength(2);
+
+            expect(await app.data('undo-song-folder-import', { songIds: report.songIds, linkIds: report.linkIds })).toBeNull();
+
+            const songs = (await app.data('list-songs', {})).songs;
+            expect(songs.map((song) => song.id).sort()).toEqual([helped, kept].sort());
+            expect((await studio.song(helped)).files).toEqual([]);
+            const again = await preview();
+            expect(again.candidates.filter((candidate) => candidate.classification === 'already_imported')).toEqual([]);
+        });
+
+        it('takes the songs off the releases they were added to since, and skips what is already gone', async () => {
+            const report = await app.data('import-song-folders', { folder: library.music, names: ['Dark Anger', 'Break Me'] });
+            const [first = '', second = ''] = report.songIds;
+            const release = await app.data('create-release', { title: 'Untitled EP', type: 'ep', releaseOn: null, tone: null });
+            await app.data('add-track', { releaseId: release.id, songId: first });
+            await app.data('delete-song', { id: second });
+
+            await app.data('undo-song-folder-import', { songIds: report.songIds, linkIds: report.linkIds });
+
+            expect((await app.data('list-songs', {})).songs).toEqual([]);
+            expect((await app.data('show-release', { id: release.id })).tracks).toEqual([]);
+        });
+
+        it('validates its payload', async () => {
+            expect(await app.invoke('undo-song-folder-import', { songIds: ['not an id'], linkIds: [] })).toMatchObject({
+                ok: false,
+                error: { type: 'validation' },
+            });
+            expect(await app.invoke('undo-song-folder-import', { songIds: [] })).toMatchObject({
+                ok: false,
+                error: { type: 'validation' },
             });
         });
     });

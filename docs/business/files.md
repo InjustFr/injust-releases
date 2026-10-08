@@ -72,6 +72,23 @@
   Names are compared word by word, ignoring case, accents and punctuation. Paths already linked to that target are not proposed.
   — `LinkSuggester`, `ScanLinkSuggestionsHandler`, `FolderWalker`
 - **I8** Suggestions are applied only after Louis selects them, and are checked again when applied (F3, F6). — `AcceptLinkSuggestionsHandler`, `LinkWriter`
+- **I9** An import can be **undone** right after it, from its report or its toast: the songs it created are deleted (and taken off any release they were added to since), and the links it added to songs that already existed are removed. Songs or links already deleted in the meantime are skipped. It is one change, and nothing on disk is touched. The report therefore carries the ids of the songs created and of the links added. — `UndoSongFolderImportHandler`, `undoSongFolderImportChannel`, `ImportReportView.linkIds`
+
+## The Library page
+
+- **Library folders** lists each root with its name, its path (`~` for the home folder), its linked files and how many of them are missing. Each row offers **Change location…** (L2), **Show in Finder**, and in its `⋯` or right-click menu Rename… and **Remove from library…**, which asks first and says that the links keep working with full paths (L4). A root that is not found reads "Not found at ~/Nextcloud/Injust. 214 linked files wait for it." and offers **Locate the folder…** instead. A line under the list counts the files linked outside every root, when there are any. With no root, the page offers **Add a library folder** alone. — `LibraryPage`, `RootRow`, `useLibraryRoots`, `showLibraryRootChannel` (Show in Finder, by root id only)
+- **Add a library folder** chooses a folder in the system dialog, then asks for its name, suggesting the name of its parent folder ("Nextcloud" for `~/Nextcloud/Injust`; the folder's own name when that one is taken, then a number). The toast says how many existing links now follow it (L3). The same dialog opens from **Add this folder to the library…** on a file linked by its full path, and from the toast that reports such a link. — `RootNameDialog`, `rootNameFor()` in `library/roots.ts`
+- While a root is not found, a **banner** under the title strip says so on every page, with its link count and **Locate the folder…** (L2); **Hide** hides it until the app restarts. — `LibraryBanner`
+- **Import song folders** opens the import sheet; **Find files to link** offers one **Look in …** button per root that exists.
+
+## The import sheet
+
+- It opens from the Library page, from Songs, from the first-run state of What's next and from File › Import Song Folders… (⇧⌘I), on the root named Music (or the first root that exists), or on a folder to choose when there is none. **Choose another folder…** reads any other folder. It reads the folder once (a scan) and lists, by group, New songs, Matched to your songs, Versions of another folder, Collections, Already imported and Skipped (empty or unreadable), each with its count (I2). A new song shows its newest Logic project with its date and its newest bounce with its kind and version (I4); a matched folder names the song and what will be linked; a variant names the song its Logic project goes to. The selectable groups start as I2 says and have Select all / Select none. **Import this collection** reads that subfolder, with a link back to the parent folder. **Import n folders** is disabled at 0. — `ImportWizard`, `library/importGroups.ts`
+- The **report** says "Imported. Nothing in your folders was changed." and gives the five counts (new songs, matched, versions, files linked, already imported) as a list of terms, never a joined sentence, then the folders that were not imported with their reason (I6). It offers **Undo import** (I9), **Find files in Nextcloud** (the root named Nextcloud, or another root than the one imported) and **Show the new songs**, which opens Songs on Ideas with the new rows tagged "New" for the rest of the session. A toast repeats the counts with Undo. — `ImportWizard`, `isFreshSong()` in `useImportWizard`
+
+## Finding files to link
+
+- **Look in …** scans that root once (I7) and lists the proposals grouped by the release (with its type) or the song they are for, each with its kind (Folder, Master 3, Artwork, Visual), the reason it was found ("Named like the release", "Its name starts with the song", "Named as artwork", "In the release folder") and its folder. Everything starts selected except the older masters of a song when a newer one is proposed. **Link n files** applies only the selection (I8). When a song now has several masters and no final one, the toast says so and offers to open the song. — `LinkSuggestionsDialog`, `library/suggestions.ts`
 
 ## Files on a song page
 

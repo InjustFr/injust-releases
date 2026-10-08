@@ -7,6 +7,10 @@ import type { ReleasesView, SongsView } from '../../../contract/views';
 import AppSidebar from '../components/shell/AppSidebar.vue';
 import AppTitlebar from '../components/shell/AppTitlebar.vue';
 import EditLinkDialog from '../components/files/EditLinkDialog.vue';
+import ImportWizard from '../components/library/ImportWizard.vue';
+import LibraryBanner from '../components/library/LibraryBanner.vue';
+import LinkSuggestionsDialog from '../components/library/LinkSuggestionsDialog.vue';
+import RootNameDialog from '../components/library/RootNameDialog.vue';
 import LocateDialog from '../components/files/LocateDialog.vue';
 import AppTransport from '../components/player/AppTransport.vue';
 import ReleaseDialogs from '../components/releases/ReleaseDialogs.vue';
@@ -15,6 +19,7 @@ import ConfirmHost from '../components/ui/ConfirmHost.vue';
 import ToastHost from '../components/ui/ToastHost.vue';
 import { useApi } from '../composables/useApi';
 import { onMenuCommand } from '../composables/useEvents';
+import { useImportWizard } from '../composables/useImportWizard';
 import { useRail } from '../composables/useRail';
 import { useReleaseDialogs } from '../composables/useReleaseDialogs';
 import { useSession } from '../composables/useSession';
@@ -32,6 +37,7 @@ const session = useSession();
 const { rail, toggle } = useRail();
 const releaseDialogs = useReleaseDialogs();
 const songDialogs = useSongDialogs();
+const importWizard = useImportWizard();
 const toast = useToast();
 
 const releases = ref<ReleasesView | null>(null);
@@ -74,6 +80,9 @@ const stops = [
     onMenuCommand('new-song', () => {
         songDialogs.add();
     }),
+    onMenuCommand('import-song-folders', () => {
+        importWizard.open();
+    }),
 ];
 
 onMounted(() => {
@@ -104,6 +113,7 @@ onBeforeUnmount(() => {
                 <a class="shell__skip" href="#main">{{ t('ui.skipToContent') }}</a>
                 <AppSidebar class="shell__side" :rail="rail" :releases="releases" :inks="inks" @new-release="releaseDialogs.create()" />
                 <AppTitlebar class="shell__strip" />
+                <LibraryBanner class="shell__banner" />
                 <main id="main" class="shell__main" tabindex="-1">
                     <RouterView />
                 </main>
@@ -113,6 +123,9 @@ onBeforeUnmount(() => {
             <SongDialogs />
             <LocateDialog />
             <EditLinkDialog />
+            <ImportWizard />
+            <LinkSuggestionsDialog />
+            <RootNameDialog />
             <ConfirmHost />
             <ToastHost />
         </TooltipProvider>
@@ -172,6 +185,10 @@ onBeforeUnmount(() => {
 
 .shell__strip {
     grid-area: strip;
+}
+
+.shell__banner {
+    grid-area: banner;
 }
 
 .shell__transport {

@@ -16,6 +16,7 @@ const id = useId();
                 ><Check class="checkbox__glyph" :stroke-width="3" aria-hidden="true"
             /></CheckboxIndicator>
         </CheckboxRoot>
+        <slot name="before" />
         <label :for="id" class="checkbox__label">{{ label }}</label>
     </span>
 </template>

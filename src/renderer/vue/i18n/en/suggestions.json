@@ -1,0 +1,19 @@
+{
+    "title": "Files in {root} for your songs and releases",
+    "intro": "Nothing is linked until you choose.",
+    "looking": "Looking in {root}…",
+    "group": "{title} ({type})",
+    "songGroup": "{title}",
+    "reason": {
+        "release_folder": "Named like the release",
+        "master_name": "Its name starts with the song",
+        "artwork_name": "Named as artwork",
+        "image_in_release_folder": "In the release folder"
+    },
+    "truncated": "The scan stopped after 50 000 files. Add a smaller library folder to look deeper.",
+    "submit": "Link {n} file | Link {n} files",
+    "empty": "Nothing new to link in {root}. Release folders and masters are found by their names: “<release> Release” and “<song> … Master…”.",
+    "done": "Linked {n} file. | Linked {n} files.",
+    "chooseFinal": "{song} has {n} masters: choose the final one on its page.",
+    "openSong": "Open {song}"
+}

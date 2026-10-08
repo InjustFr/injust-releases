@@ -1,0 +1,19 @@
+{
+    "title": "Fichiers de {root} pour tes morceaux et sorties",
+    "intro": "Rien n’est lié sans ton choix.",
+    "looking": "Recherche dans {root}…",
+    "group": "{title} ({type})",
+    "songGroup": "{title}",
+    "reason": {
+        "release_folder": "Nommé comme la sortie",
+        "master_name": "Son nom commence par le morceau",
+        "artwork_name": "Nommé comme une pochette",
+        "image_in_release_folder": "Dans le dossier de la sortie"
+    },
+    "truncated": "L’analyse s’est arrêtée après 50 000 fichiers. Ajoute un dossier de bibliothèque plus petit pour chercher plus loin.",
+    "submit": "Lier {n} fichier | Lier {n} fichiers",
+    "empty": "Rien de nouveau à lier dans {root}. Les dossiers de sortie et les masters sont repérés par leur nom : « <sortie> Release » et « <morceau> … Master… ».",
+    "done": "{n} fichier lié. | {n} fichiers liés.",
+    "chooseFinal": "{song} a {n} masters : choisis le final sur sa page.",
+    "openSong": "Ouvrir {song}"
+}

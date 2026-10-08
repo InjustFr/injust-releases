@@ -1,0 +1,58 @@
+{
+    "title": "Importer des dossiers de morceaux",
+    "intro": "Rien n’est copié ni déplacé : l’app retient seulement où sont tes fichiers.",
+    "folder": "Dossier",
+    "chooseAnother": "Choisir un autre dossier…",
+    "chooseFolder": "Choisir un dossier…",
+    "noFolder": "Choisis le dossier qui contient tes dossiers de morceaux.",
+    "reading": "Lecture de {folder}…",
+    "group": {
+        "song": "Nouveaux morceaux",
+        "matched": "Associés à tes morceaux",
+        "variant": "Versions d’un autre dossier",
+        "collection": "Collections",
+        "already_imported": "Déjà importés",
+        "skipped": "Ignorés"
+    },
+    "row": {
+        "logic": "Projet Logic {name}, {dayYear}",
+        "noLogic": "Pas de projet Logic.",
+        "bounce": "Bounce {name} ({version})",
+        "noBounce": "Pas de bounce.",
+        "matched": "Lié à {song} : {items}",
+        "matchedItems": "dossier",
+        "variant": "Lie son projet Logic à {song}",
+        "collection": "Contient {n} dossier de morceau. | Contient {n} dossiers de morceaux.",
+        "already": "Déjà lié à {song}.",
+        "empty": "Ni projet Logic ni audio dedans.",
+        "unreadable": "Illisible."
+    },
+    "importCollection": "Importer cette collection",
+    "backTo": "‹ {folder}",
+    "truncated": "Seuls les 500 premiers dossiers sont listés. Importe-les, puis choisis un dossier plus petit pour le reste.",
+    "note": "Les fichiers audio à l’intérieur des projets Logic ne sont jamais listés.",
+    "submit": "Importer {n} dossier | Importer {n} dossiers",
+    "nothing": "Aucun dossier de morceau dans {folder}. Un dossier de morceau contient un projet Logic ou des fichiers audio.",
+    "report": {
+        "title": "Import terminé. Rien n’a été modifié dans tes dossiers.",
+        "created": "Nouveaux morceaux",
+        "matched": "Associés",
+        "variants": "Versions",
+        "links": "Fichiers liés",
+        "already": "Déjà importés",
+        "failures": "{n} dossier non importé | {n} dossiers non importés",
+        "showNew": "Voir les nouveaux morceaux",
+        "findFiles": "Trouver des fichiers dans {root}"
+    },
+    "reason": {
+        "unreadable": "Il est illisible.",
+        "no_base_song": "Son dossier de morceau n’a pas été importé."
+    },
+    "toast": {
+        "text": "{songs} et {files}.",
+        "songs": "{n} morceau importé | {n} morceaux importés",
+        "files": "{n} fichier lié | {n} fichiers liés"
+    },
+    "undo": "Annuler l’import",
+    "undone": "Import annulé. {n} morceau a été retiré, et rien n’a été modifié dans tes dossiers. | Import annulé. {n} morceaux ont été retirés, et rien n’a été modifié dans tes dossiers."
+}

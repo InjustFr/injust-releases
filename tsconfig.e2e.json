@@ -26,6 +26,7 @@
     "include": [
         "tests/e2e/**/*.ts",
         "tests/support/AudioFixtures.ts",
+        "tests/support/LibraryFixture.ts",
         "playwright.config.ts",
         "src/renderer/env.d.ts",
         "src/contract/**/*.ts"

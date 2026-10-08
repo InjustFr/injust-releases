@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
-import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { AgendaItemView, NextView, ReleasesView, SongsView, WorkStatus } from '../../../contract/views';
 import AgendaList, { type AgendaContext } from '../components/next/AgendaList.vue';
@@ -17,6 +16,7 @@ import { groupByFriday } from '../agenda/weeks';
 import { inkOf, type Ink } from '../songs/ink';
 import { useApi } from '../composables/useApi';
 import { useDayFormat } from '../composables/useDayFormat';
+import { useImportWizard } from '../composables/useImportWizard';
 import { useLinkFiles } from '../composables/useLinkFiles';
 import { useReleaseDialogs } from '../composables/useReleaseDialogs';
 import { useSongDialogs } from '../composables/useSongDialogs';
@@ -26,12 +26,12 @@ type Bucket = 'overdue' | 'thisWeek' | 'nextWeek' | 'later';
 
 const { t } = useI18n();
 const api = useApi();
-const router = useRouter();
 const toast = useToast();
 const format = useDayFormat();
 const releaseDialogs = useReleaseDialogs();
 const songDialogs = useSongDialogs();
 const linkFiles = useLinkFiles();
+const importWizard = useImportWizard();
 
 const view = ref<NextView | null>(null);
 const songs = ref<SongsView | null>(null);
@@ -230,7 +230,7 @@ const listEvents = {
             </template>
         </PageHeader>
         <EmptyState v-if="state === 'empty'" class="next-page__empty" :text="t('next.empty.firstRun')">
-            <BaseButton variant="primary" @click="router.push('/library')">{{ t('songs.importFolders') }}</BaseButton>
+            <BaseButton variant="primary" @click="importWizard.open()">{{ t('songs.importFolders') }}</BaseButton>
             <BaseButton @click="releaseDialogs.create()">{{ t('nav.newRelease') }}</BaseButton>
         </EmptyState>
         <div v-else-if="view !== null" class="next-page__columns">

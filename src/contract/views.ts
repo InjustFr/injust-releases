@@ -383,6 +383,7 @@ export interface ImportReportView {
     linksAdded: number;
     failures: { name: string; reason: string }[];
     songIds: string[];
+    linkIds: string[];
 }
 
 export type LinkSuggestionReason = 'release_folder' | 'master_name' | 'artwork_name' | 'image_in_release_folder';

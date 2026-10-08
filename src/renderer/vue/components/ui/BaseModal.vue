@@ -3,10 +3,14 @@ import { X } from '@lucide/vue';
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 
-const props = withDefaults(defineProps<{ title: string; width?: 'form' | 'wide' | 'sheet'; focus?: string | null }>(), {
-    width: 'form',
-    focus: null,
-});
+const props = withDefaults(
+    defineProps<{ title: string; width?: 'form' | 'wide' | 'sheet' | 'large'; focus?: string | null; scrolls?: boolean }>(),
+    {
+        width: 'form',
+        focus: null,
+        scrolls: false,
+    },
+);
 
 const open = defineModel<boolean>('open', { required: true });
 
@@ -34,7 +38,7 @@ function focusFirstField(event: Event): void {
         <DialogPortal>
             <DialogOverlay class="modal">
                 <DialogContent
-                    :class="['modal__panel', `modal__panel--${width}`]"
+                    :class="['modal__panel', `modal__panel--${width}`, { 'modal__panel--scrolls': scrolls }]"
                     :aria-describedby="undefined"
                     @open-auto-focus="focusFirstField"
                 >
@@ -90,6 +94,22 @@ function focusFirstField(event: Event): void {
 
 .modal__panel--sheet {
     width: min(40rem, 100%);
+}
+
+.modal__panel--large {
+    width: min(48rem, 100%);
+}
+
+.modal__panel--scrolls {
+    max-height: 90vh;
+}
+
+.modal__panel--scrolls .modal__body {
+    flex: 0 1 auto;
+    min-height: 0;
+    margin: 0 calc(-1 * var(--space-5));
+    padding: 0 var(--space-5);
+    overflow-y: auto;
 }
 
 .modal__panel[data-state='open'] {

@@ -34,6 +34,7 @@ import { onMenuCommand } from '../composables/useEvents';
 import { useSession } from '../composables/useSession';
 import { useSongActions } from '../composables/useSongActions';
 import { useSongDialogs } from '../composables/useSongDialogs';
+import { isFreshSong, useImportWizard } from '../composables/useImportWizard';
 
 const { t } = useI18n();
 const api = useApi();
@@ -44,6 +45,7 @@ const session = useSession();
 const dialogs = useSongDialogs();
 const actions = useSongActions();
 const contextMenu = useContextMenu();
+const importWizard = useImportWizard();
 
 const view = ref<SongsView | null>(null);
 void api.load('list-songs', {}, view).catch(() => undefined);
@@ -289,7 +291,7 @@ onBeforeUnmount(() => {
     <div class="songs-page">
         <PageHeader :title="t('songs.title')" :lede="lede">
             <template #actions>
-                <BaseButton size="compact" @click="router.push('/library')">{{ t('songs.importFolders') }}</BaseButton>
+                <BaseButton size="compact" @click="importWizard.open()">{{ t('songs.importFolders') }}</BaseButton>
                 <BaseButton size="compact" :variant="songs.length === 0 ? 'secondary' : 'primary'" @click="dialogs.add()">{{
                     t('songs.addSong')
                 }}</BaseButton>
@@ -297,7 +299,7 @@ onBeforeUnmount(() => {
         </PageHeader>
 
         <EmptyState v-if="view !== null && songs.length === 0" class="songs-page__empty" :text="t('songs.empty')">
-            <BaseButton variant="primary" @click="router.push('/library')">{{ t('songs.importFolders') }}</BaseButton>
+            <BaseButton variant="primary" @click="importWizard.open()">{{ t('songs.importFolders') }}</BaseButton>
             <BaseButton @click="dialogs.add()">{{ t('songs.addSong') }}</BaseButton>
         </EmptyState>
 
@@ -379,6 +381,7 @@ onBeforeUnmount(() => {
                             <RouterLink class="song-table__link" :to="`/songs/${song.id}`" tabindex="-1">
                                 <InkedTitle size="text" :ink="inkOf(song).ink" :final="inkOf(song).final">{{ song.title }}</InkedTitle>
                             </RouterLink>
+                            <span v-if="isFreshSong(song.id)" class="song-table__new">{{ t('ui.tagNew') }}</span>
                             <span class="song-table__line">{{ narrowLine(song) }}</span>
                         </td>
                         <td class="song-table__stage">{{ nowText(song) }}</td>
@@ -566,6 +569,18 @@ onBeforeUnmount(() => {
 .song-table__link {
     color: inherit;
     text-decoration: none;
+}
+
+.song-table__new {
+    display: inline-flex;
+    align-items: center;
+    height: 1.25rem;
+    margin-left: var(--space-2);
+    padding: 0 0.375rem;
+    border: var(--rule) solid var(--color-subtle);
+    border-radius: var(--radius-tag);
+    font: 500 var(--text-small) / 1 var(--font-sleeve);
+    vertical-align: middle;
 }
 
 .song-table__line {

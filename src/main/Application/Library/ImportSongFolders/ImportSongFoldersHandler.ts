@@ -42,6 +42,7 @@ class ImportRun {
         linksAdded: 0,
         failures: [],
         songIds: [],
+        linkIds: [],
     };
     private readonly taken = new Map<string, Set<string>>();
 
@@ -63,6 +64,7 @@ class ImportRun {
         const link = FileLink.create(newId<'FileLink'>(), location, planned.isDirectory, planned.kind, target, version, this.now);
         link.relabel(planned.label);
         this.links.add(link);
+        this.report.linkIds.push(link.id());
         locations.add(LinkLocation.key(location));
         this.report.linksAdded += 1;
     }

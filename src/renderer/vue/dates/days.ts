@@ -164,9 +164,9 @@ export function createDayFormat(language: Language): DayFormat {
             });
         },
         number: (value, fractionDigits = 0) =>
-            new Intl.NumberFormat(textLocale, { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits }).format(
-                value,
-            ),
+            new Intl.NumberFormat(textLocale, { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits })
+                .format(value)
+                .replace(NARROW_SPACE, NO_BREAK_SPACE),
         percent: (value) =>
             new Intl.NumberFormat(textLocale, { style: 'percent', maximumFractionDigits: 0 })
                 .format(value / 100)
