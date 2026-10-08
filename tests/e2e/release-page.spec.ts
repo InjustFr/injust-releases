@@ -50,8 +50,9 @@ test('a track marked as single gets its own plan and shows on the singles shelf'
         await window.injust.invoke('complete-song-stages', { songId: song?.id ?? '' });
     });
     await refresh(app);
+    await expect(tracklist.getByRole('listitem').filter({ hasText: 'Life’s So Fucked Up' })).toContainText('No final master linked');
     const title = tracklist.getByRole('link', { name: 'Life’s So Fucked Up' }).locator('.ink');
-    await expect.poll(() => title.evaluate((element) => getComputedStyle(element).fontWeight)).toBe('750');
+    await expect(title).toHaveCSS('font-weight', '750', { timeout: 100 });
     await expect(tracklist.getByRole('link', { name: 'She Needs Help' }).locator('.ink')).toHaveCSS('font-weight', '250');
 
     await page.getByRole('button', { name: 'Mark a track as single' }).click();

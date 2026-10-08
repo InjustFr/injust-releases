@@ -1,7 +1,18 @@
+import type { Locator } from '@playwright/test';
 import { expect, launch, mainWindow, test } from './support/app';
 import { call } from './support/helpers';
 
+const motionOf = (dialog: Locator): Promise<{ name: string; duration: string; moving: number }> =>
+    dialog.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const moving = element
+            .getAnimations({ subtree: true })
+            .filter((animation) => Number(animation.effect?.getComputedTiming().duration ?? 0) > 1).length;
+        return { name: style.animationName, duration: style.animationDuration, moving };
+    });
+
 test('release day is announced once on What’s next, and Continue records it (R8)', async ({ app, page, sandbox }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     const { id } = await call(page, 'create-release', { title: 'Out Today EP', type: 'ep', releaseOn: '2026-10-08', tone: null });
     for (const title of ['Break Me', 'She Needs Help']) {
         const song = await call(page, 'create-song', { title });
@@ -11,6 +22,7 @@ test('release day is announced once on What’s next, and Continue records it (R
 
     const dialog = page.getByRole('dialog', { name: 'Out Today EP is out.' });
     await expect(dialog).toBeVisible();
+    expect(await motionOf(dialog)).toMatchObject({ name: 'modal-in', duration: '0.16s' });
     await expect(dialog).toContainText('2 songs. Out today, Thursday 8 October 2026.');
     await expect(dialog.getByRole('figure', { name: /Out Today EP/ })).toBeVisible();
     await expect(dialog).toContainText(/Next on the plan: .+, \w+day \d+ \w+ 20\d\d\./);
@@ -38,13 +50,7 @@ test('the release-day dialog is static under reduced motion, and Esc acknowledge
     const dialog = page.getByRole('dialog', { name: 'Sick Of Me is out.' });
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText('Out today, Thursday 8 October 2026.');
-    await expect
-        .poll(() =>
-            dialog.evaluate(
-                (element) => element.getAnimations({ subtree: true }).filter((animation) => animation.playState === 'running').length,
-            ),
-        )
-        .toBe(0);
+    expect(await motionOf(dialog)).toEqual({ name: 'modal-in', duration: '1e-05s', moving: 0 });
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect.poll(async () => (await call(page, 'show-release', { id })).celebratedAt).not.toBeNull();
