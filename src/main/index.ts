@@ -31,6 +31,7 @@ const env = {
     now: e2e ? (process.env['INJUST_NOW'] ?? null) : null,
     systemLanguages: e2e ? (process.env['INJUST_SYSTEM_LANGUAGES']?.split(',') ?? null) : null,
     e2e,
+    hidden: e2e && process.env['INJUST_E2E_VISIBLE'] !== '1',
 };
 
 const userDataDir = env.userDataDir ?? join(app.getPath('appData'), unpackaged ? 'Injust Releases (dev)' : 'Injust Releases');
@@ -197,6 +198,7 @@ function boot(): void {
         url: env.rendererUrl ?? APP_ENTRY,
         background: appearance.background(),
         e2e: env.e2e,
+        hidden: env.hidden,
         devTools: unpackaged,
         store: kernel.windowState,
         origins,

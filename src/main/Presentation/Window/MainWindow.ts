@@ -8,6 +8,7 @@ export interface MainWindowOptions {
     url: string;
     background: string;
     e2e: boolean;
+    hidden: boolean;
     devTools: boolean;
     store: WindowStateStore;
     origins: readonly string[];
@@ -32,6 +33,7 @@ export const MainWindow = {
             backgroundColor: options.background,
             titleBarStyle: 'hiddenInset',
             trafficLightPosition: { x: 20, y: 18 },
+            ...(options.hidden ? { opacity: 0, hasShadow: false, hiddenInMissionControl: true } : {}),
             webPreferences: {
                 preload: options.preload,
                 sandbox: true,
@@ -44,11 +46,15 @@ export const MainWindow = {
                 navigateOnDragDrop: false,
                 spellcheck: true,
                 devTools: options.devTools,
+                backgroundThrottling: !options.hidden,
             },
         });
         NavigationGuard.install(window.webContents, options.origins, options.openUrl);
         window.once('ready-to-show', () => {
-            if (options.e2e) {
+            if (options.hidden) {
+                window.setIgnoreMouseEvents(true);
+                window.showInactive();
+            } else if (options.e2e) {
                 window.showInactive();
             } else {
                 window.show();

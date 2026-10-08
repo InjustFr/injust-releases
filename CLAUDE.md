@@ -14,7 +14,8 @@ No Docker: tests run on the host, on Electron's own Node (`ELECTRON_RUN_AS_NODE`
 
 - Unit and integration tests use temp dirs only (`tests/support/TempDir`, `TestKernel` with `FrozenClock` and `FakeNative`). Never point a test at `~/Music` or `~/Nextcloud`.
 - e2e (`tests/e2e`, Playwright `_electron`) launches the built app with a temp `HOME` and userData. The env overrides below are honoured **only when unpackaged**:
-  - `INJUST_E2E=1` (window shown inactive, accessory activation policy, saved bounds ignored, restore exits instead of relaunching);
+  - `INJUST_E2E=1` (window invisible: transparent, click-through, hidden from Mission Control, not throttled, so Playwright and screenshots work without ever showing a window on Louis's screen; accessory activation policy, saved bounds ignored, restore exits instead of relaunching);
+  - `INJUST_E2E_VISIBLE=1` shows the e2e window (inactive) for local debugging only. Agents and scripts never set it, and never launch the app any other way (`npm run dev`, `npm start`, plain `electron .`): every launch goes through Playwright `_electron` with `INJUST_E2E=1`;
   - `INJUST_USER_DATA_DIR`, `INJUST_NOW` (an `OffsetClock`), `INJUST_SYSTEM_LANGUAGES` (comma-separated, replaces `app.getPreferredSystemLanguages()`, which ignores `LANG` on macOS);
   - `ELECTRON_RENDERER_URL` (set by `electron-vite dev`).
 - Playwright emulates `prefers-color-scheme: light` unless launched with `colorScheme: null`; the fixture does that so the appearance follows `nativeTheme`.
