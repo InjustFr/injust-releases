@@ -51,17 +51,26 @@ describe('RendererPath', () => {
 });
 
 describe('ContentSecurityPolicy', () => {
-    it('allows only the app itself to run scripts', () => {
-        expect(productionCsp()).toContain("script-src 'self';");
-        expect(productionCsp()).toContain("default-src 'none'");
-        expect(productionCsp()).toContain("connect-src 'self' injust-media:");
-        expect(productionCsp()).not.toContain('frame-ancestors');
-        expect(productionCspHeader()).toContain("frame-ancestors 'none'");
+    const PRODUCTION =
+        "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' injust-media: data:; " +
+        "media-src injust-media:; font-src 'self'; connect-src 'self' injust-media:; object-src 'none'; base-uri 'none'; " +
+        "form-action 'none'";
+
+    it('lets the page load only the app itself and linked media, never the network', () => {
+        expect(productionCsp()).toBe(PRODUCTION);
     });
 
-    it('opens the dev server only in the dev policy', () => {
-        expect(devCsp()).toContain('http://localhost:5173');
-        expect(productionCsp()).not.toContain('localhost');
+    it('adds frame-ancestors only to the header, where it applies', () => {
+        expect(productionCspHeader()).toBe(`${PRODUCTION}; frame-ancestors 'none'`);
+    });
+
+    it('opens the dev server only for scripts and connections in the dev policy', () => {
+        expect(devCsp()).toBe(
+            PRODUCTION.replace("script-src 'self'", "script-src 'self' http://localhost:5173 ws://localhost:5173").replace(
+                "connect-src 'self' injust-media:",
+                "connect-src 'self' injust-media: http://localhost:5173 ws://localhost:5173",
+            ),
+        );
     });
 });
 
