@@ -9,7 +9,8 @@
         "all": "All",
         "ready": "Ready",
         "picked": "Picked",
-        "used": "Used"
+        "used": "Used",
+        "unsorted": "Not sorted"
     },
     "shoots": "Shoots",
     "moreShoots": "Show {n} more step | Show {n} more steps",

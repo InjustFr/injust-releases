@@ -9,7 +9,8 @@
         "all": "Tout",
         "ready": "Prêts",
         "picked": "Choisis",
-        "used": "Utilisés"
+        "used": "Utilisés",
+        "unsorted": "Pas triés"
     },
     "shoots": "Tournages",
     "moreShoots": "Afficher {n} autre tâche | Afficher {n} autres tâches",

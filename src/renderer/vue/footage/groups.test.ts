@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { clipView, fileLink } from '../testing/fixtures';
-import { clipFilter, clipGroups, lowerFirst, shows, unsortedCount } from './groups';
+import { createI18nFor } from '../i18n/index';
+import { CLIP_FILTERS, clipFilter, clipGroups, lowerFirst, shows, unsortedCount } from './groups';
 
 const clip = (id: string, over: Parameters<typeof clipView>[0] = {}) => clipView({ link: fileLink({ id, name: `${id}.mov` }), ...over });
 
@@ -37,5 +38,16 @@ describe('footage groups', () => {
         expect(lowerFirst('Tone clip (Neural DSP)')).toBe('tone clip (Neural DSP)');
         expect(lowerFirst('DSP clip')).toBe('DSP clip');
         expect(lowerFirst('')).toBe('');
+    });
+});
+
+describe('footage filter labels', () => {
+    it('labels every filter in English and French', () => {
+        for (const language of ['en', 'fr'] as const) {
+            const i18n = createI18nFor(language).global;
+            for (const filter of CLIP_FILTERS) {
+                expect(i18n.te(`footage.filter.${filter}`), `${language} ${filter}`).toBe(true);
+            }
+        }
     });
 });
