@@ -6,6 +6,7 @@ import type { StatSource } from './StatSource';
 export interface MatchSong {
     readonly id: Id<'Song'>;
     readonly title: string;
+    readonly versionLabel: string | null;
     readonly shelved: boolean;
     readonly releaseDays: readonly Day[];
 }

@@ -13,6 +13,7 @@ const day = (iso: string): Day => Day.of(iso);
 const song = (name: string, releaseDays: string[] = [], shelved = false): MatchSong => ({
     id: id(name),
     title: name,
+    versionLabel: null,
     shelved,
     releaseDays: releaseDays.map(day),
 });
@@ -100,6 +101,22 @@ describe('SongMatcher (N6)', () => {
             suggestions: ['Magic'],
         });
         expect(SongMatcher.match({ title: 'Unknown', releaseDate: day('2026-07-10') }, songs).suggestions).toEqual(['Sans Filet']);
+    });
+
+    it('also tries a song with its version, and prefers the song without one for a row with no suffix (U3)', () => {
+        const versions = [
+            song('Spell', ['2026-02-06']),
+            { ...song('Spell', ['2026-02-06']), id: id('Spell radio'), versionLabel: 'Radio Edit' },
+            { ...song('Tide', ['2026-03-06']), id: id('Tide live'), versionLabel: 'Live' },
+        ];
+        expect(SongMatcher.match({ title: 'Spell', releaseDate: day('2026-02-06') }, versions).songId).toBe('Spell');
+        expect(SongMatcher.match({ title: 'Spell - Radio Edit', releaseDate: day('2026-02-06') }, versions).songId).toBe('Spell radio');
+        expect(SongMatcher.match({ title: 'Spell (Radio Edit)', releaseDate: null }, versions).songId).toBe('Spell radio');
+        expect(SongMatcher.match({ title: 'Tide – Live', releaseDate: null }, versions).songId).toBe('Tide live');
+        expect(SongMatcher.match({ title: 'Spell - Acoustic', releaseDate: day('2026-05-01') }, versions)).toEqual({
+            songId: null,
+            suggestions: ['Spell', 'Spell radio'],
+        });
     });
 });
 

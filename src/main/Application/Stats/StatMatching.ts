@@ -11,6 +11,7 @@ export const StatMatching = {
             songs: index.songs().map((song) => ({
                 id: song.id(),
                 title: song.title(),
+                versionLabel: song.metadata().versionLabel(),
                 shelved: song.isShelved(),
                 releaseDays: index.releasesOf(song.id()).flatMap((release) => {
                     const releaseOn = release.releaseOn();

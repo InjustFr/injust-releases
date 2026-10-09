@@ -30,6 +30,7 @@ const ids = {
 const song = (title: string, releaseDays: string[] = []) => ({
     id: title as Id<'Song'>,
     title,
+    versionLabel: null,
     shelved: false,
     releaseDays: releaseDays.map((day) => Day.of(day)),
 });
