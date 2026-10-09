@@ -42,10 +42,11 @@ test('Louis imports his stats files, matches what is left once, and reads the re
         await expect(dialog.getByText('5 files. Nothing in them is changed.')).toBeVisible();
         await expect(dialog.getByText('Instagram posts')).toBeVisible();
         await expect(dialog.getByText('Choose CSV when you download from TikTok.')).toBeVisible();
-        await expect(dialog.getByText('41 rows: 41 new, 0 updated, 2 to match, 1 photos and carousels.')).toBeVisible();
+        await expect(dialog.getByText('41 rows: 41 new, 2 to match, 1 photo or carousel.')).toBeVisible();
         await dialog.getByRole('button', { name: 'Import 4 files' }).click();
         await expect(toast(page, 'Imported 4 files: 196 rows, 3 to match.')).toBeVisible();
         await expect(dialog).toBeHidden();
+        await expect(page.getByRole('heading', { name: 'To match' })).toBeFocused();
 
         await expect(page.getByRole('tab', { name: /Stats\s*3 to match/u })).toBeVisible();
         await expect(page.getByText('3 rows not matched yet.', { exact: false })).toBeVisible();
@@ -64,6 +65,16 @@ test('Louis imports his stats files, matches what is left once, and reads the re
         await postDialog.getByRole('button', { name: 'Match', exact: true }).click();
         await expect(toast(page, 'Matched to').first()).toBeVisible();
         await expect(late).toHaveCount(0);
+        await expect(rows.and(page.locator(':focus'))).toHaveCount(1);
+
+        const listed = await rows.count();
+        await rows.last().focus();
+        await page.keyboard.press('i');
+        await expect(rows).toHaveCount(listed - 1);
+        await expect(rows.last()).toBeFocused();
+        await expect(rows.last()).toHaveAttribute('tabindex', '0');
+        await toast(page, 'Ignored.').getByRole('button', { name: 'Undo' }).click();
+        await expect(rows).toHaveCount(listed);
 
         const demo = rows.filter({ hasText: 'Untitled Demo (rough)' });
         await demo.getByRole('button', { name: 'Song…' }).click();
@@ -77,7 +88,7 @@ test('Louis imports his stats files, matches what is left once, and reads the re
         const left = await rows.count();
         await rows.first().getByRole('button', { name: 'Ignore' }).click();
         await expect(rows).toHaveCount(left - 1);
-        await expect(page.getByText('1 ignored, 1 photos and carousels.')).toBeVisible();
+        await expect(page.getByText('1 ignored, 1 photo or carousel.')).toBeVisible();
         await toast(page, 'Ignored.').getByRole('button', { name: 'Undo' }).click();
         await expect(rows).toHaveCount(left);
 

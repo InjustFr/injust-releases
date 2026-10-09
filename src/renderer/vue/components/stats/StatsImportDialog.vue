@@ -115,13 +115,13 @@ function statusOf(file: StatsImportPreviewFileView): string | null {
 
 function countsOf(file: StatsImportPreviewFileView): string {
     const counts = file.counts;
-    return t('stats.dialog.counts', {
-        rows: format.value.number(counts.rows),
-        new: format.value.number(counts.new),
-        updated: format.value.number(counts.updated),
-        unmatched: format.value.number(counts.unmatched),
-        notVideo: format.value.number(counts.notVideo),
-    });
+    const term = (key: 'rows' | 'new' | 'updated' | 'unmatched' | 'notVideo', n: number): string =>
+        t(`stats.dialog.countTerms.${key}`, { n: format.value.number(n) }, n);
+    const rows = term('rows', counts.rows);
+    const terms = (['new', 'updated', 'unmatched', 'notVideo'] as const)
+        .filter((key) => counts[key] > 0)
+        .map((key) => term(key, counts[key]));
+    return terms.length === 0 ? t('stats.dialog.countsRows', { rows }) : t('stats.dialog.counts', { rows, terms: terms.join(', ') });
 }
 
 function asOf(file: StatsImportPreviewFileView): DayString | null {

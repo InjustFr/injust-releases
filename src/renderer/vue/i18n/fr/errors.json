@@ -130,8 +130,8 @@
             "damaged_zip": "{name} est un zip abîmé : télécharge-le à nouveau.",
             "encrypted_zip": "{name} est protégé par un mot de passe.",
             "compression": "{name} utilise un format de zip que l’app ne lit pas : décompresse-le dans le Finder et importe le CSV.",
-            "long_name": "Un fichier de {name} a un nom de plus de 255 caractères : décompresse-le dans le Finder et importe le CSV.",
-            "malformed": "{name} a un guillemet jamais fermé : télécharge-le à nouveau.",
+            "long_name": "Un fichier de {name} a un nom de plus de 255 caractères : décompresse-le dans le Finder et importe le CSV.",
+            "malformed": "{name} a un guillemet jamais fermé : télécharge-le à nouveau.",
             "missing": "{name} est illisible : il a été déplacé, renommé ou supprimé."
         },
         "ambiguous_dates": "{name} mélange des dates jour/mois et mois/jour. Télécharge-le à nouveau sans l’ouvrir dans Excel.",

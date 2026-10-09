@@ -66,6 +66,14 @@ const missingLine = computed(() =>
     coverage.value.missing.map((source) => t('stats.coverageNone', { source: text.sourceName(source) })).join(' '),
 );
 const coverageText = computed(() => [coverageLine.value ?? '', missingLine.value].filter((part) => part !== '').join(' '));
+const foldedLine = computed(() => {
+    const counts = [
+        ['ignored', view.value?.ignoredCount ?? 0],
+        ['photos', view.value?.notVideoCount ?? 0],
+    ] as const;
+    const terms = counts.filter(([, n]) => n > 0).map(([key, n]) => t(`stats.foldedTerms.${key}`, { n: format.value.number(n) }, n));
+    return t('stats.folded', { terms: terms.join(', ') });
+});
 const posted = computed(() => postedNotTicked(view.value?.postedNotTicked ?? []));
 
 watch(empty, (value) => {
@@ -76,9 +84,65 @@ const drop = useDropTarget((paths) => {
     statsImport.preview(paths);
 });
 
+const heading = ref<HTMLElement | null>(null);
+let returnFocus = false;
+
+function inList(element: Element | null): element is HTMLElement {
+    return element instanceof HTMLElement && list.value?.contains(element) === true;
+}
+
+async function restoreFocus(): Promise<void> {
+    await nextTick();
+    const rows = rowElements();
+    const target = rows[Math.min(focused.value, rows.length - 1)] ?? heading.value;
+    target?.focus({ preventScroll: rows.length > 0 });
+}
+
 function ignore(row: StatRowView): void {
     void actions.ignore(row);
 }
+
+function openSong(row: StatRowView): void {
+    returnFocus = inList(document.activeElement);
+    matchingSong.value = row;
+}
+
+function openPost(row: StatRowView): void {
+    returnFocus = inList(document.activeElement);
+    matchingPost.value = row;
+}
+
+watch(
+    () => view.value?.unmatched.map((row) => row.id).join('|') ?? '',
+    async () => {
+        const length = view.value?.unmatched.length ?? 0;
+        focused.value = length === 0 ? 0 : Math.min(focused.value, length - 1);
+        const active = document.activeElement;
+        if (!inList(active)) {
+            return;
+        }
+        await nextTick();
+        if (!active.isConnected) {
+            await restoreFocus();
+        }
+    },
+);
+
+watch(
+    () => matchingSong.value === null && matchingPost.value === null,
+    async (closed) => {
+        if (!closed || !returnFocus) {
+            return;
+        }
+        returnFocus = false;
+        for (let tries = 0; tries < 40 && document.querySelector('[role="dialog"]') !== null; tries += 1) {
+            await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        if (document.activeElement === null || document.activeElement === document.body) {
+            await restoreFocus();
+        }
+    },
+);
 
 function fileLine(entry: StatImportView): string {
     const params = { format: t(`stats.format.${entry.format}`), day: format.value.day(entry.asOf, today.value), n: entry.rows };
@@ -141,6 +205,7 @@ watch(
     async () => {
         await nextTick();
         toMatch.value?.scrollIntoView({ block: 'start' });
+        heading.value?.focus({ preventScroll: true });
     },
 );
 </script>
@@ -162,7 +227,7 @@ watch(
         <template v-if="view !== null && !empty">
             <section id="to-match" ref="toMatch" class="stats__section" aria-labelledby="stats-to-match">
                 <header class="stats__section-head">
-                    <h3 id="stats-to-match" class="stats__heading">{{ t('stats.toMatch.title') }}</h3>
+                    <h3 id="stats-to-match" ref="heading" class="stats__heading" tabindex="-1">{{ t('stats.toMatch.title') }}</h3>
                     <BaseButton v-if="view.unmatchedCount > 0" size="compact" variant="ghost" @click="actions.rematch()">{{
                         t('stats.matchAgain')
                     }}</BaseButton>
@@ -185,13 +250,13 @@ watch(
                         :today="today"
                         :focusable="index === focused"
                         @focused="focused = index"
-                        @song="matchingSong = row"
-                        @post="matchingPost = row"
+                        @song="openSong(row)"
+                        @post="openPost(row)"
                         @ignore="ignore(row)"
                     />
                 </ul>
                 <p v-if="view.ignoredCount + view.notVideoCount > 0" class="stats__folded tnum">
-                    {{ t('stats.folded', { ignored: format.number(view.ignoredCount), photos: format.number(view.notVideoCount) }) }}
+                    {{ foldedLine }}
                 </p>
             </section>
 

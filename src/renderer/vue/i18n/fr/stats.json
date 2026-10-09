@@ -73,7 +73,7 @@
     "unmatch": "Détacher",
     "suggested": "Suggestion : {post}.",
     "noLabel": "Sans légende",
-    "folded": "{ignored} ignorées, {photos} photos et carrousels.",
+    "folded": "{terms}.",
     "postLine": "{kind}, {song}, {day}",
     "postLineNoSong": "{kind}, {day}",
     "postedNotTicked": {
@@ -123,7 +123,15 @@
         "song": "Titre",
         "chooseSong": "Choisis le titre",
         "noSong": "Aucun titre de ce nom.",
-        "counts": "{rows} lignes : {new} nouvelles, {updated} mises à jour, {unmatched} à rattacher, {notVideo} photos et carrousels.",
+        "counts": "{rows} : {terms}.",
+        "countsRows": "{rows}.",
+        "countTerms": {
+            "rows": "{n} ligne | {n} lignes",
+            "new": "{n} nouvelle | {n} nouvelles",
+            "updated": "{n} mise à jour | {n} mises à jour",
+            "unmatched": "{n} à rattacher | {n} à rattacher",
+            "notVideo": "{n} photo ou carrousel | {n} photos et carrousels"
+        },
         "already": "Déjà importé le {date}.",
         "western": "Lu comme texte occidental (Windows) : vérifie les accents des légendes.",
         "dayFirst": "Dates lues en jour/mois.",
@@ -207,5 +215,9 @@
         "song": "Rattacher la ligne à un titre",
         "post": "Rattacher la ligne à une publication",
         "ignore": "Ignorer la ligne"
+    },
+    "foldedTerms": {
+        "ignored": "{n} ignorée | {n} ignorées",
+        "photos": "{n} photo ou carrousel | {n} photos et carrousels"
     }
 }

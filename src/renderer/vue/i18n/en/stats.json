@@ -73,7 +73,7 @@
     "unmatch": "Unmatch",
     "suggested": "Suggested: {post}.",
     "noLabel": "No caption",
-    "folded": "{ignored} ignored, {photos} photos and carousels.",
+    "folded": "{terms}.",
     "postLine": "{kind}, {song}, {day}",
     "postLineNoSong": "{kind}, {day}",
     "postedNotTicked": {
@@ -123,7 +123,15 @@
         "song": "Song",
         "chooseSong": "Choose the song",
         "noSong": "No song with that title.",
-        "counts": "{rows} rows: {new} new, {updated} updated, {unmatched} to match, {notVideo} photos and carousels.",
+        "counts": "{rows}: {terms}.",
+        "countsRows": "{rows}.",
+        "countTerms": {
+            "rows": "{n} row | {n} rows",
+            "new": "{n} new | {n} new",
+            "updated": "{n} updated | {n} updated",
+            "unmatched": "{n} to match | {n} to match",
+            "notVideo": "{n} photo or carousel | {n} photos and carousels"
+        },
         "already": "Already imported on {date}.",
         "western": "Read as Western (Windows) text: check accents in the captions.",
         "dayFirst": "Dates read as day/month.",
@@ -207,5 +215,9 @@
         "song": "Match the row to a song",
         "post": "Match the row to a post",
         "ignore": "Ignore the row"
+    },
+    "foldedTerms": {
+        "ignored": "{n} ignored | {n} ignored",
+        "photos": "{n} photo or carousel | {n} photos and carousels"
     }
 }
