@@ -4,6 +4,8 @@ import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import { PublishingViews } from '../../Publishing/PublishingViews';
 import type { CatalogReader } from '../../CatalogReader';
 import type { LinkReader } from '../../Library/LinkReader';
+import { ResultsViews } from '../../Stats/ResultsViews';
+import type { StatsReader } from '../../Stats/StatsReader';
 import type { Today } from '../../Today';
 import { SongViews } from '../SongViews';
 
@@ -12,6 +14,7 @@ export class ShowSongHandler {
         private readonly reader: CatalogReader,
         private readonly links: LinkReader,
         private readonly today: Today,
+        private readonly stats: StatsReader,
     ) {}
 
     async handle(id: Id<'Song'>): Promise<SongDetailView> {
@@ -21,7 +24,8 @@ export class ShowSongHandler {
         const links = index.songLinks(song);
         const readings = await this.links.read(links, index.rootMap());
         const publishing = new PublishingViews(index, today);
-        const promotion = { promotion: publishing.song(song), posts: publishing.songPosts(id) };
+        const results = new ResultsViews(index, today, this.stats.snapshots(), publishing).song(id);
+        const promotion = { promotion: publishing.song(song), posts: publishing.songPosts(id), results };
         return SongViews.detail(song, index.releasesOf(id), today, index.neededBy(id, today), promotion, {
             links,
             readings,

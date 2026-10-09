@@ -24,6 +24,7 @@ const step = (id: string, deadline: string, over: Partial<PlanStepView> = {}): P
     shoot: null,
     video: null,
     videoMissing: null,
+    review: false,
     ...over,
 });
 

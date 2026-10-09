@@ -16,6 +16,7 @@ import { GateEvaluator, type GateContext, type GateResult } from '../../Domain/P
 import type { Plan } from '../../Domain/Planning/Plan';
 import type { PlanStep } from '../../Domain/Planning/PlanStep';
 import { PlanTemplates } from '../../Domain/Planning/Template/PlanTemplates';
+import { StepKey } from '../../Domain/Planning/Template/StepKey';
 import { StepPosts } from '../../Domain/Publishing/StepPosts';
 import type { Day } from '../../Domain/Shared/Day';
 import { WorkStatuses, type WorkStatus } from '../../Domain/Shared/WorkStatus';
@@ -114,6 +115,7 @@ function stepView(reading: StepReading, release: Release, today: Day, extras: Pl
         shoot: extras.shoot(step),
         video: extras.video(step),
         videoMissing: videoMissing(step, release, reading.deadline),
+        review: key === StepKey.PromoCheckpoint && release.tracks().length > 0,
     };
 }
 

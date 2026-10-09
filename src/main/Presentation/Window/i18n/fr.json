@@ -101,7 +101,12 @@
             "title": "Enregistrer le plugin Super Productivity",
             "button": "Enregistrer"
         },
-        "pluginFilter": "Plugin Super Productivity"
+        "pluginFilter": "Plugin Super Productivity",
+        "stats-files": {
+            "title": "Importer des fichiers de stats",
+            "button": "Importer"
+        },
+        "statsFilter": "Fichiers de stats"
     },
     "startup": {
         "newer": {

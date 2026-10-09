@@ -1,6 +1,7 @@
 import type {
     FileLinkView,
     ReleaseDetailView,
+    ReleaseResultsView,
     ReleaseSummaryView,
     ReusedIsrcView,
     ShootNoteView,
@@ -31,6 +32,8 @@ import { SongViews } from '../Studio/SongViews';
 import type { CatalogIndex } from './CatalogIndex';
 import { releaseRef } from './ReleaseRef';
 
+export type ReleaseResults = (release: Release) => ReleaseResultsView | null;
+
 export interface ReleaseFiles {
     readonly readings: LinkReadings;
     readonly home: string;
@@ -55,6 +58,7 @@ export class ReleaseViews {
         private readonly missing: ReadonlySet<Id<'FileLink'>>,
         private readonly files: ReleaseFiles | null = null,
         private readonly checks: ReleaseChecks = ReleaseChecks.standard(),
+        private readonly results: ReleaseResults = () => null,
     ) {}
 
     overdueCount(): number {
@@ -111,6 +115,7 @@ export class ReleaseViews {
             }),
             files: this.filesOn(LinkTargetType.Release, release.id()),
             warnings: this.warnings(release).map(warningView),
+            results: this.results(release),
         };
     }
 

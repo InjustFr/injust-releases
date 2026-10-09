@@ -35,6 +35,7 @@ const step = (change: Partial<PlanStepView>): PlanStepView => ({
     shoot: null,
     video: null,
     videoMissing: null,
+    review: false,
     ...change,
 });
 

@@ -37,6 +37,24 @@ import { Sha256Digest } from './Infrastructure/System/Sha256Digest';
 import { configureTaskSharingChannel } from './Presentation/Ipc/Tasks/ConfigureTaskSharingChannel';
 import { saveSpPluginChannel } from './Presentation/Ipc/Tasks/SaveSpPluginChannel';
 import { MessageCatalogueTitles } from './Presentation/Window/i18n/MessageCatalogueTitles';
+import { DeleteStatImportHandler } from './Application/Stats/DeleteStatImport/DeleteStatImportHandler';
+import { ImportStatsHandler } from './Application/Stats/ImportStats/ImportStatsHandler';
+import { MatchStatRowHandler } from './Application/Stats/MatchStatRow/MatchStatRowHandler';
+import { PreviewStatsImportHandler } from './Application/Stats/PreviewStatsImport/PreviewStatsImportHandler';
+import { RematchStatRowsHandler } from './Application/Stats/RematchStatRows/RematchStatRowsHandler';
+import { ShowPromotionReviewHandler } from './Application/Stats/ShowPromotionReview/ShowPromotionReviewHandler';
+import { ShowStatsHandler } from './Application/Stats/ShowStats/ShowStatsHandler';
+import { UnmatchStatRowHandler } from './Application/Stats/UnmatchStatRow/UnmatchStatRowHandler';
+import { NodeStatsFileReader } from './Infrastructure/Files/NodeStatsFileReader';
+import { SqliteStatsRepository } from './Infrastructure/Persistence/Sqlite/SqliteStatsRepository';
+import { deleteStatImportChannel } from './Presentation/Ipc/Stats/DeleteStatImportChannel';
+import { importStatsChannel } from './Presentation/Ipc/Stats/ImportStatsChannel';
+import { matchStatRowChannel } from './Presentation/Ipc/Stats/MatchStatRowChannel';
+import { previewStatsImportChannel } from './Presentation/Ipc/Stats/PreviewStatsImportChannel';
+import { rematchStatRowsChannel } from './Presentation/Ipc/Stats/RematchStatRowsChannel';
+import { showPromotionReviewChannel } from './Presentation/Ipc/Stats/ShowPromotionReviewChannel';
+import { showStatsChannel } from './Presentation/Ipc/Stats/ShowStatsChannel';
+import { unmatchStatRowChannel } from './Presentation/Ipc/Stats/UnmatchStatRowChannel';
 import type { Licence } from '../contract/channels';
 import type { BootNoticeView } from '../contract/views';
 import type { AppInfo, Versions } from './Application/AppInfo';
@@ -336,6 +354,14 @@ export interface KernelHandlers {
     saveSuperProductivityPlugin: SaveSuperProductivityPluginHandler;
     publishTaskFeed: PublishTaskFeedHandler;
     applyTaskJournal: ApplyTaskJournalHandler;
+    previewStatsImport: PreviewStatsImportHandler;
+    importStats: ImportStatsHandler;
+    deleteStatImport: DeleteStatImportHandler;
+    showStats: ShowStatsHandler;
+    matchStatRow: MatchStatRowHandler;
+    unmatchStatRow: UnmatchStatRowHandler;
+    rematchStatRows: RematchStatRowsHandler;
+    showPromotionReview: ShowPromotionReviewHandler;
 }
 
 export class Kernel {
@@ -394,8 +420,11 @@ export class Kernel {
         const fileSystem = new NodeFileSystem();
         const probe = new CachedFileProbe(fileSystem, config.clock);
         const reader = new LinkReader(probe, config.urlSchemes, config.home);
-        const showSong = new ShowSongHandler(catalog, reader, today);
-        const showRelease = new ShowReleaseHandler(catalog, reader, today);
+        const stats = new SqliteStatsRepository(database);
+        const showStats = new ShowStatsHandler(catalog, stats, today);
+        const statsFiles = new NodeStatsFileReader();
+        const showSong = new ShowSongHandler(catalog, reader, today, stats);
+        const showRelease = new ShowReleaseHandler(catalog, reader, today, stats);
         const showLibrary = new ShowLibraryHandler(roots, links, reader, probe, fileSystem);
         const families = new SingleFamilies(releases, songs);
         const removal = new SongRemoval(songs, releases);
@@ -552,6 +581,14 @@ export class Kernel {
             saveSuperProductivityPlugin: new SaveSuperProductivityPluginHandler(pluginArchive, backupStore, showSession, titles),
             publishTaskFeed,
             applyTaskJournal,
+            previewStatsImport: new PreviewStatsImportHandler(statsFiles, catalog, stats, today),
+            importStats: new ImportStatsHandler(statsFiles, catalog, stats, transaction, today),
+            deleteStatImport: new DeleteStatImportHandler(stats, transaction, showStats),
+            showStats,
+            matchStatRow: new MatchStatRowHandler(catalog, stats, transaction, today, showStats),
+            unmatchStatRow: new UnmatchStatRowHandler(catalog, stats, transaction, today, showStats),
+            rematchStatRows: new RematchStatRowsHandler(catalog, stats, transaction, today, showStats),
+            showPromotionReview: new ShowPromotionReviewHandler(catalog, stats, today),
         };
 
         const channels: AnyChannel[] = [
@@ -642,6 +679,14 @@ export class Kernel {
             configurePublishingChannel(handlers.configurePublishing),
             configureTaskSharingChannel(handlers.configureTaskSharing),
             saveSpPluginChannel(handlers.saveSuperProductivityPlugin, native.dialogs),
+            previewStatsImportChannel(handlers.previewStatsImport),
+            importStatsChannel(handlers.importStats),
+            deleteStatImportChannel(handlers.deleteStatImport),
+            showStatsChannel(handlers.showStats),
+            matchStatRowChannel(handlers.matchStatRow),
+            unmatchStatRowChannel(handlers.unmatchStatRow),
+            rematchStatRowsChannel(handlers.rematchStatRows),
+            showPromotionReviewChannel(handlers.showPromotionReview),
         ];
 
         const windowState = new JsonWindowStateStore(join(config.userDataDir, 'window-state.json'));

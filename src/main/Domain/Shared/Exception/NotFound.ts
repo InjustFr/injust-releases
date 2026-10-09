@@ -8,6 +8,8 @@ export const NotFoundSubject = {
     File: 'file',
     Root: 'root',
     Post: 'post',
+    StatImport: 'stat_import',
+    StatRow: 'stat_row',
 } as const;
 export type NotFoundSubject = (typeof NotFoundSubject)[keyof typeof NotFoundSubject];
 

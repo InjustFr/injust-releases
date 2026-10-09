@@ -13,6 +13,7 @@ const PROPERTIES: Record<OpenPurpose, OpenProperties> = {
     [OpenPurpose.Relink]: ['openFile', 'openDirectory'],
     [OpenPurpose.LibraryRoot]: ['openDirectory'],
     [OpenPurpose.ImportFolder]: ['openDirectory'],
+    [OpenPurpose.StatsFiles]: ['openFile', 'multiSelections'],
     [OpenPurpose.BackupFolder]: ['openDirectory', 'createDirectory'],
     [OpenPurpose.RestoreFromExport]: ['openFile'],
 };
@@ -32,6 +33,9 @@ export class ElectronDialogs implements Dialogs {
         };
         if (purpose === OpenPurpose.LogicProject) {
             options.filters = [{ name: messages.logicFilter, extensions: ['logicx'] }];
+        }
+        if (purpose === OpenPurpose.StatsFiles) {
+            options.filters = [{ name: messages.statsFilter, extensions: ['csv', 'txt', 'zip'] }];
         }
         if (purpose === OpenPurpose.RestoreFromExport) {
             options.filters = [{ name: messages.exportFilter, extensions: ['json'] }];

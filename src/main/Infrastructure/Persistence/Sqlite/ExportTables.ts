@@ -1,6 +1,6 @@
 import type { ExportShape } from '../../../Domain/Data/ExportDocument';
 import { LATEST_SCHEMA_VERSION } from './SchemaMigrations';
-import { PUBLISHING_SCHEMA_VERSION } from './SchemaVersions';
+import { PUBLISHING_SCHEMA_VERSION, STATS_SCHEMA_VERSION } from './SchemaVersions';
 import type { SqliteDatabase } from './SqliteDatabase';
 
 export const EXPORT_TABLES = [
@@ -13,6 +13,9 @@ export const EXPORT_TABLES = [
     'file_links',
     'promotion_marks',
     'posts',
+    'stat_imports',
+    'stat_rows',
+    'stat_aliases',
     'preferences',
 ] as const;
 export type ExportTable = (typeof EXPORT_TABLES)[number];
@@ -27,6 +30,9 @@ export const EXPORT_TABLES_SINCE: Readonly<Record<ExportTable, number>> = {
     file_links: 1,
     promotion_marks: PUBLISHING_SCHEMA_VERSION,
     posts: PUBLISHING_SCHEMA_VERSION,
+    stat_imports: STATS_SCHEMA_VERSION,
+    stat_rows: STATS_SCHEMA_VERSION,
+    stat_aliases: STATS_SCHEMA_VERSION,
     preferences: 1,
 };
 
@@ -40,6 +46,9 @@ const ORDER: Readonly<Record<ExportTable, string>> = {
     file_links: 'added_at, id',
     promotion_marks: 'song_id, day, id',
     posts: 'day, created_at, id',
+    stat_imports: 'imported_at, id',
+    stat_rows: 'import_id, id',
+    stat_aliases: 'source, external_key',
     preferences: 'id',
 };
 

@@ -26,6 +26,7 @@ const step = (id: string, files: PlanStepView['files']): PlanStepView => ({
     shoot: null,
     video: null,
     videoMissing: null,
+    review: false,
 });
 
 describe('releaseFiles', () => {

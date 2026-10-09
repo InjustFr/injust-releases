@@ -7,7 +7,9 @@
             "step": "This plan step no longer exists.",
             "file": "This file link no longer exists.",
             "root": "This library folder no longer exists.",
-            "post": "This post is no longer in the plan."
+            "post": "This post is no longer in the plan.",
+            "stat_import": "This import was removed.",
+            "stat_row": "This row was removed with its import."
         },
         "invalid_day": "“{day}” is not a valid date.",
         "forbidden": "This request was blocked.",
@@ -99,5 +101,29 @@
         "feed_unwritable": "Can’t write the task file in the data folder. Check the disk, then switch sharing on again.",
         "plugin_unavailable": "The plugin file is missing from this copy of the app. Reinstall Injust Releases.",
         "closed_later_in_injust": "It was closed in Injust after you reopened it."
+    },
+    "stats": {
+        "unknown_file": "Not a stats file the app knows. Columns found: {columns}.",
+        "missing_column": "The column “{column}” is missing. Switch the site to English and download the file again.",
+        "not_imported": {
+            "playlists": "Spotify’s playlist table names no song: it isn’t imported.",
+            "chart": "YouTube’s chart data repeats Table data.csv: import that file instead.",
+            "totals": "YouTube’s totals file has no video: import Table data.csv instead.",
+            "facebook": "This is a Facebook Page export. Choose the Instagram account in Meta Business Suite.",
+            "xlsx": "Choose CSV when you download from TikTok."
+        },
+        "too_large": "{name} is too large (over 20 MB, 50,000 rows, or a zip over 100 files or 50 MB unpacked). Export a shorter period.",
+        "too_many_files": "Choose at most {max} files at once.",
+        "unreadable": {
+            "empty": "{name} is empty.",
+            "no_header": "{name} has no header row.",
+            "damaged_zip": "{name} is a damaged zip: download it again.",
+            "encrypted_zip": "{name} is protected by a password.",
+            "compression": "{name} uses a zip format the app can’t read: unzip it in the Finder and import the CSV.",
+            "missing": "{name} can’t be read: it was moved, renamed or deleted."
+        },
+        "ambiguous_dates": "{name} mixes day/month and month/day dates. Download it again without opening it in Excel.",
+        "song_needed": "Choose the song of {name}.",
+        "row_not_video": "This row is a photo or a carousel: it can only match a song."
     }
 }

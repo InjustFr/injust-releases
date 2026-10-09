@@ -1,0 +1,12 @@
+export const STATS_FILES_MAX = 20;
+export const STATS_FILE_BYTES_MAX = 20 * 1024 * 1024;
+export const STATS_ROWS_MAX = 50_000;
+export const STATS_ZIP_ENTRIES_MAX = 100;
+export const STATS_ZIP_BYTES_MAX = 50 * 1024 * 1024;
+export const STAT_LABEL_MAX = 200;
+export const STAT_KEY_MAX = 300;
+export const STAT_UNMATCHED_SHOWN = 200;
+export const STAT_SUGGESTIONS_MAX = 3;
+export const STAT_POST_WINDOW_DAYS = 3;
+export const STAT_MEDIAN_MIN_POSTS = 3;
+export const SONG_RESULTS_POSTS_SHOWN = 10;

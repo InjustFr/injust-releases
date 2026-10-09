@@ -466,6 +466,7 @@ describe('Plan use cases', () => {
                 shoot: null,
                 video: null,
                 videoMissing: null,
+                review: false,
             });
             expect(release.plan.steps.findIndex((step) => step.title === 'Vinyl test pressing')).toBe(
                 release.plan.steps.findIndex((step) => step.templateKey === 'photo_shoot') - 1,

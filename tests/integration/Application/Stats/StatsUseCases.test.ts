@@ -1,0 +1,426 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { StatsImportFileRequest } from '../../../../src/contract/channels';
+import type { StatsImportPreviewFileView, StatsView } from '../../../../src/contract/views';
+import { SAMPLE, samplePath, samplesFingerprint, sampleBytes, zipOf } from '../../../support/StatsFixtures';
+import { Studio } from '../../../support/Studio';
+import { TestKernel } from '../../../support/TestKernel';
+
+const BEFORE = samplesFingerprint();
+
+const failure = (type: string, params: Record<string, unknown> = {}) => ({ ok: false, error: { type, params, violations: [] } });
+
+const request = (file: StatsImportPreviewFileView, songId: string | null = null): StatsImportFileRequest => ({
+    path: file.path,
+    entry: file.entry,
+    asOf: file.asOf,
+    period: file.period,
+    songId: songId ?? file.songGuess,
+});
+
+const count = (app: TestKernel, table: string): number =>
+    app.kernel.database.get<{ n: number }>(`SELECT count(*) AS n FROM ${table}`)?.n ?? -1;
+
+describe('Stats use cases', () => {
+    let app: TestKernel;
+    let studio: Studio;
+    let ep: string;
+    let single: string;
+    let songs: Record<string, string>;
+
+    const preview = (...paths: string[]) => app.data('preview-stats-import', { paths });
+
+    const importFiles = async (...paths: string[]) => {
+        const view = await preview(...paths);
+        return app.data('import-stats', { files: view.files.filter((file) => file.refusal === null).map((file) => request(file)) });
+    };
+
+    const unmatched = (view: StatsView, label: string) => {
+        const row = view.unmatched.find((candidate) => candidate.label?.startsWith(label) === true);
+        if (row === undefined) {
+            throw new Error(`No unmatched row ${label}`);
+        }
+        return row;
+    };
+
+    beforeEach(async () => {
+        app = TestKernel.boot({ now: '2026-04-01T09:00:00+02:00' });
+        studio = new Studio(app);
+        single = await studio.createRelease('Rouge Néon', 'single', '2026-05-15');
+        ep = await studio.createRelease('Les Heures Creuses', 'ep', '2026-07-10');
+        const [rouge] = await studio.addSongs(single, ['Rouge Néon']);
+        const [heures, sansFilet, cendres] = await studio.addSongs(ep, ['Les Heures Creuses', 'Sans Filet', 'Cendres, encore']);
+        songs = { rouge: rouge ?? '', heures: heures ?? '', sansFilet: sansFilet ?? '', cendres: cendres ?? '' };
+        app.clock.set('2026-10-01T09:00:00+02:00');
+    });
+
+    afterEach(() => {
+        app.close();
+    });
+
+    afterAll(() => {
+        expect(samplesFingerprint()).toEqual(BEFORE);
+    });
+
+    describe('preview-stats-import', () => {
+        it('previews every sample: formats, as-of days, periods, refusals, counts; nothing is written', async () => {
+            const view = await preview(...Object.values(SAMPLE).map(samplePath));
+            expect(view.files.map((file) => [file.name, file.format, file.refusal?.type ?? null, file.asOf, file.period])).toEqual([
+                ['ExampleArtist-audience-timeline.csv', 's4a_audience', null, '2026-09-30', null],
+                ['ExampleArtist-playlists-28day.csv', null, 'stats.not_imported.playlists', '2026-10-01', null],
+                ['ExampleArtist-songs-28day.csv', 's4a_songs', null, '2026-10-01', '28day'],
+                ['ExampleArtist-songs-all.csv', 's4a_songs', null, '2026-10-01', 'all'],
+                ['Sans Filet-timeline.csv', 's4a_song_timeline', null, '2026-10-01', null],
+                ['Jul-01-2026_Sep-28-2026_1234567890123456.csv', 'ig_posts', null, '2026-09-28', null],
+                ['Jul-01-2026_Sep-28-2026_1234567890123456_FR.csv', 'ig_posts', null, '2026-09-28', null],
+                ['Nov-01-2025_Nov-30-2025_1234567890123456.csv', 'ig_posts', null, '2025-11-30', null],
+                ['Content.csv', 'tt_content', null, '2026-09-28', null],
+                ['Overview.csv', 'tt_overview', null, '2026-09-28', null],
+                ['Table data.csv', 'yt_table', null, '2026-10-01', null],
+                ['Chart data.csv', null, 'stats.not_imported.chart', '2026-10-01', null],
+                ['Totals.csv', null, 'stats.not_imported.totals', '2026-10-01', null],
+            ]);
+            const timeline = view.files[4];
+            expect([timeline?.needsSong, timeline?.songGuess]).toEqual([true, songs['sansFilet']]);
+            expect(view.files[2]?.counts).toEqual({ rows: 5, new: 5, updated: 0, unchanged: 0, unmatched: 1, notVideo: 0 });
+            expect(view.files[5]?.counts).toMatchObject({ rows: 7, new: 7, notVideo: 1 });
+            expect(view.files[6]?.counts).toMatchObject({ rows: 4, new: 0, updated: 4 });
+            expect(view.songs.map((song) => song.title)).toEqual(['Cendres, encore', 'Les Heures Creuses', 'Rouge Néon', 'Sans Filet']);
+            expect(count(app, 'stat_imports') + count(app, 'stat_rows')).toBe(0);
+        });
+
+        it('reads a zip’s CSV entries and refuses a 21st file as a whole selection', async () => {
+            const zip = app.dir.join('TikTok.zip');
+            writeFileSync(
+                zip,
+                zipOf([
+                    { name: 'Content.csv', data: sampleBytes(SAMPLE.tiktokContent) },
+                    { name: 'Overview.csv', data: sampleBytes(SAMPLE.tiktokOverview) },
+                ]),
+            );
+            const view = await preview(zip, app.dir.join('missing.csv'));
+            expect(view.files.map((file) => [file.name, file.entry, file.format, file.refusal?.type ?? null])).toEqual([
+                ['Content.csv', 'Content.csv', 'tt_content', null],
+                ['Overview.csv', 'Overview.csv', 'tt_overview', null],
+                ['missing.csv', null, null, 'stats.unreadable.missing'],
+            ]);
+            expect(
+                await app.invoke('preview-stats-import', { paths: Array.from({ length: 21 }, () => samplePath(SAMPLE.songs28)) }),
+            ).toEqual(failure('stats.too_many_files', { max: 20 }));
+        });
+
+        it('reads YouTube’s zip: its table is imported, its chart and totals are refused', async () => {
+            const zip = app.dir.join('YouTube.zip');
+            writeFileSync(
+                zip,
+                zipOf([
+                    { name: 'Table data.csv', data: sampleBytes(SAMPLE.youtubeTable) },
+                    { name: 'Chart data.csv', data: sampleBytes(SAMPLE.youtubeChart) },
+                    { name: 'Totals.csv', data: sampleBytes(SAMPLE.youtubeTotals) },
+                ]),
+            );
+            const view = await preview(zip);
+            expect(view.files.map((file) => [file.entry, file.format, file.refusal?.type ?? null])).toEqual([
+                ['Table data.csv', 'yt_table', null],
+                ['Chart data.csv', null, 'stats.not_imported.chart'],
+                ['Totals.csv', null, 'stats.not_imported.totals'],
+            ]);
+            const report = await app.data('import-stats', { files: view.files.slice(0, 1).map((file) => request(file)) });
+            expect(report).toMatchObject({ files: 1, rows: 3 });
+            expect(app.kernel.database.get('SELECT file_name, entry_name FROM stat_imports')).toEqual({
+                file_name: 'YouTube.zip',
+                entry_name: 'Table data.csv',
+            });
+        });
+
+        it('says when a file was already imported, and reads Excel FR dates day-first', async () => {
+            await importFiles(samplePath(SAMPLE.songs28));
+            const excel = app.dir.join('Jul-01-2026_Sep-28-2026_1.csv');
+            writeFileSync(excel, readFileSync(samplePath(SAMPLE.instagram), 'utf8').replaceAll(',', ';'));
+            const view = await preview(samplePath(SAMPLE.songs28), excel);
+            expect(view.files[0]?.alreadyImportedOn).toBe('2026-10-01T07:00:00.000Z');
+            expect(view.files[1]?.dayFirst).toBe(true);
+        });
+    });
+
+    describe('import-stats', () => {
+        it('imports several files in one command and reports what it wrote', async () => {
+            const report = await importFiles(samplePath(SAMPLE.songs28), samplePath(SAMPLE.instagram), samplePath(SAMPLE.timeline));
+            expect(report).toMatchObject({ files: 3, rows: 96, unmatched: 1 });
+            expect(report.importIds).toHaveLength(3);
+            expect(count(app, 'stat_imports')).toBe(3);
+            expect(count(app, 'stat_rows')).toBe(96);
+            expect(
+                app.kernel.database.get('SELECT file_name, song_id FROM stat_imports WHERE format = :format', {
+                    format: 's4a_song_timeline',
+                }),
+            ).toEqual({
+                file_name: 'Sans Filet-timeline.csv',
+                song_id: songs['sansFilet'],
+            });
+        });
+
+        it('changes nothing when the same file is imported again, and a newer file replaces the figures instead of adding', async () => {
+            await importFiles(samplePath(SAMPLE.instagram));
+            expect(await importFiles(samplePath(SAMPLE.instagram))).toEqual({
+                importIds: [],
+                files: 0,
+                rows: 0,
+                unmatched: 0,
+                postedNotTicked: 0,
+            });
+            app.clock.advance(60_000);
+            await importFiles(samplePath(SAMPLE.instagramFr));
+            const song = await studio.song(songs['rouge'] ?? '');
+            expect(song.results?.platforms.find((platform) => platform.source === 'instagram')?.metrics.views).toBe(5123);
+        });
+
+        it('writes nothing when one file of the command fails, and asks for the song of a timeline', async () => {
+            const view = await preview(samplePath(SAMPLE.songs28), samplePath(SAMPLE.instagram), samplePath(SAMPLE.timeline));
+            const files = view.files.map((file) => request(file));
+            const third = files[2];
+            if (third === undefined) {
+                throw new Error('No timeline');
+            }
+            expect(await app.invoke('import-stats', { files: [...files.slice(0, 2), { ...third, songId: null }] })).toEqual(
+                failure('stats.song_needed', { name: 'Sans Filet-timeline.csv' }),
+            );
+            expect(
+                await app.invoke('import-stats', { files: [...files.slice(0, 2), { ...third, path: samplePath(SAMPLE.playlists) }] }),
+            ).toEqual(failure('stats.not_imported.playlists'));
+            expect(count(app, 'stat_imports') + count(app, 'stat_rows')).toBe(0);
+        });
+
+        it('stores the base name and never the path, and applies Louis’s as-of day and period', async () => {
+            const view = await preview(samplePath(SAMPLE.songs28));
+            const file = view.files[0];
+            if (file === undefined) {
+                throw new Error('No file');
+            }
+            await app.data('import-stats', { files: [{ ...request(file), asOf: '2026-09-28', period: '7day' }] });
+            expect(app.kernel.database.get('SELECT file_name, as_of, period FROM stat_imports')).toEqual({
+                file_name: 'ExampleArtist-songs-28day.csv',
+                as_of: '2026-09-28',
+                period: '7day',
+            });
+            expect(JSON.stringify(app.kernel.database.all('SELECT * FROM stat_imports'))).not.toContain(app.dir.path);
+        });
+    });
+
+    describe('show-stats, matching and removal', () => {
+        it('lists imports, unmatched rows with suggestions, posted-not-ticked posts, Spotify songs and coverage', async () => {
+            await importFiles(samplePath(SAMPLE.songs28), samplePath(SAMPLE.instagram), samplePath(SAMPLE.youtubeTable));
+            const view = await app.data('show-stats', {});
+            expect(view.imports.map((entry) => [entry.format, entry.source, entry.rows])).toEqual([
+                ['yt_table', 'youtube_shorts', 3],
+                ['ig_posts', 'instagram', 7],
+                ['s4a_songs', 'spotify', 5],
+            ]);
+            expect(view.unmatchedCount).toBe(view.unmatched.length);
+            expect(unmatched(view, 'Quai').suggestions.songs).toEqual([]);
+            expect(view.notVideoCount).toBe(1);
+            expect(view.spotifySongs.map((entry) => [entry.label, entry.song === null, entry.periods[0]?.metrics.streams])).toEqual([
+                ['Cendres, encore', false, 2138],
+                ['Les Heures Creuses', false, 2462],
+                ['Quai "Nord"', true, 1317],
+                ['Rouge Néon', false, 1903],
+                ['Sans Filet', false, 2217],
+            ]);
+            expect(view.coverage).toEqual([
+                { source: 'spotify', from: null, to: null },
+                { source: 'instagram', from: '2026-07-02', to: '2026-07-11' },
+                { source: 'tiktok', from: null, to: null },
+                { source: 'youtube_shorts', from: '2026-07-08', to: '2026-07-10' },
+            ]);
+            expect(view.postedNotTicked.length).toBeGreaterThan(0);
+            expect(view.postedNotTicked.every((entry) => entry.post.status !== 'done')).toBe(true);
+        });
+
+        it('matches a row to a song and remembers it for every row of that key and every later import', async () => {
+            await importFiles(samplePath(SAMPLE.songs28));
+            const quai = await studio.createSong('Quai Nord');
+            const row = unmatched(await app.data('show-stats', {}), 'Quai');
+            const after = await app.data('match-stat-row', { rowId: row.id, to: { type: 'song', songId: quai } });
+            expect(after.unmatched.find((candidate) => candidate.id === row.id)).toBeUndefined();
+            await importFiles(samplePath(SAMPLE.songsAll));
+            expect(
+                app.kernel.database.all('SELECT match, song_id FROM stat_rows WHERE external_key = :key ORDER BY id', {
+                    key: 'quai "nord"|2025-11-21',
+                }),
+            ).toEqual([
+                { match: 'manual', song_id: quai },
+                { match: 'alias', song_id: quai },
+            ]);
+            expect(
+                (await studio.song(quai)).results?.spotify.map((entry) => [entry.period, entry.metrics.streams, entry.metrics.listeners]),
+            ).toEqual([
+                ['28day', 1317, 878],
+                ['all', 14634, null],
+            ]);
+        });
+
+        it('matches a row to a post, refuses a photo, ignores a row and unmatches it again', async () => {
+            await importFiles(samplePath(SAMPLE.instagram));
+            const carousel = app.kernel.database.get<{ id: string }>("SELECT id FROM stat_rows WHERE match = 'not_video'")?.id ?? '';
+            const post = (await app.data('show-publishing', {})).posts[0]?.key ?? '';
+            expect(await app.invoke('match-stat-row', { rowId: carousel, to: { type: 'post', key: post } })).toEqual(
+                failure('stats.row_not_video'),
+            );
+            expect(await app.invoke('match-stat-row', { rowId: carousel, to: { type: 'post', key: 'r:1999-01-01' } })).toEqual(
+                failure('shared.not_found.post', { id: 'r:1999-01-01' }),
+            );
+            const reel =
+                app.kernel.database.get<{ id: string }>("SELECT id FROM stat_rows WHERE external_key = '18000000000000002'")?.id ?? '';
+            await app.data('match-stat-row', { rowId: reel, to: { type: 'post', key: post } });
+            expect(app.kernel.database.get('SELECT match, post_key FROM stat_rows WHERE id = :id', { id: reel })).toEqual({
+                match: 'manual',
+                post_key: post,
+            });
+            await app.data('match-stat-row', { rowId: reel, to: { type: 'ignore' } });
+            expect((await app.data('show-stats', {})).ignoredCount).toBe(1);
+            await app.data('unmatch-stat-row', { rowId: reel });
+            expect(count(app, 'stat_aliases')).toBe(0);
+            expect(app.kernel.database.get('SELECT match FROM stat_rows WHERE id = :id', { id: reel })).toEqual({ match: 'auto' });
+            expect(await app.invoke('unmatch-stat-row', { rowId: '01J9ZQ3W4X5Y6Z7A8B9C0D0000' })).toEqual(
+                failure('shared.not_found.stat_row', { id: '01J9ZQ3W4X5Y6Z7A8B9C0D0000' }),
+            );
+        });
+
+        it('matches again the rows left unmatched after Louis ticks a post', async () => {
+            await app.data('add-post', { day: '2026-10-20', songId: null, kind: 'blooper', title: 'Rehearsal', notes: null });
+            const added = (await app.data('show-publishing', {})).posts.find((candidate) => candidate.title === 'Rehearsal')?.key ?? '';
+            const today = app.dir.join('Oct-01-2026_Oct-01-2026_1.csv');
+            writeFileSync(today, '"Post ID","Publish time","Post type",Views\n555,10/20/2026 12:00,IG reel,10\n');
+            await importFiles(today);
+            expect(app.kernel.database.get("SELECT match FROM stat_rows WHERE external_key = '555'")).toEqual({ match: 'none' });
+            await app.data('set-post-status', { key: added, status: 'done' });
+            await app.data('rematch-stat-rows', {});
+            expect(app.kernel.database.get("SELECT match, post_key FROM stat_rows WHERE external_key = '555'")).toEqual({
+                match: 'auto',
+                post_key: added,
+            });
+        });
+
+        it('removes imports with their rows, keeps the remembered matches, and lets the earlier snapshot count again', async () => {
+            const first = await importFiles(samplePath(SAMPLE.instagram));
+            const quai = await studio.createSong('Teaser');
+            const row =
+                app.kernel.database.get<{ id: string }>("SELECT id FROM stat_rows WHERE external_key = '18000000000000002'")?.id ?? '';
+            await app.data('match-stat-row', { rowId: row, to: { type: 'song', songId: quai } });
+            app.clock.advance(60_000);
+            const second = await importFiles(samplePath(SAMPLE.instagramFr));
+            expect((await studio.song(songs['rouge'] ?? '')).results?.platforms[0]?.metrics.views).toBe(5123);
+            const view = await app.data('delete-stat-import', { importIds: second.importIds });
+            expect(view.imports.map((entry) => entry.id)).toEqual(first.importIds);
+            expect((await studio.song(songs['rouge'] ?? '')).results?.platforms[0]?.metrics.views).toBe(5120);
+            expect(count(app, 'stat_aliases')).toBe(1);
+            expect(await app.invoke('delete-stat-import', { importIds: second.importIds })).toEqual(
+                failure('shared.not_found.stat_import', { id: second.importIds[0] }),
+            );
+        });
+
+        it('deleting a song clears its matches and forgets its remembered matches, never a file', async () => {
+            await importFiles(samplePath(SAMPLE.songs28));
+            const extra = await studio.createSong('Quai Nord');
+            await app.data('match-stat-row', {
+                rowId: unmatched(await app.data('show-stats', {}), 'Quai').id,
+                to: { type: 'song', songId: extra },
+            });
+            await app.data('delete-song', { id: extra });
+            expect(count(app, 'stat_aliases')).toBe(0);
+            expect(app.kernel.database.get("SELECT song_id FROM stat_rows WHERE external_key LIKE 'quai%'")).toEqual({ song_id: null });
+        });
+    });
+
+    describe('results', () => {
+        beforeEach(async () => {
+            await importFiles(
+                samplePath(SAMPLE.audience),
+                samplePath(SAMPLE.songs28),
+                samplePath(SAMPLE.instagram),
+                samplePath(SAMPLE.tiktokContent),
+                samplePath(SAMPLE.youtubeTable),
+            );
+        });
+
+        it('shows a release’s Spotify sum, its first four weeks and its posts per platform', async () => {
+            const release = await studio.release(ep);
+            expect(release.results?.spotify.map((entry) => [entry.period, entry.metrics.streams, entry.sharedSongs])).toEqual([
+                ['28day', 6817, []],
+            ]);
+            expect(release.results?.window).toEqual({
+                streams: 4709,
+                followersGained: 69,
+                from: '2026-07-10',
+                to: '2026-08-06',
+                covered: true,
+            });
+            expect(release.results?.platforms.map((platform) => platform.source)).toContain('instagram');
+            expect(release.plan.steps.find((step) => step.templateKey === 'promo_checkpoint')?.review).toBe(true);
+            expect((await studio.release(single)).results?.spotify[0]?.metrics.streams).toBe(1903);
+        });
+
+        it('shows a song’s results per platform and on Spotify', async () => {
+            const song = await studio.song(songs['rouge'] ?? '');
+            expect(song.results?.spotify).toEqual([
+                { period: '28day', metrics: { saves: 101, streams: 1903, listeners: 1268 }, asOf: '2026-10-01', twice: false },
+            ]);
+            expect(song.results?.platforms.map((platform) => [platform.source, platform.metrics.views])).toEqual([
+                ['instagram', 5120],
+                ['tiktok', 8840],
+                ['youtube_shorts', 2710],
+            ]);
+            expect((await studio.song(await studio.createSong('Nothing yet'))).results).toBeNull();
+        });
+
+        it('shows the promotion review of a release with each song’s state, figures and the coverage', async () => {
+            const review = await app.data('show-promotion-review', { releaseId: ep });
+            expect([review.day, review.reviewStep?.status, review.songs.map((entry) => entry.song.title)]).toEqual([
+                '2026-10-02',
+                'todo',
+                ['Les Heures Creuses', 'Sans Filet', 'Cendres, encore'],
+            ]);
+            expect(review.songs[0]?.promotion.state).toBeDefined();
+            expect(review.coverage.map((entry) => [entry.source, entry.covers])).toEqual([
+                ['spotify', true],
+                ['instagram', true],
+                ['tiktok', true],
+                ['youtube_shorts', true],
+            ]);
+            expect(await app.invoke('show-promotion-review', { releaseId: '01J9ZQ3W4X5Y6Z7A8B9C0D0000' })).toEqual(
+                failure('shared.not_found.release', { id: '01J9ZQ3W4X5Y6Z7A8B9C0D0000' }),
+            );
+        });
+
+        it('shows the median per kind of video once three posts have figures', async () => {
+            const view = await app.data('show-stats', {});
+            for (const kind of view.byKind) {
+                for (const platform of kind.platforms) {
+                    expect(platform.medianViews === null).toBe(platform.posts < 3);
+                }
+            }
+        });
+    });
+
+    describe('choose-paths and the data', () => {
+        it('opens a stats-files dialog from main', async () => {
+            app.native.dialogs.answerOpen([samplePath(SAMPLE.songs28)]);
+            expect(await app.data('choose-paths', { purpose: 'stats-files' })).toEqual({
+                canceled: false,
+                paths: [samplePath(SAMPLE.songs28)],
+            });
+            expect(app.native.dialogs.opened).toEqual(['stats-files']);
+        });
+
+        it('exports the stats tables with the data (B7)', async () => {
+            await importFiles(samplePath(SAMPLE.songs28));
+            await app.data('match-stat-row', { rowId: unmatched(await app.data('show-stats', {}), 'Quai').id, to: { type: 'ignore' } });
+            const path = join(app.dir.path, 'export.json');
+            app.native.dialogs.answerSave(path);
+            await app.data('export-data', {});
+            const tables = (JSON.parse(readFileSync(path, 'utf8')) as { tables: Record<string, unknown[]> }).tables;
+            expect([tables['stat_imports']?.length, tables['stat_rows']?.length, tables['stat_aliases']?.length]).toEqual([1, 5, 1]);
+        });
+    });
+});

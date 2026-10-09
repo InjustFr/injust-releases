@@ -7,7 +7,9 @@
             "step": "Cette tâche du plan n’existe plus.",
             "file": "Ce lien de fichier n’existe plus.",
             "root": "Ce dossier de bibliothèque n’existe plus.",
-            "post": "Cette publication n’est plus dans le plan."
+            "post": "Cette publication n’est plus dans le plan.",
+            "stat_import": "Cet import a été retiré.",
+            "stat_row": "Cette ligne a été retirée avec son import."
         },
         "invalid_day": "« {day} » n’est pas une date valide.",
         "forbidden": "Cette requête a été bloquée.",
@@ -99,5 +101,29 @@
         "feed_unwritable": "Impossible d’écrire le fichier de tâches dans le dossier de données. Vérifie le disque, puis réactive le partage.",
         "plugin_unavailable": "Le fichier du plugin manque dans cette copie de l’app. Réinstalle Injust Releases.",
         "closed_later_in_injust": "Elle a été fermée dans Injust après que tu l’as rouverte."
+    },
+    "stats": {
+        "unknown_file": "Ce n’est pas un fichier de stats connu de l’app. Colonnes trouvées : {columns}.",
+        "missing_column": "La colonne « {column} » manque. Passe le site en anglais et télécharge le fichier à nouveau.",
+        "not_imported": {
+            "playlists": "Le tableau des playlists de Spotify ne nomme aucun titre : il n’est pas importé.",
+            "chart": "Les données du graphique YouTube répètent Table data.csv : importe plutôt ce fichier.",
+            "totals": "Le fichier des totaux YouTube n’a aucune vidéo : importe plutôt Table data.csv.",
+            "facebook": "C’est un export de Page Facebook. Choisis le compte Instagram dans Meta Business Suite.",
+            "xlsx": "Choisis CSV quand tu télécharges depuis TikTok."
+        },
+        "too_large": "{name} est trop gros (plus de 20 Mo, 50 000 lignes, ou un zip de plus de 100 fichiers ou 50 Mo décompressé). Exporte une période plus courte.",
+        "too_many_files": "Choisis au plus {max} fichiers à la fois.",
+        "unreadable": {
+            "empty": "{name} est vide.",
+            "no_header": "{name} n’a pas de ligne d’en-tête.",
+            "damaged_zip": "{name} est un zip abîmé : télécharge-le à nouveau.",
+            "encrypted_zip": "{name} est protégé par un mot de passe.",
+            "compression": "{name} utilise un format de zip que l’app ne lit pas : décompresse-le dans le Finder et importe le CSV.",
+            "missing": "{name} est illisible : il a été déplacé, renommé ou supprimé."
+        },
+        "ambiguous_dates": "{name} mélange des dates jour/mois et mois/jour. Télécharge-le à nouveau sans l’ouvrir dans Excel.",
+        "song_needed": "Choisis le titre de {name}.",
+        "row_not_video": "Cette ligne est une photo ou un carrousel : elle ne peut être rattachée qu’à un titre."
     }
 }

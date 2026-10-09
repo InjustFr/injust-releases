@@ -4,6 +4,7 @@ import type {
     PostView,
     PromotedSongView,
     SongDetailView,
+    SongResultsView,
     SongSummaryView,
     StageView,
 } from '../../../contract/views';
@@ -23,6 +24,7 @@ import type { LinkReadings } from '../Library/LinkReader';
 export interface SongPromotionViews {
     readonly promotion: PromotedSongView;
     readonly posts: PostView[];
+    readonly results?: SongResultsView | null;
 }
 
 export interface SongFiles {
@@ -141,6 +143,7 @@ export const SongViews = {
             finalMasterId: finalId,
             promotion: promotion.promotion,
             posts: promotion.posts,
+            results: promotion.results ?? null,
         };
     },
 };

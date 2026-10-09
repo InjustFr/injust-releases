@@ -34,6 +34,11 @@ describe('read-only layers (§5.9 rule 1)', () => {
         expect(new Set(reported.map((entry) => Number(entry.split(' ')[0])))).toEqual(new Set([1, 2, 3, 6, 9, 10, 11, 14]));
     }, 60_000);
 
+    it('keeps the stats file reader in a read-only layer', async () => {
+        const reported = await messagesFor('src/main/Infrastructure/Files/NodeStatsFileReader.ts', BYPASSES);
+        expect(new Set(reported.map((entry) => Number(entry.split(' ')[0])))).toEqual(new Set([1, 2, 3, 6, 9, 10, 11, 14]));
+    }, 60_000);
+
     it('lets the write-allowed layers use them', async () => {
         const reported = await messagesFor('src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase.ts', BYPASSES);
         expect(reported).toEqual([]);

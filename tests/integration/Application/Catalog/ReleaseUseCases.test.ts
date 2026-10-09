@@ -129,6 +129,7 @@ describe('Release use cases', () => {
                 shoot: null,
                 video: null,
                 videoMissing: null,
+                review: false,
             });
             expect(release.plan.steps.find((step) => step.templateKey === 'mix_approved')?.gate).toEqual({
                 kind: 'stage',

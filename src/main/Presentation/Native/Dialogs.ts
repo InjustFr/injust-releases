@@ -5,6 +5,7 @@ export const OpenPurpose = {
     Relink: 'relink',
     LibraryRoot: 'library-root',
     ImportFolder: 'import-folder',
+    StatsFiles: 'stats-files',
     BackupFolder: 'backup-folder',
     RestoreFromExport: 'restore-from-export',
 } as const;
@@ -17,6 +18,7 @@ export const READ_PURPOSES = [
     OpenPurpose.Relink,
     OpenPurpose.LibraryRoot,
     OpenPurpose.ImportFolder,
+    OpenPurpose.StatsFiles,
 ] as const;
 
 export const SavePurpose = {

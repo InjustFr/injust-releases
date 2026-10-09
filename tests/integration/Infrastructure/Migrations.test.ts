@@ -118,6 +118,7 @@ describe('Migrator', () => {
             { version: 2, name: 'custom steps after new template steps', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 3, name: 'publishing', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 4, name: 'task sharing', applied_at: '2026-10-08T07:00:00.000Z' },
+            { version: 5, name: 'stats', applied_at: '2026-10-08T07:00:00.000Z' },
         ]);
         expect(database.get('SELECT language, appearance, backup_enabled FROM preferences WHERE id = 1')).toEqual({
             language: null,

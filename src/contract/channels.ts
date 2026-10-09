@@ -19,6 +19,7 @@ import type {
     Platform,
     PlanPhase,
     PostKind,
+    PromotionReviewView,
     PublishingView,
     ReleaseDetailView,
     ReleasesView,
@@ -29,6 +30,10 @@ import type {
     SettingsView,
     SongDetailView,
     SongsView,
+    StatPeriod,
+    StatsImportPreviewView,
+    StatsImportReportView,
+    StatsView,
     Tone,
     WorkStatus,
 } from './views';
@@ -39,7 +44,7 @@ export type Licence = 'electron' | 'chromium';
 
 export type CatchUpStatus = 'done' | 'skipped';
 
-export type ChoosePathsPurpose = 'link-files' | 'logic-project' | 'folder' | 'relink' | 'library-root' | 'import-folder';
+export type ChoosePathsPurpose = 'link-files' | 'logic-project' | 'folder' | 'relink' | 'library-root' | 'import-folder' | 'stats-files';
 
 export interface LinkTargetRequest {
     type: LinkTargetType;
@@ -52,6 +57,16 @@ export interface AcceptedSuggestionRequest {
     version: number | null;
     target: { type: 'song' | 'release'; id: string };
 }
+
+export interface StatsImportFileRequest {
+    path: string;
+    entry: string | null;
+    asOf: DayString;
+    period: StatPeriod | null;
+    songId: string | null;
+}
+
+export type StatMatchTarget = { type: 'song'; songId: string } | { type: 'post'; key: string } | { type: 'ignore' };
 
 export const ROW_MENU_IDS = [
     'separator',
@@ -123,6 +138,12 @@ export const ROW_MENU_IDS = [
     'stop-promoting',
     'stop-promoting-on',
     'keep-promoting',
+    'match-row-song',
+    'match-row-post',
+    'ignore-row',
+    'unmatch-row',
+    'remove-import',
+    'review-songs',
 ] as const;
 
 export type RowMenuId = (typeof ROW_MENU_IDS)[number];
@@ -275,6 +296,14 @@ export interface ChannelMap {
     };
     'configure-task-sharing': { request: { enabled: boolean }; response: SettingsView };
     'save-sp-plugin': { request: Record<string, never>; response: { canceled: true } | SavedPluginView };
+    'preview-stats-import': { request: { paths: string[] }; response: StatsImportPreviewView };
+    'import-stats': { request: { files: StatsImportFileRequest[] }; response: StatsImportReportView };
+    'delete-stat-import': { request: { importIds: string[] }; response: StatsView };
+    'show-stats': { request: Record<string, never>; response: StatsView };
+    'match-stat-row': { request: { rowId: string; to: StatMatchTarget }; response: StatsView };
+    'unmatch-stat-row': { request: { rowId: string }; response: StatsView };
+    'rematch-stat-rows': { request: Record<string, never>; response: StatsView };
+    'show-promotion-review': { request: { releaseId: string }; response: PromotionReviewView };
 }
 
 export const CHANNELS = {
@@ -365,6 +394,14 @@ export const CHANNELS = {
     'configure-publishing': 'command',
     'configure-task-sharing': 'command',
     'save-sp-plugin': 'action',
+    'preview-stats-import': 'scan',
+    'import-stats': 'command',
+    'delete-stat-import': 'command',
+    'show-stats': 'query',
+    'match-stat-row': 'command',
+    'unmatch-stat-row': 'command',
+    'rematch-stat-rows': 'command',
+    'show-promotion-review': 'query',
 } as const satisfies Record<keyof ChannelMap, ChannelKind>;
 
 export type ChannelName = keyof ChannelMap;

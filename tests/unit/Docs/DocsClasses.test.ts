@@ -28,7 +28,7 @@ function namedClasses(page: string): string[] {
 }
 
 describe('documentation names real code', () => {
-    it.each(['publishing.md', 'tasks.md'])('every class named after " — " in %s exists in src/main', (page) => {
+    it.each(['publishing.md', 'tasks.md', 'stats.md'])('every class named after " — " in %s exists in src/main', (page) => {
         const names = namedClasses(page);
         expect(names.length).toBeGreaterThan(20);
         for (const name of names) {

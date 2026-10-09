@@ -180,6 +180,7 @@ export const songDetail = (over: Partial<SongDetailView> = {}): SongDetailView =
     finalMasterId: null,
     promotion: promotedSong(),
     posts: [],
+    results: null,
     ...over,
 });
 

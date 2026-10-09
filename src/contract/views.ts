@@ -262,6 +262,7 @@ export interface SongDetailView extends SongSummaryView {
     finalMasterId: string | null;
     promotion: PromotedSongView;
     posts: PostView[];
+    results: SongResultsView | null;
 }
 
 export interface TrackView {
@@ -302,6 +303,7 @@ export interface PlanStepView {
     shoot: ShootNoteView | null;
     video: StepVideoView | null;
     videoMissing: VideoMissing | null;
+    review: boolean;
 }
 
 export interface StepVideoView {
@@ -364,6 +366,7 @@ export interface ReleaseDetailView extends ReleaseSummaryView {
     plan: PlanView;
     files: FileLinkView[];
     warnings: WarningView[];
+    results: ReleaseResultsView | null;
 }
 
 export type AgendaItemView =
@@ -575,3 +578,145 @@ export interface BackupReportView {
 export type ExportReportView = CanceledView | { canceled: false; file: string; rows: number };
 
 export type RestoreRequestView = CanceledView | { canceled: false };
+
+export type StatSource = 'spotify' | 'instagram' | 'tiktok' | 'youtube_shorts';
+export type StatPeriod = '7day' | '28day' | '12months' | 'all' | 'unknown';
+export type StatMatch = 'auto' | 'alias' | 'manual' | 'none' | 'ignored' | 'not_video';
+export type StatMetricKey =
+    | 'views'
+    | 'reach'
+    | 'likes'
+    | 'comments'
+    | 'shares'
+    | 'saves'
+    | 'follows'
+    | 'streams'
+    | 'listeners'
+    | 'monthly_listeners'
+    | 'followers'
+    | 'playlist_adds'
+    | 'watch_hours'
+    | 'subscribers'
+    | 'profile_views';
+export type StatMetricsView = Partial<Record<StatMetricKey, number | null>>;
+
+export interface StatsImportPreviewFileView {
+    path: string;
+    entry: string | null;
+    name: string;
+    format: string | null;
+    refusal: ErrorView | null;
+    encodingNote: 'western' | null;
+    dayFirst: boolean;
+    unreadableValues: number;
+    asOf: DayString;
+    period: StatPeriod | null;
+    needsSong: boolean;
+    songGuess: string | null;
+    counts: { rows: number; new: number; updated: number; unchanged: number; unmatched: number; notVideo: number };
+    alreadyImportedOn: InstantString | null;
+}
+
+export interface StatsImportPreviewView {
+    files: StatsImportPreviewFileView[];
+    songs: SongRefView[];
+}
+
+export interface StatsImportReportView {
+    importIds: string[];
+    files: number;
+    rows: number;
+    unmatched: number;
+    postedNotTicked: number;
+}
+
+export interface StatImportView {
+    id: string;
+    format: string;
+    source: StatSource;
+    name: string;
+    entry: string | null;
+    asOf: DayString;
+    period: StatPeriod | null;
+    rows: number;
+    importedAt: InstantString;
+    song: SongRefView | null;
+}
+
+export interface StatRowView {
+    id: string;
+    source: StatSource;
+    day: DayString | null;
+    label: string | null;
+    isVideo: boolean;
+    metrics: StatMetricsView;
+    asOf: DayString;
+    match: StatMatch;
+    song: SongRefView | null;
+    post: PostView | null;
+    suggestions: { songs: SongRefView[]; posts: PostView[] };
+}
+
+export interface PlatformFiguresView {
+    source: StatSource;
+    posts: number;
+    metrics: StatMetricsView;
+    asOf: DayString | null;
+}
+
+export interface SpotifySongFiguresView {
+    period: StatPeriod;
+    metrics: StatMetricsView;
+    asOf: DayString;
+    twice: boolean;
+}
+
+export interface SongResultsView {
+    platforms: PlatformFiguresView[];
+    spotify: SpotifySongFiguresView[];
+    posts: { post: PostView; figures: PlatformFiguresView[] }[];
+    songOnly: number;
+}
+
+export interface ReleaseResultsView {
+    spotify: {
+        period: StatPeriod;
+        metrics: StatMetricsView;
+        asOf: DayString;
+        sharedSongs: { song: SongRefView; release: ReleaseRefView }[];
+    }[];
+    window: { streams: number | null; followersGained: number | null; from: DayString; to: DayString; covered: boolean } | null;
+    platforms: PlatformFiguresView[];
+}
+
+export interface KindFiguresView {
+    kind: PostKind;
+    platforms: {
+        source: StatSource;
+        posts: number;
+        medianViews: number | null;
+        medianShares: number | null;
+        medianSaves: number | null;
+    }[];
+}
+
+export interface StatsView {
+    today: DayString;
+    imports: StatImportView[];
+    unmatched: StatRowView[];
+    unmatchedCount: number;
+    ignoredCount: number;
+    notVideoCount: number;
+    postedNotTicked: { post: PostView; source: StatSource; day: DayString }[];
+    byKind: KindFiguresView[];
+    spotifySongs: { song: SongRefView | null; label: string; periods: SpotifySongFiguresView[] }[];
+    coverage: { source: StatSource; from: DayString | null; to: DayString | null }[];
+}
+
+export interface PromotionReviewView {
+    release: ReleaseRefView;
+    day: DayString;
+    reviewStep: { stepId: string; status: WorkStatus } | null;
+    songs: { song: SongRefView; promotion: PromotedSongView; results: SongResultsView }[];
+    coverage: { source: StatSource; covers: boolean; asOf: DayString | null }[];
+}

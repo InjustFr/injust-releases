@@ -1,0 +1,26 @@
+import type { Day } from '../Shared/Day';
+import type { Id } from '../Shared/Id';
+import type { WorkStatus } from '../Shared/WorkStatus';
+import type { StatSource } from './StatSource';
+
+export interface MatchSong {
+    readonly id: Id<'Song'>;
+    readonly title: string;
+    readonly shelved: boolean;
+    readonly releaseDays: readonly Day[];
+}
+
+export interface MatchPost {
+    readonly key: string;
+    readonly day: Day;
+    readonly songId: Id<'Song'> | null;
+    readonly status: WorkStatus;
+    readonly order: number;
+}
+
+export interface StatMatchContext {
+    readonly today: Day;
+    readonly songs: readonly MatchSong[];
+    readonly posts: readonly MatchPost[];
+    readonly platforms: readonly StatSource[];
+}

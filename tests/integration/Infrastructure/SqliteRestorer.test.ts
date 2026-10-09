@@ -276,7 +276,14 @@ describe('restore at the next start (B5)', () => {
         const tables = (path: string): Record<string, unknown> =>
             (JSON.parse(readFileSync(path, 'utf8')) as { tables: Record<string, unknown> }).tables;
         const original = tables(join(EXPORT_FIXTURES, 'v3.json'));
-        expect(Object.keys(tables(again))).toEqual(Object.keys(original));
+        expect(Object.keys(tables(again))).toEqual([
+            ...Object.keys(original).slice(0, -1),
+            'stat_imports',
+            'stat_rows',
+            'stat_aliases',
+            'preferences',
+        ]);
+        expect(tables(again)['stat_imports']).toEqual([]);
         expect(tables(again)['promotion_marks']).toEqual(original['promotion_marks']);
         expect(tables(again)['posts']).toEqual(original['posts']);
         expect(tables(again)['preferences']).toEqual(original['preferences']);
