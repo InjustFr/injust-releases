@@ -1,6 +1,8 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { SP_JOURNAL_FILE } from '../../../src/contract/taskFeed';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FileLogger, LOG_FILES_KEPT } from '../../../src/main/Infrastructure/System/FileLogger';
+import { JOURNAL_MAX_BYTES, NodeJournalReader } from '../../../src/main/Infrastructure/System/NodeJournalReader';
 import { JsonWindowStateStore } from '../../../src/main/Infrastructure/System/JsonWindowStateStore';
 import { OffsetClock } from '../../../src/main/Infrastructure/System/OffsetClock';
 import { SystemClock } from '../../../src/main/Infrastructure/System/SystemClock';
@@ -15,6 +17,25 @@ describe('system adapters', () => {
 
     afterEach(() => {
         dir.dispose();
+    });
+
+    it('reads the journal once per change, and never through a symlink or past the cap', () => {
+        const reader = new NodeJournalReader(dir.path);
+        expect(reader.read()).toEqual({ type: 'missing' });
+        writeFileSync(dir.join(SP_JOURNAL_FILE), '{"v":1}');
+        expect(reader.read()).toEqual({ type: 'read', text: '{"v":1}' });
+        expect(reader.read()).toEqual({ type: 'unchanged' });
+        writeFileSync(dir.join(SP_JOURNAL_FILE), 'x'.repeat(JOURNAL_MAX_BYTES + 1));
+        expect(reader.read()).toEqual({ type: 'missing' });
+        const elsewhere = createTempDir();
+        try {
+            writeFileSync(elsewhere.join('big.json'), '{"v":2}');
+            const linked = new NodeJournalReader(elsewhere.path);
+            symlinkSync(elsewhere.join('big.json'), elsewhere.join(SP_JOURNAL_FILE));
+            expect(linked.read()).toEqual({ type: 'missing' });
+        } finally {
+            elsewhere.dispose();
+        }
     });
 
     it('logs to main.log and rotates, keeping 3 files', () => {

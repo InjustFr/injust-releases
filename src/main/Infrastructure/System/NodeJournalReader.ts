@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from 'node:fs';
+import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { SP_JOURNAL_FILE } from '../../../contract/taskFeed';
 import type { JournalRead, JournalReader } from '../../Application/Tasks/JournalReader';
@@ -15,28 +15,51 @@ export class NodeJournalReader implements JournalReader {
     }
 
     read(): JournalRead {
-        let stamp: string;
+        let fd: number;
         try {
-            const stats = statSync(this.path());
-            if (!stats.isFile() || stats.size > JOURNAL_MAX_BYTES) {
-                this.last = null;
-                return { type: 'missing' };
-            }
-            stamp = `${String(stats.size)}:${String(stats.mtimeMs)}`;
+            fd = openSync(this.path(), constants.O_RDONLY | constants.O_NOFOLLOW);
         } catch {
-            this.last = null;
-            return { type: 'missing' };
-        }
-        if (stamp === this.last) {
-            return { type: 'unchanged' };
+            return this.missing();
         }
         try {
-            const text = readFileSync(this.path(), 'utf8');
+            const stats = fstatSync(fd);
+            if (!stats.isFile() || stats.size > JOURNAL_MAX_BYTES) {
+                return this.missing();
+            }
+            const stamp = `${String(stats.size)}:${String(stats.mtimeMs)}`;
+            if (stamp === this.last) {
+                return { type: 'unchanged' };
+            }
+            const text = this.bounded(fd);
+            if (text === null) {
+                return this.missing();
+            }
             this.last = stamp;
             return { type: 'read', text };
         } catch {
-            this.last = null;
-            return { type: 'missing' };
+            return this.missing();
+        } finally {
+            closeSync(fd);
         }
+    }
+
+    private bounded(fd: number): string | null {
+        const buffer = Buffer.alloc(JOURNAL_MAX_BYTES + 1);
+        let length = 0;
+        for (;;) {
+            const count = readSync(fd, buffer, length, buffer.length - length, null);
+            if (count === 0) {
+                return buffer.subarray(0, length).toString('utf8');
+            }
+            length += count;
+            if (length > JOURNAL_MAX_BYTES) {
+                return null;
+            }
+        }
+    }
+
+    private missing(): JournalRead {
+        this.last = null;
+        return { type: 'missing' };
     }
 }
