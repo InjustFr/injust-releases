@@ -32,6 +32,7 @@
         "src/renderer/vue/files/kinds.ts",
         "src/renderer/vue/plan/weeks.ts",
         "src/renderer/vue/plan/shoots.ts",
+        "src/renderer/vue/footage/steps.ts",
         "src/renderer/vue/dates/days.ts",
         "src/renderer/vue/songs/traits.ts",
         "src/renderer/vue/publishing/postKinds.ts",

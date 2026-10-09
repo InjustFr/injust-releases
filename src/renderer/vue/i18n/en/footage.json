@@ -1,0 +1,172 @@
+{
+    "tab": "Footage",
+    "tabCount": "{n} not sorted | {n} not sorted",
+    "lede": "Every video you linked, by song. A clip opens in its app: nothing plays here.",
+    "importAction": "Import clips…",
+    "importOthers": "Import the others…",
+    "show": "Show",
+    "filter": {
+        "all": "All",
+        "ready": "Ready",
+        "picked": "Picked",
+        "used": "Used"
+    },
+    "shoots": "Shoots",
+    "moreShoots": "Show {n} more step | Show {n} more steps",
+    "shootDone": "Done {day}",
+    "shootOpen": "Not done yet",
+    "shootSkipped": "Skipped",
+    "shootFolder": "{folder}.",
+    "shootLine": "{n} clip, {ready} ready. | {n} clips, {ready} ready.",
+    "shootNone": "No clips yet.",
+    "anySong": "Any song",
+    "unsorted": "Not sorted",
+    "ready": "Ready: {list}.",
+    "readyNone": "Nothing ready.",
+    "kindCount": "{n} {kind}",
+    "state": {
+        "ready": "Ready",
+        "picked": "For {day}’s post",
+        "pickedSkipped": "For {day}’s post, skipped",
+        "used": "Used {day}"
+    },
+    "source": {
+        "video_shoot": "Video shoot, {release}.",
+        "post_release_shoot": "Post-release shoot, {release}.",
+        "photo": "Photo shoot, {release}.",
+        "studio": "{song}, in the studio.",
+        "other": "{step}, {release}."
+    },
+    "orientation": {
+        "vertical": "vertical",
+        "horizontal": "horizontal",
+        "square": "square"
+    },
+    "noKind": "No kind",
+    "missing": "Missing",
+    "menu": {
+        "tag": "Tag…",
+        "pickFor": "Pick for a post…",
+        "unpick": "Unpick",
+        "unpickNamed": "Unpick {name}",
+        "markUsed": "Mark as used…",
+        "markUnused": "Mark as unused",
+        "importClips": "Import clips…"
+    },
+    "tag": {
+        "title": "Tag {name}",
+        "song": "Song",
+        "kind": "Kind of video",
+        "noSong": "No song",
+        "notSorted": "Not sorted",
+        "help": "A clip without a kind is not counted by the plan.",
+        "submit": "Save"
+    },
+    "used": {
+        "title": "Mark {name} as used",
+        "field": "Went out on",
+        "help": "For a clip you posted outside the app. Today or a day in the last ten years.",
+        "submit": "Mark as used"
+    },
+    "import": {
+        "title": "Import clips: {target}",
+        "lede": "{n} video. Its name suggests a song and a kind: change them before importing. | {n} videos. Their names suggest a song and a kind: change them before importing.",
+        "none": "No video in this folder.",
+        "chooseFolder": "Choose a folder…",
+        "chooseAnother": "Choose another folder…",
+        "reading": "Reading {folder}…",
+        "linkFolder": "Link the folder too",
+        "new": "New",
+        "inLibrary": "Already in the library",
+        "inLibraryAs": "Already in the library, on {target}.",
+        "truncated": "Only the first 2,000 entries were read.",
+        "safe": "Nothing in the folder is changed.",
+        "submit": "Import {n} clip | Import {n} clips",
+        "report": "Imported {n} clip. Nothing in your folders was changed. | Imported {n} clips. Nothing in your folders was changed.",
+        "counts": {
+            "imported": "Imported",
+            "inLibrary": "Already in the library",
+            "skipped": "Skipped"
+        },
+        "undo": "Undo import",
+        "undone": "The import is undone. Your files stay where they are.",
+        "showClips": "Show the clips",
+        "toast": "Imported {n} clip. | Imported {n} clips.",
+        "target": "Where do these clips go?",
+        "targetHelp": "A shoot or editing step, or a song. The clips are linked to it.",
+        "next": "Choose the folder…",
+        "song": "Song of {name}",
+        "kind": "Kind of {name}",
+        "select": "Import {name}"
+    },
+    "target": {
+        "steps": "Shoot and editing steps",
+        "songs": "Songs",
+        "step": "{step}, {release}"
+    },
+    "skipped": {
+        "gone": "No longer in the folder.",
+        "already_clip": "Already in the library.",
+        "not_video": "Not a video file."
+    },
+    "pick": {
+        "title": "Pick clips: {kind}, {song}, {day}",
+        "titleNoSong": "Pick clips: {kind}, {day}",
+        "ready": "Ready for this post",
+        "otherKinds": "Other clips of {song}",
+        "anySong": "Any song",
+        "unsorted": "Not sorted",
+        "nothing": "No clip of this song and kind yet.",
+        "usedHidden": "Used clips aren’t listed: they went out already.",
+        "pickedElsewhere": "For {day}’s post",
+        "submit": "Pick {n} clip | Pick {n} clips",
+        "clear": "Pick no clip",
+        "toast": "Picked {n} clip for this post. | Picked {n} clips for this post.",
+        "cleared": "No clip is picked for this post now."
+    },
+    "pickPost": {
+        "title": "Pick {name} for a post",
+        "field": "Post",
+        "help": "The open posts of the next 8 weeks and the last 14 days, its song first.",
+        "option": "{day}: {kind}",
+        "optionSong": "{day}: {kind}, {song}",
+        "none": "No open post in the next 8 weeks.",
+        "submit": "Pick"
+    },
+    "post": {
+        "clip": "Clip: {names}. | Clips: {names}.",
+        "pick": "{count} of {song} ready. | {count} of {song} ready.",
+        "noneLeft": "No {kind} of {song} left: import the next shoot’s clips or change the kind.",
+        "which": "Which clip went out?",
+        "pickAction": "Pick…",
+        "menuPick": "Pick clips…",
+        "open": "Open {name}"
+    },
+    "toast": {
+        "tagged": "Tagged {name}.",
+        "picked": "Picked {name} for {day}’s post.",
+        "unpicked": "Unpicked {name}.",
+        "used": "Marked {name} as used.",
+        "unused": "Marked {name} as unused."
+    },
+    "empty": "No video linked yet. Import a shoot’s clips from its folder, or drop videos on a shoot step, a song or a stage.",
+    "filtered": "No clip here with this filter.",
+    "song": {
+        "fact": "Footage",
+        "line": "{n} clip, {ready} ready. | {n} clips, {ready} ready.",
+        "none": "No clips yet.",
+        "open": "Open Footage"
+    },
+    "plan": {
+        "clips": "{n} clip, {ready} ready. | {n} clips, {ready} ready."
+    },
+    "confirm": {
+        "picks": "Its {n} picked clip goes back to the library. | Its {n} picked clips go back to the library."
+    },
+    "shortcuts": {
+        "group": "Footage",
+        "open": "Open the clip in its app",
+        "tag": "Tag the clip",
+        "pick": "Pick it for a post"
+    }
+}

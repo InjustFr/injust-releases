@@ -3,7 +3,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router';
 import { TabsContent, TabsRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import type { Platform, PromotionPhase, PublishingView, ReleasesView, SongsView, StatsView } from '../../../contract/views';
+import type { FootageView, Platform, PromotionPhase, PublishingView, ReleasesView, SongsView, StatsView } from '../../../contract/views';
+import FootageTab from '../components/footage/FootageTab.vue';
 import PostChecklist from '../components/publishing/PostChecklist.vue';
 import PostList from '../components/publishing/PostList.vue';
 import PublishingTabs from '../components/publishing/PublishingTabs.vue';
@@ -14,6 +15,7 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import RowMenu from '../components/ui/RowMenu.vue';
+import { unsortedCount } from '../footage/groups';
 import { publishingLede, type CadencePart, type RotationPart } from '../publishing/lede';
 import { publishingTabAt, publishingTabOf, type PublishingTab } from '../publishing/tabs';
 import { inkOf, type Ink } from '../songs/ink';
@@ -35,6 +37,7 @@ const dialogs = usePublishingDialogs();
 const view = ref<PublishingView | null>(null);
 const songs = ref<SongsView | null>(null);
 const releases = ref<ReleasesView | null>(null);
+const footage = ref<FootageView | null>(null);
 const list = ref<InstanceType<typeof PostList> | null>(null);
 const stats = ref<StatsView | null>(null);
 
@@ -46,6 +49,7 @@ void api
 void api.load('list-songs', {}, songs).catch(() => undefined);
 void api.load('list-releases', {}, releases).catch(() => undefined);
 void api.load('show-stats', {}, stats).catch(() => undefined);
+void api.load('show-footage', {}, footage).catch(() => undefined);
 
 const tab = computed<PublishingTab>({
     get: () => publishingTabOf(route.query['tab']),
@@ -53,6 +57,7 @@ const tab = computed<PublishingTab>({
         void router.replace({ query: { ...route.query, tab: value === 'plan' ? undefined : value }, hash: '' });
     },
 });
+const unsorted = computed(() => unsortedCount(footage.value?.clips ?? []));
 
 const today = computed(() => view.value?.today ?? '');
 const inks = computed<ReadonlyMap<string, Ink>>(() => new Map((songs.value?.songs ?? []).map((song) => [song.id, inkOf(song)])));
@@ -186,7 +191,7 @@ onBeforeUnmount(() => {
                     <div class="publishing-page__menu"><RowMenu :items="headerMenu" /></div>
                 </template>
                 <template #tabs>
-                    <PublishingTabs :to-match="stats?.unmatchedCount ?? 0" />
+                    <PublishingTabs :unsorted="unsorted" :to-match="stats?.unmatchedCount ?? 0" />
                 </template>
             </PageHeader>
             <TabsContent value="plan" class="publishing-page__panel" tabindex="-1">
@@ -212,6 +217,9 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
             </TabsContent>
+            <TabsContent value="footage" class="publishing-page__panel" tabindex="-1">
+                <FootageTab v-if="footage !== null" :view="footage" :inks="inks" :covers="covers" />
+            </TabsContent>
             <TabsContent value="stats" class="publishing-page__panel" tabindex="-1">
                 <StatsTab />
             </TabsContent>
@@ -231,6 +239,7 @@ onBeforeUnmount(() => {
 }
 
 .publishing-page__panel {
+    min-width: 0;
     padding-top: var(--space-5);
 }
 

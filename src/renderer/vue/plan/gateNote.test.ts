@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import type { GateView, PlanStepView, ReleaseRefView } from '../../../contract/views';
 import { createI18nFor, MESSAGES } from '../i18n/index';
 import type { MessageTree } from '../i18n/messages';
-import { automaticNote, gateCount, reviewNotes, stepNotes, type NoteSource, type ReviewNoteFormat, type StepNoteFormat } from './gateNote';
+import {
+    automaticNote,
+    clipCount,
+    gateCount,
+    reviewNotes,
+    stepNotes,
+    type NoteSource,
+    type ReviewNoteFormat,
+    type StepNoteFormat,
+} from './gateNote';
 
 const format: StepNoteFormat = {
     list: (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`),
@@ -308,6 +317,18 @@ describe('posting-step notes', () => {
             'plan.video.noDate',
         );
         expect(stepNotes(step({ templateKey: 'cover_reveal', notes: 'Mine', videoMissing: 'no_date' }), release, format)).toEqual([]);
+    });
+});
+
+describe('clip count of shoot and editing steps (J12)', () => {
+    it('counts the clips and the ready ones', () => {
+        expect(clipCount(step({ clips: { count: 14, ready: 9 } }))).toEqual({
+            key: 'footage.plan.clips',
+            params: { n: 14, ready: 9 },
+            count: 14,
+            action: null,
+        });
+        expect(clipCount(step({}))).toBeNull();
     });
 });
 

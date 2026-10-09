@@ -1,5 +1,7 @@
 import type {
     AgendaItemView,
+    ClipView,
+    FootageView,
     FileLinkView,
     GateView,
     NextView,
@@ -240,5 +242,39 @@ export const publishingView = (over: Partial<PublishingView> = {}): PublishingVi
     stopped: [],
     shoots: [],
     releaseDays: [],
+    ...over,
+});
+
+export const clipView = (over: Partial<ClipView> = {}): ClipView => ({
+    link: fileLink({
+        id: 'clip',
+        kind: 'visual',
+        fileType: 'video',
+        name: 'snh_gtr_take1.mov',
+        version: null,
+        displayPath: '~/Nextcloud/Untitled EP/Shoot 1/snh_gtr_take1.mov',
+        absolutePath: '/Users/test/Nextcloud/Untitled EP/Shoot 1/snh_gtr_take1.mov',
+        relativePath: 'Untitled EP/Shoot 1/snh_gtr_take1.mov',
+        playable: false,
+        target: { type: 'plan_step', id: 'step' },
+    }),
+    song: { id: 'snh', title: 'She Needs Help' },
+    kind: 'guitar_playthrough',
+    source: 'video_shoot',
+    origin: { release: releaseRef(), step: { id: 'step', title: null, templateKey: 'video_shoot' } },
+    readyOn: '2027-08-13',
+    state: 'ready',
+    pickedFor: null,
+    usedOn: null,
+    usedByHand: false,
+    probe: { seconds: 24, orientation: 'vertical' },
+    ...over,
+});
+
+export const footageView = (over: Partial<FootageView> = {}): FootageView => ({
+    today: '2027-08-20',
+    clips: [],
+    stock: [],
+    shoots: [],
     ...over,
 });

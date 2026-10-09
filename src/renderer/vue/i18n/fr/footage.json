@@ -1,0 +1,172 @@
+{
+    "tab": "Rushs",
+    "tabCount": "{n} pas trié | {n} pas triés",
+    "lede": "Chaque vidéo que tu as liée, par titre. Un clip s’ouvre dans son app : rien ne se lit ici.",
+    "importAction": "Importer des clips…",
+    "importOthers": "Importer les autres…",
+    "show": "Afficher",
+    "filter": {
+        "all": "Tout",
+        "ready": "Prêts",
+        "picked": "Choisis",
+        "used": "Utilisés"
+    },
+    "shoots": "Tournages",
+    "moreShoots": "Afficher {n} autre tâche | Afficher {n} autres tâches",
+    "shootDone": "Fait le {day}",
+    "shootOpen": "Pas encore fait",
+    "shootSkipped": "Ignoré",
+    "shootFolder": "{folder}.",
+    "shootLine": "{n} clip, {ready} prêt. | {n} clips, {ready} prêts.",
+    "shootNone": "Pas encore de clip.",
+    "anySong": "Tous les titres",
+    "unsorted": "Pas triés",
+    "ready": "Prêts : {list}.",
+    "readyNone": "Rien de prêt.",
+    "kindCount": "{n} × {kind}",
+    "state": {
+        "ready": "Prêt",
+        "picked": "Pour la publication du {day}",
+        "pickedSkipped": "Pour la publication du {day}, ignorée",
+        "used": "Utilisé le {day}"
+    },
+    "source": {
+        "video_shoot": "Tournage vidéo, {release}.",
+        "post_release_shoot": "Tournage d’après-sortie, {release}.",
+        "photo": "Séance photo, {release}.",
+        "studio": "{song}, en studio.",
+        "other": "{step}, {release}."
+    },
+    "orientation": {
+        "vertical": "vertical",
+        "horizontal": "horizontal",
+        "square": "carré"
+    },
+    "noKind": "Sans type",
+    "missing": "Introuvable",
+    "menu": {
+        "tag": "Étiqueter…",
+        "pickFor": "Choisir pour une publication…",
+        "unpick": "Retirer de la publication",
+        "unpickNamed": "Retirer {name}",
+        "markUsed": "Marquer comme utilisé…",
+        "markUnused": "Marquer comme inutilisé",
+        "importClips": "Importer des clips…"
+    },
+    "tag": {
+        "title": "Étiqueter {name}",
+        "song": "Titre",
+        "kind": "Type de vidéo",
+        "noSong": "Aucun titre",
+        "notSorted": "Pas trié",
+        "help": "Un clip sans type n’est pas compté par le plan.",
+        "submit": "Enregistrer"
+    },
+    "used": {
+        "title": "Marquer {name} comme utilisé",
+        "field": "Sorti le",
+        "help": "Pour un clip publié hors de l’app. Aujourd’hui ou un jour des dix dernières années.",
+        "submit": "Marquer comme utilisé"
+    },
+    "import": {
+        "title": "Importer des clips : {target}",
+        "lede": "{n} vidéo. Son nom suggère un titre et un type : change-les avant d’importer. | {n} vidéos. Leurs noms suggèrent un titre et un type : change-les avant d’importer.",
+        "none": "Aucune vidéo dans ce dossier.",
+        "chooseFolder": "Choisir un dossier…",
+        "chooseAnother": "Choisir un autre dossier…",
+        "reading": "Lecture de {folder}…",
+        "linkFolder": "Lier aussi le dossier",
+        "new": "Nouveaux",
+        "inLibrary": "Déjà dans les rushs",
+        "inLibraryAs": "Déjà dans les rushs, sur {target}.",
+        "truncated": "Seules les 2 000 premières entrées ont été lues.",
+        "safe": "Rien n’est modifié dans le dossier.",
+        "submit": "Importer {n} clip | Importer {n} clips",
+        "report": "{n} clip importé. Rien n’a été modifié dans tes dossiers. | {n} clips importés. Rien n’a été modifié dans tes dossiers.",
+        "counts": {
+            "imported": "Importés",
+            "inLibrary": "Déjà dans les rushs",
+            "skipped": "Ignorés"
+        },
+        "undo": "Annuler l’import",
+        "undone": "L’import est annulé. Tes fichiers restent où ils sont.",
+        "showClips": "Voir les clips",
+        "toast": "{n} clip importé. | {n} clips importés.",
+        "target": "Où vont ces clips ?",
+        "targetHelp": "Une tâche de tournage ou de montage, ou un titre. Les clips y sont liés.",
+        "next": "Choisir le dossier…",
+        "song": "Titre de {name}",
+        "kind": "Type de {name}",
+        "select": "Importer {name}"
+    },
+    "target": {
+        "steps": "Tournages et montages",
+        "songs": "Titres",
+        "step": "{step}, {release}"
+    },
+    "skipped": {
+        "gone": "N’est plus dans le dossier.",
+        "already_clip": "Déjà dans les rushs.",
+        "not_video": "Pas un fichier vidéo."
+    },
+    "pick": {
+        "title": "Choisir des clips : {kind}, {song}, {day}",
+        "titleNoSong": "Choisir des clips : {kind}, {day}",
+        "ready": "Prêts pour cette publication",
+        "otherKinds": "Autres clips de {song}",
+        "anySong": "Tous les titres",
+        "unsorted": "Pas triés",
+        "nothing": "Pas encore de clip de ce titre et de ce type.",
+        "usedHidden": "Les clips utilisés ne sont pas listés : ils sont déjà sortis.",
+        "pickedElsewhere": "Pour la publication du {day}",
+        "submit": "Choisir {n} clip | Choisir {n} clips",
+        "clear": "Ne choisir aucun clip",
+        "toast": "{n} clip choisi pour cette publication. | {n} clips choisis pour cette publication.",
+        "cleared": "Aucun clip n’est choisi pour cette publication maintenant."
+    },
+    "pickPost": {
+        "title": "Choisir {name} pour une publication",
+        "field": "Publication",
+        "help": "Les publications ouvertes des 8 prochaines semaines et des 14 derniers jours, son titre d’abord.",
+        "option": "{day} : {kind}",
+        "optionSong": "{day} : {kind}, {song}",
+        "none": "Aucune publication ouverte dans les 8 prochaines semaines.",
+        "submit": "Choisir"
+    },
+    "post": {
+        "clip": "Clip : {names}. | Clips : {names}.",
+        "pick": "{count} de {song} prêt. | {count} de {song} prêts.",
+        "noneLeft": "Plus de clip « {kind} » de {song} : importe les clips du prochain tournage ou change le type.",
+        "which": "Quel clip est sorti ?",
+        "pickAction": "Choisir…",
+        "menuPick": "Choisir des clips…",
+        "open": "Ouvrir {name}"
+    },
+    "toast": {
+        "tagged": "{name} étiqueté.",
+        "picked": "{name} choisi pour la publication du {day}.",
+        "unpicked": "{name} retiré de la publication.",
+        "used": "{name} marqué comme utilisé.",
+        "unused": "{name} marqué comme inutilisé."
+    },
+    "empty": "Aucune vidéo liée pour l’instant. Importe les clips d’un tournage depuis son dossier, ou dépose des vidéos sur une tâche de tournage, un titre ou une étape.",
+    "filtered": "Aucun clip ici avec ce filtre.",
+    "song": {
+        "fact": "Rushs",
+        "line": "{n} clip, {ready} prêt. | {n} clips, {ready} prêts.",
+        "none": "Pas encore de clip.",
+        "open": "Ouvrir les rushs"
+    },
+    "plan": {
+        "clips": "{n} clip, {ready} prêt. | {n} clips, {ready} prêts."
+    },
+    "confirm": {
+        "picks": "Son clip choisi retourne dans les rushs. | Ses {n} clips choisis retournent dans les rushs."
+    },
+    "shortcuts": {
+        "group": "Rushs",
+        "open": "Ouvrir le clip dans son app",
+        "tag": "Étiqueter le clip",
+        "pick": "Le choisir pour une publication"
+    }
+}

@@ -11,9 +11,11 @@ import StatusCheck from '../ui/StatusCheck.vue';
 import FileChip from '../files/FileChip.vue';
 import MarkSingleMenu from '../release/MarkSingleMenu.vue';
 import { addDays, daysBetween, localToday, relativeDay } from '../../dates/days';
-import { automaticNote, gateCount, reviewNotes, stepNotes, type StepNote } from '../../plan/gateNote';
+import { automaticNote, clipCount, gateCount, reviewNotes, stepNotes, type StepNote } from '../../plan/gateNote';
+import { takesClips } from '../../footage/steps';
 import { isClosedStatus } from '../../plan/weeks';
 import { SEPARATOR, type MenuEntry } from '../../ui/menu';
+import { useClipImport } from '../../composables/useClipImport';
 import { useContextMenu } from '../../composables/useContextMenu';
 import { useDayFormat } from '../../composables/useDayFormat';
 import { useDropTarget } from '../../composables/useDropTarget';
@@ -49,6 +51,7 @@ const player = usePlayer();
 const locate = useLocate();
 const review = usePromotionReview();
 const statText = useStatText();
+const clipImport = useClipImport();
 const drop = useDropTarget((paths) => page.linkToStep(props.step, paths));
 
 const release = computed(() => page.release.value);
@@ -80,6 +83,10 @@ const notes = computed<StepNote[]>(() => {
           ];
 });
 const count = computed(() => gateCount(props.step.gate));
+const clips = computed(() => {
+    const note = clipCount(props.step);
+    return note === null ? null : t(note.key, note.params, note.count ?? 0);
+});
 const automatic = computed(() => automaticNote(props.step.gate));
 
 const lateDays = computed(() =>
@@ -180,6 +187,15 @@ const menu = computed<MenuEntry[]>(() => {
               },
         { id: 'link-files', label: t('plan.menu.link'), keys: 'L', run: () => void page.linkToStep(props.step) },
     );
+    if (takesClips(props.step.templateKey)) {
+        entries.push({
+            id: 'import-clips',
+            label: t('footage.menu.importClips'),
+            run: () => {
+                clipImport.onStep(props.step, release.value?.title ?? '');
+            },
+        });
+    }
     if (release.value?.releaseOn !== null) {
         entries.push({
             id: 'move-step',
@@ -323,6 +339,7 @@ function pressChip(file: FileLinkView): void {
                 }}</BaseButton>
             </p>
             <p v-if="notes.length === 0 && step.notes !== null" class="step-row__note step-row__note--own">{{ step.notes }}</p>
+            <p v-if="clips !== null" class="step-row__note step-row__note--clips">{{ clips }}</p>
             <div v-if="step.files.length > 0" class="step-row__files">
                 <FileChip
                     v-for="file in step.files"
@@ -425,6 +442,11 @@ function pressChip(file: FileLinkView): void {
     max-width: var(--measure);
     color: var(--color-muted);
     font: 400 var(--notes-small) / 1.5 var(--font-notes);
+}
+
+.step-row__note--clips {
+    color: var(--color-muted);
+    font: 400 var(--text-meta) / 1.35 var(--font-sleeve);
 }
 
 .step-row__note--own {

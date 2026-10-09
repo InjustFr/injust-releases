@@ -2,10 +2,13 @@
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { DayString, ShootView, WorkStatus } from '../../../../contract/views';
+import RowMenu from '../ui/RowMenu.vue';
 import StatusCheck from '../ui/StatusCheck.vue';
 import ReleaseSleeve from '../releases/ReleaseSleeve.vue';
 import { daysBetween, localToday, relativeDay } from '../../dates/days';
-import { shootNotes } from '../../plan/gateNote';
+import { clipCount, shootNotes } from '../../plan/gateNote';
+import type { MenuEntry } from '../../ui/menu';
+import { useClipImport } from '../../composables/useClipImport';
 import { useApi } from '../../composables/useApi';
 import { useDayFormat } from '../../composables/useDayFormat';
 import { useToast } from '../../composables/useToast';
@@ -16,6 +19,7 @@ const { t } = useI18n();
 const api = useApi();
 const toast = useToast();
 const format = useDayFormat();
+const clipImport = useClipImport();
 
 const titleOf = (entry: { title: string | null; templateKey: string | null }): string =>
     entry.title ?? t(`steps.${entry.templateKey ?? ''}.title`);
@@ -58,6 +62,19 @@ function relativeText(shoot: ShootView): string {
     }
 }
 
+function clipsOf(shoot: ShootView): string | null {
+    const count = clipCount(shoot);
+    return count === null ? null : t(count.key, count.params, count.count ?? 0);
+}
+
+const menuOf = (shoot: ShootView): MenuEntry[] => [
+    {
+        id: 'import-clips',
+        label: t('footage.menu.importClips'),
+        run: () => void clipImport.onReleaseStep(shoot.release.id, shoot.step, shoot.release.title),
+    },
+];
+
 const planLink = (shoot: ShootView) => ({ path: `/releases/${shoot.release.id}`, query: { tab: 'plan' }, hash: `#step-${shoot.step.id}` });
 
 async function toggle(shoot: ShootView, status: WorkStatus): Promise<void> {
@@ -99,11 +116,14 @@ async function toggle(shoot: ShootView, status: WorkStatus): Promise<void> {
                     <RouterLink class="shoots__link" :to="`/releases/${shoot.release.id}`">{{ shoot.release.title }}</RouterLink>
                 </span>
                 <p v-for="(note, index) in notesOf(shoot)" :key="index" class="shoots__note">{{ note }}</p>
+                <p v-if="clipsOf(shoot) !== null" class="shoots__clips">{{ clipsOf(shoot) }}</p>
             </div>
             <span v-if="shoot.step.deadline !== null" class="shoots__when tnum">
                 <span>{{ format.day(shoot.step.deadline, today) }}</span>
                 <span :class="['shoots__relative', { 'shoots__relative--late': shoot.step.late }]">{{ relativeText(shoot) }}</span>
             </span>
+            <span v-else />
+            <RowMenu :items="menuOf(shoot)" />
         </li>
     </ul>
 </template>
@@ -116,7 +136,7 @@ async function toggle(shoot: ShootView, status: WorkStatus): Promise<void> {
 
 .shoots__row {
     display: grid;
-    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto 2rem;
     align-items: start;
     gap: var(--space-2) var(--space-3);
     min-height: var(--row-min);
@@ -168,6 +188,11 @@ async function toggle(shoot: ShootView, status: WorkStatus): Promise<void> {
 .shoots__note {
     max-width: var(--measure);
     font: 400 var(--notes-small) / 1.55 var(--font-notes);
+}
+
+.shoots__clips {
+    color: var(--color-muted);
+    font: 400 var(--text-meta) / 1.35 var(--font-sleeve);
 }
 
 .shoots__when {

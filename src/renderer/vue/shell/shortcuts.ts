@@ -1,4 +1,4 @@
-export type ShortcutGroup = 'everywhere' | 'player' | 'rows' | 'tracklist' | 'lists' | 'stats' | 'sheet';
+export type ShortcutGroup = 'everywhere' | 'player' | 'rows' | 'tracklist' | 'lists' | 'footage' | 'stats' | 'sheet';
 
 export interface Shortcut {
     keys: readonly (readonly string[])[];
@@ -80,11 +80,17 @@ export const SHORTCUTS: Readonly<Record<ShortcutGroup, readonly Shortcut[]>> = {
         { keys: [['↩']], label: 'shortcuts.open' },
         { keys: [['Space']], label: 'shortcuts.toggleCheck' },
     ],
+    footage: [
+        { keys: [['↩']], label: 'footage.shortcuts.open' },
+        { keys: [['t']], label: 'footage.shortcuts.tag' },
+        { keys: [['p']], label: 'footage.shortcuts.pick' },
+    ],
     stats: [
         {
             keys: [
                 ['⌘', '⌥', '1'],
                 ['⌘', '⌥', '2'],
+                ['⌘', '⌥', '3'],
             ],
             label: 'stats.shortcuts.tabs',
         },
@@ -98,7 +104,11 @@ export const SHORTCUTS: Readonly<Record<ShortcutGroup, readonly Shortcut[]>> = {
     ],
 };
 
-const OWN_TITLES: Partial<Record<ShortcutGroup, string>> = { stats: 'stats.shortcuts.group', sheet: 'sheet.shortcuts.group' };
+const OWN_TITLES: Partial<Record<ShortcutGroup, string>> = {
+    footage: 'footage.shortcuts.group',
+    stats: 'stats.shortcuts.group',
+    sheet: 'sheet.shortcuts.group',
+};
 
 export const groupTitle = (group: ShortcutGroup): string => OWN_TITLES[group] ?? `shortcuts.group.${group}`;
 

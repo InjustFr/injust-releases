@@ -203,3 +203,8 @@ export function reviewNotes(
     const coverage = format.list(days.map((entry) => format.coverage(entry.source, format.day(entry.day))));
     return [note('stats.plan.review', { coverage }, null, { kind: 'review_songs' })];
 }
+
+export function clipCount(step: Pick<PlanStepView, 'clips'>): StepNote | null {
+    const clips = step.clips;
+    return clips === null ? null : note('footage.plan.clips', { n: clips.count, ready: clips.ready }, clips.count);
+}

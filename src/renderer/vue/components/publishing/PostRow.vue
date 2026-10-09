@@ -7,12 +7,16 @@ import InkedTitle from '../ui/InkedTitle.vue';
 import RowMenu from '../ui/RowMenu.vue';
 import StatusCheck from '../ui/StatusCheck.vue';
 import ReleaseSleeve from '../releases/ReleaseSleeve.vue';
+import PostClipLine from '../footage/PostClipLine.vue';
+import { pickTargetOf } from '../../footage/pick';
 import { localToday, type Relative } from '../../dates/days';
 import { postFootage, postRelease, postState, postTails, postWhen, type PostWhen } from '../../publishing/rows';
 import type { Ink } from '../../songs/ink';
 import { SEPARATOR, type MenuEntry } from '../../ui/menu';
+import { useClipActions } from '../../composables/useClipActions';
 import { useContextMenu } from '../../composables/useContextMenu';
 import { useDayFormat } from '../../composables/useDayFormat';
+import { useFootageDialogs } from '../../composables/useFootageDialogs';
 import { usePostActions } from '../../composables/usePostActions';
 import { usePublishingDialogs } from '../../composables/usePublishingDialogs';
 
@@ -38,6 +42,8 @@ const format = useDayFormat();
 const contextMenu = useContextMenu();
 const actions = usePostActions();
 const dialogs = usePublishingDialogs();
+const footageDialogs = useFootageDialogs();
+const clipActions = useClipActions();
 
 const title = computed(() => actions.kindName(props.post));
 const state = computed(() => postState(props.post));
@@ -117,6 +123,28 @@ function openSong(): void {
     }
 }
 
+const clipEntries = computed<MenuEntry[]>(() => {
+    const post = props.post;
+    const entries: MenuEntry[] = [
+        {
+            id: 'pick-clip',
+            label: t('footage.post.menuPick'),
+            run: () => {
+                footageDialogs.pick(pickTargetOf(post), post.day);
+            },
+        },
+    ];
+    const only = post.clips.length === 1 ? post.clips[0] : undefined;
+    if (only !== undefined) {
+        entries.push({
+            id: 'unpick-clip',
+            label: t('footage.menu.unpickNamed', { name: only.name }),
+            run: () => void clipActions.unpickLink(only.linkId, only.name, post.key),
+        });
+    }
+    return entries;
+});
+
 const menu = computed<MenuEntry[]>(() => {
     const post = props.post;
     const songEntries: MenuEntry[] = post.song === null ? [] : [SEPARATOR, { id: 'open-song', label: t('next.openSong'), run: openSong }];
@@ -154,6 +182,7 @@ const menu = computed<MenuEntry[]>(() => {
                           setStatus('skipped');
                       },
                   },
+            ...clipEntries.value,
             ...songEntries,
         ];
     }
@@ -186,6 +215,7 @@ const menu = computed<MenuEntry[]>(() => {
             },
         },
     ];
+    entries.push(...clipEntries.value);
     if (post.resettable) {
         entries.push({ id: 'back-to-plan', label: t('publishing.menu.reset'), run: () => void actions.reset(post) });
     }
@@ -284,6 +314,7 @@ function onKeydown(event: KeyboardEvent): void {
                 <p v-if="post.inReleaseWeekOf !== null && !closed" class="post-row__footage">
                     {{ t('publishing.row.inReleaseWeek', { release: post.inReleaseWeekOf.title }) }}
                 </p>
+                <PostClipLine :post="post" />
             </div>
             <span class="post-row__when tnum">
                 <span v-if="when.kind !== 'moment'" class="post-row__day">{{ format.day(post.day, today) }}</span>

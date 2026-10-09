@@ -1,0 +1,173 @@
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Locator, Page } from '@playwright/test';
+import { createSandbox, expect, launch, mainWindow, test } from './support/app';
+import { answerDialogs, call, toast } from './support/helpers';
+import { openPage } from './support/demo';
+import { CLIP_NAMES, FOOTAGE_NOW, seedFootage, writeShootFolder } from './support/footage';
+
+const clipRow = (page: Page, name: string): Locator => page.locator('[data-clip-row]').filter({ hasText: name });
+
+async function clipOf(page: Page, name: string) {
+    return (await call(page, 'show-footage', {})).clips.find((clip) => clip.link.name === name);
+}
+
+function folderState(folder: string): string[] {
+    return readdirSync(folder)
+        .sort()
+        .map((name) => {
+            const stat = statSync(join(folder, name));
+            return `${name}:${String(stat.size)}:${String(stat.mtimeMs)}`;
+        });
+}
+
+test('Louis imports a shoot’s clips, corrects the guesses, picks one for a post, sees it used when he ticks, and never picks a used clip (J1–J12)', async () => {
+    test.setTimeout(180_000);
+    const sandbox = createSandbox();
+    try {
+        const world = await seedFootage(sandbox);
+        const before = folderState(world.folder);
+        const app = await launch(sandbox, { now: FOOTAGE_NOW });
+        try {
+            const page = await mainWindow(app);
+            await answerDialogs(app, [world.folder]);
+
+            await openPage(page, '#/publishing?tab=footage');
+            await expect(page.getByRole('tab', { name: /Footage/u })).toHaveAttribute('data-state', 'active');
+            await expect(page.getByText('No video linked yet.', { exact: false })).toBeVisible();
+
+            const shoot = page.locator('[data-shoot="video_shoot"]').filter({ hasText: 'Untitled EP' });
+            await expect(shoot).toContainText('No clips yet.');
+            await shoot.getByRole('button', { name: 'Import clips…' }).click();
+            const dialog = page.getByRole('dialog', { name: /^Import clips: Video shoot/u });
+            await expect(dialog).toBeVisible();
+            await expect(dialog).toContainText('5 videos. Their names suggest a song and a kind');
+            await expect(dialog.getByRole('combobox', { name: 'Song of snh_gtr_take1.mov' })).toHaveText('She Needs Help');
+            await expect(dialog.getByRole('combobox', { name: 'Kind of snh_gtr_take1.mov' })).toHaveText('Guitar playthrough');
+            await expect(dialog.getByRole('combobox', { name: 'Kind of snh_gtr_take2.mov' })).toHaveText('Guitar playthrough');
+            await expect(dialog.getByRole('combobox', { name: 'Kind of snh perf chorus.mov' })).toHaveText('Performance');
+            await expect(dialog.getByRole('combobox', { name: 'Song of broll_rain.mov' })).toHaveText('No song');
+            await expect(dialog.getByRole('combobox', { name: 'Kind of broll_rain.mov' })).toHaveText('Mood clip');
+            await expect(dialog.getByRole('combobox', { name: 'Kind of IMG_4411.MOV' })).toHaveText('Not sorted');
+            await expect(dialog.getByText('1:12, horizontal')).toBeVisible();
+
+            await dialog.getByRole('button', { name: 'Import 5 clips' }).click();
+            await expect(dialog).toContainText('Imported 5 clips. Nothing in your folders was changed.');
+            await dialog.getByRole('button', { name: 'Undo import' }).click();
+            await expect(dialog).toBeHidden();
+            await expect.poll(async () => (await call(page, 'show-footage', {})).clips.length).toBe(0);
+
+            await shoot.getByRole('button', { name: 'Import clips…' }).click();
+            await expect(dialog.getByRole('combobox', { name: 'Kind of snh_gtr_take1.mov' })).toHaveText('Guitar playthrough');
+            await dialog.getByRole('combobox', { name: 'Song of broll_rain.mov' }).click();
+            await page.getByRole('option', { name: 'She Needs Help' }).click();
+            await expect(dialog.getByRole('combobox', { name: 'Song of broll_rain.mov' })).toHaveText('She Needs Help');
+
+            await dialog.getByRole('button', { name: 'Import 5 clips' }).click();
+            await expect(dialog).toContainText('Imported 5 clips.');
+            await dialog.getByRole('button', { name: 'Done' }).click();
+
+            await expect(shoot).toContainText('5 clips, 4 ready.');
+            await expect(page.getByRole('tab', { name: /Footage/u })).toContainText('1 not sorted');
+            expect((await clipOf(page, 'broll_rain.mov'))?.song?.title).toBe('She Needs Help');
+            await expect(clipRow(page, 'snh_gtr_take1.mov')).toContainText('0:13, vertical');
+            await expect(page.getByText('Ready: 2 guitar playthroughs, 1 mood clip and 1 performance.')).toBeVisible();
+
+            const publishing = await call(page, 'show-publishing', {});
+            const next = [...publishing.late, ...publishing.posts].find(
+                (post) => post.song?.title === 'She Needs Help' && post.kind === 'guitar_playthrough' && post.clipNote === 'pick',
+            );
+            expect(next?.stockLeft).toBe(2);
+            const key = next?.key ?? '';
+            await openPage(page, `#/publishing#post-${encodeURIComponent(key)}`);
+            await expect(page.getByRole('tab', { name: 'Plan' })).toHaveAttribute('data-state', 'active');
+            const row = page.locator(`[data-post-key="${key}"]`).first();
+            await expect(row.locator('[data-clip-line]')).toHaveText(/2 guitar playthroughs of She Needs Help ready\.\s*Pick…/u);
+            await row.locator('[data-clip-line]').getByRole('button', { name: 'Pick…' }).click();
+            const picker = page.getByRole('dialog', { name: /^Pick clips: Guitar playthrough, She Needs Help/u });
+            await expect(picker).toBeVisible();
+            await picker.getByRole('checkbox', { name: 'snh_gtr_take1.mov' }).click();
+            await picker.getByRole('button', { name: 'Pick 1 clip' }).click();
+            await expect(toast(page, 'Picked 1 clip for this post.')).toBeVisible();
+            await expect(row.locator('[data-clip-line]')).toHaveText('Clip: snh_gtr_take1.mov.');
+
+            await row.locator('[data-post-row]').getByRole('checkbox').first().click();
+            await expect(toast(page, 'Marked Guitar playthrough as published.')).toBeVisible();
+            const day = next?.day ?? '';
+            await expect.poll(async () => (await clipOf(page, 'snh_gtr_take1.mov'))?.usedOn).toBe(day);
+            await openPage(page, '#/publishing?tab=footage');
+            await expect(clipRow(page, 'snh_gtr_take1.mov')).toContainText(/Used \w{3} \d+ \w{3}/u);
+
+            await openPage(page, `#/publishing#post-${encodeURIComponent(key)}`);
+            await row.locator('[data-post-row]').getByRole('checkbox').first().click();
+            await expect(toast(page, 'Reopened Guitar playthrough.')).toBeVisible();
+            await openPage(page, '#/publishing?tab=footage');
+            await expect(clipRow(page, 'snh_gtr_take1.mov')).toContainText(/For \w{3} \d+ \w{3}’s post/u);
+
+            await clipRow(page, 'snh_gtr_take2.mov').getByRole('button', { name: 'More actions' }).click();
+            await page.getByRole('menuitem', { name: 'Mark as used…' }).click();
+            const used = page.getByRole('dialog', { name: 'Mark snh_gtr_take2.mov as used' });
+            await used.getByRole('button', { name: 'Mark as used' }).click();
+            await expect(toast(page, 'Marked snh_gtr_take2.mov as used.')).toBeVisible();
+            await expect(clipRow(page, 'snh_gtr_take2.mov')).toContainText('Used Fri 20 Aug');
+
+            await clipRow(page, 'snh_gtr_take2.mov').focus();
+            await page.keyboard.press('p');
+            const pickPost = page.getByRole('dialog', { name: 'Pick snh_gtr_take2.mov for a post' });
+            await expect(pickPost).toBeVisible();
+            await pickPost.getByRole('button', { name: 'Pick', exact: true }).click();
+            await expect(pickPost).toContainText('This clip went out on Fri 20 Aug 2027. Mark it unused first to post it again.');
+            await page.keyboard.press('Escape');
+
+            const chorus = await clipOf(page, 'snh perf chorus.mov');
+            const added = await call(page, 'add-post', {
+                day: '2027-08-23',
+                songId: world.ids.songs.snh,
+                kind: 'performance',
+                title: 'Chorus cut',
+                notes: null,
+            });
+            const addedKey = added.posts.find((post) => post.title === 'Chorus cut')?.key ?? '';
+            await call(page, 'set-post-clips', { postKey: addedKey, linkIds: [chorus?.link.id ?? ''] });
+            await openPage(page, `#/publishing#post-${encodeURIComponent(addedKey)}`);
+            await page.reload();
+            const addedRow = page.locator(`[data-post-key="${addedKey}"]`).first();
+            await expect(addedRow.locator('[data-clip-line]')).toHaveText('Clip: snh perf chorus.mov.');
+            await addedRow.getByRole('button', { name: 'More actions' }).click();
+            await page.getByRole('menuitem', { name: 'Delete post…' }).click();
+            const confirm = page.getByRole('alertdialog', { name: 'Delete this post?' });
+            await expect(confirm).toContainText('Its 1 picked clip goes back to the library.');
+            await confirm.getByRole('button', { name: 'Delete post' }).click();
+            await expect.poll(async () => (await clipOf(page, 'snh perf chorus.mov'))?.pickedFor).toBeNull();
+            await toast(page, 'Deleted the post of Mon 23 Aug 2027.').getByRole('button', { name: 'Undo' }).click();
+            await expect.poll(async () => (await clipOf(page, 'snh perf chorus.mov'))?.state).toBe('picked');
+
+            expect(await page.locator('video').count()).toBe(0);
+            expect(folderState(world.folder)).toEqual(before);
+            expect(readdirSync(world.folder).sort()).toEqual([...CLIP_NAMES].sort());
+        } finally {
+            await app.close();
+        }
+    } finally {
+        sandbox.dispose();
+    }
+});
+
+test('the song page counts its clips and imports more from its Footage fact', async ({ app, page, sandbox }) => {
+    const song = await call(page, 'create-song', { title: 'She Needs Help' });
+    const folder = join(sandbox.root, 'clips');
+    const shoot = writeShootFolder({ ...sandbox, root: folder });
+    await answerDialogs(app, [shoot]);
+    await openPage(page, `#/songs/${song.id}`);
+    await expect(page.getByText('Footage', { exact: true })).toBeVisible();
+    await expect(page.getByText('No clips yet.')).toBeVisible();
+    await page.locator('.song-footage').getByRole('button', { name: 'Import clips…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Import clips: She Needs Help' });
+    await expect(dialog.getByRole('combobox', { name: 'Song of IMG_4411.MOV' })).toHaveText('She Needs Help');
+    await expect(dialog.getByRole('checkbox', { name: 'Link the folder too' })).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Import 5 clips' }).click();
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(page.locator('.song-footage')).toContainText('5 clips, 4 ready.');
+    await page.locator('.song-footage').getByRole('button', { name: 'Open Footage' }).click();
+    await expect(page.getByRole('tab', { name: /Footage/u })).toHaveAttribute('data-state', 'active');
+});

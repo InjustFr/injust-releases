@@ -18,6 +18,8 @@ import { STAGE_TITLE_MAX } from '../../../src/main/Domain/Studio/Stage';
 import { PLATFORMS as DOMAIN_PLATFORMS } from '../../../src/main/Domain/Preferences/Platform';
 import * as domainSettings from '../../../src/main/Domain/Preferences/PublishingSettings';
 import { PostKinds } from '../../../src/main/Domain/Publishing/PostKinds';
+import { ClipSource, ClipSources } from '../../../src/main/Domain/Publishing/ClipSources';
+import { StepKey } from '../../../src/main/Domain/Planning/Template/StepKey';
 import { PROMOTION_PHASES as DOMAIN_PHASES } from '../../../src/main/Domain/Publishing/PromotionPhase';
 import { POST_NOTES_MAX, POST_TITLE_MAX } from '../../../src/main/Domain/Publishing/PublishingConstants';
 import { PHASE_KINDS, POST_KINDS, PROMOTION_PHASES } from '../../../src/renderer/vue/publishing/postKinds';
@@ -25,6 +27,7 @@ import * as settings from '../../../src/renderer/vue/publishing/settings';
 import { COVER_KINDS, FILE_KINDS, isVersioned, kindAllowed } from '../../../src/renderer/vue/files/kinds';
 import * as limits from '../../../src/renderer/vue/forms/limits';
 import { SHOOT_KEYS } from '../../../src/renderer/vue/plan/shoots';
+import { CLIP_STEP_KEYS } from '../../../src/renderer/vue/footage/steps';
 import { PHASE_ORDER } from '../../../src/renderer/vue/plan/weeks';
 import { MODES, TONICS, normaliseIsrc } from '../../../src/renderer/vue/songs/traits';
 import { GENRE_MAX } from '../../../src/main/Domain/Catalog/ReleaseGenres';
@@ -162,6 +165,11 @@ describe('renderer mirrors of domain rules', () => {
         for (const raw of ['FR-X20-26-12345', 'frx 20 2612345', ' gb-abc-26-00001 ']) {
             expect(normaliseIsrc(raw)).toBe(Isrc.of(raw).toString());
         }
+    });
+
+    it('the steps that hold clips are the steps ClipSources reads as footage (J2)', () => {
+        const domain = Object.values(StepKey).filter((key) => ClipSources.ofStep(key) !== ClipSource.Other);
+        expect([...CLIP_STEP_KEYS].sort()).toEqual([...domain].sort());
     });
 
     it('the window background before the page paints is the paper and sleeve tokens', () => {

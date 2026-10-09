@@ -2,7 +2,7 @@
 import { TabsIndicator, TabsList, TabsTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 
-defineProps<{ toMatch: number }>();
+defineProps<{ unsorted: number; toMatch: number }>();
 
 const { t } = useI18n();
 </script>
@@ -11,6 +11,10 @@ const { t } = useI18n();
     <div class="publishing-tabs">
         <TabsList class="publishing-tabs__list" :aria-label="t('publishing.title')">
             <TabsTrigger value="plan" class="publishing-tabs__tab">{{ t('release.tabs.plan') }}</TabsTrigger>
+            <TabsTrigger value="footage" class="publishing-tabs__tab">
+                <span>{{ t('footage.tab') }}</span>
+                <span v-if="unsorted > 0" class="publishing-tabs__count tnum">{{ t('footage.tabCount', { n: unsorted }, unsorted) }}</span>
+            </TabsTrigger>
             <TabsTrigger value="stats" class="publishing-tabs__tab">
                 <span>{{ t('stats.tab') }}</span>
                 <span v-if="toMatch > 0" class="publishing-tabs__count tnum">{{ t('stats.tabCount', { n: toMatch }) }}</span>

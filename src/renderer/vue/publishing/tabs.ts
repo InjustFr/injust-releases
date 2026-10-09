@@ -1,4 +1,4 @@
-export const PUBLISHING_TABS = ['plan', 'stats'] as const;
+export const PUBLISHING_TABS = ['plan', 'footage', 'stats'] as const;
 
 export type PublishingTab = (typeof PUBLISHING_TABS)[number];
 

@@ -14,6 +14,7 @@ import LinkSuggestionsDialog from '../components/library/LinkSuggestionsDialog.v
 import RootNameDialog from '../components/library/RootNameDialog.vue';
 import LocateDialog from '../components/files/LocateDialog.vue';
 import AppTransport from '../components/player/AppTransport.vue';
+import FootageDialogs from '../components/footage/FootageDialogs.vue';
 import PublishingDialogs from '../components/publishing/PublishingDialogs.vue';
 import PromotionReviewDialog from '../components/stats/PromotionReviewDialog.vue';
 import StatsImportDialog from '../components/stats/StatsImportDialog.vue';
@@ -200,6 +201,7 @@ onBeforeUnmount(() => {
             <StatsImportDialog />
             <PromotionReviewDialog />
             <SheetDialogs />
+            <FootageDialogs />
             <LocateDialog />
             <EditLinkDialog />
             <ImportWizard />

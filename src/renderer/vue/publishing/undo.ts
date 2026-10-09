@@ -37,6 +37,7 @@ export function undoDelete(deleted: PostView): UndoCommand {
             title: deleted.title,
             notes: deleted.notes,
             status: deleted.status,
+            ...(deleted.clips.length > 0 ? { clipIds: deleted.clips.map((clip) => clip.linkId) } : {}),
         },
     };
 }

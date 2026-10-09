@@ -27,6 +27,8 @@ describe('undo of publishing actions (§9.1)', () => {
             channel: 'add-post',
             request: { day: '2027-07-01', songId: null, kind: 'guitar_playthrough', title: null, notes: null, status: 'done' },
         });
+        const picked = postView({ origin: 'added', song: null, clips: [{ linkId: 'clip', name: 'a.mov', missing: false }] });
+        expect(undoDelete(picked).request).toMatchObject({ clipIds: ['clip'] });
     });
 
     it('takes back a stop with a start on the same day and the reverse, and a step tick with its status', () => {

@@ -103,7 +103,10 @@ export function usePostActions() {
     async function remove(post: PostView): Promise<void> {
         const confirmed = await confirm.ask({
             title: t('confirm.deletePost.title'),
-            body: t('confirm.deletePost.body', { day: format.value.dayYear(post.day), kind: kindName(post) }),
+            body:
+                post.clips.length === 0
+                    ? t('confirm.deletePost.body', { day: format.value.dayYear(post.day), kind: kindName(post) })
+                    : `${t('confirm.deletePost.body', { day: format.value.dayYear(post.day), kind: kindName(post) })} ${t('footage.confirm.picks', { n: post.clips.length }, post.clips.length)}`,
             action: t('confirm.deletePost.confirm'),
             danger: true,
         });

@@ -28,6 +28,7 @@
         "tests/support/AudioFixtures.ts",
         "tests/support/LibraryFixture.ts",
         "tests/support/MediaFixtures.ts",
+        "tests/support/VideoFixtures.ts",
         "playwright.config.ts",
         "src/renderer/env.d.ts",
         "src/contract/**/*.ts"

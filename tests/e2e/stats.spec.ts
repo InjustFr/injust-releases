@@ -143,7 +143,7 @@ test('Louis imports his stats files, matches what is left once, and reads the re
     }
 });
 
-test('File › Import Stats Files… opens Publishing › Stats and its file dialog, and ⌘⌥1 and ⌘⌥2 switch the tabs', async () => {
+test('File › Import Stats Files… opens Publishing › Stats and its file dialog, and ⌘⌥1 to ⌘⌥3 switch the tabs', async () => {
     test.setTimeout(90_000);
     const current = await world();
     const { app, page, files } = current;
@@ -162,6 +162,8 @@ test('File › Import Stats Files… opens Publishing › Stats and its file dia
         await page.keyboard.press('Meta+Alt+1');
         await expect(page.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');
         await page.keyboard.press('Meta+Alt+2');
+        await expect(page.getByRole('tab', { name: /^Footage/u })).toHaveAttribute('aria-selected', 'true');
+        await page.keyboard.press('Meta+Alt+3');
         await expect(page.getByRole('tab', { name: 'Stats' })).toHaveAttribute('aria-selected', 'true');
         expect(await page.locator('video, audio').count()).toBe(0);
     } finally {

@@ -7,7 +7,7 @@ const lookup = (language: string, key: string): unknown =>
 
 describe('keyboard shortcuts sheet', () => {
     it('lists the groups of the design, each with a translated title', () => {
-        expect(SHORTCUT_GROUPS).toEqual(['everywhere', 'player', 'rows', 'tracklist', 'lists', 'stats', 'sheet']);
+        expect(SHORTCUT_GROUPS).toEqual(['everywhere', 'player', 'rows', 'tracklist', 'lists', 'footage', 'stats', 'sheet']);
         for (const language of ['en', 'fr']) {
             for (const group of SHORTCUT_GROUPS) {
                 expect(typeof lookup(language, groupTitle(group)), `${language} ${group}`).toBe('string');
@@ -35,6 +35,11 @@ describe('keyboard shortcuts sheet', () => {
         const combos = SHORTCUTS.everywhere.flatMap((shortcut) => shortcut.keys.map((keys) => keys.join('')));
         expect(combos).toContain('⌘⌥4');
         expect(SHORTCUTS.sheet.map((shortcut) => shortcut.keys.map((keys) => keys.join('')).join(' '))).toEqual(['c', '↩']);
+    });
+
+    it('lists the footage keys in their own group and the three Publishing tabs', () => {
+        expect(SHORTCUTS.footage.map((shortcut) => shortcut.keys.map((keys) => keys.join('')).join(' '))).toEqual(['↩', 't', 'p']);
+        expect(SHORTCUTS.stats[0]?.keys.map((keys) => keys.join(''))).toEqual(['⌘⌥1', '⌘⌥2', '⌘⌥3']);
     });
 
     it('opens on ? without a modifier', () => {

@@ -2,7 +2,8 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/app';
-import { call, clickMenuItem } from './support/helpers';
+import { answerDialogs, call, clickMenuItem } from './support/helpers';
+import { writeShootFolder } from './support/footage';
 
 async function openRelease(page: Page, query = ''): Promise<string> {
     const { id } = await call(page, 'create-release', { title: 'Untitled EP', type: 'ep', releaseOn: '2027-09-17', tone: null });
@@ -195,4 +196,59 @@ test('at the minimum window, the release sheet’s dialogs keep their buttons on
     });
     await page.getByRole('button', { name: 'Add a person…' }).click();
     await within('Add a person', ['Cancel', 'Add']);
+});
+
+test('at the minimum window, the clip import, pick, tag and mark-used dialogs keep their buttons on screen (S2)', async ({
+    app,
+    page,
+    sandbox,
+}) => {
+    const song = await call(page, 'create-song', { title: 'She Needs Help' });
+    await call(page, 'start-promotion', { songId: song.id, on: '2026-10-08' });
+    const folder = writeShootFolder(sandbox);
+    await answerDialogs(app, [folder]);
+    await app.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()[0]?.setSize(720, 560);
+    });
+    const within = async (name: string | RegExp, buttons: readonly string[]): Promise<void> => {
+        const dialog = page.getByRole('dialog', { name });
+        await expect(dialog).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        for (const button of buttons) {
+            const box = await dialog.getByRole('button', { name: button, exact: true }).boundingBox();
+            expect(box === null ? Number.POSITIVE_INFINITY : box.y + box.height, `${String(name)} ${button}`).toBeLessThanOrEqual(560);
+        }
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+    };
+    await page.evaluate((id) => {
+        window.location.hash = `#/songs/${id}`;
+    }, song.id);
+    await page.locator('.song-footage').getByRole('button', { name: 'Import clips…' }).click();
+    await expect(
+        page.getByRole('dialog', { name: 'Import clips: She Needs Help' }).getByRole('button', { name: 'Import 5 clips' }),
+    ).toBeVisible();
+    await within('Import clips: She Needs Help', ['Cancel', 'Import 5 clips']);
+    await page.locator('.song-footage').getByRole('button', { name: 'Import clips…' }).click();
+    await page.getByRole('dialog', { name: 'Import clips: She Needs Help' }).getByRole('button', { name: 'Import 5 clips' }).click();
+    await page.getByRole('dialog', { name: 'Import clips: She Needs Help' }).getByRole('button', { name: 'Done' }).click();
+
+    await page.evaluate(() => {
+        window.location.hash = '#/publishing?tab=footage';
+    });
+    const row = page.locator('[data-clip-row]').filter({ hasText: 'snh_gtr_take1.mov' });
+    await row.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Tag…' }).click();
+    await within('Tag snh_gtr_take1.mov', ['Cancel', 'Save']);
+    await row.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Mark as used…' }).click();
+    await within('Mark snh_gtr_take1.mov as used', ['Cancel', 'Mark as used']);
+    await row.getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Pick for a post…' }).click();
+    await within('Pick snh_gtr_take1.mov for a post', ['Cancel', 'Pick']);
+
+    await page.getByRole('tab', { name: 'Plan' }).click();
+    await page.locator('[data-post-row]').first().getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Pick clips…' }).click();
+    await within(/^Pick clips: /u, ['Cancel', 'Pick 0 clips']);
 });

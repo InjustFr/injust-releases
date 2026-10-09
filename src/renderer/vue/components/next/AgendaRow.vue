@@ -8,12 +8,15 @@ import RowMenu from '../ui/RowMenu.vue';
 import StatusCheck from '../ui/StatusCheck.vue';
 import ReleaseSleeve from '../releases/ReleaseSleeve.vue';
 import AgendaWhen from './AgendaWhen.vue';
+import PostClipLine from '../footage/PostClipLine.vue';
+import { pickTargetOf } from '../../footage/pick';
 import { dayOf, itemKey, type AgendaRowModel, type PostItem, type StageItem, type StepItem } from '../../agenda/rows';
 import { daysBetween } from '../../dates/days';
 import { automaticNote, gateCount } from '../../plan/gateNote';
 import type { Ink } from '../../songs/ink';
 import { SEPARATOR, type MenuEntry } from '../../ui/menu';
 import { useContextMenu } from '../../composables/useContextMenu';
+import { useFootageDialogs } from '../../composables/useFootageDialogs';
 import { usePublishingDialogs } from '../../composables/usePublishingDialogs';
 
 const props = defineProps<{
@@ -37,6 +40,7 @@ const { t } = useI18n();
 const router = useRouter();
 const contextMenu = useContextMenu();
 const publishingDialogs = usePublishingDialogs();
+const footageDialogs = useFootageDialogs();
 
 const isTicked = (item: AgendaItemView): boolean => props.ticked.has(itemKey(item));
 const statusOf = (item: AgendaItemView): WorkStatus =>
@@ -170,6 +174,13 @@ function postMenu(item: PostItem): MenuEntry[] {
             },
         },
     ];
+    entries.push({
+        id: 'pick-clip',
+        label: t('footage.post.menuPick'),
+        run: () => {
+            footageDialogs.pick(pickTargetOf(item.post), item.post.day);
+        },
+    });
     const song = item.post.song;
     if (song !== null) {
         entries.push({ id: 'open-song', label: t('next.openSong'), run: () => void router.push(`/songs/${song.id}`) });
@@ -307,6 +318,7 @@ const automatic = computed(() => (props.row.kind === 'step' ? automaticNote(prop
                             >{{ row.item.post.moment === null ? '' : `, ${t(`publishing.moment.${row.item.post.moment}`)}` }}
                         </span>
                     </span>
+                    <PostClipLine :post="row.item.post" />
                 </template>
                 <template v-else>
                     <RouterLink class="agenda-row__song" :to="`/songs/${row.item.song.id}`">
