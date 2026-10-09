@@ -186,6 +186,7 @@
         "help": "The day you declared the work on sacem.fr.",
         "submit": "Mark as declared",
         "menu": "Mark as declared to SACEM…",
+        "change": "Change the declaration day…",
         "clear": "Not declared yet"
     },
     "toast": {

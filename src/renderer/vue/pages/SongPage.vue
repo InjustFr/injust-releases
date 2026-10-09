@@ -138,7 +138,7 @@ const menu = computed<MenuEntry[]>(() => {
         },
         {
             id: 'mark-declared',
-            label: t('sheet.declare.menu'),
+            label: current.sacemDeclaredOn === null ? t('sheet.declare.menu') : t('sheet.declare.change'),
             run: () => {
                 sheetDialogs.declare(current, current.sacemDeclaredOn);
             },

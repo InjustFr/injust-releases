@@ -286,7 +286,7 @@ function tick(): void {
                                 }}</BaseButton>
                             </template>
                             <BaseButton size="compact" variant="ghost" @click="dialogs.declare(entry.song, entry.on)">{{
-                                t('sheet.declare.menu')
+                                t('sheet.declare.change')
                             }}</BaseButton>
                         </li>
                     </ul>

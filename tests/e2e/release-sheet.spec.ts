@@ -114,6 +114,8 @@ test('the release sheet fills from its fields, copies exact values and ticks the
         await expect(info.getByRole('combobox', { name: 'Language' })).toBeFocused();
         await info.getByRole('combobox', { name: 'Language' }).fill('French');
         await page.getByRole('option', { name: /^French/u }).click();
+        await info.getByText('Explicit lyrics', { exact: true }).click();
+        await expect(page.getByRole('listbox')).toBeHidden();
         await info.getByRole('button', { name: 'No', exact: true }).click();
         await info.getByRole('textbox', { name: 'Preview start' }).fill('1:05');
         await info.getByRole('button', { name: 'Save' }).click();
@@ -132,6 +134,15 @@ test('the release sheet fills from its fields, copies exact values and ticks the
         await expect(page.getByText('Remove section labels such as “[Chorus]”.')).toBeVisible();
         await page.goBack();
         await expect(field(page, 'track.lyrics').first()).toContainText('2 lines.');
+        const lyricsRow = field(page, 'track.lyrics').first();
+        await lyricsRow.focus();
+        await page.keyboard.press('Tab');
+        const show = lyricsRow.getByRole('button', { name: 'Show' });
+        await expect(show).toBeFocused();
+        await expect(show).toHaveAttribute('aria-expanded', 'false');
+        await page.keyboard.press('Enter');
+        await expect(lyricsRow.getByRole('button', { name: 'Hide' })).toHaveAttribute('aria-expanded', 'true');
+        await expect(lyricsRow.getByText('She needs help')).toBeVisible();
 
         for (const title of ['She Needs Help', 'Never Good Enough']) {
             await page.getByRole('region', { name: title, exact: true }).getByRole('button', { name: 'Mark as declared…' }).click();
@@ -144,6 +155,9 @@ test('the release sheet fills from its fields, copies exact values and ticks the
         const plan = await call(page, 'show-release', { id: ep.id });
         expect(plan.plan.steps.find((step) => step.templateKey === 'sacem_declared')?.status).toBe('done');
         await expect(page.getByText('2 works declared: She Needs Help and Never Good Enough.')).toBeVisible();
+        await page.locator('p').filter({ hasText: '2 works declared' }).getByRole('button', { name: 'Show' }).click();
+        await expect(page.getByRole('button', { name: 'Change the declaration day…' })).toHaveCount(2);
+        await expect(page.getByRole('button', { name: 'Mark as declared to SACEM…' })).toHaveCount(0);
 
         const text = join(sandbox.root, 'Untitled EP release sheet.txt');
         await answerDialogs(app, [text]);

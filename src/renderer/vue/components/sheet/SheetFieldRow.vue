@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, ref, useId, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { SheetFieldView } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
@@ -19,6 +19,7 @@ const { t } = useI18n();
 const contextMenu = useContextMenu();
 const copyButton = useTemplateRef<InstanceType<typeof CopyButton>>('copyButton');
 const unfolded = ref(false);
+const lyricsId = useId();
 
 const label = computed(() => t(fieldLabelKey(props.field)));
 const value = computed(() => valueText(props.field, props.words));
@@ -114,12 +115,18 @@ function onKeydown(event: KeyboardEvent): void {
                     {{ shown }}
                 </button>
                 <span v-else class="sheet-field__text sheet-field__text--plain tnum">{{ shown }}</span>
-                <BaseButton v-if="lines !== null" size="compact" variant="ghost" tabindex="-1" @click="unfolded = !unfolded">{{
-                    unfolded ? t('common.hide') : t('common.show')
-                }}</BaseButton>
+                <BaseButton
+                    v-if="lines !== null"
+                    size="compact"
+                    variant="ghost"
+                    :aria-expanded="unfolded"
+                    :aria-controls="lyricsId"
+                    @click="unfolded = !unfolded"
+                    >{{ unfolded ? t('common.hide') : t('common.show') }}</BaseButton
+                >
             </span>
             <p v-if="extra !== null" class="sheet-field__check">{{ extra }}</p>
-            <p v-if="lines !== null && unfolded" class="sheet-field__lyrics">{{ lines }}</p>
+            <p v-if="lines !== null" v-show="unfolded" :id="lyricsId" class="sheet-field__lyrics">{{ lines }}</p>
             <p v-for="check in checks" :key="check.key" :class="['sheet-field__check', { 'sheet-field__check--file': check.file }]">
                 {{ check.text }}
             </p>

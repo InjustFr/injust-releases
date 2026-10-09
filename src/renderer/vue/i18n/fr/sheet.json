@@ -186,6 +186,7 @@
         "help": "Le jour où tu as déclaré l’œuvre sur sacem.fr.",
         "submit": "Marquer comme déclarée",
         "menu": "Marquer comme déclarée à la Sacem…",
+        "change": "Changer le jour de déclaration…",
         "clear": "Pas encore déclarée"
     },
     "toast": {
@@ -270,7 +271,7 @@
         "addPerson": "Ajouter une personne…",
         "songs": "{n} titre | {n} titres",
         "you": "toi",
-        "member": "Membre Sacem"
+        "member": "membre Sacem"
     },
     "shortcuts": {
         "group": "Fiche de sortie",
