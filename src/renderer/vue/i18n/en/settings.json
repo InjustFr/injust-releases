@@ -54,5 +54,19 @@
     "boot": {
         "restored": "Your data was restored from the export: {n} rows.",
         "failed": "The restore didn’t happen: {error} Your data is unchanged."
+    },
+    "publishing": {
+        "title": "Publishing",
+        "videos": "Videos",
+        "every": "Every day | Every {n} days",
+        "window": "Around each release",
+        "count": "No video | {n} video | {n} videos",
+        "dayBefore": "the day before",
+        "releaseDay": "on release day",
+        "dayAfter": "the day after",
+        "platforms": "Platforms",
+        "first": "Post first on",
+        "help": "Videos are planned by day, not by hour, eight weeks ahead. The release week replaces the usual rhythm from two days before release day to two days after. A change re-plans the posts you haven’t touched.",
+        "saved": "Publishing settings saved."
     }
 }

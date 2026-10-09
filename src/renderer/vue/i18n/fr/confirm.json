@@ -67,5 +67,10 @@
         "title": "Restaurer depuis un export ?",
         "body": "Tout le contenu d’Injust Releases est remplacé par l’export choisi. Tes données actuelles sont d’abord gardées dans un instantané, puis l’app redémarre. Aucun fichier de tes dossiers n’est touché.",
         "action": "Choisir un export…"
+    },
+    "deletePost": {
+        "title": "Supprimer cette publication ?",
+        "body": "La publication du {day} ({kind}) est retirée. Tes fichiers restent où ils sont.",
+        "confirm": "Supprimer la publication"
     }
 }

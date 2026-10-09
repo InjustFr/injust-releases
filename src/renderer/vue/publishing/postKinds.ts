@@ -33,3 +33,42 @@ export const POST_KINDS: readonly PostKindRow[] = [
 ];
 
 export const PROMOTION_PHASES: readonly PromotionPhase[] = ['pre', 'fresh', 'settling', 'catalogue'];
+
+export const PHASE_KINDS: Readonly<Record<PromotionPhase, readonly PostKind[]>> = {
+    pre: ['studio_bts', 'song_story', 'mood_broll', 'vocal_take', 'presave_push', 'guitar_playthrough', 'audio_snippet', 'teaser_snippet'],
+    fresh: [
+        'guitar_playthrough',
+        'lyric_clip',
+        'layer_breakdown',
+        'vocal_take',
+        'performance',
+        'bass_playthrough',
+        'studio_bts',
+        'how_to_play',
+        'stripped_version',
+        'blooper',
+    ],
+    settling: [
+        'performance',
+        'how_to_play',
+        'stripped_version',
+        'guitar_playthrough',
+        'lyric_clip',
+        'tone_clip',
+        'song_story',
+        'bass_playthrough',
+        'blooper',
+        'layer_breakdown',
+    ],
+    catalogue: [
+        'audio_snippet',
+        'gear_setup',
+        'tone_clip',
+        'guitar_playthrough',
+        'how_to_play',
+        'performance',
+        'blooper',
+        'mood_broll',
+        'layer_breakdown',
+    ],
+};

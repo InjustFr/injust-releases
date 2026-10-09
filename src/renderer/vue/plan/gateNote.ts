@@ -1,4 +1,4 @@
-import type { GateView, PlanStepView, ReleaseDetailView, WorkStatus } from '../../../contract/views';
+import type { GateView, PlanStepView, PostKind, ReleaseDetailView, WorkStatus } from '../../../contract/views';
 
 export interface StepNoteFormat {
     list(names: readonly string[]): string;
@@ -6,6 +6,7 @@ export interface StepNoteFormat {
     day(day: string): string;
     stepTitle(step: { title: string | null; templateKey: string | null }): string;
     localDay(instant: string): string;
+    kindName(kind: PostKind): string;
 }
 
 export type StepNoteAction =
@@ -13,7 +14,8 @@ export type StepNoteAction =
     | { kind: 'mark_single' }
     | { kind: 'open_release'; id: string }
     | { kind: 'open_song'; id: string }
-    | { kind: 'copy_isrc'; isrc: string };
+    | { kind: 'copy_isrc'; isrc: string }
+    | { kind: 'open_post'; key: string };
 
 export interface StepNote {
     key: string;
@@ -89,7 +91,7 @@ function isrcNotes(release: NoteSource): StepNote[] {
     );
 }
 
-function shootNotes(step: PlanStepView, format: StepNoteFormat): StepNote[] {
+export function shootNotes(step: Pick<PlanStepView, 'shoot' | 'notes'>, format: StepNoteFormat): StepNote[] {
     const shoot = step.shoot;
     if (shoot === null || step.notes !== null) {
         return [];
@@ -115,9 +117,31 @@ function shootNotes(step: PlanStepView, format: StepNoteFormat): StepNote[] {
     return [...shared, filming];
 }
 
+function videoNotes(step: PlanStepView, format: StepNoteFormat): StepNote[] {
+    if (step.notes !== null) {
+        return [];
+    }
+    if (step.videoMissing !== null) {
+        return [note(step.videoMissing === 'no_tracks' ? 'plan.video.noTracks' : 'plan.video.noDate')];
+    }
+    const video = step.video;
+    if (video === null) {
+        return [];
+    }
+    const planned = note('plan.video.planned', { kind: format.kindName(video.kind), song: video.song.title }, null, {
+        kind: 'open_post',
+        key: `s:${step.id}`,
+    });
+    const week = video.inReleaseWeekOf;
+    return week === null ? [planned] : [planned, note('plan.video.inReleaseWeek', { release: week.title })];
+}
+
 export function stepNotes(step: PlanStepView, release: NoteSource, format: StepNoteFormat): StepNote[] {
     if (step.shoot !== null) {
         return shootNotes(step, format);
+    }
+    if (step.video !== null || step.videoMissing !== null) {
+        return videoNotes(step, format);
     }
     if (step.gate?.kind === 'stage') {
         return stageGateNotes(step, step.gate, format);

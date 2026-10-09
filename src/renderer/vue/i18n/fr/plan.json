@@ -137,5 +137,11 @@
         "sharedDone": "« {step} » de {release} a été faite le {day} : si cette séance a couvert celle-ci, coche-la aussi.",
         "toFilm": "À filmer : {songs}.",
         "allFilmed": "Chaque titre a déjà son tournage vidéo."
+    },
+    "video": {
+        "planned": "Vidéo : {kind}, {song}. Elle est dans Publications.",
+        "noTracks": "Pas encore de vidéo : ajoute un morceau à cette sortie.",
+        "noDate": "Fixe une date de sortie pour prévoir sa vidéo.",
+        "inReleaseWeek": "Elle tombe dans la semaine de sortie de {release} : déplace-la pour garder cette semaine à {release}."
     }
 }

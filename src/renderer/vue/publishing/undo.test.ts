@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { postView } from '../testing/fixtures';
+import { addedKey, undoAdd, undoDelete, undoPostChange, undoStart, undoStepTick, undoStop } from './undo';
+
+describe('undo of publishing actions (§9.1)', () => {
+    it('resets a generated post that had no record, and restores an existing record field by field', () => {
+        expect(undoPostChange(postView())).toEqual({ channel: 'reset-post', request: { key: 'r:2027-07-01' } });
+        const record = postView({ recorded: true, kind: 'blooper', title: 'Take 3', notes: 'n', status: 'in_progress', day: '2027-07-02' });
+        expect(undoPostChange(record)).toEqual({
+            channel: 'edit-post',
+            request: {
+                key: 'r:2027-07-01',
+                songId: 'dm',
+                kind: 'blooper',
+                title: 'Take 3',
+                notes: 'n',
+                day: '2027-07-02',
+                status: 'in_progress',
+            },
+        });
+        expect(undoPostChange(postView({ key: '01J0000000000000000000000A', origin: 'added' })).channel).toBe('edit-post');
+    });
+
+    it('deletes an added post, and adds back a deleted one with its status', () => {
+        expect(undoAdd('01J0000000000000000000000A')).toEqual({ channel: 'delete-post', request: { key: '01J0000000000000000000000A' } });
+        expect(undoDelete(postView({ origin: 'added', song: null, status: 'done' }))).toEqual({
+            channel: 'add-post',
+            request: { day: '2027-07-01', songId: null, kind: 'guitar_playthrough', title: null, notes: null, status: 'done' },
+        });
+    });
+
+    it('takes back a stop with a start on the same day and the reverse, and a step tick with its status', () => {
+        expect(undoStop('dm', '2027-08-16')).toEqual({ channel: 'start-promotion', request: { songId: 'dm', on: '2027-08-16' } });
+        expect(undoStart('dm', '2027-07-01')).toEqual({ channel: 'stop-promotion', request: { songId: 'dm', on: '2027-07-01' } });
+        expect(undoStepTick('step', 'todo')).toEqual({ channel: 'set-step-status', request: { stepId: 'step', status: 'todo' } });
+    });
+
+    it('finds the key of the post just added', () => {
+        const added = postView({ key: '01J0000000000000000000000B', origin: 'added' });
+        expect(addedKey([postView()], [postView(), added])).toBe('01J0000000000000000000000B');
+        expect(addedKey([postView()], [postView()])).toBeNull();
+    });
+});

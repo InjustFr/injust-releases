@@ -2,18 +2,19 @@
 import { computed } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { I18nT, useI18n } from 'vue-i18n';
-import type { DayString, WorkStatus } from '../../../../contract/views';
+import type { AgendaItemView, DayString, WorkStatus } from '../../../../contract/views';
 import InkedTitle from '../ui/InkedTitle.vue';
 import RowMenu from '../ui/RowMenu.vue';
 import StatusCheck from '../ui/StatusCheck.vue';
 import ReleaseSleeve from '../releases/ReleaseSleeve.vue';
 import AgendaWhen from './AgendaWhen.vue';
-import { itemKey, type AgendaRowModel, type DeadlineItem, type StageItem, type StepItem } from '../../agenda/rows';
+import { dayOf, itemKey, type AgendaRowModel, type PostItem, type StageItem, type StepItem } from '../../agenda/rows';
 import { daysBetween } from '../../dates/days';
 import { automaticNote, gateCount } from '../../plan/gateNote';
 import type { Ink } from '../../songs/ink';
 import { SEPARATOR, type MenuEntry } from '../../ui/menu';
 import { useContextMenu } from '../../composables/useContextMenu';
+import { usePublishingDialogs } from '../../composables/usePublishingDialogs';
 
 const props = defineProps<{
     row: AgendaRowModel;
@@ -25,9 +26,9 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    tick: [item: DeadlineItem];
-    untick: [item: DeadlineItem];
-    status: [item: DeadlineItem, status: WorkStatus];
+    tick: [item: AgendaItemView];
+    untick: [item: AgendaItemView];
+    status: [item: AgendaItemView, status: WorkStatus];
     link: [item: StepItem];
     focused: [key: string];
 }>();
@@ -35,14 +36,35 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const router = useRouter();
 const contextMenu = useContextMenu();
+const publishingDialogs = usePublishingDialogs();
 
-const isTicked = (item: DeadlineItem): boolean => props.ticked.has(itemKey(item));
-const statusOf = (item: DeadlineItem): WorkStatus => (isTicked(item) ? 'done' : item.kind === 'step' ? item.status : item.stageStatus);
+const isTicked = (item: AgendaItemView): boolean => props.ticked.has(itemKey(item));
+const statusOf = (item: AgendaItemView): WorkStatus =>
+    isTicked(item) ? 'done' : item.kind === 'step' ? item.status : item.kind === 'post' ? item.post.status : item.stageStatus;
+const overdueOf = (item: AgendaItemView): boolean => item.kind !== 'post' && item.overdue && !isTicked(item);
+const postTitle = (item: PostItem): string => item.post.title ?? t(`postKinds.${item.post.kind}.name`);
+const postInk = (item: PostItem): Ink =>
+    item.post.song === null ? { ink: 0, final: false } : (props.inks.get(item.post.song.id) ?? { ink: 0, final: false });
+const postLink = (item: PostItem) => ({ path: '/publishing', hash: `#post-${encodeURIComponent(item.post.key)}` });
+const videoLine = (item: StepItem): string | null => {
+    const video = item.video;
+    if (video === null) {
+        return null;
+    }
+    const kind = t(`postKinds.${video.kind}.name`);
+    return item.release.type === 'single' ? t('next.stepVideo', { kind }) : t('next.stepVideoSong', { kind, song: video.song.title });
+};
+const rowLabel = (row: AgendaRowModel): string =>
+    row.kind === 'step'
+        ? stepTitle(row.item)
+        : row.kind === 'post'
+          ? postTitle(row.item)
+          : t('next.stageOf', { stage: stageTitle(row.item), song: row.item.song.title });
 const stepTitle = (item: StepItem): string => item.title ?? t(`steps.${item.templateKey ?? ''}.title`);
 const stageTitle = (item: StageItem): string => t(`stages.${item.stage}.title`);
 const inkOf = (item: StageItem): Ink => props.inks.get(item.song.id) ?? { ink: 0, final: false };
-const lateDescription = (item: DeadlineItem): string | null => {
-    if (!item.overdue || isTicked(item)) {
+const lateDescription = (item: AgendaItemView): string | null => {
+    if (item.kind === 'post' || !item.overdue || isTicked(item)) {
         return null;
     }
     const days = Math.max(1, daysBetween(item.deadline, props.today));
@@ -51,7 +73,7 @@ const lateDescription = (item: DeadlineItem): string | null => {
 
 const planLink = (item: StepItem) => ({ path: `/releases/${item.release.id}`, query: { tab: 'plan' }, hash: `#step-${item.id}` });
 
-function toggle(item: DeadlineItem): void {
+function toggle(item: AgendaItemView): void {
     if (isTicked(item)) {
         emit('untick', item);
     } else {
@@ -112,6 +134,50 @@ function stepMenu(item: StepItem): MenuEntry[] {
     return entries;
 }
 
+function postMenu(item: PostItem): MenuEntry[] {
+    const status = statusOf(item);
+    const closed = status === 'done' || status === 'skipped';
+    const entries: MenuEntry[] = [
+        {
+            id: 'edit-post',
+            label: t('publishing.menu.edit'),
+            keys: '↩',
+            run: () => void router.push({ ...postLink(item), query: { edit: '1' } }),
+        },
+        closed
+            ? {
+                  id: 'reopen-post',
+                  label: t('publishing.menu.reopen'),
+                  keys: 'S',
+                  run: () => {
+                      emit('status', item, 'todo');
+                  },
+              }
+            : {
+                  id: 'skip-post',
+                  label: t('publishing.menu.skip'),
+                  keys: 'S',
+                  run: () => {
+                      emit('status', item, 'skipped');
+                  },
+              },
+        {
+            id: 'move-post',
+            label: t('publishing.menu.move'),
+            keys: 'M',
+            run: () => {
+                publishingDialogs.move(item.post);
+            },
+        },
+    ];
+    const song = item.post.song;
+    if (song !== null) {
+        entries.push({ id: 'open-song', label: t('next.openSong'), run: () => void router.push(`/songs/${song.id}`) });
+    }
+    entries.push({ id: 'open-in-publishing', label: t('next.openInPublishing'), run: () => void router.push(postLink(item)) });
+    return entries;
+}
+
 function stageMenu(item: StageItem): MenuEntry[] {
     const entries: MenuEntry[] = [{ id: 'open-song', label: t('next.openSong'), run: () => void router.push(`/songs/${item.song.id}`) }];
     if (statusOf(item) === 'todo') {
@@ -134,6 +200,20 @@ function onKeydown(event: KeyboardEvent): void {
     const item = props.row.item;
     const status = statusOf(item);
     const key = event.key.toLowerCase();
+    if (item.kind === 'post') {
+        if (key === ' ') {
+            event.preventDefault();
+            toggle(item);
+        } else if (key === 'enter') {
+            event.preventDefault();
+            void router.push({ ...postLink(item), query: { edit: '1' } });
+        } else if (key === 's') {
+            emit('status', item, status === 'skipped' || status === 'done' ? 'todo' : 'skipped');
+        } else if (key === 'm') {
+            publishingDialogs.move(item.post);
+        }
+        return;
+    }
     if (key === ' ') {
         event.preventDefault();
         if (item.kind === 'stage' || item.gate === null) {
@@ -151,14 +231,16 @@ function onKeydown(event: KeyboardEvent): void {
     }
 }
 
-const menu = computed(() => (props.row.kind === 'step' ? stepMenu(props.row.item) : stageMenu(props.row.item)));
+const menu = computed(() =>
+    props.row.kind === 'step' ? stepMenu(props.row.item) : props.row.kind === 'post' ? postMenu(props.row.item) : stageMenu(props.row.item),
+);
 const count = computed(() => (props.row.kind === 'step' ? gateCount(props.row.item.gate) : null));
 const automatic = computed(() => (props.row.kind === 'step' ? automaticNote(props.row.item.gate) : null));
 </script>
 
 <template>
     <li
-        :class="['agenda-row', { 'agenda-row--done': isTicked(row.item), 'agenda-row--late': row.item.overdue && !isTicked(row.item) }]"
+        :class="['agenda-row', { 'agenda-row--done': isTicked(row.item), 'agenda-row--late': overdueOf(row.item) }]"
         @contextmenu="contextMenu.open($event, menu)"
     >
         <div
@@ -166,9 +248,7 @@ const automatic = computed(() => (props.row.kind === 'step' ? automaticNote(prop
             data-agenda-row
             role="group"
             :tabindex="focusable ? 0 : -1"
-            :aria-label="
-                row.kind === 'step' ? stepTitle(row.item) : t('next.stageOf', { stage: stageTitle(row.item), song: row.item.song.title })
-            "
+            :aria-label="rowLabel(row)"
             @keydown="onKeydown"
             @focus="emit('focused', itemKey(row.item))"
         >
@@ -179,6 +259,12 @@ const automatic = computed(() => (props.row.kind === 'step' ? automaticNote(prop
                 :late="row.item.overdue && !isTicked(row.item)"
                 :automatic="row.item.gate !== null"
                 :description="automatic !== null ? t(automatic.key) : lateDescription(row.item)"
+                @toggle="toggle(row.item)"
+            />
+            <StatusCheck
+                v-else-if="row.kind === 'post'"
+                :status="statusOf(row.item)"
+                :label="postTitle(row.item)"
                 @toggle="toggle(row.item)"
             />
             <StatusCheck
@@ -206,6 +292,21 @@ const automatic = computed(() => (props.row.kind === 'step' ? automaticNote(prop
                             {{ row.item.release.title }}
                         </RouterLink>
                     </span>
+                    <span v-if="videoLine(row.item) !== null" class="agenda-row__sub agenda-row__video">{{ videoLine(row.item) }}</span>
+                </template>
+                <template v-else-if="row.kind === 'post'">
+                    <RouterLink class="agenda-row__title" :to="{ ...postLink(row.item), query: { edit: '1' } }">{{
+                        postTitle(row.item)
+                    }}</RouterLink>
+                    <span v-if="row.item.post.song !== null" class="agenda-row__sub">
+                        <span class="agenda-row__release">
+                            <RouterLink class="agenda-row__song agenda-row__song--meta" :to="`/songs/${row.item.post.song.id}`">
+                                <InkedTitle :ink="postInk(row.item).ink" :final="postInk(row.item).final">{{
+                                    row.item.post.song.title
+                                }}</InkedTitle></RouterLink
+                            >{{ row.item.post.moment === null ? '' : `, ${t(`publishing.moment.${row.item.post.moment}`)}` }}
+                        </span>
+                    </span>
                 </template>
                 <template v-else>
                     <RouterLink class="agenda-row__song" :to="`/songs/${row.item.song.id}`">
@@ -223,7 +324,7 @@ const automatic = computed(() => (props.row.kind === 'step' ? automaticNote(prop
                     </span>
                 </template>
             </div>
-            <AgendaWhen :day="row.item.deadline" :today="today" :overdue="row.item.overdue && !isTicked(row.item)" />
+            <AgendaWhen :day="dayOf(row.item)" :today="today" :overdue="overdueOf(row.item)" />
             <RowMenu :items="menu" />
         </div>
         <ul v-if="row.kind === 'step' && row.nested.length > 0" class="agenda-row__nested">
@@ -319,6 +420,15 @@ const automatic = computed(() => (props.row.kind === 'step' ? automaticNote(prop
 .agenda-row__release {
     min-width: 0;
     overflow-wrap: anywhere;
+}
+
+.agenda-row__video {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.agenda-row__song--meta {
+    font-size: var(--text-meta);
 }
 
 .agenda-row__link {

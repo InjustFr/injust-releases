@@ -69,15 +69,15 @@
     },
     "cover_reveal": {
         "title": "Cover revealed",
-        "hint": "Post the cover with the release date and the pre-save link, the day the pre-save goes live. Pin it on Instagram and TikTok until release day."
+        "hint": "Post the cover with the release date and the pre-save link, the day the pre-save goes live. Pin it on Instagram and TikTok until release day. Its video is in Publishing: ticking the step or the video is the same."
     },
     "tracklist_reveal": {
         "title": "Tracklist revealed",
-        "hint": "Titles and running order."
+        "hint": "Titles and running order. Its video is in Publishing: ticking the step or the video is the same."
     },
     "snippet_posted": {
         "title": "Snippet posted",
-        "hint": "Fifteen to thirty seconds of the strongest moment."
+        "hint": "Fifteen to thirty seconds of the strongest moment. Its video is in Publishing: ticking the step or the video is the same."
     },
     "countdown_posted": {
         "title": "Countdown posted",
@@ -93,7 +93,7 @@
     },
     "release_day_posts": {
         "title": "Release day posts",
-        "hint": "Stories through the day with the link sticker, a reshare of every mention, a photo carousel and a thank-you to everyone who pre-saved."
+        "hint": "Stories through the day with the link sticker, a reshare of every mention, a photo carousel and a thank-you to everyone who pre-saved. The three videos are in Publishing."
     },
     "replies_48h": {
         "title": "Every comment answered",
@@ -105,7 +105,7 @@
     },
     "video_posted": {
         "title": "Clip or live video posted",
-        "hint": "A second wave of attention one week after release."
+        "hint": "A second wave of attention one week after release. Its video is in Publishing: ticking the step or the video is the same."
     },
     "second_wave": {
         "title": "Second wave of curators",

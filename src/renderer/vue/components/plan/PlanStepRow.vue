@@ -64,6 +64,7 @@ const notes = computed<StepNote[]>(() => {
               day: (day) => format.value.day(day, today.value),
               stepTitle: (entry) => page.stepTitle(entry),
               localDay: (instant) => localToday(new Date(instant)),
+              kindName: (kind) => t(`postKinds.${kind}.name`),
           });
 });
 const count = computed(() => gateCount(props.step.gate));
@@ -296,6 +297,12 @@ function pressChip(file: FileLinkView): void {
                 <RouterLink v-else-if="note.action?.kind === 'open_song'" class="step-row__action" :to="`/songs/${note.action.id}`">{{
                     t('release.track.open')
                 }}</RouterLink>
+                <RouterLink
+                    v-else-if="note.action?.kind === 'open_post'"
+                    class="step-row__action"
+                    :to="{ path: '/publishing', hash: `#post-${encodeURIComponent(note.action.key)}` }"
+                    >{{ t('publishing.menu.openInPublishing') }}</RouterLink
+                >
                 <MarkSingleMenu v-else-if="note.action?.kind === 'mark_single'" />
             </p>
             <p v-if="notes.length === 0 && step.notes !== null" class="step-row__note step-row__note--own">{{ step.notes }}</p>

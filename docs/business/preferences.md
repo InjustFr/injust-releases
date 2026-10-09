@@ -23,6 +23,7 @@
 One column, labels on the left (above the controls in a narrow window):
 - **Language** (A1) and **Appearance** (A2), as cards drawn in each appearance;
 - **Library folders**: their names and the number of linked files, with **Open Library**;
+- **Publishing** (A5, `id="publishing"`, opened by Publishing › Publishing settings…): Videos "Every 2 days"; around each release, the count of videos the day before, on release day and the day after (No video, 1 video… 3 videos); the platforms as checkboxes (the last ticked one cannot be unticked); "Post first on" among the ticked ones; then the sentence on how videos are planned. Every control saves at once with every field (`configure-publishing`), toast "Publishing settings saved." — `SettingsPublishing`, `publishing/settingsForm.ts`;
 - **Backups** and **Data**, described in [data.md](data.md);
 - **About**: the versions of the app, Electron, Chromium, Node and SQLite, and links to Credits and licences and to the keyboard shortcuts.
 — `SettingsPage`
@@ -30,5 +31,6 @@ One column, labels on the left (above the controls in a narrow window):
 ## Menus and keyboard
 
 - The native menu is built in the effective language and rebuilt when it changes (A1). File › Link Files… (⌘L) is enabled only on song and release pages: the window tells main which page is open, and nothing else (`set-page-context`, an action that changes no data). — `ApplicationMenu`, `setPageContextChannel`
-- Edit › Find… (⌘F) focuses the page's filter, the same as `/`. Help › Keyboard Shortcuts (⌘/) and `?` open the shortcuts sheet, which lists every shortcut by group (everywhere, player, plan steps and stages, tracklist, lists). Single-key shortcuts never fire while typing in a field or while a dialog or menu is open. — `ShortcutsSheet`, `shell/shortcuts.ts`, `AppShell`
+- View lists What’s Next ⌘1, Releases ⌘2, Songs ⌘3, Publishing ⌘4 and Library ⌘5, the same order and keys as the sidebar. On Publishing, `n` adds a post; on a focused post row, Space published ↔ to do, `p` in progress, `s` skip ↔ reopen, Enter or `r` edit (a posting step opens in the plan), `m` move, ⌫ delete an added or out-of-plan post. — `ApplicationMenu`, `AppSidebar`
+- Edit › Find… (⌘F) focuses the page's filter, the same as `/`. Help › Keyboard Shortcuts (⌘/) and `?` open the shortcuts sheet, which lists every shortcut by group (everywhere, player, focused stage, step or post row, tracklist, lists). Single-key shortcuts never fire while typing in a field or while a dialog or menu is open. — `ShortcutsSheet`, `shell/shortcuts.ts`, `AppShell`
 - The window's position and size are remembered between launches (`window-state.json` in the data folder) and kept on a visible screen. — `MainWindow`, `WindowBounds`, `JsonWindowStateStore`

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from './support/app';
+import { clickMenuItem } from './support/helpers';
 
 test('the app starts on What’s next with its own data folder', async ({ page, sandbox }) => {
     await expect(page.getByRole('heading', { level: 1, name: 'What’s next' })).toBeVisible();
@@ -16,6 +17,7 @@ test('the sidebar navigates between the sections', async ({ page }) => {
     for (const [link, heading] of [
         ['Releases', 'Releases'],
         ['Songs', 'Songs'],
+        ['Publishing', 'Publishing'],
         ['Library', 'Library'],
         ['Settings', 'Settings'],
     ] as const) {
@@ -50,7 +52,7 @@ test('the titlebar history buttons leave the window drag region and walk the his
 });
 
 test('no control of the shell sits in a window drag region', async ({ page }) => {
-    for (const hash of ['#/next', '#/releases', '#/songs']) {
+    for (const hash of ['#/next', '#/releases', '#/songs', '#/publishing']) {
         await page.evaluate((target) => {
             window.location.hash = target;
         }, hash);
@@ -103,6 +105,13 @@ test('the native menu navigates', async ({ app, page }) => {
     await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 });
 
+test('View › Publishing is ⌘4 and View › Library is ⌘5', async ({ app, page }) => {
+    await clickMenuItem(app, 'CmdOrCtrl+4');
+    await expect(page.getByRole('heading', { level: 1, name: 'Publishing' })).toBeVisible();
+    await clickMenuItem(app, 'CmdOrCtrl+5');
+    await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
+});
+
 test('the window keeps a 720 × 560 minimum and switches to the rail without horizontal scroll', async ({ app, page }) => {
     const minimum = await app.evaluate(({ BrowserWindow }) => {
         const window = BrowserWindow.getAllWindows()[0];
@@ -112,7 +121,7 @@ test('the window keeps a 720 × 560 minimum and switches to the rail without hor
     expect(minimum).toEqual([720, 560]);
     await expect(page.getByRole('link', { name: 'injust' })).toBeHidden();
     await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
-    for (const hash of ['#/next', '#/releases', '#/settings', '#/credits']) {
+    for (const hash of ['#/next', '#/releases', '#/publishing', '#/settings', '#/credits']) {
         await page.evaluate((target) => {
             window.location.hash = target;
         }, hash);

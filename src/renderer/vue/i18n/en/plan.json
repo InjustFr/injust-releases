@@ -137,5 +137,11 @@
         "sharedDone": "{release}’s {step} was done on {day}: if that session covered this one, tick it too.",
         "toFilm": "To film: {songs}.",
         "allFilmed": "Every song already has its video shoot."
+    },
+    "video": {
+        "planned": "Video: {kind}, {song}. It is in Publishing.",
+        "noTracks": "No video yet: add a song to this release.",
+        "noDate": "Set a release date to plan its video.",
+        "inReleaseWeek": "It falls in {release}’s release week: move it to keep that week for {release}."
     }
 }

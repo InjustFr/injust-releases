@@ -4,6 +4,7 @@ import { RouterLink, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { Appearance, Language, LibraryView, SettingsView } from '../../../contract/views';
 import AppearancePicker from '../components/settings/AppearancePicker.vue';
+import SettingsPublishing from '../components/settings/SettingsPublishing.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseSelect, { type SelectOption } from '../components/ui/BaseSelect.vue';
 import BaseSwitch from '../components/ui/BaseSwitch.vue';
@@ -196,6 +197,7 @@ onMounted(() => {
                     <BaseButton size="compact" @click="router.push('/library')">{{ t('settings.library.open') }}</BaseButton>
                 </div>
             </section>
+            <SettingsPublishing :settings="settings" />
 
             <section class="settings__row settings__row--ruled" aria-labelledby="settings-backups">
                 <h2 id="settings-backups" class="settings__label">{{ t('settings.backups.title') }}</h2>

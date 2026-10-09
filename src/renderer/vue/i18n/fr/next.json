@@ -9,9 +9,10 @@
         "quiet": "Rien à rendre cette semaine. Ensuite : {step}, {day}.",
         "nothingDue": "Rien à rendre cette semaine.",
         "noDates": "Rien n’est daté pour l’instant.",
-        "empty": "Rien ici pour l’instant."
+        "empty": "Rien ici pour l’instant.",
+        "videos": "Une vidéo à publier aujourd’hui. | {n} vidéos à publier aujourd’hui."
     },
-    "steps": "Tâches de sortie",
+    "steps": "Tâches et vidéos",
     "studio": "En studio",
     "late": "En retard",
     "today": "Aujourd’hui, {day}",
@@ -38,5 +39,9 @@
         "studio": "Aucun morceau en cours. Choisis une idée dans Morceaux et commence sa première étape."
     },
     "openInPlan": "Ouvrir dans le plan",
-    "openSong": "Ouvrir le morceau"
+    "openSong": "Ouvrir le morceau",
+    "stepVideo": "Vidéo : {kind}.",
+    "stepVideoSong": "Vidéo : {kind}, {song}.",
+    "postTicked": "Publication cochée : {kind}.",
+    "openInPublishing": "Ouvrir dans Publications"
 }

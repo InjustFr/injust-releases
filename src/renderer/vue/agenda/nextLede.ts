@@ -10,7 +10,8 @@ export type NextLedePart =
     | { key: 'next.lede.dueOnly'; count: number }
     | { key: 'next.lede.nothingElse' }
     | { key: 'next.lede.quiet'; item: DeadlineItem }
-    | { key: 'next.lede.nothingDue' };
+    | { key: 'next.lede.nothingDue' }
+    | { key: 'next.lede.videos'; count: number };
 
 export type NextState = 'empty' | 'noDates' | 'quiet' | 'busy';
 
@@ -24,7 +25,12 @@ export function nextState(view: NextSource, anything: boolean): NextState {
     return view.overdue.length + view.thisWeek.length + view.nextWeek.length === 0 ? 'quiet' : 'busy';
 }
 
-export function nextLede(view: NextSource, anything: boolean): NextLedePart[] {
+export function nextLede(view: NextSource, anything: boolean, videosToday = 0): NextLedePart[] {
+    const parts = deadlineLede(view, anything);
+    return videosToday > 0 && nextState(view, anything) !== 'empty' ? [...parts, { key: 'next.lede.videos', count: videosToday }] : parts;
+}
+
+function deadlineLede(view: NextSource, anything: boolean): NextLedePart[] {
     const state = nextState(view, anything);
     if (state === 'empty') {
         return [{ key: 'next.lede.empty' }];

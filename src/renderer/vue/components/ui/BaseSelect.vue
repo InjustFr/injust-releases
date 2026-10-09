@@ -3,9 +3,11 @@ import { computed } from 'vue';
 import { Check, ChevronDown } from '@lucide/vue';
 import {
     SelectContent,
+    SelectGroup,
     SelectItem,
     SelectItemIndicator,
     SelectItemText,
+    SelectLabel,
     SelectPortal,
     SelectRoot,
     SelectTrigger,
@@ -16,6 +18,7 @@ import {
 export interface SelectOption<V> {
     value: V;
     label: string;
+    group?: string;
 }
 
 const props = defineProps<{ options: readonly SelectOption<T>[]; label: string }>();
@@ -26,6 +29,20 @@ defineOptions({ inheritAttrs: false });
 
 const NONE = '__none__';
 const itemValue = (value: T): string => value ?? NONE;
+
+const groups = computed(() => {
+    const found: { label: string | null; options: SelectOption<T>[] }[] = [];
+    for (const option of props.options) {
+        const label = option.group ?? null;
+        const last = found.at(-1);
+        if (last?.label === label) {
+            last.options.push(option);
+        } else {
+            found.push({ label, options: [option] });
+        }
+    }
+    return found;
+});
 
 const selected = computed({
     get: () => itemValue(model.value),
@@ -46,16 +63,21 @@ const selected = computed({
         </SelectTrigger>
         <SelectPortal>
             <SelectContent class="popover select__content" position="popper" :side-offset="4">
-                <SelectViewport>
-                    <SelectItem
-                        v-for="option in options"
-                        :key="itemValue(option.value)"
-                        :value="itemValue(option.value)"
-                        class="popover__item"
-                    >
-                        <SelectItemText>{{ option.label }}</SelectItemText>
-                        <SelectItemIndicator class="popover__hint"><Check class="select__check" aria-hidden="true" /></SelectItemIndicator>
-                    </SelectItem>
+                <SelectViewport class="select__viewport">
+                    <SelectGroup v-for="(group, index) in groups" :key="group.label ?? index">
+                        <SelectLabel v-if="group.label !== null" class="select__group">{{ group.label }}</SelectLabel>
+                        <SelectItem
+                            v-for="option in group.options"
+                            :key="itemValue(option.value)"
+                            :value="itemValue(option.value)"
+                            class="popover__item"
+                        >
+                            <SelectItemText>{{ option.label }}</SelectItemText>
+                            <SelectItemIndicator class="popover__hint"
+                                ><Check class="select__check" aria-hidden="true"
+                            /></SelectItemIndicator>
+                        </SelectItem>
+                    </SelectGroup>
                 </SelectViewport>
             </SelectContent>
         </SelectPortal>
@@ -85,6 +107,17 @@ const selected = computed({
 </style>
 
 <style>
+.select__group {
+    padding: var(--space-2) var(--space-3) var(--space-1);
+    color: var(--color-muted);
+    font: 500 var(--text-meta) / 1.35 var(--font-sleeve);
+}
+
+.select__viewport {
+    max-height: inherit;
+    overflow-y: auto;
+}
+
 .select__check {
     width: 0.875rem;
     height: 0.875rem;

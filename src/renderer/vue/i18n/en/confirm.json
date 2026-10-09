@@ -67,5 +67,10 @@
         "title": "Restore from an export?",
         "body": "Everything in Injust Releases is replaced by the export you choose. Your current data is kept in a snapshot first, then the app restarts. No file in your folders is touched.",
         "action": "Choose an export…"
+    },
+    "deletePost": {
+        "title": "Delete this post?",
+        "body": "The post of {day} ({kind}) is removed. Your files stay where they are.",
+        "confirm": "Delete post"
     }
 }

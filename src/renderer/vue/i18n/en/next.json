@@ -9,9 +9,10 @@
         "quiet": "Nothing is due this week. Next: {step}, {day}.",
         "nothingDue": "Nothing is due this week.",
         "noDates": "Nothing is dated yet.",
-        "empty": "Nothing here yet."
+        "empty": "Nothing here yet.",
+        "videos": "One video to post today. | {n} videos to post today."
     },
-    "steps": "Release steps",
+    "steps": "Steps and videos",
     "studio": "In the studio",
     "late": "Late",
     "today": "Today, {day}",
@@ -38,5 +39,9 @@
         "studio": "No song in progress. Pick an idea in Songs and start its first stage."
     },
     "openInPlan": "Open in the plan",
-    "openSong": "Open song"
+    "openSong": "Open song",
+    "stepVideo": "Video: {kind}.",
+    "stepVideoSong": "Video: {kind}, {song}.",
+    "postTicked": "Marked {kind} as published.",
+    "openInPublishing": "Open in Publishing"
 }

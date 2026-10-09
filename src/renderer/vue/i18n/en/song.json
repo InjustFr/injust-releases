@@ -106,5 +106,23 @@
         "dropCSharp": "Drop C♯",
         "dropC": "Drop C",
         "bStandard": "B standard"
+    },
+    "fact": {
+        "promotion": "Promotion"
+    },
+    "promotion": {
+        "active": "In rotation since {day}.",
+        "nextPost": "Next post {when}: {kind}.",
+        "waitingOwn": "Joins on {day} with its cover reveal.",
+        "waitingCampaign": "Joins on {day} with the cover reveal of {release}.",
+        "waitingManual": "Joins on {day}.",
+        "stopped": "Stopped on {day}.",
+        "backOn": "Back on {day} with {release}.",
+        "none": "Not promoted.",
+        "promote": "Promote…",
+        "shelvedReason": "Take it off the shelf to promote it.",
+        "until": "Until {day}.",
+        "recentOut": "Out {day}, not in rotation.",
+        "posts": "Next posts"
     }
 }

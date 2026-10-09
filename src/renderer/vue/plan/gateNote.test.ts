@@ -10,6 +10,7 @@ const format: StepNoteFormat = {
     day: (day) => `‹${day}›`,
     stepTitle: (entry) => entry.title ?? `[${entry.templateKey ?? ''}]`,
     localDay: (instant) => instant.slice(0, 10),
+    kindName: (kind) => `{${kind}}`,
 };
 
 const step = (change: Partial<PlanStepView>): PlanStepView => ({
@@ -225,6 +226,51 @@ describe('shoot notes (H2, H3)', () => {
                 format,
             ),
         ).toEqual([]);
+    });
+});
+
+describe('posting-step notes', () => {
+    const song5 = { id: 's5', title: 'Life’s So Fucked Up' };
+    const ep: ReleaseRefView = { id: 'ep', title: 'Untitled EP', type: 'ep', tone: 'berry', releaseOn: '2027-09-17', out: false };
+
+    it('names the video of a posting step and links it to Publishing', () => {
+        const id = '01J0000000000000000000000A';
+        expect(
+            stepNotes(
+                step({ templateKey: 'cover_reveal', video: { kind: 'cover_reveal', song: song5, inReleaseWeekOf: null } }),
+                release,
+                format,
+            ),
+        ).toEqual([
+            {
+                key: 'plan.video.planned',
+                params: { kind: '{cover_reveal}', song: 'Life’s So Fucked Up' },
+                count: null,
+                action: { kind: 'open_post', key: `s:${id}` },
+            },
+        ]);
+    });
+
+    it('adds the other release whose week the video falls in', () => {
+        const notes = stepNotes(
+            step({ templateKey: 'snippet_posted', video: { kind: 'teaser_snippet', song: song5, inReleaseWeekOf: ep } }),
+            release,
+            format,
+        );
+        expect(notes.map((entry) => [entry.key, entry.params['release'] ?? null])).toEqual([
+            ['plan.video.planned', null],
+            ['plan.video.inReleaseWeek', 'Untitled EP'],
+        ]);
+    });
+
+    it('says why there is no video yet, and gives way to the step’s own notes', () => {
+        expect(stepNotes(step({ templateKey: 'cover_reveal', videoMissing: 'no_tracks' }), release, format)[0]?.key).toBe(
+            'plan.video.noTracks',
+        );
+        expect(stepNotes(step({ templateKey: 'cover_reveal', videoMissing: 'no_date' }), release, format)[0]?.key).toBe(
+            'plan.video.noDate',
+        );
+        expect(stepNotes(step({ templateKey: 'cover_reveal', notes: 'Mine', videoMissing: 'no_date' }), release, format)).toEqual([]);
     });
 });
 

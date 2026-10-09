@@ -1,0 +1,184 @@
+import type { Locator, Page } from '@playwright/test';
+import { createSandbox, expect, launch, mainWindow, test } from './support/app';
+import { call, toast } from './support/helpers';
+import { DEMO_NOW, openPage, seedDemo, type DemoIds } from './support/demo';
+
+const row = (page: Page, key: string): Locator => page.locator(`[data-post-key="${key}"]`).first();
+const line = (page: Page, key: string): Locator => row(page, key).locator('[data-post-row]');
+
+async function post(page: Page, key: string) {
+    const view = await call(page, 'show-publishing', {});
+    return [...view.missed, ...view.posts].find((entry) => entry.key === key);
+}
+
+async function journey(run: (page: Page, ids: DemoIds) => Promise<void>): Promise<void> {
+    const sandbox = createSandbox();
+    try {
+        const ids = await seedDemo(sandbox);
+        const app = await launch(sandbox, { now: DEMO_NOW });
+        try {
+            await run(await mainWindow(app), ids);
+        } finally {
+            await app.close();
+        }
+    } finally {
+        sandbox.dispose();
+    }
+}
+
+test('What’s next lists today’s video, and ticking it marks it published with Undo (D3, V11)', async () => {
+    test.setTimeout(90_000);
+    await journey(async (page) => {
+        await openPage(page, '#/next');
+        await expect(page.getByRole('heading', { level: 2, name: 'Steps and videos' })).toBeVisible();
+        await expect(page.locator('.page-header__lede')).toContainText('One video to post today.');
+        const today = page.getByRole('group', { name: 'Guitar playthrough' });
+        await expect(today).toBeVisible();
+        await today.getByRole('checkbox', { name: 'Guitar playthrough' }).click();
+        await expect(toast(page, 'Marked Guitar playthrough as published.')).toBeVisible();
+        await expect(today.getByRole('checkbox', { name: 'Guitar playthrough' })).toHaveAttribute('aria-checked', 'true');
+        expect((await post(page, 'r:2027-07-01'))?.status).toBe('done');
+        await toast(page, 'Marked Guitar playthrough as published.').getByRole('button', { name: 'Undo' }).click();
+        await expect.poll(async () => (await post(page, 'r:2027-07-01'))?.recorded).toBe(false);
+    });
+});
+
+test('every generated post can be skipped, started, edited, sent back to the plan and moved; Louis adds and deletes his own (V8–V10)', async () => {
+    test.setTimeout(120_000);
+    await journey(async (page) => {
+        await openPage(page, '#/publishing');
+        await expect(page.getByRole('heading', { level: 1, name: 'Publishing' })).toBeVisible();
+        await expect(page.getByText(/missed in the last 14 days\./u)).toBeVisible();
+        await expect(page.getByRole('button', { name: /^Show \d+ more, until Thu 26 Aug$/u })).toBeVisible();
+        await expect(page.locator('.page-header__lede')).toContainText(
+            'Darkest Memories is in rotation; Life’s So Fucked Up joins on Fri 9 Jul.',
+        );
+
+        await line(page, 'r:2027-07-03').focus();
+        await page.keyboard.press('s');
+        await expect.poll(async () => (await post(page, 'r:2027-07-03'))?.status).toBe('skipped');
+        await expect(page.getByTestId('toast').filter({ hasText: /^Skipped /u })).toBeVisible();
+        await line(page, 'r:2027-07-03').focus();
+        await page.keyboard.press('s');
+        await expect.poll(async () => (await post(page, 'r:2027-07-03'))?.status).toBe('todo');
+
+        await line(page, 'r:2027-07-05').focus();
+        await page.keyboard.press('p');
+        await expect.poll(async () => (await post(page, 'r:2027-07-05'))?.status).toBe('in_progress');
+
+        await line(page, 'r:2027-07-07').focus();
+        await page.keyboard.press('Enter');
+        const editor = page.getByRole('dialog', { name: 'Edit post' });
+        await expect(editor).toContainText('Wed 7 Jul 2027, from the plan.');
+        await editor.getByRole('combobox', { name: 'Kind of video' }).click();
+        await page.getByRole('option', { name: 'Setup and gear' }).click();
+        await editor.getByRole('button', { name: 'Save' }).click();
+        await expect(toast(page, 'Saved.')).toBeVisible();
+        await expect.poll(async () => (await post(page, 'r:2027-07-07'))?.kind).toBe('gear_setup');
+        expect((await post(page, 'r:2027-07-07'))?.resettable).toBe(true);
+
+        await row(page, 'r:2027-07-07').getByRole('button', { name: 'More actions' }).click();
+        await page.getByRole('menuitem', { name: 'Back to the plan' }).click();
+        await expect(toast(page, 'The plan chooses this post again.')).toBeVisible();
+        await expect.poll(async () => (await post(page, 'r:2027-07-07'))?.recorded).toBe(false);
+
+        await line(page, 'r:2027-07-05').focus();
+        await page.keyboard.press('m');
+        const mover = page.getByRole('dialog', { name: /^Move / });
+        await mover.getByRole('button', { name: 'Mon 5 Jul 2027' }).click();
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('Enter');
+        await mover.getByRole('button', { name: 'Move post' }).click();
+        await expect(page.getByTestId('toast').filter({ hasText: /to Tue 6 Jul 2027\./u })).toBeVisible();
+        await expect.poll(async () => (await post(page, 'r:2027-07-05'))?.day).toBe('2027-07-06');
+        expect((await post(page, 'r:2027-07-05'))?.moved).toBe(true);
+
+        await page.keyboard.press('n');
+        const adder = page.getByRole('dialog', { name: 'Add a post' });
+        await adder.getByRole('textbox', { name: 'Title' }).fill('Thanks for 1000 saves');
+        await adder.getByRole('button', { name: 'Add post' }).click();
+        await expect(toast(page, 'Added Thanks for 1000 saves on Thu 1 Jul 2027.')).toBeVisible();
+        const added = (await call(page, 'show-publishing', {})).posts.find((entry) => entry.title === 'Thanks for 1000 saves');
+        expect(added?.origin).toBe('added');
+        const key = added?.key ?? '';
+        await row(page, key).getByRole('button', { name: 'More actions' }).click();
+        await page.getByRole('menuitem', { name: 'Delete post…' }).click();
+        const confirm = page.getByRole('alertdialog', { name: 'Delete this post?' });
+        await expect(confirm).toContainText(
+            'The post of Thu 1 Jul 2027 (Thanks for 1000 saves) is removed. Your files stay where they are.',
+        );
+        await confirm.getByRole('button', { name: 'Delete post' }).click();
+        await expect.poll(async () => (await post(page, key)) === undefined).toBe(true);
+        await toast(page, 'Deleted the post of Thu 1 Jul 2027.').getByRole('button', { name: 'Undo' }).click();
+        await expect
+            .poll(async () => (await call(page, 'show-publishing', {})).posts.some((entry) => entry.title === 'Thanks for 1000 saves'))
+            .toBe(true);
+    });
+});
+
+test('Louis stops a song from its page and from Publishing, promotes it again, and a posting step is its video (M3, M4, V5)', async () => {
+    test.setTimeout(120_000);
+    await journey(async (page, ids) => {
+        await openPage(page, `#/songs/${ids.songs.dm}`);
+        await expect(page.getByText('In rotation since Mon 7 Jun.')).toBeVisible();
+        await page.locator('.song-promotion__fact').getByRole('button', { name: 'More actions' }).click();
+        await page.getByRole('menuitem', { name: 'Stop promoting', exact: true }).click();
+        await expect(toast(page, 'Darkest Memories is out of rotation.')).toBeVisible();
+        await expect(page.getByText('Stopped on Thu 1 Jul.')).toBeVisible();
+        await toast(page, 'Darkest Memories is out of rotation.').getByRole('button', { name: 'Undo' }).click();
+        await expect(page.getByText('In rotation since Mon 7 Jun.')).toBeVisible();
+
+        await openPage(page, '#/publishing');
+        const rotation = page.locator('.rotation');
+        await rotation.getByRole('listitem').filter({ hasText: 'Darkest Memories' }).getByRole('button', { name: 'More actions' }).click();
+        await page.getByRole('menuitem', { name: 'Stop promoting', exact: true }).click();
+        await expect(toast(page, 'Darkest Memories is out of rotation.')).toBeVisible();
+        await rotation.getByRole('button', { name: 'Show' }).last().click();
+        await rotation.getByRole('button', { name: 'Promote again' }).click();
+        await expect(toast(page, 'Darkest Memories is in rotation from Thu 1 Jul 2027.')).toBeVisible();
+
+        const single = await call(page, 'show-release', { id: ids.single });
+        const cover = single.plan.steps.find((step) => step.templateKey === 'cover_reveal');
+        const key = `s:${cover?.id ?? ''}`;
+        await line(page, key).getByRole('checkbox').click();
+        await expect(toast(page, 'Marked Cover reveal as published.')).toBeVisible();
+        await expect
+            .poll(
+                async () => (await call(page, 'show-release', { id: ids.single })).plan.steps.find((step) => step.id === cover?.id)?.status,
+            )
+            .toBe('done');
+        await call(page, 'set-step-status', { stepId: cover?.id ?? '', status: 'todo' });
+        await expect.poll(async () => (await post(page, key))?.status).toBe('todo');
+    });
+});
+
+test('rescheduling the single moves its release week and its posting steps, and the rhythm follows Settings (V3, V4, A5)', async () => {
+    test.setTimeout(120_000);
+    await journey(async (page, ids) => {
+        const before = await call(page, 'show-publishing', {});
+        expect(before.releaseDays.map((entry) => entry.day)).toContain('2027-07-30');
+        await call(page, 'reschedule-release', { id: ids.single, releaseOn: '2027-08-06', shiftSingles: false });
+        const after = await call(page, 'show-publishing', {});
+        expect(after.releaseDays.map((entry) => entry.day)).toContain('2027-08-06');
+        expect(after.posts.filter((entry) => entry.origin === 'week' && entry.day === '2027-08-06')).toHaveLength(3);
+        const cover = after.posts.find(
+            (entry) => entry.origin === 'step' && entry.kind === 'cover_reveal' && entry.release?.id === ids.single,
+        );
+        expect(cover?.day).toBe('2027-07-16');
+
+        await openPage(page, '#/settings');
+        const section = page.getByRole('region', { name: 'Publishing' });
+        await section.getByRole('combobox', { name: 'Videos' }).click();
+        await page.getByRole('option', { name: 'Every 3 days' }).click();
+        await expect(toast(page, 'Publishing settings saved.')).toBeVisible();
+        const rhythm = (await call(page, 'show-publishing', {})).posts
+            .filter((entry) => entry.origin === 'rhythm')
+            .map((entry) => entry.day);
+        expect(rhythm.slice(0, 3)).not.toEqual(
+            before.posts
+                .filter((entry) => entry.origin === 'rhythm')
+                .map((entry) => entry.day)
+                .slice(0, 3),
+        );
+    });
+});

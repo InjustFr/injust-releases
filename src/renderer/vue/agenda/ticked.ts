@@ -1,17 +1,18 @@
-import { itemKey, type DeadlineItem } from './rows';
+import type { AgendaItemView } from '../../../contract/views';
+import { itemKey } from './rows';
 
-export interface TickedItem {
-    item: DeadlineItem;
+export interface TickedItem<T extends AgendaItemView = AgendaItemView> {
+    item: T;
     after: string | null;
 }
 
-export function tickedEntry(list: readonly DeadlineItem[], item: DeadlineItem): TickedItem {
+export function tickedEntry<T extends AgendaItemView>(list: readonly T[], item: T): TickedItem<T> {
     const index = list.findIndex((candidate) => itemKey(candidate) === itemKey(item));
     const before = index > 0 ? list[index - 1] : undefined;
     return { item, after: before === undefined ? null : itemKey(before) };
 }
 
-export function withTicked(current: readonly DeadlineItem[], ticked: readonly TickedItem[]): DeadlineItem[] {
+export function withTicked<T extends AgendaItemView>(current: readonly T[], ticked: readonly TickedItem<T>[]): T[] {
     const merged = [...current];
     for (const entry of ticked) {
         const key = itemKey(entry.item);

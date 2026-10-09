@@ -44,4 +44,11 @@ describe('What’s next lede', () => {
             { key: 'next.lede.noDates' },
         ]);
     });
+
+    it('adds the videos to post today after the deadlines, never on an empty page', () => {
+        const view = nextView({ thisWeek: [stepItem()] });
+        expect(nextLede(view, true, 1).at(-1)).toEqual({ key: 'next.lede.videos', count: 1 });
+        expect(nextLede(view, true, 0).some((part) => part.key === 'next.lede.videos')).toBe(false);
+        expect(nextLede(nextView(), false, 2)).toEqual([{ key: 'next.lede.empty' }]);
+    });
 });

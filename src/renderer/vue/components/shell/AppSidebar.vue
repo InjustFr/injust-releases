@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue';
-import { CalendarClock, Disc3, Library, Music2, Plus, Settings } from '@lucide/vue';
+import { CalendarClock, Clapperboard, Disc3, Library, Music2, Plus, Settings } from '@lucide/vue';
 import { TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'reka-ui';
 import { RouterLink, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -29,7 +29,8 @@ const MAIN: readonly NavItem[] = [
     { to: '/next', icon: CalendarClock, label: 'nav.next', keys: '⌘1' },
     { to: '/releases', icon: Disc3, label: 'nav.releases', keys: '⌘2' },
     { to: '/songs', icon: Music2, label: 'nav.songs', keys: '⌘3' },
-    { to: '/library', icon: Library, label: 'nav.library', keys: '⌘4' },
+    { to: '/publishing', icon: Clapperboard, label: 'nav.publishing', keys: '⌘4' },
+    { to: '/library', icon: Library, label: 'nav.library', keys: '⌘5' },
 ];
 const SETTINGS: NavItem = { to: '/settings', icon: Settings, label: 'nav.settings', keys: '⌘,' };
 

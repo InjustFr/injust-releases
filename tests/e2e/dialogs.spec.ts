@@ -116,3 +116,36 @@ test('the compact title of a song page is inked like its heading', async ({ app,
     await expect(compact).toHaveText('Break Me');
     expect(await compact.evaluate((element) => getComputedStyle(element).getPropertyValue('--ink'))).not.toBe('');
 });
+
+test('at the minimum window, the post editor and the promote and stop dialogs keep their buttons on screen (S2)', async ({ app, page }) => {
+    const song = await call(page, 'create-song', { title: 'Darkest Memories' });
+    await call(page, 'start-promotion', { songId: song.id, on: '2026-10-08' });
+    await app.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()[0]?.setSize(720, 560);
+    });
+    await page.evaluate(() => {
+        window.location.hash = '#/publishing';
+    });
+    await expect(page.getByRole('heading', { level: 1, name: 'Publishing' })).toBeVisible();
+    const within = async (name: string, buttons: readonly string[]): Promise<void> => {
+        const dialog = page.getByRole('dialog', { name });
+        await expect(dialog).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        for (const button of buttons) {
+            const box = await dialog.getByRole('button', { name: button, exact: true }).boundingBox();
+            expect(box === null ? Number.POSITIVE_INFINITY : box.y + box.height, `${name} ${button}`).toBeLessThanOrEqual(560);
+        }
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+    };
+    await page.locator('[data-post-row]').first().focus();
+    await page.keyboard.press('Enter');
+    await within('Edit post', ['Cancel', 'Save']);
+    await page.getByRole('button', { name: 'Promote a song…' }).click();
+    await within('Promote a song', ['Cancel', 'Promote']);
+    await page.locator('.rotation').getByRole('button', { name: 'More actions' }).first().click();
+    await page.getByRole('menuitem', { name: 'Stop promoting on…' }).click();
+    await within('Stop promoting Darkest Memories', ['Cancel', 'Stop promoting']);
+    await page.keyboard.press('n');
+    await within('Add a post', ['Cancel', 'Add post']);
+});

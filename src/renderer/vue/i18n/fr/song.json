@@ -106,5 +106,23 @@
         "dropCSharp": "Drop C♯",
         "dropC": "Drop C",
         "bStandard": "Si standard"
+    },
+    "fact": {
+        "promotion": "Promotion"
+    },
+    "promotion": {
+        "active": "En rotation depuis le {day}.",
+        "nextPost": "Prochaine publication {when} : {kind}.",
+        "waitingOwn": "Arrive le {day} avec le dévoilement de sa pochette.",
+        "waitingCampaign": "Arrive le {day} avec le dévoilement de la pochette de {release}.",
+        "waitingManual": "Arrive le {day}.",
+        "stopped": "Arrêté le {day}.",
+        "backOn": "De retour le {day} avec {release}.",
+        "none": "Pas en promotion.",
+        "promote": "Promouvoir…",
+        "shelvedReason": "Ressors-le pour le promouvoir.",
+        "until": "Jusqu’au {day}.",
+        "recentOut": "Sorti le {day}, pas en rotation.",
+        "posts": "Prochaines publications"
     }
 }

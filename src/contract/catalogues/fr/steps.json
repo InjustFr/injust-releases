@@ -69,15 +69,15 @@
     },
     "cover_reveal": {
         "title": "Pochette dévoilée",
-        "hint": "Publie la pochette avec la date de sortie et le lien de pré-sauvegarde, le jour où la pré-sauvegarde ouvre. Épingle-la sur Instagram et TikTok jusqu’au jour de sortie."
+        "hint": "Publie la pochette avec la date de sortie et le lien de pré-sauvegarde, le jour où la pré-sauvegarde ouvre. Épingle-la sur Instagram et TikTok jusqu’au jour de sortie. Sa vidéo est dans Publications : cocher la tâche ou la vidéo revient au même."
     },
     "tracklist_reveal": {
         "title": "Tracklist dévoilée",
-        "hint": "Titres et ordre des morceaux."
+        "hint": "Titres et ordre des morceaux. Sa vidéo est dans Publications : cocher la tâche ou la vidéo revient au même."
     },
     "snippet_posted": {
         "title": "Extrait publié",
-        "hint": "Quinze à trente secondes du moment le plus fort."
+        "hint": "Quinze à trente secondes du moment le plus fort. Sa vidéo est dans Publications : cocher la tâche ou la vidéo revient au même."
     },
     "countdown_posted": {
         "title": "Compte à rebours publié",
@@ -93,7 +93,7 @@
     },
     "release_day_posts": {
         "title": "Posts du jour de sortie",
-        "hint": "Des stories toute la journée avec le sticker lien, un repartage de chaque mention, un carrousel photo et un merci à celles et ceux qui ont pré-sauvegardé."
+        "hint": "Des stories toute la journée avec le sticker lien, un repartage de chaque mention, un carrousel photo et un merci à celles et ceux qui ont pré-sauvegardé. Les trois vidéos sont dans Publications."
     },
     "replies_48h": {
         "title": "Réponse à chaque commentaire",
@@ -105,7 +105,7 @@
     },
     "video_posted": {
         "title": "Clip ou vidéo live publié",
-        "hint": "Une deuxième vague d’attention une semaine après la sortie."
+        "hint": "Une deuxième vague d’attention une semaine après la sortie. Sa vidéo est dans Publications : cocher la tâche ou la vidéo revient au même."
     },
     "second_wave": {
         "title": "Deuxième vague de curateurs",

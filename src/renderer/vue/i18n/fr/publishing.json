@@ -1,0 +1,172 @@
+{
+    "title": "Publications",
+    "lede": {
+        "cadence": "Une vidéo par jour, d’abord sur {first}, puis sur {others}. | Une vidéo tous les {n} jours, d’abord sur {first}, puis sur {others}.",
+        "cadenceOne": "Une vidéo par jour, sur {first}. | Une vidéo tous les {n} jours, sur {first}.",
+        "rotation": "{songs} est en rotation. | {songs} sont en rotation.",
+        "rotationJoins": "{songs} est en rotation ; {song} arrive le {day}. | {songs} sont en rotation ; {song} arrive le {day}.",
+        "waiting": "{song} entre en rotation le {day}.",
+        "none": "Aucun morceau n’est encore en rotation.",
+        "noneNow": "Aucun morceau n’est en rotation pour l’instant."
+    },
+    "posts": "Publications",
+    "missed": "{n} manquée ces 14 derniers jours. | {n} manquées ces 14 derniers jours.",
+    "missedRow": "Manquée",
+    "nothingPlanned": "Rien de prévu.",
+    "nothingBefore": "Rien de prévu avant le {day}.",
+    "showMore": "Afficher {n} de plus, jusqu’au {day}",
+    "weekOf": "Semaine du {day}",
+    "releaseDay": "Sortie. {longDate}, {releases}",
+    "releaseDayToday": "Sortie aujourd’hui. {longDate}, {releases}",
+    "row": {
+        "for": "pour {release}",
+        "dayBefore": "La veille.",
+        "dayAfter": "Le lendemain.",
+        "step": "Tâche {step}.",
+        "movedFrom": "Déplacée du {day}.",
+        "outOfPlan": "N’est plus dans le plan.",
+        "published": "Publiée le {day}",
+        "footageVideo": "Du tournage vidéo, le {day}.",
+        "footagePost": "Du tournage d’après-sortie, le {day}.",
+        "inReleaseWeek": "Elle tombe dans la semaine de sortie de {release} : déplace-la pour garder cette semaine à {release}."
+    },
+    "rotation": {
+        "title": "En rotation",
+        "active": "{phase}, depuis le {day}.",
+        "next": "Prochaine : {when}, {kind}.",
+        "waitingOwn": "Arrive le {day} avec le dévoilement de sa pochette.",
+        "waitingCampaign": "Arrive le {day} avec le dévoilement de la pochette de {release}.",
+        "waitingManual": "Arrive le {day}.",
+        "group": "{n} morceaux de {release} arrivent le {day}.",
+        "stopped": "Arrêté le {day}.",
+        "backOn": "De retour le {day} avec {release}.",
+        "stoppedGroup": "{n} arrêté | {n} arrêtés",
+        "until": "jusqu’au {day}",
+        "recentOut": "Sorti le {day}, pas en rotation."
+    },
+    "stopOn": "Arrêter la promotion le…",
+    "keep": "Le garder en rotation",
+    "stopDialog": {
+        "title": "Arrêter la promotion de {song}",
+        "help": "À partir de ce jour, il n’a plus de nouvelles vidéos. Les vidéos déjà publiées restent.",
+        "back": "Il revient le {day} avec {release}.",
+        "submit": "Arrêter la promotion"
+    },
+    "promoteDialog": {
+        "title": "Promouvoir un morceau",
+        "submit": "Promouvoir",
+        "stateOut": "Sorti depuis {month}",
+        "stateIdea": "Idée",
+        "stateStopped": "Arrêté le {day}",
+        "none": "Tous les morceaux sont déjà en rotation."
+    },
+    "promoteSong": "Promouvoir un morceau…",
+    "promoteNow": "Promouvoir maintenant",
+    "promoteAgain": "Promouvoir à nouveau",
+    "stop": "Arrêter la promotion",
+    "shoots": "Tournages",
+    "checklist": "Chaque publication",
+    "checklistSummary": "{n} points à vérifier pour chaque vidéo.",
+    "checklistShort": "Chaque publication : {n} points",
+    "check": {
+        "e1": "Monte une fois, exporte un fichier 9:16 propre (1080 × 1920) et envoie ce fichier dans chaque app. Ne republie jamais un fichier téléchargé depuis Instagram ou TikTok : les vidéos avec filigrane sont moins montrées.",
+        "e2": "Publie d’abord sur {first}, puis sur {others} le même jour, chacune avec sa propre légende.",
+        "e2One": "Publie-la sur {first}, avec sa propre légende.",
+        "e3": "Avant la sortie, utilise un son original et nomme-le « injust – titre (sortie le date) » sur Instagram. Dès que le son officiel est en ligne, choisis-le dans le sélecteur audio de chaque app.",
+        "e4": "Mets l’accroche dans les 2 premières secondes. Incruste les sous-titres de chaque mot dit et les paroles des refrains chantés, au centre, loin des boutons.",
+        "e5": "7 à 30 secondes ; jamais plus de 60.",
+        "e6": "Légende : le titre et « lien en bio ». 5 hashtags au plus sur Instagram, 3 à 5 tags de niche sur TikTok, 2 ou 3 sur YouTube.",
+        "e7": "Reste 30 minutes pour répondre à chaque commentaire, et épingle ton premier commentaire avec une question.",
+        "e8": "Épingle trois publications : la dernière annonce, son meilleur clip et le meilleur clip du catalogue. Sur YouTube, choisis l’Art Track du titre comme vidéo associée de chaque Short. Quand Instagram propose les Reels d’essai, publie d’abord les clips du catalogue en Reels d’essai.",
+        "e9": "Jour de sortie : matin, midi et soir, à au moins trois heures d’écart. Au bout de quatre semaines, lis « heures d’activité » dans les statistiques Instagram et publie à ces heures-là."
+    },
+    "empty": "Les morceaux arrivent avec le dévoilement de la pochette de leur sortie. Tu peux aussi promouvoir un morceau déjà sorti.",
+    "openReleases": "Ouvrir Sorties",
+    "settingsLink": "Réglages de publication…",
+    "addPost": "Ajouter une publication",
+    "menu": {
+        "edit": "Modifier la publication…",
+        "inProgress": "Marquer comme en cours",
+        "skip": "Ignorer la publication",
+        "reopen": "Rouvrir la publication",
+        "move": "Déplacer à un autre jour…",
+        "reset": "Revenir au plan",
+        "delete": "Supprimer la publication…",
+        "openInPlan": "Ouvrir dans le plan",
+        "openInPublishing": "Ouvrir dans Publications"
+    },
+    "edit": {
+        "title": "Modifier la publication",
+        "origin": {
+            "plan": "{day}, d’après le plan.",
+            "week": "{day}, avec la semaine de sortie de {release}.",
+            "moved": "{day}, déplacée du {from}.",
+            "added": "{day}, ajoutée par toi.",
+            "outOfPlan": "{day}, n’est plus dans le plan."
+        },
+        "titleHelp": "Laisse vide pour reprendre « {kind} ».",
+        "move": "Déplacer…"
+    },
+    "add": {
+        "title": "Ajouter une publication"
+    },
+    "move": {
+        "title": "Déplacer : {kind}"
+    },
+    "field": {
+        "kind": "Type de vidéo",
+        "song": "Morceau",
+        "day": "Jour",
+        "title": "Titre",
+        "notes": "Notes",
+        "from": "À partir du",
+        "newDay": "Nouveau jour",
+        "noSong": "Aucun morceau"
+    },
+    "kindGroup": {
+        "usual": "Habituel pour ce morceau en ce moment",
+        "other": "Autres types",
+        "byHand": "Quand il se passe quelque chose"
+    },
+    "submit": {
+        "save": "Enregistrer",
+        "add": "Ajouter la publication",
+        "move": "Déplacer la publication"
+    },
+    "toast": {
+        "published": "Publication cochée : {kind}.",
+        "saved": "Enregistré.",
+        "added": "Publication ajoutée le {day} : {kind}.",
+        "moved": "Publication déplacée au {dayYear} : {kind}.",
+        "deleted": "Publication du {day} supprimée.",
+        "reset": "Le plan choisit à nouveau cette publication.",
+        "skipped": "Publication ignorée : {kind}.",
+        "reopened": "Publication rouverte : {kind}.",
+        "promoted": "{song} est en rotation à partir du {day}.",
+        "stopped": "{song} n’est plus en rotation.",
+        "stoppedBack": "{song} n’est plus en rotation. Il revient le {day} avec {release}.",
+        "stopsOn": "{song} quitte la rotation le {day}.",
+        "kept": "{song} reste en rotation."
+    },
+    "platform": {
+        "instagram": "Instagram Reels",
+        "tiktok": "TikTok",
+        "youtube_shorts": "YouTube Shorts"
+    },
+    "phase": {
+        "pre": "Avant la sortie",
+        "fresh": "Tout juste sorti",
+        "settling": "Sorti depuis un moment",
+        "catalogue": "Catalogue"
+    },
+    "moment": {
+        "eve": "veille",
+        "morning": "matin",
+        "midday": "midi",
+        "evening": "soir",
+        "day_after": "lendemain"
+    },
+    "rhythm": {
+        "every": "Tous les jours | Tous les {n} jours"
+    }
+}

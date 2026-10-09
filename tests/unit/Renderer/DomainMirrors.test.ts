@@ -19,7 +19,7 @@ import * as domainSettings from '../../../src/main/Domain/Preferences/Publishing
 import { PostKinds } from '../../../src/main/Domain/Publishing/PostKinds';
 import { PROMOTION_PHASES as DOMAIN_PHASES } from '../../../src/main/Domain/Publishing/PromotionPhase';
 import { POST_NOTES_MAX, POST_TITLE_MAX } from '../../../src/main/Domain/Publishing/PublishingConstants';
-import { POST_KINDS, PROMOTION_PHASES } from '../../../src/renderer/vue/publishing/postKinds';
+import { PHASE_KINDS, POST_KINDS, PROMOTION_PHASES } from '../../../src/renderer/vue/publishing/postKinds';
 import * as settings from '../../../src/renderer/vue/publishing/settings';
 import { COVER_KINDS, FILE_KINDS, isVersioned, kindAllowed } from '../../../src/renderer/vue/files/kinds';
 import * as limits from '../../../src/renderer/vue/forms/limits';
@@ -60,6 +60,9 @@ describe('renderer mirrors of domain rules', () => {
     it('the kinds of video match PostKinds, with their footage sources and the by-hand flag (V7)', () => {
         expect(POST_KINDS).toEqual(PostKinds.entries().map(({ key, sources, byHand }) => ({ key, sources, byHand })));
         expect([...PROMOTION_PHASES]).toEqual([...DOMAIN_PHASES]);
+        for (const phase of PROMOTION_PHASES) {
+            expect([...PHASE_KINDS[phase]], phase).toEqual([...PostKinds.listOf(phase)]);
+        }
     });
 
     it('the publishing settings ranges and platforms match the domain (A5)', () => {

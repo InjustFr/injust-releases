@@ -26,7 +26,7 @@ describe('keyboard shortcuts sheet', () => {
 
     it('covers the menu shortcuts of the design', () => {
         const combos = SHORTCUTS.everywhere.flatMap((shortcut) => shortcut.keys.map((keys) => keys.join('')));
-        for (const combo of ['⌘1', '⌘2', '⌘3', '⌘4', '⌘,', '⌘N', '⇧⌘N', '⇧⌘I', '⌘L', '⇧⌘B', '⌘F', '⌘/', '⌃⌘S']) {
+        for (const combo of ['⌘1', '⌘2', '⌘3', '⌘4', '⌘5', '⌘,', '⌘N', '⇧⌘N', '⇧⌘I', '⌘L', '⇧⌘B', '⌘F', '⌘/', '⌃⌘S']) {
             expect(combos).toContain(combo);
         }
     });

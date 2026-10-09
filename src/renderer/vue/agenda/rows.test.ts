@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { mixGate, releaseRef, stageItem, stepItem } from '../testing/fixtures';
-import { agendaRows } from './rows';
+import { mixGate, postView, releaseRef, stageItem, stepItem } from '../testing/fixtures';
+import { agendaRows, itemKey } from './rows';
 
 describe('agenda rows', () => {
     const gate = stepItem({
@@ -24,11 +24,17 @@ describe('agenda rows', () => {
         const otherRelease = stageItem({ id: 'other', release: releaseRef({ id: 'single', title: 'Life’s So Fucked Up' }) });
         const mastering = stageItem({ id: 'master', stage: 'mastering' });
         const otherDay = stageItem({ id: 'later', deadline: '2027-07-16' });
-        expect(agendaRows([otherRelease, mastering, otherDay, gate]).map((row) => [row.kind, row.item.id])).toEqual([
-            ['stage', 'other'],
-            ['stage', 'master'],
-            ['stage', 'later'],
-            ['step', 'mixes'],
+        expect(agendaRows([otherRelease, mastering, otherDay, gate]).map((row) => [row.kind, itemKey(row.item)])).toEqual([
+            ['stage', 'stage:other'],
+            ['stage', 'stage:master'],
+            ['stage', 'stage:later'],
+            ['step', 'step:mixes'],
         ]);
+    });
+
+    it('lists a post as its own row after the deadlines of its day, keyed by its post key', () => {
+        const post = { kind: 'post' as const, post: postView({ key: 'r:2027-07-09', day: '2027-07-09' }) };
+        expect(agendaRows([instrumentals, post]).map((row) => row.kind)).toEqual(['step', 'post']);
+        expect(itemKey(post)).toBe('post:r:2027-07-09');
     });
 });

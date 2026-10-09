@@ -18,6 +18,8 @@ import { SEPARATOR, type MenuEntry } from '../ui/menu';
 import { useApi } from '../composables/useApi';
 import { useDropTarget } from '../composables/useDropTarget';
 import { onMenuCommand } from '../composables/useEvents';
+import { usePostActions } from '../composables/usePostActions';
+import { usePublishingDialogs } from '../composables/usePublishingDialogs';
 import { useSongActions } from '../composables/useSongActions';
 import { useSongDialogs } from '../composables/useSongDialogs';
 import { provideSongPage } from '../composables/useSongPage';
@@ -30,6 +32,8 @@ const router = useRouter();
 const toast = useToast();
 const actions = useSongActions();
 const dialogs = useSongDialogs();
+const postActions = usePostActions();
+const publishingDialogs = usePublishingDialogs();
 
 const song = ref<SongDetailView | null>(null);
 const library = ref<LibraryView | null>(null);
@@ -61,6 +65,22 @@ void api.load('show-library', {}, library).catch(() => undefined);
 
 const ink = computed(() => (song.value === null ? { ink: 0, final: false } : inkOf(song.value)));
 
+async function stopPromoting(current: SongDetailView): Promise<void> {
+    try {
+        await postActions.stop(current.promotion, current.today, current.today);
+    } catch (error) {
+        postActions.fail(error);
+    }
+}
+
+async function promoteNow(current: SongDetailView): Promise<void> {
+    try {
+        await postActions.promote(current.id, current.title, current.today);
+    } catch (error) {
+        postActions.fail(error);
+    }
+}
+
 const menu = computed<MenuEntry[]>(() => {
     const current = song.value;
     if (current === null) {
@@ -84,6 +104,26 @@ const menu = computed<MenuEntry[]>(() => {
         { id: 'link-logic-project', label: t('song.actions.linkLogic'), run: () => void page.linkToSong(undefined, 'logic-project') },
         { id: 'link-folder', label: t('song.actions.linkFolder'), run: () => void page.linkToSong(undefined, 'folder') },
     ];
+    const promotion = current.promotion;
+    if (promotion.state === 'active') {
+        entries.push({ id: 'stop-promoting', label: t('publishing.stop'), run: () => void stopPromoting(current) });
+    } else if (current.state !== 'shelved') {
+        entries.push(
+            promotion.state === 'none' && promotion.outSince === null
+                ? {
+                      id: 'promote',
+                      label: t('song.promotion.promote'),
+                      run: () => {
+                          publishingDialogs.promote(current.id);
+                      },
+                  }
+                : {
+                      id: promotion.state === 'stopped' ? 'promote-again' : 'promote-now',
+                      label: promotion.state === 'stopped' ? t('publishing.promoteAgain') : t('publishing.promoteNow'),
+                      run: () => void promoteNow(current),
+                  },
+        );
+    }
     if (current.state !== 'finished' && current.stages.length > 0) {
         entries.push({ id: 'complete-stages', label: t('song.actions.complete'), run: () => void actions.complete(current) });
     }

@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router';
 import { I18nT, useI18n } from 'vue-i18n';
 import type { SongDetailView } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
+import SongPromotion from './SongPromotion.vue';
 import { mediaUrl } from '../../files/mediaUrl';
 import { formatDuration } from '../../releases/durations';
 import { songOn } from '../../songs/list';
@@ -205,6 +206,7 @@ const on = computed(() => {
             <span>{{ t('song.notOnRelease') }}</span>
             <BaseButton size="compact" variant="ghost" @click="dialogs.addToRelease(song)">{{ t('song.addToRelease') }}</BaseButton>
         </p>
+        <SongPromotion :song="song" />
         <p v-if="song.state === 'shelved'" class="song-facts__banner" role="status">
             <span>{{ t('song.shelvedBanner') }}</span>
             <BaseButton size="compact" @click="actions.unshelve(song)">{{ t('song.unshelve') }}</BaseButton>

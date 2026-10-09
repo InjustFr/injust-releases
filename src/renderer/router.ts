@@ -3,6 +3,7 @@ import CreditsPage from './vue/pages/CreditsPage.vue';
 import LibraryPage from './vue/pages/LibraryPage.vue';
 import NextPage from './vue/pages/NextPage.vue';
 import NotFoundPage from './vue/pages/NotFoundPage.vue';
+import PublishingPage from './vue/pages/PublishingPage.vue';
 import ReleasePage from './vue/pages/ReleasePage.vue';
 import ReleasesPage from './vue/pages/ReleasesPage.vue';
 import SettingsPage from './vue/pages/SettingsPage.vue';
@@ -21,6 +22,7 @@ export const router = createRouter({
         { path: '/releases/:id', name: 'release', component: ReleasePage },
         { path: '/songs', name: 'songs', component: SongsPage },
         { path: '/songs/:id', name: 'song', component: SongPage },
+        { path: '/publishing', name: 'publishing', component: PublishingPage },
         { path: '/library', name: 'library', component: LibraryPage },
         { path: '/settings', name: 'settings', component: SettingsPage },
         { path: '/credits', name: 'credits', component: CreditsPage },

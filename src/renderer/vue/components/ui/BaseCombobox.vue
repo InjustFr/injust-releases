@@ -18,6 +18,7 @@ import { searchable } from '../../releases/addSongs';
 export interface ComboOption {
     value: string | null;
     label: string;
+    hint?: string;
 }
 
 const props = withDefaults(
@@ -173,6 +174,7 @@ function onOpen(value: boolean): void {
                         @select="pick(keyOf(option.value))"
                     >
                         <span>{{ option.label }}</span>
+                        <span v-if="option.hint !== undefined" class="combobox__hint">{{ option.hint }}</span>
                         <ComboboxItemIndicator class="popover__hint"
                             ><Check class="combobox__check" aria-hidden="true"
                         /></ComboboxItemIndicator>
@@ -255,6 +257,13 @@ function onOpen(value: boolean): void {
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
+}
+
+.combobox__hint {
+    margin-left: auto;
+    color: var(--color-muted);
+    font: 400 var(--text-meta) / 1.35 var(--font-sleeve);
+    white-space: nowrap;
 }
 
 .combobox__empty {

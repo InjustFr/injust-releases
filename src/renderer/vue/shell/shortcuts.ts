@@ -10,7 +10,8 @@ export const SHORTCUTS: Readonly<Record<ShortcutGroup, readonly Shortcut[]>> = {
         { keys: [['⌘', '1']], label: 'shortcuts.goNext' },
         { keys: [['⌘', '2']], label: 'shortcuts.goReleases' },
         { keys: [['⌘', '3']], label: 'shortcuts.goSongs' },
-        { keys: [['⌘', '4']], label: 'shortcuts.goLibrary' },
+        { keys: [['⌘', '4']], label: 'shortcuts.goPublishing' },
+        { keys: [['⌘', '5']], label: 'shortcuts.goLibrary' },
         { keys: [['⌘', ',']], label: 'shortcuts.settings' },
         { keys: [['⌘', 'N']], label: 'shortcuts.addSong' },
         { keys: [['⇧', '⌘', 'N']], label: 'shortcuts.newRelease' },
@@ -22,6 +23,7 @@ export const SHORTCUTS: Readonly<Record<ShortcutGroup, readonly Shortcut[]>> = {
         { keys: [['⌃', '⌘', 'S']], label: 'shortcuts.sidebar' },
         { keys: [['⌘', 'F'], ['/']], label: 'shortcuts.focusFilter' },
         { keys: [['n']], label: 'shortcuts.focusComposer' },
+        { keys: [['n']], label: 'shortcuts.addPost' },
         { keys: [['?'], ['⌘', '/']], label: 'shortcuts.showShortcuts' },
         { keys: [['Esc']], label: 'shortcuts.closeOverlay' },
         {
@@ -43,11 +45,13 @@ export const SHORTCUTS: Readonly<Record<ShortcutGroup, readonly Shortcut[]>> = {
     rows: [
         { keys: [['↑'], ['↓']], label: 'shortcuts.moveRows' },
         { keys: [['Space']], label: 'shortcuts.toggleDone' },
+        { keys: [['Space']], label: 'shortcuts.postPublished' },
         { keys: [['p']], label: 'shortcuts.inProgress' },
         { keys: [['s']], label: 'shortcuts.skip' },
         { keys: [['↩']], label: 'shortcuts.openDetails' },
         { keys: [['r']], label: 'shortcuts.rename' },
         { keys: [['l']], label: 'shortcuts.link' },
+        { keys: [['m']], label: 'shortcuts.movePost' },
         { keys: [['⌫']], label: 'shortcuts.remove' },
         {
             keys: [

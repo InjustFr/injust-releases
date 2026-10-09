@@ -1,0 +1,172 @@
+{
+    "title": "Publishing",
+    "lede": {
+        "cadence": "One video every day, first on {first}, then {others}. | One video every {n} days, first on {first}, then {others}.",
+        "cadenceOne": "One video every day, on {first}. | One video every {n} days, on {first}.",
+        "rotation": "{songs} is in rotation. | {songs} are in rotation.",
+        "rotationJoins": "{songs} is in rotation; {song} joins on {day}. | {songs} are in rotation; {song} joins on {day}.",
+        "waiting": "{song} joins the rotation on {day}.",
+        "none": "No song is in rotation yet.",
+        "noneNow": "No song is in rotation now."
+    },
+    "posts": "Posts",
+    "missed": "{n} missed in the last 14 days. | {n} missed in the last 14 days.",
+    "missedRow": "Missed",
+    "nothingPlanned": "Nothing planned.",
+    "nothingBefore": "Nothing planned before {day}.",
+    "showMore": "Show {n} more, until {day}",
+    "weekOf": "Week of {day}",
+    "releaseDay": "Out. {longDate}, {releases}",
+    "releaseDayToday": "Out today. {longDate}, {releases}",
+    "row": {
+        "for": "for {release}",
+        "dayBefore": "Day before.",
+        "dayAfter": "Day after.",
+        "step": "Step {step}.",
+        "movedFrom": "Moved from {day}.",
+        "outOfPlan": "No longer in the plan.",
+        "published": "Published {day}",
+        "footageVideo": "From the video shoot, {day}.",
+        "footagePost": "From the post-release shoot, {day}.",
+        "inReleaseWeek": "It falls in {release}’s release week: move it to keep that week for {release}."
+    },
+    "rotation": {
+        "title": "In rotation",
+        "active": "{phase}, since {day}.",
+        "next": "Next: {when}, {kind}.",
+        "waitingOwn": "Joins {day} with its cover reveal.",
+        "waitingCampaign": "Joins {day} with the cover reveal of {release}.",
+        "waitingManual": "Joins {day}.",
+        "group": "{n} songs of {release} join on {day}.",
+        "stopped": "Stopped {day}.",
+        "backOn": "Back on {day} with {release}.",
+        "stoppedGroup": "{n} stopped | {n} stopped",
+        "until": "until {day}",
+        "recentOut": "Out {day}, not in rotation."
+    },
+    "stopOn": "Stop promoting on…",
+    "keep": "Keep it in rotation",
+    "stopDialog": {
+        "title": "Stop promoting {song}",
+        "help": "From that day it gets no new videos. Videos already published stay.",
+        "back": "It comes back on {day} with {release}.",
+        "submit": "Stop promoting"
+    },
+    "promoteDialog": {
+        "title": "Promote a song",
+        "submit": "Promote",
+        "stateOut": "Out since {month}",
+        "stateIdea": "Idea",
+        "stateStopped": "Stopped {day}",
+        "none": "Every song is already in rotation."
+    },
+    "promoteSong": "Promote a song…",
+    "promoteNow": "Promote now",
+    "promoteAgain": "Promote again",
+    "stop": "Stop promoting",
+    "shoots": "Shoots",
+    "checklist": "Every post",
+    "checklistSummary": "{n} checks for each video.",
+    "checklistShort": "Every post: {n} checks",
+    "check": {
+        "e1": "Edit once, export a clean 9:16 file (1080 × 1920) and upload that file to each app. Never repost a file downloaded from Instagram or TikTok: watermarked videos are shown less.",
+        "e2": "Post on {first} first, then on {others} the same day, each with its own caption.",
+        "e2One": "Post it on {first}, with its own caption.",
+        "e3": "Before release, use original audio and name it “injust – title (out date)” on Instagram. Once the official sound is live, pick it in each app’s audio picker.",
+        "e4": "Put the hook in the first 2 seconds. Burn in captions for every spoken word and the lyrics of sung hooks, in the centre, clear of the buttons.",
+        "e5": "7 to 30 seconds; never more than 60.",
+        "e6": "Caption: the song title and “link in bio”. At most 5 hashtags on Instagram, 3 to 5 niche tags on TikTok, 2 or 3 on YouTube.",
+        "e7": "Stay 30 minutes to answer every comment, and pin your own first comment with a question.",
+        "e8": "Pin three posts: the latest announcement, its best clip and the best catalogue clip. On YouTube, set the song’s Art Track as each Short’s related video. When Instagram offers Trial Reels, post catalogue clips as Trial Reels first.",
+        "e9": "Release day: morning, midday and evening, at least three hours apart. After four weeks, read “most active times” in Instagram’s insights and post then."
+    },
+    "empty": "Songs join on their release’s cover reveal. You can also promote a song that is already out.",
+    "openReleases": "Open Releases",
+    "settingsLink": "Publishing settings…",
+    "addPost": "Add a post",
+    "menu": {
+        "edit": "Edit post…",
+        "inProgress": "Mark as in progress",
+        "skip": "Skip post",
+        "reopen": "Reopen post",
+        "move": "Move to another day…",
+        "reset": "Back to the plan",
+        "delete": "Delete post…",
+        "openInPlan": "Open in the plan",
+        "openInPublishing": "Open in Publishing"
+    },
+    "edit": {
+        "title": "Edit post",
+        "origin": {
+            "plan": "{day}, from the plan.",
+            "week": "{day}, with {release}’s release week.",
+            "moved": "{day}, moved from {from}.",
+            "added": "{day}, added by you.",
+            "outOfPlan": "{day}, no longer in the plan."
+        },
+        "titleHelp": "Leave it empty to use “{kind}”.",
+        "move": "Move…"
+    },
+    "add": {
+        "title": "Add a post"
+    },
+    "move": {
+        "title": "Move {kind}"
+    },
+    "field": {
+        "kind": "Kind of video",
+        "song": "Song",
+        "day": "Day",
+        "title": "Title",
+        "notes": "Notes",
+        "from": "From",
+        "newDay": "New day",
+        "noSong": "No song"
+    },
+    "kindGroup": {
+        "usual": "Usual for this song now",
+        "other": "Other kinds",
+        "byHand": "When something happens"
+    },
+    "submit": {
+        "save": "Save",
+        "add": "Add post",
+        "move": "Move post"
+    },
+    "toast": {
+        "published": "Marked {kind} as published.",
+        "saved": "Saved.",
+        "added": "Added {kind} on {day}.",
+        "moved": "Moved {kind} to {dayYear}.",
+        "deleted": "Deleted the post of {day}.",
+        "reset": "The plan chooses this post again.",
+        "skipped": "Skipped {kind}.",
+        "reopened": "Reopened {kind}.",
+        "promoted": "{song} is in rotation from {day}.",
+        "stopped": "{song} is out of rotation.",
+        "stoppedBack": "{song} is out of rotation. It comes back on {day} with {release}.",
+        "stopsOn": "{song} leaves the rotation on {day}.",
+        "kept": "{song} stays in rotation."
+    },
+    "platform": {
+        "instagram": "Instagram Reels",
+        "tiktok": "TikTok",
+        "youtube_shorts": "YouTube Shorts"
+    },
+    "phase": {
+        "pre": "Before release",
+        "fresh": "Just out",
+        "settling": "Out for a while",
+        "catalogue": "Catalogue"
+    },
+    "moment": {
+        "eve": "day before",
+        "morning": "morning",
+        "midday": "midday",
+        "evening": "evening",
+        "day_after": "day after"
+    },
+    "rhythm": {
+        "every": "Every day | Every {n} days"
+    }
+}

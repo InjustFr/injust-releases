@@ -54,5 +54,19 @@
     "boot": {
         "restored": "Tes données ont été restaurées depuis l’export : {n} lignes.",
         "failed": "La restauration n’a pas eu lieu : {error} Tes données sont inchangées."
+    },
+    "publishing": {
+        "title": "Publications",
+        "videos": "Vidéos",
+        "every": "Tous les jours | Tous les {n} jours",
+        "window": "Autour de chaque sortie",
+        "count": "Aucune vidéo | {n} vidéo | {n} vidéos",
+        "dayBefore": "la veille",
+        "releaseDay": "le jour de sortie",
+        "dayAfter": "le lendemain",
+        "platforms": "Plateformes",
+        "first": "Publier d’abord sur",
+        "help": "Les vidéos sont prévues au jour, pas à l’heure, huit semaines à l’avance. La semaine de sortie remplace le rythme habituel de deux jours avant le jour de sortie à deux jours après. Un changement reprévoit les publications que tu n’as pas touchées.",
+        "saved": "Réglages de publication enregistrés."
     }
 }
