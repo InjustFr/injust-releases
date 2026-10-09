@@ -35,7 +35,7 @@
   - Marking a generated post in progress, done or skipped stores it with its current day, song and kind; marking it to do stores nothing. A stored post changes status in place; done and skipped record `completedAt`, reopening clears it. Every write to an open, unmoved slot record first sets its day to its slot's current day.
   - A **done or skipped release-week post stays on the day it was closed** when D moves, and takes the place of a rhythm day there, like a posting step. Its slot is not planned again at the new day. Reopening it puts it back on its slot's day. An open one follows D.
   - **Edit** sets the song (any song, or none with a title), the kind (by-hand kinds included), a title (1–120 characters; empty shows the kind's name) and notes (≤ 2000).
-  - **Move** sets another day within a year of today. A rhythm or release-week post moved off its day is **moved**: its slot is not planned again elsewhere.
+  - **Move** sets another day within a year of today. A rhythm or release-week post moved off its day is **moved**: its slot is not planned again elsewhere. Saving a post with the day it already has (Save, Undo) is not a move: it stays moved or unmoved as it was.
   - **Add** creates a post on any day within a year of today, with a song or a title.
   - **Delete** is allowed for added posts and for records whose post the plan no longer generates; a generated post is skipped instead (`post.generated_not_deletable`).
   - **Back to the plan** deletes the record of a generated post: it becomes generated again.

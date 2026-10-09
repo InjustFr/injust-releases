@@ -175,6 +175,9 @@ export class Post {
     }
 
     movedTo(day: Day, slotDay: Day | null, today: Day, now: Instant): Post {
+        if (day.equals(this.data.day)) {
+            return this;
+        }
         const checked = checkedDay(day, today);
         return new Post({
             ...this.data,

@@ -197,6 +197,26 @@ describe('Publishing use cases', () => {
             expect(post(undone, 'r:2027-07-03')).toMatchObject({ day: '2027-07-03', moved: false, status: 'in_progress' });
             expect(await app.invoke('move-post', { key: 'r:2027-07-03', day: '2028-07-02' })).toEqual(failure('post.day_out_of_range'));
         });
+
+        it('saving a kept-closed release-week post with its own day keeps it unmoved and holding its rhythm day', async () => {
+            const key = `w:${single}:-1:0`;
+            await app.data('set-post-status', { key, status: 'done' });
+            await app.data('reschedule-release', { id: single, releaseOn: '2027-08-06', shiftSingles: false });
+            const before = await app.data('show-publishing', {});
+            const kept = post(before, key);
+            expect([kept.day, kept.moved, kept.status]).toEqual(['2027-07-29', false, 'done']);
+            const saved = await app.data('edit-post', {
+                key,
+                songId: kept.song?.id ?? null,
+                kind: kept.kind,
+                title: kept.title,
+                notes: kept.notes,
+                day: '2027-07-29',
+                status: 'done',
+            });
+            expect(post(saved, key)).toMatchObject({ day: '2027-07-29', moved: false, status: 'done' });
+            expect(saved.posts.filter((candidate) => candidate.day === '2027-07-29').map((candidate) => candidate.key)).toEqual([key]);
+        });
     });
 
     describe('add-post and delete-post', () => {

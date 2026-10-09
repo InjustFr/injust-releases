@@ -54,7 +54,7 @@ describe('Post (V8)', () => {
     it('moving a slot record onto its own slot day is not a move; moving an added post never is', () => {
         const post = countdown();
         expect(post.movedTo(day('2027-07-29'), day('2027-07-29'), TODAY, NOW).isMoved()).toBe(false);
-        expect(post.movedTo(day('2027-07-29'), null, TODAY, NOW).isMoved()).toBe(true);
+        expect(post.movedTo(day('2027-07-28'), null, TODAY, NOW).isMoved()).toBe(true);
         const added = Post.added(
             id(2),
             day('2027-07-10'),
@@ -64,6 +64,14 @@ describe('Post (V8)', () => {
             NOW,
         );
         expect(added.movedTo(day('2027-07-12'), null, TODAY, NOW).isMoved()).toBe(false);
+    });
+
+    it('saving a record on the day it already has leaves it moved or not as it was', () => {
+        const kept = countdown();
+        expect(kept.movedTo(kept.day(), day('2027-08-05'), TODAY, NOW).isMoved()).toBe(false);
+        expect(kept.movedTo(kept.day(), null, TODAY, NOW).isMoved()).toBe(false);
+        const moved = kept.movedTo(day('2027-07-28'), day('2027-07-29'), TODAY, NOW);
+        expect(moved.movedTo(day('2027-07-28'), day('2027-07-29'), TODAY, NOW).isMoved()).toBe(true);
     });
 
     it('edits song, kind, title and notes, and needs a song or a title', () => {
