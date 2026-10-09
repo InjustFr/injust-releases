@@ -13,13 +13,18 @@ describe('no channel accepts a path the app writes to (F1, §5.9)', () => {
         app.close();
     });
 
-    it.each(['export-data', 'choose-backup-folder', 'restore-from-export'] as const)(
+    it.each(['export-data', 'choose-backup-folder', 'restore-from-export', 'save-release-sheet'] as const)(
         '%s refuses a path in its payload',
         async (channel) => {
             const target = app.dir.join('master.wav');
             writeFileSync(target, 'precious master');
             const before = statSync(target).mtimeMs;
-            for (const payload of [{ path: target }, { folder: target }, { file: target }]) {
+            const base = channel === 'save-release-sheet' ? { releaseId: '01J9ZQ3W4X5Y6Z7A8B9C0D1E2F' } : {};
+            for (const payload of [
+                { ...base, path: target },
+                { ...base, folder: target },
+                { ...base, file: target },
+            ]) {
                 expect(await app.invoke(channel, payload)).toMatchObject({
                     ok: false,
                     error: { type: 'validation', violations: [{ key: 'unexpected_field' }] },

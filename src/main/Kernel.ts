@@ -1,4 +1,33 @@
 import { join } from 'node:path';
+import { EditReleaseGenresHandler } from './Application/Catalog/EditReleaseGenres/EditReleaseGenresHandler';
+import { CreateContributorHandler } from './Application/Credits/CreateContributor/CreateContributorHandler';
+import { DeleteContributorHandler } from './Application/Credits/DeleteContributor/DeleteContributorHandler';
+import { EditContributorHandler } from './Application/Credits/EditContributor/EditContributorHandler';
+import { ListContributorsHandler } from './Application/Credits/ListContributors/ListContributorsHandler';
+import { SetSongCreditsHandler } from './Application/Credits/SetSongCredits/SetSongCreditsHandler';
+import { SaveReleaseSheetHandler } from './Application/Distribution/SaveReleaseSheet/SaveReleaseSheetHandler';
+import { ShowReleaseSheetHandler } from './Application/Distribution/ShowReleaseSheet/ShowReleaseSheetHandler';
+import { EditArtistIdentityHandler } from './Application/Preferences/EditArtistIdentity/EditArtistIdentityHandler';
+import { EditSongLyricsHandler } from './Application/Studio/EditSongLyrics/EditSongLyricsHandler';
+import { EditSongMetadataHandler } from './Application/Studio/EditSongMetadata/EditSongMetadataHandler';
+import { RecordSacemDeclarationHandler } from './Application/Studio/RecordSacemDeclaration/RecordSacemDeclarationHandler';
+import { CachedMediaHeaders } from './Infrastructure/Files/CachedMediaHeaders';
+import { NodeMediaHeaders } from './Infrastructure/Files/NodeMediaHeaders';
+import { SqliteContributorRepository } from './Infrastructure/Persistence/Sqlite/SqliteContributorRepository';
+import { SqliteSongCreditsRepository } from './Infrastructure/Persistence/Sqlite/SqliteSongCreditsRepository';
+import { editReleaseGenresChannel } from './Presentation/Ipc/Catalog/EditReleaseGenresChannel';
+import { createContributorChannel } from './Presentation/Ipc/Credits/CreateContributorChannel';
+import { deleteContributorChannel } from './Presentation/Ipc/Credits/DeleteContributorChannel';
+import { editContributorChannel } from './Presentation/Ipc/Credits/EditContributorChannel';
+import { listContributorsChannel } from './Presentation/Ipc/Credits/ListContributorsChannel';
+import { setSongCreditsChannel } from './Presentation/Ipc/Credits/SetSongCreditsChannel';
+import { saveReleaseSheetChannel } from './Presentation/Ipc/Distribution/SaveReleaseSheetChannel';
+import { showReleaseSheetChannel } from './Presentation/Ipc/Distribution/ShowReleaseSheetChannel';
+import { editArtistIdentityChannel } from './Presentation/Ipc/Preferences/EditArtistIdentityChannel';
+import { editSongLyricsChannel } from './Presentation/Ipc/Studio/EditSongLyricsChannel';
+import { editSongMetadataChannel } from './Presentation/Ipc/Studio/EditSongMetadataChannel';
+import { recordSacemDeclarationChannel } from './Presentation/Ipc/Studio/RecordSacemDeclarationChannel';
+import { MessageSheetLabels } from './Presentation/Window/i18n/MessageSheetLabels';
 import { ConfigurePublishingHandler } from './Application/Preferences/ConfigurePublishing/ConfigurePublishingHandler';
 import { AddPostHandler } from './Application/Publishing/AddPost/AddPostHandler';
 import { DeletePostHandler } from './Application/Publishing/DeletePost/DeletePostHandler';
@@ -362,6 +391,18 @@ export interface KernelHandlers {
     unmatchStatRow: UnmatchStatRowHandler;
     rematchStatRows: RematchStatRowsHandler;
     showPromotionReview: ShowPromotionReviewHandler;
+    showReleaseSheet: ShowReleaseSheetHandler;
+    saveReleaseSheet: SaveReleaseSheetHandler;
+    editArtistIdentity: EditArtistIdentityHandler;
+    editReleaseGenres: EditReleaseGenresHandler;
+    editSongMetadata: EditSongMetadataHandler;
+    editSongLyrics: EditSongLyricsHandler;
+    recordSacemDeclaration: RecordSacemDeclarationHandler;
+    listContributors: ListContributorsHandler;
+    createContributor: CreateContributorHandler;
+    editContributor: EditContributorHandler;
+    deleteContributor: DeleteContributorHandler;
+    setSongCredits: SetSongCreditsHandler;
 }
 
 export class Kernel {
@@ -415,7 +456,21 @@ export class Kernel {
         const roots = new SqliteLibraryRootRepository(database);
         const posts = new SqlitePostRepository(database);
         const promotions = new SqliteSongPromotionRepository(database);
-        const catalog = new SqliteCatalogReader(releases, songs, plans, links, roots, posts, promotions, preferences, config.clock);
+        const contributors = new SqliteContributorRepository(database);
+        const credits = new SqliteSongCreditsRepository(database);
+        const catalog = new SqliteCatalogReader(
+            releases,
+            songs,
+            plans,
+            links,
+            roots,
+            posts,
+            promotions,
+            preferences,
+            config.clock,
+            contributors,
+            credits,
+        );
         const showPublishing = new ShowPublishingHandler(catalog, today);
         const fileSystem = new NodeFileSystem();
         const probe = new CachedFileProbe(fileSystem, config.clock);
@@ -487,6 +542,13 @@ export class Kernel {
             config.systemLanguages,
             () => taskSharingViews.view(),
         );
+        const showReleaseSheet = new ShowReleaseSheetHandler(
+            catalog,
+            reader,
+            new CachedMediaHeaders(new NodeMediaHeaders(), fileSystem),
+            today,
+        );
+        const listContributors = new ListContributorsHandler(contributors, credits);
         const handlers: KernelHandlers = {
             showSession,
             showSettings,
@@ -589,6 +651,18 @@ export class Kernel {
             unmatchStatRow: new UnmatchStatRowHandler(catalog, stats, transaction, today, showStats),
             rematchStatRows: new RematchStatRowsHandler(catalog, stats, transaction, today, showStats),
             showPromotionReview: new ShowPromotionReviewHandler(catalog, stats, today),
+            showReleaseSheet,
+            saveReleaseSheet: new SaveReleaseSheetHandler(showReleaseSheet, backupStore, showSession, new MessageSheetLabels()),
+            editArtistIdentity: new EditArtistIdentityHandler(preferences, transaction, showSettings),
+            editReleaseGenres: new EditReleaseGenresHandler(releases, transaction, today, showRelease),
+            editSongMetadata: new EditSongMetadataHandler(songs, credits, transaction, today, showSong),
+            editSongLyrics: new EditSongLyricsHandler(songs, transaction, today, showSong),
+            recordSacemDeclaration: new RecordSacemDeclarationHandler(songs, transaction, today, showSong),
+            listContributors,
+            createContributor: new CreateContributorHandler(contributors, transaction, today, listContributors),
+            editContributor: new EditContributorHandler(contributors, transaction, today, listContributors),
+            deleteContributor: new DeleteContributorHandler(contributors, transaction, listContributors),
+            setSongCredits: new SetSongCreditsHandler(songs, contributors, credits, transaction, showSong),
         };
 
         const channels: AnyChannel[] = [
@@ -687,6 +761,18 @@ export class Kernel {
             unmatchStatRowChannel(handlers.unmatchStatRow),
             rematchStatRowsChannel(handlers.rematchStatRows),
             showPromotionReviewChannel(handlers.showPromotionReview),
+            showReleaseSheetChannel(handlers.showReleaseSheet),
+            saveReleaseSheetChannel(handlers.saveReleaseSheet, native.dialogs),
+            editArtistIdentityChannel(handlers.editArtistIdentity),
+            editReleaseGenresChannel(handlers.editReleaseGenres),
+            editSongMetadataChannel(handlers.editSongMetadata),
+            editSongLyricsChannel(handlers.editSongLyrics),
+            recordSacemDeclarationChannel(handlers.recordSacemDeclaration),
+            listContributorsChannel(handlers.listContributors),
+            createContributorChannel(handlers.createContributor),
+            editContributorChannel(handlers.editContributor),
+            deleteContributorChannel(handlers.deleteContributor),
+            setSongCreditsChannel(handlers.setSongCredits),
         ];
 
         const windowState = new JsonWindowStateStore(join(config.userDataDir, 'window-state.json'));

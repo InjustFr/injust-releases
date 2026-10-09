@@ -110,6 +110,7 @@
         "legend": "Titles darken as songs get finished.",
         "totalTime": "Total time {duration}",
         "phonogram": "{year} Injust",
+        "phonogramArtist": "{year} {artist}",
         "upcNone": "UPC not assigned yet",
         "upcAria": "UPC {digits}",
         "addSongs": "Add songs",

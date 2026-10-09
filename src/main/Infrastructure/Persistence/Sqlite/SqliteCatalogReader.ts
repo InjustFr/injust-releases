@@ -2,6 +2,8 @@ import type { CatalogReader } from '../../../Application/CatalogReader';
 import type { Clock } from '../../../Application/Clock';
 import type { CatalogSnapshot } from '../../../Application/CatalogSnapshot';
 import type { ReleaseRepository } from '../../../Domain/Catalog/ReleaseRepository';
+import type { ContributorRepository } from '../../../Domain/Credits/ContributorRepository';
+import type { SongCreditsRepository } from '../../../Domain/Credits/SongCreditsRepository';
 import type { FileLinkRepository } from '../../../Domain/Library/FileLinkRepository';
 import type { LibraryRootRepository } from '../../../Domain/Library/LibraryRootRepository';
 import type { PlanRepository } from '../../../Domain/Planning/PlanRepository';
@@ -21,9 +23,12 @@ export class SqliteCatalogReader implements CatalogReader {
         private readonly promotions: SongPromotionRepository,
         private readonly preferences: PreferencesRepository,
         private readonly clock: Clock,
+        private readonly contributors: ContributorRepository,
+        private readonly credits: SongCreditsRepository,
     ) {}
 
     snapshot(): CatalogSnapshot {
+        const preferences = this.preferences.get();
         return {
             releases: this.releases.all(),
             songs: this.songs.all(),
@@ -32,8 +37,11 @@ export class SqliteCatalogReader implements CatalogReader {
             roots: this.roots.all(),
             posts: this.posts.all(),
             promotions: this.promotions.all(),
-            publishing: this.preferences.get().publishing(),
+            publishing: preferences.publishing(),
             zone: this.clock.zone(),
+            contributors: this.contributors.all(),
+            credits: this.credits.all(),
+            artist: preferences.artist(),
         };
     }
 }

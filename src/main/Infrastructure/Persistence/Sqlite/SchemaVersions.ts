@@ -13,3 +13,5 @@ export const PUBLISHING_SCHEMA_VERSION: number = versionOf('publishing');
 export const TASK_SHARING_SCHEMA_VERSION: number = versionOf('task sharing');
 
 export const STATS_SCHEMA_VERSION: number = versionOf('stats');
+
+export const RELEASE_SHEET_SCHEMA_VERSION: number = versionOf('release sheet');

@@ -7,6 +7,7 @@ import type { LinkReader } from '../../Library/LinkReader';
 import { ResultsViews } from '../../Stats/ResultsViews';
 import type { StatsReader } from '../../Stats/StatsReader';
 import type { Today } from '../../Today';
+import { SongReleaseInfoViews } from '../SongReleaseInfoViews';
 import { SongViews } from '../SongViews';
 
 export class ShowSongHandler {
@@ -26,10 +27,18 @@ export class ShowSongHandler {
         const publishing = new PublishingViews(index, today);
         const results = new ResultsViews(index, today, this.stats.snapshots(), publishing).song(id);
         const promotion = { promotion: publishing.song(song), posts: publishing.songPosts(id), results };
-        return SongViews.detail(song, index.releasesOf(id), today, index.neededBy(id, today), promotion, {
-            links,
-            readings,
-            home: this.links.home,
-        });
+        return SongViews.detail(
+            song,
+            index.releasesOf(id),
+            today,
+            index.neededBy(id, today),
+            promotion,
+            SongReleaseInfoViews.of(song, index),
+            {
+                links,
+                readings,
+                home: this.links.home,
+            },
+        );
     }
 }

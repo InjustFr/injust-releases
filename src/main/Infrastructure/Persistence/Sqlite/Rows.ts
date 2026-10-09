@@ -11,6 +11,8 @@ export interface PreferencesRow {
     posts_release_day: number;
     posts_day_after: number;
     post_platforms: string;
+    artist_name: string | null;
+    label_name: string | null;
 }
 
 export interface PromotionMarkRow {
@@ -49,6 +51,16 @@ export interface SongRow {
     shelved_at: string | null;
     created_at: string;
     updated_at: string;
+    version_label: string | null;
+    language: string | null;
+    explicit: number | null;
+    instrumental: number;
+    lyrics: string | null;
+    preview_start_seconds: number | null;
+    iswc: string | null;
+    publisher: string | null;
+    sacem_follow_phono: number;
+    sacem_declared_on: string | null;
 }
 
 export interface StageRow {
@@ -76,6 +88,8 @@ export interface ReleaseRow {
     celebrated_at: string | null;
     created_at: string;
     updated_at: string;
+    genre: string | null;
+    subgenre: string | null;
 }
 
 export interface TrackRow {
@@ -150,4 +164,34 @@ export interface TaskSharingRow {
     last_applied_count: number;
     refusals: string;
     last_error: string | null;
+}
+
+export interface ContributorRow {
+    id: string;
+    credited_name: string;
+    legal_name: string | null;
+    is_self: number;
+    sacem_member: number;
+    ipi: string | null;
+    coad: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface SongWriterRow {
+    song_id: string;
+    contributor_id: string;
+    lyrics: number;
+    music: number;
+    share_bp: number | null;
+    position: number;
+}
+
+export interface SongCreditRow {
+    id: string;
+    song_id: string;
+    contributor_id: string;
+    role: string;
+    instrument: string | null;
+    position: number;
 }

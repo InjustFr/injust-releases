@@ -8,7 +8,10 @@ import { MIGRATION_FILE, type Migration } from '../../../src/main/Infrastructure
 import { Migrator } from '../../../src/main/Infrastructure/Persistence/Sqlite/Migrator';
 import { LATEST_SCHEMA_VERSION, SCHEMA_MIGRATIONS } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
 import { EXPORT_TABLES, ExportTables } from '../../../src/main/Infrastructure/Persistence/Sqlite/ExportTables';
-import { PUBLISHING_SCHEMA_VERSION } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaVersions';
+import {
+    PUBLISHING_SCHEMA_VERSION,
+    RELEASE_SHEET_SCHEMA_VERSION,
+} from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaVersions';
 import { Snapshots } from '../../../src/main/Infrastructure/Persistence/Sqlite/Snapshots';
 import { SqliteDatabase } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase';
 import { exportFixture, loadExport } from '../../support/ExportFixtures';
@@ -119,6 +122,7 @@ describe('Migrator', () => {
             { version: 3, name: 'publishing', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 4, name: 'task sharing', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 5, name: 'stats', applied_at: '2026-10-08T07:00:00.000Z' },
+            { version: 6, name: 'release sheet', applied_at: '2026-10-08T07:00:00.000Z' },
         ]);
         expect(database.get('SELECT language, appearance, backup_enabled FROM preferences WHERE id = 1')).toEqual({
             language: null,
@@ -276,6 +280,26 @@ const PUBLISHING_DEFAULTS = {
     post_platforms: 'instagram,tiktok,youtube_shorts',
 };
 
+const RELEASE_SHEET_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> = {
+    songs: {
+        version_label: null,
+        language: null,
+        explicit: null,
+        instrumental: 0,
+        lyrics: null,
+        preview_start_seconds: null,
+        iswc: null,
+        publisher: null,
+        sacem_follow_phono: 0,
+        sacem_declared_on: null,
+    },
+    releases: { genre: null, subgenre: null },
+    preferences: { artist_name: null, label_name: null },
+};
+
+const withDefaults = (table: string, rows: readonly Record<string, unknown>[] | undefined, version: number): Record<string, unknown>[] =>
+    (rows ?? []).map((row) => (version < RELEASE_SHEET_SCHEMA_VERSION ? { ...row, ...RELEASE_SHEET_DEFAULTS[table] } : row));
+
 const stepRows = (rows: Record<string, Record<string, unknown>[]>): StepRow[] => (rows['plan_steps'] ?? []) as unknown as StepRow[];
 
 const order = (rows: readonly StepRow[]): string[] =>
@@ -302,6 +326,7 @@ describe('Migrator on populated databases (B6, P10)', () => {
         ['v2.json', 0],
         ['v3.json', 0],
         ['v4.json', 0],
+        ['v5.json', 0],
     ])(
         'migrates %s to the latest version: every row kept, template steps at their catalogue positions, custom steps %i places up and still after them',
         (name, shift) => {
@@ -329,13 +354,13 @@ describe('Migrator on populated databases (B6, P10)', () => {
             const after = tableRows(database, LATEST_SCHEMA_VERSION);
             const kept = ExportTables.at(document.schemaVersion);
             for (const table of kept.filter((candidate) => candidate !== 'plan_steps' && candidate !== 'preferences')) {
-                expect(after[table], table).toEqual(before[table]);
+                expect(after[table], table).toEqual(withDefaults(table, before[table], document.schemaVersion));
             }
             for (const table of EXPORT_TABLES.filter((candidate) => !kept.includes(candidate))) {
                 expect(after[table], table).toEqual([]);
             }
             expect(after['preferences']).toEqual(
-                (before['preferences'] ?? []).map((row) =>
+                withDefaults('preferences', before['preferences'], document.schemaVersion).map((row) =>
                     document.schemaVersion < PUBLISHING_SCHEMA_VERSION ? { ...row, ...PUBLISHING_DEFAULTS } : row,
                 ),
             );

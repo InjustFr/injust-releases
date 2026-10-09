@@ -1,5 +1,6 @@
 import type { Instant } from '../Shared/Instant';
 import type { Appearance } from './Appearance';
+import type { ArtistIdentity } from './ArtistIdentity';
 import { BackupPolicy } from './BackupPolicy';
 import type { Language } from './Language';
 import type { PublishingSettings } from './PublishingSettings';
@@ -14,6 +15,7 @@ export interface PreferencesState {
     lastBackupError: string | null;
     onboardedAt: Instant | null;
     publishing: PublishingSettings;
+    artist: ArtistIdentity;
 }
 
 export class Preferences {
@@ -51,6 +53,10 @@ export class Preferences {
         return this.state.publishing;
     }
 
+    artist(): ArtistIdentity {
+        return this.state.artist;
+    }
+
     isOnboarded(): boolean {
         return this.state.onboardedAt !== null;
     }
@@ -85,6 +91,10 @@ export class Preferences {
 
     publishWith(settings: PublishingSettings): void {
         this.state = { ...this.state, publishing: settings };
+    }
+
+    nameArtist(identity: ArtistIdentity): void {
+        this.state = { ...this.state, artist: identity };
     }
 
     completeOnboarding(now: Instant): void {

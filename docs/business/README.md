@@ -37,6 +37,10 @@ Injust Releases plans Louis's albums, EPs and singles from the first idea to the
 | Library page, root banner, import sheet, find files to link | `LibraryPage`, `LibraryBanner`, `ImportWizard`, `LinkSuggestionsDialog`, `src/renderer/vue/library/*` | [files.md](files.md) |
 | Stats file, snapshot, as of, unmatched row, remembered match, results, promotion review | `Domain/Stats/StatImport`, `StatFile`, `StatsImportPlanner`, `StatMatcher`, `StatAlias`, `StatFigures`, `Application/Stats/ResultsViews` | [stats.md](stats.md) |
 | Task sharing with Super Productivity, task file, journal, the plugin, Settings › Super Productivity | `Domain/Tasks/TaskSharing`, `Application/Tasks/TaskFeed`, `ApplyTaskJournalHandler`, `integrations/super-productivity/` | [tasks.md](tasks.md) |
+| Release sheet, field, to fill, check, copy, save as text | `Domain/Distribution/*` (`ReleaseSheet`, `SheetField`, `CopyText`, `SheetText`), `ShowReleaseSheetHandler`, `SaveReleaseSheetHandler` | [sheet.md](sheet.md) |
+| Artist identity, genres, release metadata, ISWC, lyrics, declared to SACEM | `ArtistIdentity`, `ReleaseGenres`, `SongMetadata`, `SongLanguage`, `Iswc`, `Lyrics`, `Song::declareToSacem()` | [sheet.md](sheet.md) |
+| Contributor (you), writer, PHONO share, credit | `Domain/Credits/*` (`Contributor`, `SongCredits`, `SongWriter`, `ShareBp`, `CreditRole`) | [sheet.md](sheet.md) |
+| Header probes (cover, final master) | `MediaHeaders`, `NodeMediaHeaders`, `CachedMediaHeaders` | [sheet.md](sheet.md) |
 | Backup, export, restore, migrations, Settings › Backups and Data | `Application/Data/*`, `BackupScheduler`, `NodeBackupStore`, `SqliteRestorer`, `ExportDocument`, `Migrator` | [data.md](data.md) |
 | Language, appearance, onboarding, Welcome page | `Domain/Preferences/*`, `WelcomePage` | [preferences.md](preferences.md) |
 | Settings page, menus, keyboard shortcuts | `SettingsPage`, `ApplicationMenu`, `ShortcutsSheet`, `src/renderer/vue/shell/shortcuts.ts` | [preferences.md](preferences.md) |

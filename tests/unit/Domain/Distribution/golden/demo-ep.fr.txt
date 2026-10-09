@@ -1,0 +1,91 @@
+Untitled EP : fiche de sortie
+
+DistroKid
+
+Sortie
+Artiste : À remplir
+Nombre de titres : 2
+Titre de la sortie : Untitled EP
+Date de sortie : 2027-09-17
+Déjà sortie : No
+Label : —
+Genre principal : À remplir
+Genre secondaire : —
+Langue : English
+UPC : 036000291453
+Pochette : Artwork.png
+Contenu généré par IA : No
+
+Titres
+
+1. Life’s So Fucked Up
+Titre : Life’s So Fucked Up
+Version : —
+Artiste invité : —
+Auteurs et compositeurs (noms réels) : Louis Example
+Auteurs et compositeurs (noms réels) : À remplir
+Société de gestion : —
+Société de gestion : —
+Producteur : —
+Interprètes : Injust, Vocals
+Ingé mix : —
+Ingé mastering : —
+Paroles explicites : À remplir
+Instrumental : No
+Langue : English
+ISRC : FRX202700001
+Durée : 3:32
+Début de l’extrait : 1:05
+Fichier audio : LSFU - Master 2.WAV
+Paroles : [Chorus]
+    I keep falling x2
+    louis: down again
+    Up again
+
+2. She Needs Help - Radio Edit
+Titre : She Needs Help - Radio Edit
+Version : Radio Edit
+Artiste invité : —
+Auteurs et compositeurs (noms réels) : À remplir
+Société de gestion : —
+Producteur : —
+Interprètes : —
+Ingé mix : —
+Ingé mastering : —
+Paroles explicites : No
+Instrumental : No
+Langue : French
+ISRC : —
+Durée : À remplir
+Début de l’extrait : —
+Fichier audio : À remplir
+Paroles : —
+
+Sacem
+
+Œuvre : Life’s So Fucked Up
+Titre : Life’s So Fucked Up
+Sous-titre : —
+Genre : Chanson
+Statut : Inédite
+Éditeur : —
+Origine : France
+Durée : 3:32
+Ayant droit : Louis Example
+Rôle : Auteur et compositeur
+IPI : —
+COAD : —
+Part PHONO : À remplir
+Ayant droit : Guest Writer
+Rôle : Compositeur
+IPI : —
+COAD : —
+Part PHONO : À remplir
+DEP et DR suivent PHONO : Non
+Interprète : —
+Déjà exploitée : 2027-07-30
+Fichiers à joindre : LSFU - Master 2.WAV
+Fichiers à joindre : lsfu-lyrics.txt
+
+Déjà déclarées
+She Needs Help - Radio Edit : déclarée le 2027-08-02

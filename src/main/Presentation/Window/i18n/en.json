@@ -106,7 +106,12 @@
             "title": "Import stats files",
             "button": "Import"
         },
-        "statsFilter": "Stats files"
+        "statsFilter": "Stats files",
+        "save-release-sheet": {
+            "title": "Save the release sheet",
+            "button": "Save"
+        },
+        "textFilter": "Text"
     },
     "startup": {
         "newer": {
@@ -154,5 +159,76 @@
             "youtube_shorts": "YouTube Shorts"
         },
         "pluginFile": "Injust Releases for Super Productivity.zip"
+    },
+    "sheetText": {
+        "title": "{title}: release sheet",
+        "fileName": "{title} release sheet.txt",
+        "line": "{label}: {value}",
+        "toFill": "To fill",
+        "track": "{position}. {title}",
+        "work": "Work: {title}",
+        "declared": "{title}: declared on {day}",
+        "declaredIswc": "{title}: declared on {day}, ISWC {iswc}",
+        "heading": {
+            "distrokid": "DistroKid",
+            "release": "Release",
+            "tracks": "Tracks",
+            "sacem": "SACEM",
+            "declared": "Already declared",
+            "nothingToDeclare": "Every song is declared."
+        },
+        "field": {
+            "release": {
+                "artist": "Artist",
+                "songs": "Number of songs",
+                "title": "Release title",
+                "date": "Release date",
+                "previous": "Previously released",
+                "label": "Record label",
+                "genre": "Primary genre",
+                "subgenre": "Secondary genre",
+                "language": "Language",
+                "upc": "UPC",
+                "cover": "Artwork",
+                "ai": "AI-generated content"
+            },
+            "track": {
+                "title": "Title",
+                "version": "Version",
+                "featured": "Featured artist",
+                "songwriters": "Songwriters (real names)",
+                "pro": "Performing rights",
+                "producer": "Producer",
+                "performers": "Performers",
+                "mixing": "Mixing engineer",
+                "mastering": "Mastering engineer",
+                "explicit": "Explicit lyrics",
+                "instrumental": "Instrumental",
+                "language": "Language",
+                "isrc": "ISRC",
+                "duration": "Duration",
+                "preview": "Preview start",
+                "audio": "Audio file",
+                "lyrics": "Lyrics"
+            },
+            "work": {
+                "title": "Title",
+                "subtitle": "Subtitle",
+                "genre": "Genre",
+                "status": "Status",
+                "publisher": "Publisher",
+                "origin": "Origin",
+                "duration": "Duration",
+                "creator": "Creator",
+                "role": "Role",
+                "ipi": "IPI",
+                "coad": "COAD",
+                "share": "PHONO share",
+                "followPhono": "DEP and DR follow PHONO",
+                "performer": "Performer",
+                "priorUse": "Already used",
+                "attachments": "Files to attach"
+            }
+        }
     }
 }

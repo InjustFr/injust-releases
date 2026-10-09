@@ -106,7 +106,12 @@
             "title": "Importer des fichiers de stats",
             "button": "Importer"
         },
-        "statsFilter": "Fichiers de stats"
+        "statsFilter": "Fichiers de stats",
+        "save-release-sheet": {
+            "title": "Enregistrer la fiche de sortie",
+            "button": "Enregistrer"
+        },
+        "textFilter": "Texte"
     },
     "startup": {
         "newer": {
@@ -154,5 +159,76 @@
             "youtube_shorts": "YouTube Shorts"
         },
         "pluginFile": "Injust Releases pour Super Productivity.zip"
+    },
+    "sheetText": {
+        "title": "{title} : fiche de sortie",
+        "fileName": "Fiche de sortie {title}.txt",
+        "line": "{label} : {value}",
+        "toFill": "À remplir",
+        "track": "{position}. {title}",
+        "work": "Œuvre : {title}",
+        "declared": "{title} : déclarée le {day}",
+        "declaredIswc": "{title} : déclarée le {day}, ISWC {iswc}",
+        "heading": {
+            "distrokid": "DistroKid",
+            "release": "Sortie",
+            "tracks": "Titres",
+            "sacem": "Sacem",
+            "declared": "Déjà déclarées",
+            "nothingToDeclare": "Tous les titres sont déclarés."
+        },
+        "field": {
+            "release": {
+                "artist": "Artiste",
+                "songs": "Nombre de titres",
+                "title": "Titre de la sortie",
+                "date": "Date de sortie",
+                "previous": "Déjà sortie",
+                "label": "Label",
+                "genre": "Genre principal",
+                "subgenre": "Genre secondaire",
+                "language": "Langue",
+                "upc": "UPC",
+                "cover": "Pochette",
+                "ai": "Contenu généré par IA"
+            },
+            "track": {
+                "title": "Titre",
+                "version": "Version",
+                "featured": "Artiste invité",
+                "songwriters": "Auteurs et compositeurs (noms réels)",
+                "pro": "Société de gestion",
+                "producer": "Producteur",
+                "performers": "Interprètes",
+                "mixing": "Ingé mix",
+                "mastering": "Ingé mastering",
+                "explicit": "Paroles explicites",
+                "instrumental": "Instrumental",
+                "language": "Langue",
+                "isrc": "ISRC",
+                "duration": "Durée",
+                "preview": "Début de l’extrait",
+                "audio": "Fichier audio",
+                "lyrics": "Paroles"
+            },
+            "work": {
+                "title": "Titre",
+                "subtitle": "Sous-titre",
+                "genre": "Genre",
+                "status": "Statut",
+                "publisher": "Éditeur",
+                "origin": "Origine",
+                "duration": "Durée",
+                "creator": "Ayant droit",
+                "role": "Rôle",
+                "ipi": "IPI",
+                "coad": "COAD",
+                "share": "Part PHONO",
+                "followPhono": "DEP et DR suivent PHONO",
+                "performer": "Interprète",
+                "priorUse": "Déjà exploitée",
+                "attachments": "Fichiers à joindre"
+            }
+        }
     }
 }

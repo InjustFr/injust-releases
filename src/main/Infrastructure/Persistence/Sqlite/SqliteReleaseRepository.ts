@@ -1,4 +1,5 @@
 import { Release, type ReleaseData } from '../../../Domain/Catalog/Release';
+import { ReleaseGenres } from '../../../Domain/Catalog/ReleaseGenres';
 import type { ReleaseRepository } from '../../../Domain/Catalog/ReleaseRepository';
 import { RELEASE_TONES } from '../../../Domain/Catalog/ReleaseTone';
 import { RELEASE_TYPES } from '../../../Domain/Catalog/ReleaseType';
@@ -12,7 +13,8 @@ import { RowValues } from './RowValues';
 import type { SqliteDatabase, SqlParams } from './SqliteDatabase';
 
 const RELEASE_SELECT = `SELECT releases.id, releases.title, releases.type, releases.release_on, releases.parent_id, releases.tone, releases.upc,
-    releases.cover_link_id, releases.notes, releases.celebrated_at, releases.created_at, releases.updated_at FROM releases`;
+    releases.cover_link_id, releases.notes, releases.celebrated_at, releases.created_at, releases.updated_at,
+    releases.genre, releases.subgenre FROM releases`;
 const TRACK_SELECT = 'SELECT release_id, song_id, position, added_at FROM tracks';
 const ORDER = 'ORDER BY releases.release_on IS NULL, releases.release_on, releases.created_at, releases.id';
 
@@ -33,6 +35,7 @@ function releaseOf(row: ReleaseRow, tracks: readonly TrackRow[]): Release {
         upc: row.upc === null ? null : Upc.of(row.upc),
         coverLinkId: row.cover_link_id as Id<'FileLink'> | null,
         notes: row.notes,
+        genres: ReleaseGenres.restore(row.genre, row.subgenre),
         celebratedAt: RowValues.instantOrNull(row.celebrated_at),
         createdAt: Instant.of(row.created_at),
         updatedAt: Instant.of(row.updated_at),
@@ -51,6 +54,8 @@ function releaseParams(release: ReleaseData): SqlParams {
         upc: release.upc?.toString() ?? null,
         coverLinkId: release.coverLinkId,
         notes: release.notes,
+        genre: release.genres.primary,
+        subgenre: release.genres.secondary,
         celebratedAt: release.celebratedAt?.toString() ?? null,
         createdAt: release.createdAt.toString(),
         updatedAt: release.updatedAt.toString(),
@@ -63,8 +68,10 @@ export class SqliteReleaseRepository implements ReleaseRepository {
     add(release: Release): void {
         const data = release.toState();
         this.database.run(
-            `INSERT INTO releases (id, title, type, release_on, parent_id, tone, upc, cover_link_id, notes, celebrated_at, created_at, updated_at)
-                VALUES (:id, :title, :type, :releaseOn, :parentId, :tone, :upc, :coverLinkId, :notes, :celebratedAt, :createdAt, :updatedAt)`,
+            `INSERT INTO releases (id, title, type, release_on, parent_id, tone, upc, cover_link_id, notes, celebrated_at, created_at, updated_at,
+                genre, subgenre)
+                VALUES (:id, :title, :type, :releaseOn, :parentId, :tone, :upc, :coverLinkId, :notes, :celebratedAt, :createdAt, :updatedAt,
+                :genre, :subgenre)`,
             releaseParams(data),
         );
         this.writeTracks(data);
@@ -74,8 +81,8 @@ export class SqliteReleaseRepository implements ReleaseRepository {
         const data = release.toState();
         const changed = this.database.run(
             `UPDATE releases SET title = :title, type = :type, release_on = :releaseOn, parent_id = :parentId, tone = :tone, upc = :upc,
-                cover_link_id = :coverLinkId, notes = :notes, celebrated_at = :celebratedAt, created_at = :createdAt, updated_at = :updatedAt
-                WHERE id = :id`,
+                cover_link_id = :coverLinkId, notes = :notes, celebrated_at = :celebratedAt, created_at = :createdAt, updated_at = :updatedAt,
+                genre = :genre, subgenre = :subgenre WHERE id = :id`,
             releaseParams(data),
         );
         if (changed === 0) {

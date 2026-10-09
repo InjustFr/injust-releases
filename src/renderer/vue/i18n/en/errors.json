@@ -9,7 +9,8 @@
             "root": "This library folder no longer exists.",
             "post": "This post is no longer in the plan.",
             "stat_import": "This import was removed.",
-            "stat_row": "This row was removed with its import."
+            "stat_row": "This row was removed with its import.",
+            "contributor": "This person no longer exists."
         },
         "invalid_day": "“{day}” is not a valid date.",
         "forbidden": "This request was blocked.",
@@ -28,7 +29,9 @@
         "single_has_no_tracks": "“{single}” has no track yet. Add its song before attaching it.",
         "cover_not_image": "The cover must be a PNG, JPEG, WebP or GIF image.",
         "cover_not_linked": "Link the image to this release before using it as the cover.",
-        "not_out": "“{title}” is not out yet."
+        "not_out": "“{title}” is not out yet.",
+        "subgenre_without_genre": "Choose a primary genre first.",
+        "same_genres": "The secondary genre is the same as the primary one."
     },
     "track": {
         "already_on_release": "“{song}” is already on this release.",
@@ -45,7 +48,13 @@
         "invalid_isrc": "“{isrc}” is not an ISRC (for example FRX202612345).",
         "duplicate_isrc": "“{isrc}” already belongs to “{song}”.",
         "on_upcoming_release": "“{release}” still includes this song. Remove it from the tracklist before shelving it.",
-        "final_master_not_linked": "The final master must be a master linked to this song."
+        "final_master_not_linked": "The final master must be a master linked to this song.",
+        "unknown_language": "Choose a language from the list.",
+        "preview_out_of_range": "The preview starts between 0:00 and {max}, and only on songs longer than 1:16.",
+        "invalid_iswc": "An ISWC is T and 10 digits, like T-123.456.789-0, with a matching last digit.",
+        "duplicate_iswc": "{song} already has this ISWC.",
+        "instrumental_has_lyrics": "Remove its lyrics and its lyrics writers first.",
+        "declared_in_future": "Choose today or a day before."
     },
     "stage": {
         "empty_title": "Give the stage a name.",
@@ -125,5 +134,24 @@
         "ambiguous_dates": "{name} mixes day/month and month/day dates. Download it again without opening it in Excel.",
         "song_needed": "Choose the song of {name}.",
         "row_not_video": "This row is a photo or a carousel: it can only match a song."
+    },
+    "contributor": {
+        "duplicate_name": "Someone is already credited as {name}.",
+        "self_taken": "{name} is already marked as you.",
+        "invalid_ipi": "An IPI is 9 to 11 digits, on the SACEM member card.",
+        "invalid_coad": "A COAD is up to 12 digits, on SACEM statements.",
+        "credited": "{name} is credited on {songs} songs. Remove those credits first.",
+        "empty_name": "Write the name as the stores print it.",
+        "short_legal_name": "A legal name has at least 3 characters: first and last name."
+    },
+    "credits": {
+        "writer_without_role": "Tick lyrics, music or both for {name}.",
+        "shares_not_100": "The shares add up to {total} %. They must make 100 %.",
+        "lyrics_on_instrumental": "An instrumental has no lyrics writer.",
+        "duplicate": "{name} is listed twice in the same role.",
+        "self_featured": "You can’t be your own featured artist.",
+        "too_many": "A song takes at most 20 writers and 40 other credits.",
+        "unknown_contributor": "This person no longer exists. Reload the song.",
+        "instrument_mismatch": "Only performers take an instrument, and each one needs it: check {name}."
     }
 }

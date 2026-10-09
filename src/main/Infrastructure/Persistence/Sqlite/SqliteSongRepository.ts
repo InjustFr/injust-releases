@@ -2,9 +2,13 @@ import { NotFound, NotFoundSubject } from '../../../Domain/Shared/Exception/NotF
 import type { Id } from '../../../Domain/Shared/Id';
 import { Instant } from '../../../Domain/Shared/Instant';
 import { Isrc } from '../../../Domain/Studio/Isrc';
+import { Iswc } from '../../../Domain/Studio/Iswc';
+import { Lyrics } from '../../../Domain/Studio/Lyrics';
 import { MusicalKey } from '../../../Domain/Studio/MusicalKey';
 import { Song, type SongData } from '../../../Domain/Studio/Song';
 import type { SongRepository } from '../../../Domain/Studio/SongRepository';
+import { SongLanguage } from '../../../Domain/Studio/SongLanguage';
+import { SongMetadata } from '../../../Domain/Studio/SongMetadata';
 import { SongTraits } from '../../../Domain/Studio/SongTraits';
 import type { StageData } from '../../../Domain/Studio/Stage';
 import { isStageKey, type StageKey } from '../../../Domain/Studio/StageKey';
@@ -12,8 +16,8 @@ import type { SongRow, StageRow } from './Rows';
 import { RowValues } from './RowValues';
 import type { SqliteDatabase, SqlParams } from './SqliteDatabase';
 
-const SONG_SELECT =
-    'SELECT id, title, bpm, musical_key, tuning, duration_seconds, isrc, notes, final_master_link_id, shelved_at, created_at, updated_at FROM songs';
+const SONG_SELECT = `SELECT id, title, bpm, musical_key, tuning, duration_seconds, isrc, notes, final_master_link_id, shelved_at, created_at, updated_at,
+    version_label, language, explicit, instrumental, lyrics, preview_start_seconds, iswc, publisher, sacem_follow_phono, sacem_declared_on FROM songs`;
 const STAGE_SELECT = 'SELECT id, song_id, template_key, title, position, status, notes, started_at, completed_at FROM stages';
 
 function stageKey(raw: string): StageKey {
@@ -49,6 +53,18 @@ function songOf(row: SongRow, stages: readonly StageRow[]): Song {
         isrc: row.isrc === null ? null : Isrc.of(row.isrc),
         notes: row.notes,
         finalMasterLinkId: row.final_master_link_id as Id<'FileLink'> | null,
+        metadata: SongMetadata.restore({
+            versionLabel: row.version_label,
+            language: row.language === null ? null : SongLanguage.of(row.language),
+            explicit: row.explicit === null ? null : row.explicit === 1,
+            instrumental: row.instrumental === 1,
+            previewStart: row.preview_start_seconds,
+            iswc: row.iswc === null ? null : Iswc.of(row.iswc),
+            publisher: row.publisher,
+            followPhono: row.sacem_follow_phono === 1,
+        }),
+        lyrics: Lyrics.of(row.lyrics),
+        sacemDeclaredOn: RowValues.dayOrNull(row.sacem_declared_on),
         shelvedAt: RowValues.instantOrNull(row.shelved_at),
         createdAt: Instant.of(row.created_at),
         updatedAt: Instant.of(row.updated_at),
@@ -67,6 +83,16 @@ function songParams(song: SongData): SqlParams {
         isrc: song.isrc?.toString() ?? null,
         notes: song.notes,
         finalMasterLinkId: song.finalMasterLinkId,
+        versionLabel: song.metadata.versionLabel(),
+        language: song.metadata.language()?.toString() ?? null,
+        explicit: song.metadata.explicit() === null ? null : song.metadata.explicit() === true ? 1 : 0,
+        instrumental: song.metadata.isInstrumental() ? 1 : 0,
+        lyrics: song.lyrics?.toString() ?? null,
+        previewStart: song.metadata.previewStart(),
+        iswc: song.metadata.iswc()?.toString() ?? null,
+        publisher: song.metadata.publisher(),
+        followPhono: song.metadata.followsPhono() ? 1 : 0,
+        sacemDeclaredOn: song.sacemDeclaredOn?.toString() ?? null,
         shelvedAt: song.shelvedAt?.toString() ?? null,
         createdAt: song.createdAt.toString(),
         updatedAt: song.updatedAt.toString(),
@@ -79,8 +105,10 @@ export class SqliteSongRepository implements SongRepository {
     add(song: Song): void {
         const data = song.toState();
         this.database.run(
-            `INSERT INTO songs (id, title, bpm, musical_key, tuning, duration_seconds, isrc, notes, final_master_link_id, shelved_at, created_at, updated_at)
-                VALUES (:id, :title, :bpm, :musicalKey, :tuning, :durationSeconds, :isrc, :notes, :finalMasterLinkId, :shelvedAt, :createdAt, :updatedAt)`,
+            `INSERT INTO songs (id, title, bpm, musical_key, tuning, duration_seconds, isrc, notes, final_master_link_id, shelved_at, created_at, updated_at,
+                version_label, language, explicit, instrumental, lyrics, preview_start_seconds, iswc, publisher, sacem_follow_phono, sacem_declared_on)
+                VALUES (:id, :title, :bpm, :musicalKey, :tuning, :durationSeconds, :isrc, :notes, :finalMasterLinkId, :shelvedAt, :createdAt, :updatedAt,
+                :versionLabel, :language, :explicit, :instrumental, :lyrics, :previewStart, :iswc, :publisher, :followPhono, :sacemDeclaredOn)`,
             songParams(data),
         );
         for (const stage of data.stages) {
@@ -93,7 +121,9 @@ export class SqliteSongRepository implements SongRepository {
         const changed = this.database.run(
             `UPDATE songs SET title = :title, bpm = :bpm, musical_key = :musicalKey, tuning = :tuning, duration_seconds = :durationSeconds,
                 isrc = :isrc, notes = :notes, final_master_link_id = :finalMasterLinkId, shelved_at = :shelvedAt, created_at = :createdAt,
-                updated_at = :updatedAt WHERE id = :id`,
+                updated_at = :updatedAt, version_label = :versionLabel, language = :language, explicit = :explicit, instrumental = :instrumental,
+                lyrics = :lyrics, preview_start_seconds = :previewStart, iswc = :iswc, publisher = :publisher, sacem_follow_phono = :followPhono,
+                sacem_declared_on = :sacemDeclaredOn WHERE id = :id`,
             songParams(data),
         );
         if (changed === 0) {
@@ -138,6 +168,11 @@ export class SqliteSongRepository implements SongRepository {
 
     byIsrc(isrc: Isrc): Song | null {
         const row = this.database.get<{ id: string }>('SELECT id FROM songs WHERE isrc = :isrc', { isrc: isrc.toString() });
+        return row === undefined ? null : this.get(row.id as Id<'Song'>);
+    }
+
+    byIswc(iswc: Iswc): Song | null {
+        const row = this.database.get<{ id: string }>('SELECT id FROM songs WHERE iswc = :iswc', { iswc: iswc.toString() });
         return row === undefined ? null : this.get(row.id as Id<'Song'>);
     }
 

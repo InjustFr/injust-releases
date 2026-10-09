@@ -48,13 +48,16 @@ export class ElectronDialogs implements Dialogs {
     async savePath(purpose: SavePurpose, defaultName: string): Promise<string | null> {
         const messages = messagesFor(this.language()).dialogs;
         const plugin = purpose === SavePurpose.SavePlugin;
+        const sheet = purpose === SavePurpose.SaveReleaseSheet;
         const options = {
             title: messages[purpose].title,
             buttonLabel: messages[purpose].button,
-            defaultPath: plugin ? join(app.getPath('downloads'), defaultName) : defaultName,
+            defaultPath: plugin || sheet ? join(app.getPath(plugin ? 'downloads' : 'documents'), defaultName) : defaultName,
             filters: plugin
                 ? [{ name: messages.pluginFilter, extensions: ['zip'] }]
-                : [{ name: messages.exportFilter, extensions: ['json'] }],
+                : sheet
+                  ? [{ name: messages.textFilter, extensions: ['txt'] }]
+                  : [{ name: messages.exportFilter, extensions: ['json'] }],
             properties: ['createDirectory', 'showOverwriteConfirmation'] as ('createDirectory' | 'showOverwriteConfirmation')[],
         };
         const owner = this.window();

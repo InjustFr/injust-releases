@@ -217,7 +217,13 @@ function onListKeydown(event: KeyboardEvent): void {
             <div class="sleeve-back__small">
                 <p>{{ t('release.flat.legend') }}</p>
                 <p v-if="totalTime !== null" class="tnum">{{ t('release.flat.totalTime', { duration: totalTime }) }}</p>
-                <p v-if="year !== null" class="tnum"><PhonogramMark />{{ t('release.flat.phonogram', { year }) }}</p>
+                <p v-if="year !== null" class="tnum">
+                    <PhonogramMark />{{
+                        release.artistName === null
+                            ? t('release.flat.phonogram', { year })
+                            : t('release.flat.phonogramArtist', { year, artist: release.artistName })
+                    }}
+                </p>
             </div>
             <UpcBox v-if="!pressed || release.upc !== null" :upc="release.upc" @edit="releaseDialogs.edit(release, 'upc')" />
         </div>

@@ -1,3 +1,6 @@
+import type { Day } from '../../Shared/Day';
+import type { Id } from '../../Shared/Id';
+import type { Release } from '../Release';
 import { ReleaseOrder } from '../ReleaseOrder';
 import { ReleaseTypes } from '../ReleaseType';
 import type { ReleaseCheck } from './ReleaseCheck';
@@ -5,16 +8,21 @@ import type { ReleaseCheckContext } from './ReleaseCheckContext';
 import { ReleaseWarnings, WarningCode, type ReleaseWarning } from './ReleaseWarning';
 
 export class IsrcToReuseCheck implements ReleaseCheck {
-    warnings(context: ReleaseCheckContext): ReleaseWarning[] {
-        if (!ReleaseTypes.canHaveSingles(context.release.type())) {
-            return [];
+    static singleOut(release: Release, others: readonly Release[], today: Day, songId: Id<'Song'>): Release | null {
+        if (!ReleaseTypes.canHaveSingles(release.type())) {
+            return null;
         }
-        const outSingles = ReleaseOrder.scheduled(context.others).filter(
-            (other) => other.isSingle() && other.id() !== context.release.id() && other.isOut(context.today),
+        return (
+            ReleaseOrder.scheduled(others).find(
+                (other) => other.isSingle() && other.id() !== release.id() && other.isOut(today) && other.hasSong(songId),
+            ) ?? null
         );
+    }
+
+    warnings(context: ReleaseCheckContext): ReleaseWarning[] {
         return context.songs.flatMap((song) => {
-            const single = outSingles.find((candidate) => candidate.hasSong(song.id()));
-            if (song.isrc() !== null || single === undefined) {
+            const single = IsrcToReuseCheck.singleOut(context.release, context.others, context.today, song.id());
+            if (song.isrc() !== null || single === null) {
                 return [];
             }
             return [

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
 
@@ -37,6 +38,13 @@ describe('read-only layers (§5.9 rule 1)', () => {
     it('keeps the stats file reader in a read-only layer', async () => {
         const reported = await messagesFor('src/main/Infrastructure/Files/NodeStatsFileReader.ts', BYPASSES);
         expect(new Set(reported.map((entry) => Number(entry.split(' ')[0])))).toEqual(new Set([1, 2, 3, 6, 9, 10, 11, 14]));
+    }, 60_000);
+
+    it('keeps the header probes read-only: their real source reaches no write API', async () => {
+        for (const file of ['src/main/Infrastructure/Files/NodeMediaHeaders.ts', 'src/main/Infrastructure/Files/CachedMediaHeaders.ts']) {
+            expect(await messagesFor(file, readFileSync(`${ROOT}${file}`, 'utf8')), file).toEqual([]);
+            expect(readFileSync(`${ROOT}${file}`, 'utf8')).not.toMatch(/\b(open|write|truncate|rm|unlink|rename)(Sync)?\(/u);
+        }
     }, 60_000);
 
     it('lets the write-allowed layers use them', async () => {

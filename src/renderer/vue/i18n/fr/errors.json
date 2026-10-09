@@ -9,7 +9,8 @@
             "root": "Ce dossier de bibliothèque n’existe plus.",
             "post": "Cette publication n’est plus dans le plan.",
             "stat_import": "Cet import a été retiré.",
-            "stat_row": "Cette ligne a été retirée avec son import."
+            "stat_row": "Cette ligne a été retirée avec son import.",
+            "contributor": "Cette personne n’existe plus."
         },
         "invalid_day": "« {day} » n’est pas une date valide.",
         "forbidden": "Cette requête a été bloquée.",
@@ -28,7 +29,9 @@
         "single_has_no_tracks": "« {single} » n’a pas encore de titre. Ajoute son morceau avant de le rattacher.",
         "cover_not_image": "La pochette doit être une image PNG, JPEG, WebP ou GIF.",
         "cover_not_linked": "Lie l’image à cette sortie avant d’en faire la pochette.",
-        "not_out": "« {title} » n’est pas encore sortie."
+        "not_out": "« {title} » n’est pas encore sortie.",
+        "subgenre_without_genre": "Choisis d’abord un genre principal.",
+        "same_genres": "Le genre secondaire est le même que le principal."
     },
     "track": {
         "already_on_release": "« {song} » est déjà sur cette sortie.",
@@ -45,7 +48,13 @@
         "invalid_isrc": "« {isrc} » n’est pas un ISRC (par exemple FRX202612345).",
         "duplicate_isrc": "« {isrc} » appartient déjà à « {song} ».",
         "on_upcoming_release": "« {release} » contient encore ce morceau. Retire-le de la tracklist avant de le mettre de côté.",
-        "final_master_not_linked": "Le master final doit être un master lié à ce morceau."
+        "final_master_not_linked": "Le master final doit être un master lié à ce morceau.",
+        "unknown_language": "Choisis une langue dans la liste.",
+        "preview_out_of_range": "L’extrait commence entre 0:00 et {max}, et seulement pour les titres de plus de 1:16.",
+        "invalid_iswc": "Un ISWC, c’est T et 10 chiffres, comme T-123.456.789-0, avec un dernier chiffre qui correspond.",
+        "duplicate_iswc": "{song} a déjà cet ISWC.",
+        "instrumental_has_lyrics": "Retire d’abord ses paroles et ses auteurs de paroles.",
+        "declared_in_future": "Choisis aujourd’hui ou un jour passé."
     },
     "stage": {
         "empty_title": "Donne un nom à l’étape.",
@@ -125,5 +134,24 @@
         "ambiguous_dates": "{name} mélange des dates jour/mois et mois/jour. Télécharge-le à nouveau sans l’ouvrir dans Excel.",
         "song_needed": "Choisis le titre de {name}.",
         "row_not_video": "Cette ligne est une photo ou un carrousel : elle ne peut être rattachée qu’à un titre."
+    },
+    "contributor": {
+        "duplicate_name": "Quelqu’un est déjà crédité sous le nom {name}.",
+        "self_taken": "{name} est déjà indiqué comme toi.",
+        "invalid_ipi": "Un IPI fait 9 à 11 chiffres, sur la carte de membre Sacem.",
+        "invalid_coad": "Un COAD fait jusqu’à 12 chiffres, sur les relevés Sacem.",
+        "credited": "{name} est crédité sur {songs} titres. Retire d’abord ces crédits.",
+        "empty_name": "Écris le nom tel que les plateformes l’affichent.",
+        "short_legal_name": "Un nom légal fait au moins 3 caractères : prénom et nom."
+    },
+    "credits": {
+        "writer_without_role": "Coche paroles, musique ou les deux pour {name}.",
+        "shares_not_100": "Les parts font {total} %. Elles doivent faire 100 %.",
+        "lyrics_on_instrumental": "Un instrumental n’a pas d’auteur de paroles.",
+        "duplicate": "{name} figure deux fois dans le même rôle.",
+        "self_featured": "Tu ne peux pas être ton propre artiste invité.",
+        "too_many": "Un titre prend au plus 20 ayants droit et 40 autres crédits.",
+        "unknown_contributor": "Cette personne n’existe plus. Recharge le titre.",
+        "instrument_mismatch": "Seuls les interprètes ont un instrument, et chacun en a un : vérifie {name}."
     }
 }

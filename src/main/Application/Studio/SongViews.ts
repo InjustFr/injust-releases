@@ -20,6 +20,7 @@ import type { Stage } from '../../Domain/Studio/Stage';
 import { releaseRef } from '../Catalog/ReleaseRef';
 import { FileLinkViews } from '../Library/FileLinkViews';
 import type { LinkReadings } from '../Library/LinkReader';
+import type { SongReleaseInfoView } from './SongReleaseInfoViews';
 
 export interface SongPromotionViews {
     readonly promotion: PromotedSongView;
@@ -103,6 +104,7 @@ export const SongViews = {
         today: Day,
         neededBy: readonly NeededByDay[],
         promotion: SongPromotionViews,
+        releaseInfo: SongReleaseInfoView,
         files: SongFiles = NO_FILES,
     ): SongDetailView {
         const traits = song.traits();
@@ -144,6 +146,7 @@ export const SongViews = {
             promotion: promotion.promotion,
             posts: promotion.posts,
             results: promotion.results ?? null,
+            ...releaseInfo,
         };
     },
 };

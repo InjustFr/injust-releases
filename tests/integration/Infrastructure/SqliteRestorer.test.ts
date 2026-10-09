@@ -1,3 +1,4 @@
+import { EXPORT_TABLES } from '../../../src/main/Infrastructure/Persistence/Sqlite/ExportTables';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -276,17 +277,16 @@ describe('restore at the next start (B5)', () => {
         const tables = (path: string): Record<string, unknown> =>
             (JSON.parse(readFileSync(path, 'utf8')) as { tables: Record<string, unknown> }).tables;
         const original = tables(join(EXPORT_FIXTURES, 'v3.json'));
-        expect(Object.keys(tables(again))).toEqual([
-            ...Object.keys(original).slice(0, -1),
-            'stat_imports',
-            'stat_rows',
-            'stat_aliases',
-            'preferences',
-        ]);
+        expect(Object.keys(tables(again))).toEqual([...EXPORT_TABLES]);
         expect(tables(again)['stat_imports']).toEqual([]);
         expect(tables(again)['promotion_marks']).toEqual(original['promotion_marks']);
         expect(tables(again)['posts']).toEqual(original['posts']);
-        expect(tables(again)['preferences']).toEqual(original['preferences']);
+        for (const table of ['contributors', 'song_writers', 'song_credits']) {
+            expect(tables(again)[table], table).toEqual([]);
+        }
+        expect(tables(again)['preferences']).toEqual(
+            (original['preferences'] as Record<string, unknown>[]).map((row) => ({ ...row, artist_name: null, label_name: null })),
+        );
     });
 
     it('B5 and T11 keep this install’s task sharing row through a restore, and an export never carries it', async () => {

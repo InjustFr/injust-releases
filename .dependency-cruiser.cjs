@@ -22,6 +22,18 @@ module.exports = {
             to: { path: main('Domain/Stats') },
         },
         {
+            name: 'distribution-is-downstream',
+            severity: 'error',
+            from: { path: main('Domain'), pathNot: main('Domain/Distribution') },
+            to: { path: main('Domain/Distribution') },
+        },
+        {
+            name: 'credits-is-downstream',
+            severity: 'error',
+            from: { path: main('Domain/(Catalog|Studio|Planning|Library|Preferences|Publishing|Data|Shared|Stats)') },
+            to: { path: main('Domain/Credits') },
+        },
+        {
             name: 'tasks-is-downstream',
             severity: 'error',
             from: { path: main('(Domain|Application)/(Catalog|Studio|Planning|Library|Preferences|Data|Shared|Publishing)') },

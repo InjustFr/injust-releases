@@ -99,6 +99,7 @@ export interface SettingsView extends SessionView {
     database: { path: string; displayPath: string; sizeBytes: number; schemaVersion: number };
     publishing: PublishingSettingsView;
     taskSharing: TaskSharingView;
+    artist: ArtistView;
     versions: { app: string; electron: string; chrome: string; node: string; sqlite: string };
     dataFolder: string;
 }
@@ -263,6 +264,10 @@ export interface SongDetailView extends SongSummaryView {
     promotion: PromotedSongView;
     posts: PostView[];
     results: SongResultsView | null;
+    metadata: SongMetadataView;
+    lyrics: string | null;
+    credits: SongCreditsView;
+    sacemDeclaredOn: DayString | null;
 }
 
 export interface TrackView {
@@ -367,6 +372,9 @@ export interface ReleaseDetailView extends ReleaseSummaryView {
     files: FileLinkView[];
     warnings: WarningView[];
     results: ReleaseResultsView | null;
+    sheet: SheetCountsView;
+    genres: { primary: string | null; secondary: string | null };
+    artistName: string | null;
 }
 
 export type AgendaItemView =
@@ -719,4 +727,108 @@ export interface PromotionReviewView {
     reviewStep: { stepId: string; status: WorkStatus } | null;
     songs: { song: SongRefView; promotion: PromotedSongView; results: SongResultsView }[];
     coverage: { source: StatSource; covers: boolean; asOf: DayString | null }[];
+}
+
+export type CreditRole = 'producer' | 'performer' | 'featured' | 'mixing_engineer' | 'mastering_engineer';
+export type SheetFieldState = 'ok' | 'missing' | 'empty';
+export type SheetCheckLevel = 'note' | 'file';
+export type SheetEditTarget =
+    | { type: 'settings-artist' }
+    | { type: 'edit-release'; field: 'title' | 'upc' }
+    | { type: 'release-date' }
+    | { type: 'genres' }
+    | { type: 'tracklist' }
+    | { type: 'files-tab' }
+    | { type: 'song-details'; songId: string; field: 'title' | 'isrc' | 'duration' }
+    | { type: 'release-info'; songId: string; field: string }
+    | { type: 'credits'; songId: string }
+    | { type: 'contributor'; contributorId: string }
+    | { type: 'lyrics'; songId: string }
+    | { type: 'song-files'; songId: string };
+
+export interface SheetCheckView {
+    key: string;
+    level: SheetCheckLevel;
+    params: Record<string, string | number>;
+}
+
+export type SheetValue =
+    | { type: 'text'; text: string }
+    | { type: 'day'; day: DayString }
+    | { type: 'duration'; seconds: number }
+    | { type: 'boolean'; value: boolean }
+    | { type: 'language'; code: string }
+    | { type: 'count'; n: number }
+    | { type: 'share'; bp: number }
+    | { type: 'file'; name: string; facts: string | null }
+    | { type: 'lines'; text: string }
+    | { type: 'none' };
+
+export interface SheetFieldView {
+    key: string;
+    value: SheetValue;
+    copy: string | null;
+    state: SheetFieldState;
+    checks: SheetCheckView[];
+    edit: SheetEditTarget | null;
+    subject: { contributorId: string } | null;
+}
+
+export interface SheetCountsView {
+    toFill: number;
+    checks: number;
+    worksToDeclare: number;
+}
+
+export interface ReleaseSheetView {
+    release: ReleaseRefView;
+    distrokid: { fields: SheetFieldView[]; tracks: { position: number; song: SongRefView; fields: SheetFieldView[] }[] };
+    sacem: {
+        works: { song: SongRefView; fields: SheetFieldView[] }[];
+        declared: { song: SongRefView; on: DayString; iswc: string | null }[];
+        stepToTick: { stepId: string; title: string | null } | null;
+    };
+    counts: SheetCountsView;
+}
+
+export interface SavedSheetView {
+    canceled: false;
+    file: string;
+}
+
+export interface ArtistView {
+    artistName: string | null;
+    labelName: string | null;
+}
+
+export interface ContributorView {
+    id: string;
+    creditedName: string;
+    legalName: string | null;
+    isSelf: boolean;
+    sacemMember: boolean;
+    ipi: string | null;
+    coad: string | null;
+    songs: number;
+}
+
+export interface ContributorsView {
+    contributors: ContributorView[];
+    created: string | null;
+}
+
+export interface SongMetadataView {
+    versionLabel: string | null;
+    language: string | null;
+    explicit: boolean | null;
+    instrumental: boolean;
+    previewStartSeconds: number | null;
+    iswc: string | null;
+    publisher: string | null;
+    followPhono: boolean;
+}
+
+export interface SongCreditsView {
+    writers: { contributor: ContributorView; lyrics: boolean; music: boolean; shareBp: number | null }[];
+    credits: { contributor: ContributorView; role: CreditRole; instrument: string | null }[];
 }

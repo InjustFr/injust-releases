@@ -43,6 +43,7 @@ export class ShowSettingsHandler {
             },
             publishing: settingsView(preferences.publishing()),
             taskSharing: this.taskSharing(),
+            artist: { artistName: preferences.artist().name, labelName: preferences.artist().label },
             versions: { ...this.app.versions },
             dataFolder: this.app.userDataDir,
         };

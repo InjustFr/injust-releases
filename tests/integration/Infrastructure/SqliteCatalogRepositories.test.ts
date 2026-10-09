@@ -12,6 +12,8 @@ import { NodeFileSystem } from '../../../src/main/Infrastructure/Files/NodeFileS
 import { Migrator } from '../../../src/main/Infrastructure/Persistence/Sqlite/Migrator';
 import { SCHEMA_MIGRATIONS } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
 import { SqlitePostRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqlitePostRepository';
+import { SqliteContributorRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteContributorRepository';
+import { SqliteSongCreditsRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteSongCreditsRepository';
 import { SqlitePreferencesRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqlitePreferencesRepository';
 import { SqliteSongPromotionRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteSongPromotionRepository';
 import { SqliteCatalogReader } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteCatalogReader';
@@ -233,6 +235,8 @@ describe('Catalog persistence', () => {
                 new SqliteSongPromotionRepository(database),
                 new SqlitePreferencesRepository(database),
                 new FrozenClock(),
+                new SqliteContributorRepository(database),
+                new SqliteSongCreditsRepository(database),
             ).snapshot();
             expect([snapshot.releases.length, snapshot.songs.map((candidate) => candidate.id()), snapshot.plans.length]).toEqual([
                 1,

@@ -1,0 +1,611 @@
+{
+    "release": [
+        {
+            "key": "release.artist",
+            "state": "ok",
+            "value": {
+                "type": "text",
+                "text": "injust"
+            },
+            "copy": "injust",
+            "edit": {
+                "type": "settings-artist"
+            }
+        },
+        {
+            "key": "release.songs",
+            "state": "ok",
+            "value": {
+                "type": "count",
+                "n": 1
+            },
+            "copy": "1",
+            "edit": {
+                "type": "tracklist"
+            }
+        },
+        {
+            "key": "release.title",
+            "state": "ok",
+            "value": {
+                "type": "text",
+                "text": "Never Good Enough"
+            },
+            "copy": "Never Good Enough",
+            "edit": {
+                "type": "edit-release",
+                "field": "title"
+            }
+        },
+        {
+            "key": "release.date",
+            "state": "ok",
+            "value": {
+                "type": "day",
+                "day": "2027-03-05"
+            },
+            "copy": "2027-03-05",
+            "edit": {
+                "type": "release-date"
+            }
+        },
+        {
+            "key": "release.previous",
+            "state": "ok",
+            "value": {
+                "type": "boolean",
+                "value": false
+            },
+            "copy": "No"
+        },
+        {
+            "key": "release.label",
+            "state": "ok",
+            "value": {
+                "type": "text",
+                "text": "Self-released"
+            },
+            "copy": "Self-released",
+            "edit": {
+                "type": "settings-artist"
+            }
+        },
+        {
+            "key": "release.genre",
+            "state": "ok",
+            "value": {
+                "type": "text",
+                "text": "Alternative"
+            },
+            "copy": "Alternative",
+            "edit": {
+                "type": "genres"
+            }
+        },
+        {
+            "key": "release.subgenre",
+            "state": "ok",
+            "value": {
+                "type": "text",
+                "text": "Rock"
+            },
+            "copy": "Rock",
+            "edit": {
+                "type": "genres"
+            }
+        },
+        {
+            "key": "release.language",
+            "state": "ok",
+            "value": {
+                "type": "language",
+                "code": "en"
+            },
+            "copy": "English",
+            "edit": {
+                "type": "release-info",
+                "songId": "lsfu",
+                "field": "language"
+            }
+        },
+        {
+            "key": "release.upc",
+            "state": "ok",
+            "value": {
+                "type": "text",
+                "text": "4006381333931"
+            },
+            "copy": "4006381333931",
+            "edit": {
+                "type": "edit-release",
+                "field": "upc"
+            }
+        },
+        {
+            "key": "release.cover",
+            "state": "ok",
+            "value": {
+                "type": "file",
+                "name": "cover.jpg",
+                "facts": "3000 × 3000 px · JPEG"
+            },
+            "copy": "cover.jpg",
+            "edit": {
+                "type": "files-tab"
+            }
+        },
+        {
+            "key": "release.ai",
+            "state": "ok",
+            "value": {
+                "type": "boolean",
+                "value": false
+            },
+            "copy": "No"
+        }
+    ],
+    "tracks": [
+        {
+            "position": 1,
+            "song": "Never Good Enough",
+            "fields": [
+                {
+                    "key": "track.title",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "Never Good Enough"
+                    },
+                    "copy": "Never Good Enough",
+                    "edit": {
+                        "type": "song-details",
+                        "songId": "lsfu",
+                        "field": "title"
+                    }
+                },
+                {
+                    "key": "track.version",
+                    "state": "empty",
+                    "value": {
+                        "type": "none"
+                    },
+                    "copy": null,
+                    "edit": {
+                        "type": "release-info",
+                        "songId": "lsfu",
+                        "field": "version"
+                    }
+                },
+                {
+                    "key": "track.featured",
+                    "state": "empty",
+                    "value": {
+                        "type": "none"
+                    },
+                    "copy": null,
+                    "edit": {
+                        "type": "credits",
+                        "songId": "lsfu"
+                    }
+                },
+                {
+                    "key": "track.songwriters",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "Louis Example"
+                    },
+                    "copy": "Louis Example",
+                    "edit": {
+                        "type": "credits",
+                        "songId": "lsfu"
+                    },
+                    "subject": "me"
+                },
+                {
+                    "key": "track.pro",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "SACEM · 00123456789"
+                    },
+                    "copy": "00123456789",
+                    "edit": {
+                        "type": "contributor",
+                        "contributorId": "me"
+                    },
+                    "subject": "me"
+                },
+                {
+                    "key": "track.producer",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "Injust"
+                    },
+                    "copy": "Injust",
+                    "edit": {
+                        "type": "credits",
+                        "songId": "lsfu"
+                    }
+                },
+                {
+                    "key": "track.performers",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "Injust, Guitar"
+                    },
+                    "copy": "Injust, Guitar",
+                    "edit": {
+                        "type": "credits",
+                        "songId": "lsfu"
+                    },
+                    "subject": "me"
+                },
+                {
+                    "key": "track.mixing",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "Injust"
+                    },
+                    "copy": "Injust",
+                    "edit": {
+                        "type": "credits",
+                        "songId": "lsfu"
+                    }
+                },
+                {
+                    "key": "track.mastering",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "Mastering Person"
+                    },
+                    "copy": "Mastering Person",
+                    "edit": {
+                        "type": "credits",
+                        "songId": "lsfu"
+                    }
+                },
+                {
+                    "key": "track.explicit",
+                    "state": "ok",
+                    "value": {
+                        "type": "boolean",
+                        "value": false
+                    },
+                    "copy": "No",
+                    "edit": {
+                        "type": "release-info",
+                        "songId": "lsfu",
+                        "field": "explicit"
+                    }
+                },
+                {
+                    "key": "track.instrumental",
+                    "state": "ok",
+                    "value": {
+                        "type": "boolean",
+                        "value": false
+                    },
+                    "copy": "No",
+                    "edit": {
+                        "type": "release-info",
+                        "songId": "lsfu",
+                        "field": "instrumental"
+                    }
+                },
+                {
+                    "key": "track.language",
+                    "state": "ok",
+                    "value": {
+                        "type": "language",
+                        "code": "en"
+                    },
+                    "copy": "English",
+                    "edit": {
+                        "type": "release-info",
+                        "songId": "lsfu",
+                        "field": "language"
+                    }
+                },
+                {
+                    "key": "track.isrc",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "FRX202700002"
+                    },
+                    "copy": "FRX202700002",
+                    "edit": {
+                        "type": "song-details",
+                        "songId": "lsfu",
+                        "field": "isrc"
+                    }
+                },
+                {
+                    "key": "track.duration",
+                    "state": "ok",
+                    "value": {
+                        "type": "duration",
+                        "seconds": 200
+                    },
+                    "copy": "3:20",
+                    "edit": {
+                        "type": "song-details",
+                        "songId": "lsfu",
+                        "field": "duration"
+                    }
+                },
+                {
+                    "key": "track.preview",
+                    "state": "ok",
+                    "value": {
+                        "type": "duration",
+                        "seconds": 60
+                    },
+                    "copy": "1:00",
+                    "edit": {
+                        "type": "release-info",
+                        "songId": "lsfu",
+                        "field": "preview"
+                    }
+                },
+                {
+                    "key": "track.audio",
+                    "state": "ok",
+                    "value": {
+                        "type": "file",
+                        "name": "nge-master.wav",
+                        "facts": "WAV · 48 kHz · 24-bit · 3:20"
+                    },
+                    "copy": "nge-master.wav",
+                    "edit": {
+                        "type": "song-files",
+                        "songId": "lsfu"
+                    }
+                },
+                {
+                    "key": "track.lyrics",
+                    "state": "ok",
+                    "value": {
+                        "type": "lines",
+                        "text": "I never was enough\nAnd never will be"
+                    },
+                    "copy": "I never was enough\nAnd never will be",
+                    "edit": {
+                        "type": "lyrics",
+                        "songId": "lsfu"
+                    }
+                }
+            ]
+        }
+    ],
+    "works": [
+        {
+            "song": "Never Good Enough",
+            "fields": [
+                {
+                    "key": "work.title",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "Never Good Enough"
+                    },
+                    "copy": "Never Good Enough",
+                    "edit": {
+                        "type": "song-details",
+                        "songId": "lsfu",
+                        "field": "title"
+                    }
+                },
+                {
+                    "key": "work.subtitle",
+                    "state": "empty",
+                    "value": {
+                        "type": "none"
+                    },
+                    "copy": null,
+                    "edit": {
+                        "type": "release-info",
+                        "songId": "lsfu",
+                        "field": "version"
+                    }
+                },
+                {
+                    "key": "work.genre",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "Chanson"
+                    },
+                    "copy": "Chanson",
+                    "edit": {
+                        "type": "release-info",
+                        "songId": "lsfu",
+                        "field": "instrumental"
+                    }
+                },
+                {
+                    "key": "work.status",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "Inédite"
+                    },
+                    "copy": "Inédite",
+                    "edit": {
+                        "type": "release-info",
+                        "songId": "lsfu",
+                        "field": "publisher"
+                    }
+                },
+                {
+                    "key": "work.publisher",
+                    "state": "empty",
+                    "value": {
+                        "type": "none"
+                    },
+                    "copy": null,
+                    "edit": {
+                        "type": "release-info",
+                        "songId": "lsfu",
+                        "field": "publisher"
+                    }
+                },
+                {
+                    "key": "work.origin",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "France"
+                    },
+                    "copy": "France"
+                },
+                {
+                    "key": "work.duration",
+                    "state": "ok",
+                    "value": {
+                        "type": "duration",
+                        "seconds": 200
+                    },
+                    "copy": "3:20",
+                    "edit": {
+                        "type": "song-details",
+                        "songId": "lsfu",
+                        "field": "duration"
+                    }
+                },
+                {
+                    "key": "work.creator",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "Louis Example"
+                    },
+                    "copy": "Louis Example",
+                    "edit": {
+                        "type": "contributor",
+                        "contributorId": "me"
+                    },
+                    "subject": "me"
+                },
+                {
+                    "key": "work.role",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "Auteur et compositeur"
+                    },
+                    "copy": "Auteur et compositeur",
+                    "edit": {
+                        "type": "credits",
+                        "songId": "lsfu"
+                    },
+                    "subject": "me"
+                },
+                {
+                    "key": "work.ipi",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "00123456789"
+                    },
+                    "copy": "00123456789",
+                    "edit": {
+                        "type": "contributor",
+                        "contributorId": "me"
+                    },
+                    "subject": "me"
+                },
+                {
+                    "key": "work.coad",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "12345"
+                    },
+                    "copy": "12345",
+                    "edit": {
+                        "type": "contributor",
+                        "contributorId": "me"
+                    },
+                    "subject": "me"
+                },
+                {
+                    "key": "work.share",
+                    "state": "ok",
+                    "value": {
+                        "type": "share",
+                        "bp": 10000
+                    },
+                    "copy": "100.00",
+                    "edit": {
+                        "type": "credits",
+                        "songId": "lsfu"
+                    },
+                    "subject": "me"
+                },
+                {
+                    "key": "work.followPhono",
+                    "state": "ok",
+                    "value": {
+                        "type": "boolean",
+                        "value": true
+                    },
+                    "copy": "Oui",
+                    "edit": {
+                        "type": "release-info",
+                        "songId": "lsfu",
+                        "field": "followPhono"
+                    }
+                },
+                {
+                    "key": "work.performer",
+                    "state": "ok",
+                    "value": {
+                        "type": "text",
+                        "text": "injust"
+                    },
+                    "copy": "injust",
+                    "edit": {
+                        "type": "credits",
+                        "songId": "lsfu"
+                    }
+                },
+                {
+                    "key": "work.priorUse",
+                    "state": "ok",
+                    "value": {
+                        "type": "day",
+                        "day": "2027-03-05"
+                    },
+                    "copy": "2027-03-05"
+                },
+                {
+                    "key": "work.attachments",
+                    "state": "ok",
+                    "value": {
+                        "type": "file",
+                        "name": "nge-master.wav",
+                        "facts": null
+                    },
+                    "copy": "nge-master.wav",
+                    "edit": {
+                        "type": "song-files",
+                        "songId": "lsfu"
+                    }
+                }
+            ]
+        }
+    ],
+    "declared": [],
+    "stepToTick": null,
+    "counts": {
+        "toFill": 0,
+        "checks": 0,
+        "worksToDeclare": 1
+    }
+}

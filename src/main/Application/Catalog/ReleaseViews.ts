@@ -24,6 +24,7 @@ import type { Day } from '../../Domain/Shared/Day';
 import type { Id } from '../../Domain/Shared/Id';
 import { WorkStatus } from '../../Domain/Shared/WorkStatus';
 import type { Song } from '../../Domain/Studio/Song';
+import { ReleaseSheetViews } from '../Distribution/ReleaseSheetViews';
 import { FileLinkViews } from '../Library/FileLinkViews';
 import type { LinkReadings } from '../Library/LinkReader';
 import { PlanViews, type StepReading } from '../Planning/PlanViews';
@@ -116,6 +117,7 @@ export class ReleaseViews {
             files: this.filesOn(LinkTargetType.Release, release.id()),
             warnings: this.warnings(release).map(warningView),
             results: this.results(release),
+            ...ReleaseSheetViews.detailFacts(this.index, release, today, this.missing),
         };
     }
 

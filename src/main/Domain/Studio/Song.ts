@@ -1,18 +1,23 @@
 import { FileKind } from '../Library/FileKind';
 import { LinkTargetType } from '../Library/LinkTarget';
+import type { Day } from '../Shared/Day';
 import { NotFound, NotFoundSubject } from '../Shared/Exception/NotFound';
 import { newId, type Id } from '../Shared/Id';
 import type { Instant } from '../Shared/Instant';
 import { OptionalText } from '../Shared/OptionalText';
 import { Title } from '../Shared/Title';
 import { WorkStatus } from '../Shared/WorkStatus';
+import { DeclaredInTheFuture } from './Exception/DeclaredInTheFuture';
 import { EmptySongTitle } from './Exception/EmptySongTitle';
 import { FinalMasterNotOfSong } from './Exception/FinalMasterNotOfSong';
+import { InstrumentalHasLyrics } from './Exception/InstrumentalHasLyrics';
 import { LyricsBeforeVocalMelody } from './Exception/LyricsBeforeVocalMelody';
 import { LyricsDoneBeforeVocalMelody } from './Exception/LyricsDoneBeforeVocalMelody';
 import { StageOrderMismatch } from './Exception/StageOrderMismatch';
 import type { Isrc } from './Isrc';
+import type { Lyrics } from './Lyrics';
 import type { MasterCandidate } from './MasterCandidate';
+import { SongMetadata } from './SongMetadata';
 import { SongProgress } from './SongProgress';
 import { SongTraits } from './SongTraits';
 import { Stage, type StageData } from './Stage';
@@ -32,6 +37,9 @@ export interface SongData {
     isrc: Isrc | null;
     notes: string | null;
     finalMasterLinkId: Id<'FileLink'> | null;
+    metadata: SongMetadata;
+    lyrics: Lyrics | null;
+    sacemDeclaredOn: Day | null;
     shelvedAt: Instant | null;
     createdAt: Instant;
     updatedAt: Instant;
@@ -68,6 +76,9 @@ export class Song {
                 isrc: null,
                 notes: null,
                 finalMasterLinkId: null,
+                metadata: SongMetadata.empty(),
+                lyrics: null,
+                sacemDeclaredOn: null,
                 shelvedAt: null,
                 createdAt: now,
                 updatedAt: now,
@@ -108,6 +119,18 @@ export class Song {
 
     finalMasterLinkId(): Id<'FileLink'> | null {
         return this.fields.finalMasterLinkId;
+    }
+
+    metadata(): SongMetadata {
+        return this.fields.metadata;
+    }
+
+    lyrics(): Lyrics | null {
+        return this.fields.lyrics;
+    }
+
+    sacemDeclaredOn(): Day | null {
+        return this.fields.sacemDeclaredOn;
     }
 
     shelvedAt(): Instant | null {
@@ -167,6 +190,27 @@ export class Song {
 
     assignIsrc(isrc: Isrc | null, now: Instant): void {
         this.fields = { ...this.fields, isrc, updatedAt: now };
+    }
+
+    annotate(metadata: SongMetadata, now: Instant): void {
+        if (metadata.isInstrumental() && this.fields.lyrics !== null) {
+            throw new InstrumentalHasLyrics();
+        }
+        this.fields = { ...this.fields, metadata, updatedAt: now };
+    }
+
+    writeLyrics(lyrics: Lyrics | null, now: Instant): void {
+        if (lyrics !== null && this.fields.metadata.isInstrumental()) {
+            throw new InstrumentalHasLyrics();
+        }
+        this.fields = { ...this.fields, lyrics, updatedAt: now };
+    }
+
+    declareToSacem(day: Day | null, today: Day, now: Instant): void {
+        if (day?.isAfter(today) === true) {
+            throw new DeclaredInTheFuture(day.toString());
+        }
+        this.fields = { ...this.fields, sacemDeclaredOn: day, updatedAt: now };
     }
 
     shelve(now: Instant): void {

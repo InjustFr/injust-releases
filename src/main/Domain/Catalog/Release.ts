@@ -16,6 +16,7 @@ import { SingleParentMustBeEpOrAlbum } from './Exception/SingleParentMustBeEpOrA
 import { SongAlreadyOnRelease } from './Exception/SongAlreadyOnRelease';
 import { SongNotOnRelease } from './Exception/SongNotOnRelease';
 import { TracklistMismatch } from './Exception/TracklistMismatch';
+import { ReleaseGenres } from './ReleaseGenres';
 import type { ReleaseTone } from './ReleaseTone';
 import { ReleaseType, ReleaseTypes } from './ReleaseType';
 import type { Track } from './Track';
@@ -37,6 +38,7 @@ export interface ReleaseData {
     upc: Upc | null;
     coverLinkId: Id<'FileLink'> | null;
     notes: string | null;
+    genres: ReleaseGenres;
     celebratedAt: Instant | null;
     createdAt: Instant;
     updatedAt: Instant;
@@ -65,6 +67,7 @@ export class Release {
                 upc: null,
                 coverLinkId: null,
                 notes: null,
+                genres: ReleaseGenres.none(),
                 celebratedAt: null,
                 createdAt: now,
                 updatedAt: now,
@@ -116,6 +119,14 @@ export class Release {
 
     notes(): string | null {
         return this.fields.notes;
+    }
+
+    genres(): ReleaseGenres {
+        return this.fields.genres;
+    }
+
+    classify(genres: ReleaseGenres, now: Instant): void {
+        this.fields = { ...this.fields, genres, updatedAt: now };
     }
 
     celebratedAt(): Instant | null {

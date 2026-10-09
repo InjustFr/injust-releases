@@ -1,10 +1,13 @@
 import type { Release } from '../../Domain/Catalog/Release';
+import type { Contributor } from '../../Domain/Credits/Contributor';
+import { SongCredits } from '../../Domain/Credits/SongCredits';
 import type { FileLink } from '../../Domain/Library/FileLink';
 import type { LibraryRoot } from '../../Domain/Library/LibraryRoot';
 import { LinkTargetType, type LinkTarget } from '../../Domain/Library/LinkTarget';
 import { ReleaseOrder } from '../../Domain/Catalog/ReleaseOrder';
 import { NeededBy, type NeededByDay, type NeededByDays } from '../../Domain/Planning/NeededBy';
 import { Plan } from '../../Domain/Planning/Plan';
+import type { ArtistIdentity } from '../../Domain/Preferences/ArtistIdentity';
 import type { PublishingSettings } from '../../Domain/Preferences/PublishingSettings';
 import type { Post } from '../../Domain/Publishing/Post';
 import type { PublishingPlan } from '../../Domain/Publishing/PublishingPlan';
@@ -46,6 +49,10 @@ export class CatalogIndex {
     private readonly promotions: ReadonlyMap<string, SongPromotion>;
     readonly publishingSettings: PublishingSettings;
     readonly zone: string;
+    readonly artist: ArtistIdentity;
+    private readonly contributorList: readonly Contributor[];
+    private readonly contributorsById: ReadonlyMap<string, Contributor>;
+    private readonly creditsBySong: ReadonlyMap<string, SongCredits>;
 
     constructor(snapshot: CatalogSnapshot) {
         this.ordered = [...snapshot.releases].sort(ReleaseOrder.byDate);
@@ -57,6 +64,10 @@ export class CatalogIndex {
         this.promotions = new Map(snapshot.promotions.map((promotion) => [promotion.songId(), promotion]));
         this.publishingSettings = snapshot.publishing;
         this.zone = snapshot.zone;
+        this.artist = snapshot.artist;
+        this.contributorList = snapshot.contributors;
+        this.contributorsById = new Map(snapshot.contributors.map((contributor) => [contributor.id(), contributor]));
+        this.creditsBySong = new Map(snapshot.credits.map((credits) => [credits.songId(), credits]));
         this.linksById = new Map(snapshot.links.map((link) => [link.id(), link]));
         this.rootList = snapshot.roots;
         this.rootsById = new Map(snapshot.roots.map((root) => [root.id(), root]));
@@ -132,6 +143,22 @@ export class CatalogIndex {
             this.publishingCache = cache;
         }
         return cache.plan;
+    }
+
+    contributors(): readonly Contributor[] {
+        return this.contributorList;
+    }
+
+    people(): ReadonlyMap<string, Contributor> {
+        return this.contributorsById;
+    }
+
+    creditsOf(songId: Id<'Song'>): SongCredits {
+        return this.creditsBySong.get(songId) ?? SongCredits.empty(songId);
+    }
+
+    allCredits(): SongCredits[] {
+        return [...this.creditsBySong.values()];
     }
 
     promotionOf(songId: Id<'Song'>): SongPromotion | null {

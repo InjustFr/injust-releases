@@ -1,0 +1,27 @@
+import type { ContributorsView } from '../../../../contract/views';
+import type { ContributorRepository } from '../../../Domain/Credits/ContributorRepository';
+import type { Today } from '../../Today';
+import type { Transaction } from '../../Transaction';
+import { ContributorRules } from '../ContributorRules';
+import type { ListContributorsHandler } from '../ListContributors/ListContributorsHandler';
+import type { EditContributor } from './EditContributor';
+
+export class EditContributorHandler {
+    constructor(
+        private readonly contributors: ContributorRepository,
+        private readonly transaction: Transaction,
+        private readonly today: Today,
+        private readonly list: ListContributorsHandler,
+    ) {}
+
+    handle(command: EditContributor): ContributorsView {
+        const now = this.today.now();
+        this.transaction.run(() => {
+            const contributor = this.contributors.get(command.id);
+            contributor.edit(command, now);
+            ContributorRules.ensureUnique(contributor, this.contributors);
+            this.contributors.save(contributor);
+        });
+        return this.list.handle();
+    }
+}

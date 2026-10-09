@@ -1,7 +1,10 @@
 import type { Release } from '../Domain/Catalog/Release';
+import type { Contributor } from '../Domain/Credits/Contributor';
+import type { SongCredits } from '../Domain/Credits/SongCredits';
 import type { FileLink } from '../Domain/Library/FileLink';
 import type { LibraryRoot } from '../Domain/Library/LibraryRoot';
 import type { Plan } from '../Domain/Planning/Plan';
+import type { ArtistIdentity } from '../Domain/Preferences/ArtistIdentity';
 import type { PublishingSettings } from '../Domain/Preferences/PublishingSettings';
 import type { Post } from '../Domain/Publishing/Post';
 import type { SongPromotion } from '../Domain/Publishing/SongPromotion';
@@ -17,4 +20,7 @@ export interface CatalogSnapshot {
     readonly promotions: readonly SongPromotion[];
     readonly publishing: PublishingSettings;
     readonly zone: string;
+    readonly contributors: readonly Contributor[];
+    readonly credits: readonly SongCredits[];
+    readonly artist: ArtistIdentity;
 }

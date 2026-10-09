@@ -1,5 +1,6 @@
 import type { Id } from '../Shared/Id';
 import type { Isrc } from './Isrc';
+import type { Iswc } from './Iswc';
 import type { Song } from './Song';
 
 export interface SongRepository {
@@ -10,4 +11,5 @@ export interface SongRepository {
     getByStage(stageId: Id<'Stage'>): Song;
     all(): Song[];
     byIsrc(isrc: Isrc): Song | null;
+    byIswc(iswc: Iswc): Song | null;
 }

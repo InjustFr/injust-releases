@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ArtistIdentity } from '../../../../src/main/Domain/Preferences/ArtistIdentity';
 import { BackupPolicy } from '../../../../src/main/Domain/Preferences/BackupPolicy';
 import { BackupNotConfigured } from '../../../../src/main/Domain/Preferences/Exception/BackupNotConfigured';
 import { Preferences, type PreferencesState } from '../../../../src/main/Domain/Preferences/Preferences';
@@ -14,6 +15,7 @@ const defaults = (overrides: Partial<PreferencesState> = {}): Preferences =>
         lastBackupError: null,
         onboardedAt: null,
         publishing: PublishingSettings.defaults(),
+        artist: ArtistIdentity.none(),
         ...overrides,
     });
 

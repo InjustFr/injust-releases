@@ -110,6 +110,7 @@
         "legend": "Les titres foncent à mesure que les morceaux avancent.",
         "totalTime": "Durée totale {duration}",
         "phonogram": "{year} Injust",
+        "phonogramArtist": "{year} {artist}",
         "upcNone": "UPC pas encore attribué",
         "upcAria": "UPC {digits}",
         "addSongs": "Ajouter des morceaux",

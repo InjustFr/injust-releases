@@ -181,6 +181,19 @@ export const songDetail = (over: Partial<SongDetailView> = {}): SongDetailView =
     promotion: promotedSong(),
     posts: [],
     results: null,
+    metadata: {
+        versionLabel: null,
+        language: null,
+        explicit: null,
+        instrumental: false,
+        previewStartSeconds: null,
+        iswc: null,
+        publisher: null,
+        followPhono: false,
+    },
+    lyrics: null,
+    credits: { writers: [], credits: [] },
+    sacemDeclaredOn: null,
     ...over,
 });
 

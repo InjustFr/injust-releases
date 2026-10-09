@@ -1,7 +1,9 @@
 import type {
     Appearance,
     BackupReportView,
+    ContributorsView,
     CreatedView,
+    CreditRole,
     DayString,
     DialogResultView,
     ExportReportView,
@@ -22,10 +24,12 @@ import type {
     PromotionReviewView,
     PublishingView,
     ReleaseDetailView,
+    ReleaseSheetView,
     ReleasesView,
     ReleaseType,
     RestoreRequestView,
     SavedPluginView,
+    SavedSheetView,
     SessionView,
     SettingsView,
     SongDetailView,
@@ -144,6 +148,8 @@ export const ROW_MENU_IDS = [
     'unmatch-row',
     'remove-import',
     'review-songs',
+    'copy-field',
+    'edit-field',
 ] as const;
 
 export type RowMenuId = (typeof ROW_MENU_IDS)[number];
@@ -304,6 +310,47 @@ export interface ChannelMap {
     'unmatch-stat-row': { request: { rowId: string }; response: StatsView };
     'rematch-stat-rows': { request: Record<string, never>; response: StatsView };
     'show-promotion-review': { request: { releaseId: string }; response: PromotionReviewView };
+    'show-release-sheet': { request: { releaseId: string }; response: ReleaseSheetView };
+    'save-release-sheet': { request: { releaseId: string }; response: { canceled: true } | SavedSheetView };
+    'edit-artist-identity': { request: { artistName: string | null; labelName: string | null }; response: SettingsView };
+    'edit-release-genres': { request: { releaseId: string; genre: string | null; subgenre: string | null }; response: ReleaseDetailView };
+    'edit-song-metadata': {
+        request: {
+            songId: string;
+            versionLabel: string | null;
+            language: string | null;
+            explicit: boolean | null;
+            instrumental: boolean;
+            previewStartSeconds: number | null;
+            iswc: string | null;
+            publisher: string | null;
+            followPhono: boolean;
+        };
+        response: SongDetailView;
+    };
+    'edit-song-lyrics': { request: { songId: string; lyrics: string | null }; response: SongDetailView };
+    'record-sacem-declaration': { request: { songId: string; on: DayString | null }; response: SongDetailView };
+    'list-contributors': { request: Record<string, never>; response: ContributorsView };
+    'create-contributor': { request: ContributorRequest & { id?: string }; response: ContributorsView };
+    'edit-contributor': { request: ContributorRequest & { id: string }; response: ContributorsView };
+    'delete-contributor': { request: { id: string }; response: ContributorsView };
+    'set-song-credits': {
+        request: {
+            songId: string;
+            writers: { contributorId: string; lyrics: boolean; music: boolean; shareBp: number | null }[];
+            credits: { contributorId: string; role: CreditRole; instrument: string | null }[];
+        };
+        response: SongDetailView;
+    };
+}
+
+export interface ContributorRequest {
+    creditedName: string;
+    legalName: string | null;
+    isSelf: boolean;
+    sacemMember: boolean;
+    ipi: string | null;
+    coad: string | null;
 }
 
 export const CHANNELS = {
@@ -402,6 +449,18 @@ export const CHANNELS = {
     'unmatch-stat-row': 'command',
     'rematch-stat-rows': 'command',
     'show-promotion-review': 'query',
+    'show-release-sheet': 'query',
+    'save-release-sheet': 'action',
+    'edit-artist-identity': 'command',
+    'edit-release-genres': 'command',
+    'edit-song-metadata': 'command',
+    'edit-song-lyrics': 'command',
+    'record-sacem-declaration': 'command',
+    'list-contributors': 'query',
+    'create-contributor': 'command',
+    'edit-contributor': 'command',
+    'delete-contributor': 'command',
+    'set-song-credits': 'command',
 } as const satisfies Record<keyof ChannelMap, ChannelKind>;
 
 export type ChannelName = keyof ChannelMap;

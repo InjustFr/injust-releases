@@ -10,6 +10,7 @@ export const NotFoundSubject = {
     Post: 'post',
     StatImport: 'stat_import',
     StatRow: 'stat_row',
+    Contributor: 'contributor',
 } as const;
 export type NotFoundSubject = (typeof NotFoundSubject)[keyof typeof NotFoundSubject];
 
