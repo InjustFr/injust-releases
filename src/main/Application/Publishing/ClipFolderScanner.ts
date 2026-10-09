@@ -1,5 +1,6 @@
 import { NotADirectory } from '../../Domain/Library/Exception/NotADirectory';
 import { PathNotFound } from '../../Domain/Library/Exception/PathNotFound';
+import { LibraryPath } from '../../Domain/Library/LibraryPath';
 import { FileType, FileTypes } from '../../Domain/Library/FileType';
 import { CLIP_IMPORT_DEPTH, CLIP_IMPORT_ENTRIES } from '../../Domain/Publishing/PublishingConstants';
 import type { FileSystem } from '../Library/FileSystem';
@@ -40,7 +41,7 @@ export class ClipFolderScanner {
         const files = await Promise.all(
             videos.map(async (entry): Promise<ScannedClip | null> => {
                 const file = await ReadablePaths.read(this.fileSystem, entry.path);
-                return file === null || file.isDirectory
+                return file === null || file.isDirectory || file.path !== LibraryPath.normalize(entry.path)
                     ? null
                     : { path: file.path, relative: entry.path.slice(folder.path.length + 1), size: file.sizeBytes };
             }),

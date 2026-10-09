@@ -76,9 +76,10 @@ describe('Footage use cases (J1–J12)', () => {
     });
 
     describe('import from a folder (J4, J5)', () => {
-        it('previews the videos with their guesses and probes, skipping hidden folders, packages and other files', async () => {
+        it('previews the videos with their guesses and probes, skipping hidden folders, packages, other files and aliases', async () => {
             writeMp4(app.dir.join('Elsewhere', 'real.mov'));
             symlinkSync(app.dir.join('Elsewhere', 'real.mov'), join(folder, 'link.mov'));
+            symlinkSync(join(folder, 'snh_gtr_take1.mov'), join(folder, 'alias.mov'));
             await app.data('link-files', { target: { type: 'song', id: snh }, paths: [join(folder, 'snh_gtr_take2.mov')], kind: null });
             const preview = await app.data('preview-clip-import', { target: { type: 'step', id: shoot }, folder });
             expect([preview.folder, preview.target, preview.truncated, preview.folderLinked]).toEqual([
@@ -96,7 +97,6 @@ describe('Footage use cases (J1–J12)', () => {
                 'B roll/rain 2.mp4': ['new', null, 'mood_broll', 'B roll'],
                 'broll_rain.mov': ['new', null, 'mood_broll', ''],
                 'IMG_4411.MOV': ['new', null, null, ''],
-                'link.mov': ['new', null, null, ''],
                 'snh perf chorus.mov': ['new', snh, 'performance', ''],
                 'snh_gtr_take1.mov': ['new', snh, 'guitar_playthrough', ''],
                 'snh_gtr_take2.mov': ['in_library', null, null, ''],
@@ -107,6 +107,26 @@ describe('Footage use cases (J1–J12)', () => {
                 probe: null,
                 inLibraryAs: { target: 'She Needs Help' },
             });
+            const report = await app.data('import-clips', {
+                target: { type: 'step', id: shoot },
+                folder,
+                linkFolder: false,
+                files: [
+                    { path: 'alias.mov', songId: null, kind: null },
+                    { path: 'link.mov', songId: null, kind: null },
+                    { path: 'snh_gtr_take1.mov', songId: snh, kind: 'guitar_playthrough' },
+                ],
+            });
+            expect([report.imported, report.skipped]).toEqual([
+                1,
+                [
+                    { path: 'alias.mov', reason: 'gone' },
+                    { path: 'link.mov', reason: 'gone' },
+                ],
+            ]);
+            const footage = await app.data('show-footage', {});
+            expect(clip(footage, 'snh_gtr_take1.mov').kind).toBe('guitar_playthrough');
+            expect(footage.clips.map((entry) => entry.link.name)).toEqual(['snh_gtr_take1.mov', 'snh_gtr_take2.mov']);
         });
 
         it('imports what is still there with the tags kept, links the folder once, reads nothing back into the folder, and undoes', async () => {
