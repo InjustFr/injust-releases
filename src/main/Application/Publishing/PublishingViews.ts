@@ -167,8 +167,16 @@ export class PublishingViews {
         if (kind === null || song === null || step.deadline(release.releaseOn()) === null) {
             return null;
         }
-        const other = this.plan.post(PostKey.step(step.id()))?.inReleaseWeekOf ?? null;
-        return { kind, song: songRef(song), inReleaseWeekOf: other === null ? null : releaseRef(other, this.today) };
+        const planned = this.plan.post(PostKey.step(step.id()));
+        const other = planned?.inReleaseWeekOf ?? null;
+        return {
+            kind,
+            song: songRef(song),
+            inReleaseWeekOf: other === null ? null : releaseRef(other, this.today),
+            clips: planned === null ? [] : this.footage.clipRefs(planned),
+            stockLeft: planned?.stockLeft ?? null,
+            clipNote: planned === null ? null : this.footage.clipNote(planned),
+        };
     }
 
     page(releases: ShootReadings): PublishingView {

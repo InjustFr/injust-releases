@@ -334,6 +334,27 @@ describe('Footage use cases (J1–J12)', () => {
             expect(clip(view, 'snh_gtr_take1.mov')).toMatchObject({ state: 'ready', pickedFor: null });
         });
 
+        it('J12 a posting step carries its clip line on the release plan and on What’s next', async () => {
+            const videoPosted = await studio.planStep(ep, 'video_posted');
+            const nextVideo = async () => {
+                const next = await app.data('show-next', {});
+                const found = [...next.overdue, ...next.thisWeek, ...next.nextWeek, ...next.later].find(
+                    (item) => item.kind === 'step' && item.id === videoPosted.id,
+                );
+                return found?.kind === 'step' ? found.video : undefined;
+            };
+            const planVideo = async () => (await studio.release(ep)).plan.steps.find((step) => step.id === videoPosted.id)?.video;
+            expect(await planVideo()).toMatchObject({ kind: 'performance', clips: [], stockLeft: 1, clipNote: 'pick' });
+            expect(await nextVideo()).toMatchObject({ kind: 'performance', clips: [], stockLeft: 1, clipNote: 'pick' });
+            await app.data('pick-clip', { linkId: perf, postKey: `s:${videoPosted.id}` });
+            const picked = { clips: [{ linkId: perf, name: 'snh perf chorus.mov', missing: false }], stockLeft: 0, clipNote: null };
+            expect(await planVideo()).toMatchObject(picked);
+            expect(await nextVideo()).toMatchObject(picked);
+            await app.data('unpick-clip', { linkId: perf });
+            await app.data('mark-clip-used', { linkId: perf, on: '2027-08-19' });
+            expect(await nextVideo()).toMatchObject({ clips: [], stockLeft: 0, clipNote: 'none_left' });
+        });
+
         it('J7 a clip is used while its post is done, and never picked again until marked unused', async () => {
             await app.data('pick-clip', { linkId: take1, postKey: 'r:2027-08-24' });
             await app.data('set-post-status', { key: 'r:2027-08-24', status: 'done' });

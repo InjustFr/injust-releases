@@ -171,3 +171,55 @@ test('the song page counts its clips and imports more from its Footage fact', as
     await page.locator('.song-footage').getByRole('button', { name: 'Open Footage' }).click();
     await expect(page.getByRole('tab', { name: /Footage/u })).toHaveAttribute('data-state', 'active');
 });
+
+test('a posting step shows its clip line on What’s next and on the release plan, and the Show filter names every option (J12)', async () => {
+    test.setTimeout(120_000);
+    const sandbox = createSandbox();
+    try {
+        const world = await seedFootage(sandbox);
+        const app = await launch(sandbox, { now: FOOTAGE_NOW });
+        try {
+            const page = await mainWindow(app);
+            await call(page, 'import-clips', {
+                target: { type: 'step', id: world.shootId },
+                folder: world.folder,
+                linkFolder: false,
+                files: [
+                    { path: 'snh_gtr_take1.mov', songId: world.ids.songs.snh, kind: 'guitar_playthrough' },
+                    { path: 'snh perf chorus.mov', songId: world.ids.songs.snh, kind: 'performance' },
+                ],
+            });
+            const next = await call(page, 'show-next', {});
+            const step = [...next.overdue, ...next.thisWeek, ...next.nextWeek, ...next.later].find(
+                (item) => item.kind === 'step' && item.overdue && item.video?.kind === 'performance',
+            );
+            expect(step?.kind).toBe('step');
+            const stepId = step?.kind === 'step' ? step.id : '';
+            const releaseId = step?.kind === 'step' ? step.release.id : '';
+            const footage = await call(page, 'show-footage', {});
+            const chorus = footage.clips.find((clip) => clip.link.name === 'snh perf chorus.mov')?.link.id ?? '';
+            await call(page, 'set-post-clips', { postKey: `s:${stepId}`, linkIds: [chorus] });
+
+            await openPage(page, '#/');
+            await page.reload();
+            await page.getByRole('dialog').getByRole('button', { name: 'Continue' }).click();
+            const agendaRow = page.locator('[data-agenda-row]').filter({ hasText: 'Clip or live video posted' });
+            await expect(agendaRow.locator('[data-clip-line]')).toHaveText('Clip: snh perf chorus.mov.');
+            await agendaRow.getByRole('button', { name: 'More actions' }).click();
+            await expect(page.getByRole('menuitem', { name: 'Pick clips…' })).toBeVisible();
+            await page.keyboard.press('Escape');
+
+            await openPage(page, `#/releases/${releaseId}?tab=plan`);
+            const planRow = page.locator(`#step-${stepId}`);
+            await expect(planRow.locator('[data-clip-line]')).toHaveText('Clip: snh perf chorus.mov.');
+
+            await openPage(page, '#/publishing?tab=footage');
+            await page.getByRole('combobox', { name: 'Show' }).click();
+            await expect(page.getByRole('option')).toHaveText(['All', 'Ready', 'Picked', 'Used', 'Not sorted']);
+        } finally {
+            await app.close();
+        }
+    } finally {
+        sandbox.dispose();
+    }
+});

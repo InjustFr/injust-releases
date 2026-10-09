@@ -317,6 +317,9 @@ export interface StepVideoView {
     kind: PostKind;
     song: SongRefView;
     inReleaseWeekOf: ReleaseRefView | null;
+    clips: ClipRefView[];
+    stockLeft: number | null;
+    clipNote: ClipNote | null;
 }
 
 export interface SharedShootView {
@@ -391,7 +394,7 @@ export type AgendaItemView =
           status: WorkStatus;
           overdue: boolean;
           gate: GateView | null;
-          video: { kind: PostKind; song: SongRefView } | null;
+          video: Omit<StepVideoView, 'inReleaseWeekOf'> | null;
       }
     | {
           kind: 'stage';

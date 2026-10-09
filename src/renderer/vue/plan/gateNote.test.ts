@@ -283,7 +283,10 @@ describe('posting-step notes', () => {
         const id = '01J0000000000000000000000A';
         expect(
             stepNotes(
-                step({ templateKey: 'cover_reveal', video: { kind: 'cover_reveal', song: song5, inReleaseWeekOf: null } }),
+                step({
+                    templateKey: 'cover_reveal',
+                    video: { kind: 'cover_reveal', song: song5, inReleaseWeekOf: null, clips: [], stockLeft: null, clipNote: null },
+                }),
                 release,
                 format,
             ),
@@ -299,7 +302,10 @@ describe('posting-step notes', () => {
 
     it('adds the other release whose week the video falls in', () => {
         const notes = stepNotes(
-            step({ templateKey: 'snippet_posted', video: { kind: 'teaser_snippet', song: song5, inReleaseWeekOf: ep } }),
+            step({
+                templateKey: 'snippet_posted',
+                video: { kind: 'teaser_snippet', song: song5, inReleaseWeekOf: ep, clips: [], stockLeft: null, clipNote: null },
+            }),
             release,
             format,
         );

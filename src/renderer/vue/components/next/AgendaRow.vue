@@ -58,6 +58,18 @@ const videoLine = (item: StepItem): string | null => {
     const kind = t(`postKinds.${video.kind}.name`);
     return item.release.type === 'single' ? t('next.stepVideo', { kind }) : t('next.stepVideoSong', { kind, song: video.song.title });
 };
+const stepPost = (item: StepItem) =>
+    item.video === null
+        ? null
+        : {
+              key: `s:${item.id}`,
+              day: item.deadline,
+              kind: item.video.kind,
+              song: item.video.song,
+              clips: item.video.clips,
+              clipNote: item.video.clipNote,
+              stockLeft: item.video.stockLeft,
+          };
 const rowLabel = (row: AgendaRowModel): string =>
     row.kind === 'step'
         ? stepTitle(row.item)
@@ -135,6 +147,16 @@ function stepMenu(item: StepItem): MenuEntry[] {
             },
         },
     );
+    const post = stepPost(item);
+    if (post !== null) {
+        entries.push({
+            id: 'pick-clip',
+            label: t('footage.post.menuPick'),
+            run: () => {
+                footageDialogs.pick(pickTargetOf(post), post.day);
+            },
+        });
+    }
     return entries;
 }
 
@@ -245,6 +267,7 @@ function onKeydown(event: KeyboardEvent): void {
 const menu = computed(() =>
     props.row.kind === 'step' ? stepMenu(props.row.item) : props.row.kind === 'post' ? postMenu(props.row.item) : stageMenu(props.row.item),
 );
+const stepClipPost = computed(() => (props.row.kind === 'step' ? stepPost(props.row.item) : null));
 const count = computed(() => (props.row.kind === 'step' ? gateCount(props.row.item.gate) : null));
 const automatic = computed(() => (props.row.kind === 'step' ? automaticNote(props.row.item.gate) : null));
 </script>
@@ -304,6 +327,7 @@ const automatic = computed(() => (props.row.kind === 'step' ? automaticNote(prop
                         </RouterLink>
                     </span>
                     <span v-if="videoLine(row.item) !== null" class="agenda-row__sub agenda-row__video">{{ videoLine(row.item) }}</span>
+                    <PostClipLine v-if="stepClipPost !== null" :post="stepClipPost" />
                 </template>
                 <template v-else-if="row.kind === 'post'">
                     <RouterLink class="agenda-row__title" :to="{ ...postLink(row.item), query: { edit: '1' } }">{{

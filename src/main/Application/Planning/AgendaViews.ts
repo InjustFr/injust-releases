@@ -1,4 +1,4 @@
-import type { AgendaItemView, PostKind, SongRefView, SongSummaryView } from '../../../contract/views';
+import type { AgendaItemView, SongSummaryView, StepVideoView } from '../../../contract/views';
 import type { Release } from '../../Domain/Catalog/Release';
 import { AgendaBucket, AgendaWindow } from '../../Domain/Planning/AgendaWindow';
 import type { GatedStage } from '../../Domain/Planning/Gate';
@@ -144,9 +144,11 @@ export class AgendaViews {
         return this.releases.publishing().videosToday();
     }
 
-    private videoOf(release: Release, step: PlanStep): { kind: PostKind; song: SongRefView } | null {
+    private videoOf(release: Release, step: PlanStep): Omit<StepVideoView, 'inReleaseWeekOf'> | null {
         const video = this.releases.publishing().video(release, step);
-        return video === null ? null : { kind: video.kind, song: video.song };
+        return video === null
+            ? null
+            : { kind: video.kind, song: video.song, clips: video.clips, stockLeft: video.stockLeft, clipNote: video.clipNote };
     }
 
     private postEntries(): AgendaEntry[] {

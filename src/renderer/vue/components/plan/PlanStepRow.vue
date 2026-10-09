@@ -10,14 +10,17 @@ import RowMenu from '../ui/RowMenu.vue';
 import StatusCheck from '../ui/StatusCheck.vue';
 import FileChip from '../files/FileChip.vue';
 import MarkSingleMenu from '../release/MarkSingleMenu.vue';
+import PostClipLine from '../footage/PostClipLine.vue';
 import { addDays, daysBetween, localToday, relativeDay } from '../../dates/days';
 import { automaticNote, clipCount, gateCount, reviewNotes, stepNotes, type StepNote } from '../../plan/gateNote';
+import { pickTargetOf } from '../../footage/pick';
 import { takesClips } from '../../footage/steps';
 import { isClosedStatus } from '../../plan/weeks';
 import { SEPARATOR, type MenuEntry } from '../../ui/menu';
 import { useClipImport } from '../../composables/useClipImport';
 import { useContextMenu } from '../../composables/useContextMenu';
 import { useDayFormat } from '../../composables/useDayFormat';
+import { useFootageDialogs } from '../../composables/useFootageDialogs';
 import { useDropTarget } from '../../composables/useDropTarget';
 import { useFileActions } from '../../composables/useFileActions';
 import { useLocate } from '../../composables/useLocate';
@@ -52,6 +55,7 @@ const locate = useLocate();
 const review = usePromotionReview();
 const statText = useStatText();
 const clipImport = useClipImport();
+const footageDialogs = useFootageDialogs();
 const drop = useDropTarget((paths) => page.linkToStep(props.step, paths));
 
 const release = computed(() => page.release.value);
@@ -88,6 +92,20 @@ const clips = computed(() => {
     return note === null ? null : t(note.key, note.params, note.count ?? 0);
 });
 const automatic = computed(() => automaticNote(props.step.gate));
+const clipPost = computed(() => {
+    const { video, deadline } = props.step;
+    return video === null || deadline === null
+        ? null
+        : {
+              key: `s:${props.step.id}`,
+              day: deadline,
+              kind: video.kind,
+              song: video.song,
+              clips: video.clips,
+              clipNote: video.clipNote,
+              stockLeft: video.stockLeft,
+          };
+});
 
 const lateDays = computed(() =>
     props.step.overdue && props.step.deadline !== null ? Math.max(1, daysBetween(props.step.deadline, today.value)) : null,
@@ -187,6 +205,16 @@ const menu = computed<MenuEntry[]>(() => {
               },
         { id: 'link-files', label: t('plan.menu.link'), keys: 'L', run: () => void page.linkToStep(props.step) },
     );
+    const post = clipPost.value;
+    if (post !== null) {
+        entries.push({
+            id: 'pick-clip',
+            label: t('footage.post.menuPick'),
+            run: () => {
+                footageDialogs.pick(pickTargetOf(post), post.day);
+            },
+        });
+    }
     if (takesClips(props.step.templateKey)) {
         entries.push({
             id: 'import-clips',
@@ -340,6 +368,7 @@ function pressChip(file: FileLinkView): void {
             </p>
             <p v-if="notes.length === 0 && step.notes !== null" class="step-row__note step-row__note--own">{{ step.notes }}</p>
             <p v-if="clips !== null" class="step-row__note step-row__note--clips">{{ clips }}</p>
+            <PostClipLine v-if="clipPost !== null" :post="clipPost" />
             <div v-if="step.files.length > 0" class="step-row__files">
                 <FileChip
                     v-for="file in step.files"

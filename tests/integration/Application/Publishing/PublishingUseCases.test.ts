@@ -331,6 +331,9 @@ describe('Publishing use cases', () => {
             expect(cover?.kind === 'step' ? cover.video : null).toEqual({
                 kind: 'cover_reveal',
                 song: { id: lsfu, title: 'Life’s So Fucked Up' },
+                clips: [],
+                stockLeft: null,
+                clipNote: null,
             });
             expect(next.overdue.some((item) => item.kind === 'post')).toBe(false);
             await app.data('set-post-status', { key: 'r:2027-07-01', status: 'done' });
@@ -354,6 +357,9 @@ describe('Publishing use cases', () => {
                 kind: 'teaser_snippet',
                 song: { id: lsfu, title: 'Life’s So Fucked Up' },
                 inReleaseWeekOf: null,
+                clips: [],
+                stockLeft: null,
+                clipNote: null,
             });
             expect(release.plan.steps.find((step) => step.templateKey === 'mix_approved')?.video).toBeNull();
             const empty = await studio.createRelease('Empty', 'single', '2027-10-01');
