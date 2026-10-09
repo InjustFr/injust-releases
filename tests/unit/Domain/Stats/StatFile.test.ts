@@ -241,4 +241,27 @@ describe('StatFile variants (N2, N4)', () => {
         const text = ['date,streams', ...Array.from({ length: 50_001 }, () => '2026-07-10,1')].join('\n');
         expect(refusal(() => parse('big.csv', text))).toBe('stats.too_large {"name":"big.csv"}');
     });
+
+    it('refuses 25 million short lines as soon as the row limit passes, without building them all', () => {
+        const text = `Date,Streams\n${'a\n'.repeat(25_000_000)}`;
+        const started = performance.now();
+        expect(refusal(() => parse('bomb.csv', text))).toBe('stats.too_large {"name":"bomb.csv"}');
+        expect(performance.now() - started).toBeLessThan(2_000);
+    });
+
+    it('refuses a file whose quote is never closed, instead of merging the rows after it', () => {
+        expect(refusal(() => parse('x.csv', 'date,streams\n"2026-01-01,5\n2026-01-02,6\n'))).toBe(
+            'stats.unreadable.malformed {"name":"x.csv"}',
+        );
+    });
+
+    it('reads a date only when the whole value is one', () => {
+        const header = 'date,listeners,monthly listeners,monthly active listeners,super listeners,streams,playlist adds,saves,followers';
+        const file = parse(
+            'ExampleArtist-audience-timeline.csv',
+            `${header}\n2026-07-10,1,1,1,1,5,1,1,1\n2026-07-11 extra,1,1,1,1,6,1,1,1\n2026-07-12T10:00:00Z,1,1,1,1,7,1,1,1\n`,
+        );
+        expect(file.records.map((record) => record.day?.toString())).toEqual(['2026-07-10', '2026-07-12']);
+        expect(file.unreadableValues).toBe(1);
+    });
 });

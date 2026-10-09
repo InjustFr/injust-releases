@@ -99,7 +99,7 @@ export const StatValues = {
     },
 
     iso(raw: string): Day | null {
-        const match = /^(\d{4})-(\d{2})-(\d{2})/u.exec(raw.trim());
+        const match = /^(\d{4})-(\d{2})-(\d{2})(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/u.exec(raw.trim());
         return match === null ? null : dayOf(Number(match[1]), Number(match[2]), Number(match[3]));
     },
 

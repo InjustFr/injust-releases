@@ -131,6 +131,7 @@
             "encrypted_zip": "{name} is protected by a password.",
             "compression": "{name} uses a zip format the app can’t read: unzip it in the Finder and import the CSV.",
             "long_name": "A file in {name} has a name longer than 255 characters: unzip it in the Finder and import the CSV.",
+            "malformed": "{name} has a quote that is never closed: download it again.",
             "missing": "{name} can’t be read: it was moved, renamed or deleted."
         },
         "ambiguous_dates": "{name} mixes day/month and month/day dates. Download it again without opening it in Excel.",

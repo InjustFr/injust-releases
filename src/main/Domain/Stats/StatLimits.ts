@@ -1,6 +1,8 @@
 export const STATS_FILES_MAX = 20;
 export const STATS_FILE_BYTES_MAX = 20 * 1024 * 1024;
 export const STATS_ROWS_MAX = 50_000;
+export const STATS_COLUMNS_MAX = 500;
+export const STATS_FIELD_MAX = 100_000;
 export const STATS_ZIP_ENTRIES_MAX = 100;
 export const STATS_ENTRY_NAME_MAX = 255;
 export const STATS_ZIP_BYTES_MAX = 50 * 1024 * 1024;

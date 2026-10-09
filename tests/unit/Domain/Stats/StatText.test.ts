@@ -1,3 +1,4 @@
+import { STATS_COLUMNS_MAX, STATS_FIELD_MAX } from '../../../../src/main/Domain/Stats/StatLimits';
 import { describe, expect, it } from 'vitest';
 import { StatText } from '../../../../src/main/Domain/Stats/StatText';
 
@@ -32,19 +33,39 @@ describe('StatText (N2)', () => {
 
     it('parses RFC 4180: quoted commas, doubled quotes, line breaks, CRLF, ragged rows and blank lines', () => {
         const text = 'a,b,c\r\n"x, y","say ""hi""","two\nlines"\r\n\r\n1,2\n3,4,5,6\n';
-        expect(StatText.rows(text, ',')).toEqual([
+        expect(StatText.rows(text, ',').rows).toEqual([
             ['a', 'b', 'c'],
             ['x, y', 'say "hi"', 'two\nlines'],
             ['1', '2'],
             ['3', '4', '5', '6'],
         ]);
-        expect(StatText.rows('a;b\n1;2', ';')).toEqual([
+        expect(StatText.rows('a;b\n1;2', ';').rows).toEqual([
             ['a', 'b'],
             ['1', '2'],
         ]);
-        expect(StatText.rows('a,b\r1,2', ',')).toEqual([
+        expect(StatText.rows('a,b\r1,2', ',').rows).toEqual([
             ['a', 'b'],
             ['1', '2'],
         ]);
+    });
+
+    it('reports a quote that is never closed instead of swallowing the rest of the file', () => {
+        expect(StatText.rows('date,streams\n"2026-01-01,5\n2026-01-02,6\n', ',')).toMatchObject({ unterminated: true, overflow: false });
+        expect(StatText.rows('a,"b"\n1,2', ',')).toMatchObject({ unterminated: false });
+    });
+
+    it('stops as soon as a table passes its row, column or field limit', () => {
+        expect(StatText.rows('h\na\na\na\n', ',', 3)).toEqual({ rows: [], unterminated: false, overflow: true });
+        expect(StatText.rows('h\na\na\n', ',', 3).overflow).toBe(false);
+        expect(StatText.rows(`${','.repeat(STATS_COLUMNS_MAX)}\n`, ',').overflow).toBe(true);
+        expect(StatText.rows(`h\n${'x'.repeat(STATS_FIELD_MAX + 1)}\n`, ',').overflow).toBe(true);
+    });
+
+    it('reads a field of quotes after leading spaces in linear time', () => {
+        const size = Math.floor(STATS_FIELD_MAX / 2) - 1;
+        const started = performance.now();
+        const table = StatText.rows(`h,x\n${' '.repeat(size)}a${'"'.repeat(size)}`, ',');
+        expect(performance.now() - started).toBeLessThan(500);
+        expect(table.rows[1]?.[0]?.length).toBe(2 * size + 1);
     });
 });

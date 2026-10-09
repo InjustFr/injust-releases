@@ -11,7 +11,7 @@ const BEFORE = samplesFingerprint();
 
 const headersOf = (name: string): string[] => {
     const { text } = StatText.decode(sampleBytes(name));
-    return StatText.rows(text, StatText.delimiter(text))[0] ?? [];
+    return StatText.rows(text, StatText.delimiter(text)).rows[0] ?? [];
 };
 
 const refusal = (headers: readonly string[]): string => {

@@ -106,12 +106,16 @@ export class StatFile {
             throw new UnreadableStatsFile(name, UnreadableReason.Empty);
         }
         const delimiter = StatText.delimiter(text);
-        const [headers, ...rows] = StatText.rows(text.replace(/^\uFEFF/u, ''), delimiter);
+        const table = StatText.rows(text.replace(/^\uFEFF/u, ''), delimiter, STATS_ROWS_MAX + 1);
+        if (table.overflow) {
+            throw new StatsFileTooLarge(name);
+        }
+        if (table.unterminated) {
+            throw new UnreadableStatsFile(name, UnreadableReason.Malformed);
+        }
+        const [headers, ...rows] = table.rows;
         if (headers === undefined || headers.every((header) => header.trim() === '')) {
             throw new UnreadableStatsFile(name, UnreadableReason.NoHeader);
-        }
-        if (rows.length > STATS_ROWS_MAX) {
-            throw new StatsFileTooLarge(name);
         }
         const detected = FormatDetector.detect(headers);
         const reader = new Reader(detected.columns, delimiter === ';');

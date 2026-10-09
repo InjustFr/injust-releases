@@ -1,3 +1,5 @@
+import { STATS_COLUMNS_MAX, STATS_FIELD_MAX } from './StatLimits';
+
 export type EncodingNote = 'western';
 
 export type Delimiter = ',' | ';' | '\t';
@@ -5,6 +7,12 @@ export type Delimiter = ',' | ';' | '\t';
 export interface DecodedText {
     readonly text: string;
     readonly encodingNote: EncodingNote | null;
+}
+
+export interface TableText {
+    readonly rows: string[][];
+    readonly unterminated: boolean;
+    readonly overflow: boolean;
 }
 
 const DELIMITERS: readonly Delimiter[] = [',', ';', '\t'];
@@ -79,42 +87,61 @@ export const StatText = {
         return best;
     },
 
-    rows(text: string, delimiter: Delimiter): string[][] {
+    rows(text: string, delimiter: Delimiter, maxRows = Number.POSITIVE_INFINITY): TableText {
         const rows: string[][] = [];
         let row: string[] = [];
         let field = '';
         let quoted = false;
+        const state = { blank: true, hit: false };
         let index = 0;
-        const endRow = (): void => {
+        const pushField = (): void => {
             row.push(field);
             field = '';
+            state.blank = true;
+            if (row.length > STATS_COLUMNS_MAX) {
+                state.hit = true;
+            }
+        };
+        const append = (char: string): void => {
+            field += char;
+            if (state.blank && char.trim() !== '') {
+                state.blank = false;
+            }
+            if (field.length > STATS_FIELD_MAX) {
+                state.hit = true;
+            }
+        };
+        const endRow = (): void => {
+            pushField();
             if (row.length > 1 || (row[0] ?? '') !== '') {
                 rows.push(row);
+                if (rows.length > maxRows) {
+                    state.hit = true;
+                }
             }
             row = [];
         };
-        while (index < text.length) {
+        while (index < text.length && !state.hit) {
             const char = text[index] ?? '';
             if (quoted) {
                 if (char === '"') {
                     if (text[index + 1] === '"') {
-                        field += '"';
+                        append('"');
                         index += 2;
                         continue;
                     }
                     quoted = false;
                 } else {
-                    field += char;
+                    append(char);
                 }
                 index += 1;
                 continue;
             }
-            if (char === '"' && field.trim() === '') {
+            if (char === '"' && state.blank) {
                 field = '';
                 quoted = true;
             } else if (char === delimiter) {
-                row.push(field);
-                field = '';
+                pushField();
             } else if (char === '\r') {
                 endRow();
                 if (text[index + 1] === '\n') {
@@ -123,13 +150,16 @@ export const StatText = {
             } else if (char === '\n') {
                 endRow();
             } else {
-                field += char;
+                append(char);
             }
             index += 1;
         }
-        if (field !== '' || row.length > 0) {
+        if (state.hit) {
+            return { rows: [], unterminated: false, overflow: true };
+        }
+        if (field !== '' || row.length > 0 || quoted) {
             endRow();
         }
-        return rows;
+        return { rows, unterminated: quoted, overflow: state.hit };
     },
 };
