@@ -76,7 +76,7 @@
         "already_linked": "« {name} » est déjà lié ici.",
         "not_found_on_disk": "« {name} » est introuvable sur le disque.",
         "cannot_open": "macOS n’a pas pu ouvrir « {name} ».",
-        "not_openable": "Injust Releases n’ouvre pas ce type de fichier. Affiche « {name} » dans le Finder à la place.",
+        "not_openable": "Injust Release n’ouvre pas ce type de fichier. Affiche « {name} » dans le Finder à la place.",
         "not_playable": "« {name} » ne peut pas être lu ni prévisualisé ici. Ouvre-le dans son app par défaut.",
         "invalid_version": "La version doit être comprise entre 1 et 999."
     },
@@ -90,7 +90,7 @@
     "data": {
         "backup_folder_unavailable": "Impossible d’écrire les sauvegardes dans {folder}.",
         "backup_not_configured": "Choisis d’abord un dossier de sauvegarde.",
-        "not_an_export": "« {name} » n’est pas un export d’Injust Releases.",
+        "not_an_export": "« {name} » n’est pas un export d’Injust Release.",
         "newer_export": "Cet export vient d’une version plus récente de l’app (schéma {version}). Mets l’app à jour d’abord."
     },
     "post": {
@@ -109,8 +109,8 @@
     },
     "tasks": {
         "feed_unwritable": "Impossible d’écrire le fichier de tâches dans le dossier de données. Vérifie le disque, puis réactive le partage.",
-        "plugin_unavailable": "Le fichier du plugin manque dans cette copie de l’app. Réinstalle Injust Releases.",
-        "closed_later_in_injust": "Elle a été fermée dans Injust après que tu l’as rouverte."
+        "plugin_unavailable": "Le fichier du plugin manque dans cette copie de l’app. Réinstalle Injust Release.",
+        "closed_later_in_injust": "Elle a été fermée dans Injust Release après que tu l’as rouverte."
     },
     "stats": {
         "unknown_file": "Ce n’est pas un fichier de stats connu de l’app. Colonnes trouvées : {columns}.",

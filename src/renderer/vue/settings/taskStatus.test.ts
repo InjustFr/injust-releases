@@ -15,7 +15,7 @@ const clock = { when: (at: string) => `when(${at})`, day: (at: string) => `day($
 const view = (overrides: Partial<TaskSharingView> = {}): TaskSharingView => ({
     enabled: true,
     pluginAvailable: true,
-    feedFile: '~/Library/Application Support/Injust Releases/super-productivity/tasks.json',
+    feedFile: '~/Library/Application Support/Injust Release/super-productivity/tasks.json',
     lastFeedAt: '2027-07-01T07:00:00.000Z',
     lastSeenAt: null,
     lastAppliedAt: null,

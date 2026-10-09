@@ -1,13 +1,13 @@
 {
     "menu": {
         "app": {
-            "about": "About Injust Releases",
+            "about": "About Injust Release",
             "settings": "Settings…",
             "services": "Services",
-            "hide": "Hide Injust Releases",
+            "hide": "Hide Injust Release",
             "hideOthers": "Hide Others",
             "showAll": "Show All",
-            "quit": "Quit Injust Releases"
+            "quit": "Quit Injust Release"
         },
         "file": {
             "title": "File",
@@ -101,7 +101,7 @@
             "button": "Restore"
         },
         "logicFilter": "Logic Pro",
-        "exportFilter": "Injust export",
+        "exportFilter": "Injust Release export",
         "save-sp-plugin": {
             "title": "Save the Super Productivity plugin",
             "button": "Save"
@@ -120,15 +120,15 @@
     },
     "startup": {
         "newer": {
-            "message": "This database was written by a newer version of Injust Releases.",
+            "message": "This database was written by a newer version of Injust Release.",
             "detail": "Install the newer version to open it. Your data is unchanged."
         },
         "damaged": {
-            "message": "Injust Releases can’t open its database.",
+            "message": "Injust Release can’t open its database.",
             "detail": "The database failed its integrity check. Show it in Finder to keep a copy, then restore your data from an export."
         },
         "failed": {
-            "message": "Injust Releases couldn’t start.",
+            "message": "Injust Release couldn’t start.",
             "detail": "Something went wrong while it opened your data. Nothing was restored or replaced. Show the log file to see what happened, then try again."
         },
         "showInFinder": "Show in Finder",
@@ -168,7 +168,7 @@
             "tiktok": "TikTok",
             "youtube_shorts": "YouTube Shorts"
         },
-        "pluginFile": "Injust Releases for Super Productivity.zip"
+        "pluginFile": "Injust Release for Super Productivity.zip"
     },
     "sheetText": {
         "title": "{title}: release sheet",

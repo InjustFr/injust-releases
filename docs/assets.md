@@ -1,6 +1,6 @@
 # Assets and licences
 
-Every visual and sound asset shipped with Injust Releases, with its source and licence. No AI-generated images. The app ships no sound of its own: the player only plays Louis's linked files.
+Every visual and sound asset shipped with Injust Release, with its source and licence. No AI-generated images. The app ships no sound of its own: the player only plays Louis's linked files.
 
 ## Drawings (project code)
 

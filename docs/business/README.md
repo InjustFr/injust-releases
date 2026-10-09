@@ -1,6 +1,6 @@
 # Business rules
 
-Injust Releases plans Louis's albums, EPs and singles from the first idea to the release, follows each song's production stages, and links his local files without ever moving or changing them. Each page below holds the rules of one area, with an ID per rule and the classes that enforce it.
+Injust Release plans Louis's albums, EPs and singles from the first idea to the release, follows each song's production stages, and links his local files without ever moving or changing them. Each page below holds the rules of one area, with an ID per rule and the classes that enforce it.
 
 | UI term | Code | Page |
 |---|---|---|

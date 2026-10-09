@@ -291,7 +291,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             expect(readFileSync(dir.join('Downloads', 'Injust plugin.zip'))).toEqual(readFileSync(archive));
             expect(readdirSync(dir.join('Downloads'))).toEqual(['Injust plugin.zip']);
             expect(app.native.dialogs.saved).toEqual([
-                { purpose: 'save-sp-plugin', defaultName: 'Injust Releases for Super Productivity.zip' },
+                { purpose: 'save-sp-plugin', defaultName: 'Injust Release for Super Productivity.zip' },
             ]);
             app.native.dialogs.answerSave(null);
             expect(await app.data('save-sp-plugin', {})).toEqual({ canceled: true });

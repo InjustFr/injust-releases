@@ -65,7 +65,7 @@
     },
     "restore": {
         "title": "Restore from an export?",
-        "body": "Everything in Injust Releases is replaced by the export you choose. Your current data is kept in a snapshot first, then the app restarts. No file in your folders is touched.",
+        "body": "Everything in Injust Release is replaced by the export you choose. Your current data is kept in a snapshot first, then the app restarts. No file in your folders is touched.",
         "action": "Choose an export…"
     },
     "deletePost": {

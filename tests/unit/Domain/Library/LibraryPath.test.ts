@@ -25,8 +25,8 @@ describe('LibraryPath', () => {
     });
 
     it('displays paths under the home folder with a tilde', () => {
-        expect(LibraryPath.display('/Users/louis/Library/Application Support/Injust Releases', '/Users/louis')).toBe(
-            '~/Library/Application Support/Injust Releases',
+        expect(LibraryPath.display('/Users/louis/Library/Application Support/Injust Release', '/Users/louis')).toBe(
+            '~/Library/Application Support/Injust Release',
         );
         expect(LibraryPath.display('/Users/louis', '/Users/louis/')).toBe('~');
         expect(LibraryPath.display('/Users/louise/Music', '/Users/louis')).toBe('/Users/louise/Music');

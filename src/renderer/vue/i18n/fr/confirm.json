@@ -65,7 +65,7 @@
     },
     "restore": {
         "title": "Restaurer depuis un export ?",
-        "body": "Tout le contenu d’Injust Releases est remplacé par l’export choisi. Tes données actuelles sont d’abord gardées dans un instantané, puis l’app redémarre. Aucun fichier de tes dossiers n’est touché.",
+        "body": "Tout le contenu d’Injust Release est remplacé par l’export choisi. Tes données actuelles sont d’abord gardées dans un instantané, puis l’app redémarre. Aucun fichier de tes dossiers n’est touché.",
         "action": "Choisir un export…"
     },
     "deletePost": {

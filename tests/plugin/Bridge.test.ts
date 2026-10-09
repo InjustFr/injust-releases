@@ -127,7 +127,7 @@ describe('the Super Productivity plugin core (§10.4, §10.6)', () => {
         await bridge.cycle(T0 + 2000);
         expect(files.journal()?.events).toEqual([]);
         expect(taskOf(step.id)).toMatchObject({ isDone: false, dueDay: '2027-07-05' });
-        expect(ui.snacks).toEqual([`Injust didn’t apply “${step.title}”. See Injust’s Settings.`]);
+        expect(ui.snacks).toEqual([`Injust Release didn’t apply “${step.title}”. See Injust Release’s Settings.`]);
         await bridge.cycle(T0 + 3000);
         expect(ui.snacks).toHaveLength(1);
     });

@@ -38,7 +38,7 @@ const env = {
     hidden: e2e && process.env['INJUST_E2E_VISIBLE'] !== '1',
 };
 
-const userDataDir = env.userDataDir ?? join(app.getPath('appData'), unpackaged ? 'Injust Releases (dev)' : 'Injust Releases');
+const userDataDir = env.userDataDir ?? join(app.getPath('appData'), unpackaged ? 'Injust Release (dev)' : 'Injust Release');
 app.setPath('userData', userDataDir);
 
 const BACKUP_CHECK_MS = 60_000;

@@ -72,5 +72,5 @@ try {
 
 export const NODE_SCRIPTS: readonly string[] = [STAT_SCRIPT, READ_SCRIPT, WRITE_ATOMIC_SCRIPT];
 
-export const FEED_PATH: readonly string[] = ['Library', 'Application Support', 'Injust Releases', 'super-productivity', 'tasks.json'];
+export const FEED_PATH: readonly string[] = ['Library', 'Application Support', 'Injust Release', 'super-productivity', 'tasks.json'];
 export const BRIDGE_PATH: readonly string[] = ['Library', 'Application Support', 'injust-releases-sp'];

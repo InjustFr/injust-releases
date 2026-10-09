@@ -1,5 +1,5 @@
 appId: studio.mossyleaf.injust-releases
-productName: Injust Releases
+productName: Injust Release
 directories:
   output: dist
   buildResources: build

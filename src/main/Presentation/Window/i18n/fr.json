@@ -1,13 +1,13 @@
 {
     "menu": {
         "app": {
-            "about": "À propos d’Injust Releases",
+            "about": "À propos d’Injust Release",
             "settings": "Réglages…",
             "services": "Services",
-            "hide": "Masquer Injust Releases",
+            "hide": "Masquer Injust Release",
             "hideOthers": "Masquer les autres",
             "showAll": "Tout afficher",
-            "quit": "Quitter Injust Releases"
+            "quit": "Quitter Injust Release"
         },
         "file": {
             "title": "Fichier",
@@ -101,7 +101,7 @@
             "button": "Restaurer"
         },
         "logicFilter": "Logic Pro",
-        "exportFilter": "Export Injust",
+        "exportFilter": "Export Injust Release",
         "save-sp-plugin": {
             "title": "Enregistrer le plugin Super Productivity",
             "button": "Enregistrer"
@@ -120,15 +120,15 @@
     },
     "startup": {
         "newer": {
-            "message": "Cette base de données a été écrite par une version plus récente d’Injust Releases.",
+            "message": "Cette base de données a été écrite par une version plus récente d’Injust Release.",
             "detail": "Installe la version plus récente pour l’ouvrir. Tes données sont inchangées."
         },
         "damaged": {
-            "message": "Injust Releases n’arrive pas à ouvrir sa base de données.",
+            "message": "Injust Release n’arrive pas à ouvrir sa base de données.",
             "detail": "La base de données n’a pas passé sa vérification d’intégrité. Affiche-la dans le Finder pour en garder une copie, puis restaure tes données depuis un export."
         },
         "failed": {
-            "message": "Injust Releases n’a pas pu démarrer.",
+            "message": "Injust Release n’a pas pu démarrer.",
             "detail": "Un problème est survenu à l’ouverture de tes données. Rien n’a été restauré ni remplacé. Affiche le fichier journal pour voir ce qui s’est passé, puis réessaie."
         },
         "showInFinder": "Afficher dans le Finder",
@@ -168,7 +168,7 @@
             "tiktok": "TikTok",
             "youtube_shorts": "YouTube Shorts"
         },
-        "pluginFile": "Injust Releases pour Super Productivity.zip"
+        "pluginFile": "Injust Release pour Super Productivity.zip"
     },
     "sheetText": {
         "title": "{title} : fiche de sortie",

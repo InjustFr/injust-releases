@@ -47,7 +47,7 @@
     },
     "about": {
         "title": "About",
-        "versions": "Injust Releases {app}. Electron {electron}, Chromium {chrome}, Node {node}, SQLite {sqlite}.",
+        "versions": "Injust Release {app}. Electron {electron}, Chromium {chrome}, Node {node}, SQLite {sqlite}.",
         "credits": "Credits and licences",
         "shortcuts": "Keyboard shortcuts"
     },

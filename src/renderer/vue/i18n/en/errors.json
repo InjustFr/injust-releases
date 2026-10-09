@@ -76,7 +76,7 @@
         "already_linked": "“{name}” is already linked here.",
         "not_found_on_disk": "“{name}” can’t be found on disk.",
         "cannot_open": "macOS could not open “{name}”.",
-        "not_openable": "Injust Releases doesn’t open this kind of file. Show “{name}” in Finder instead.",
+        "not_openable": "Injust Release doesn’t open this kind of file. Show “{name}” in Finder instead.",
         "not_playable": "“{name}” can’t be played or previewed here. Open it in its default app.",
         "invalid_version": "Version must be between 1 and 999."
     },
@@ -90,7 +90,7 @@
     "data": {
         "backup_folder_unavailable": "Can’t write backups to {folder}.",
         "backup_not_configured": "Choose a backup folder first.",
-        "not_an_export": "“{name}” is not an Injust Releases export.",
+        "not_an_export": "“{name}” is not an Injust Release export.",
         "newer_export": "This export comes from a newer version of the app (schema {version}). Update the app first."
     },
     "post": {
@@ -109,8 +109,8 @@
     },
     "tasks": {
         "feed_unwritable": "Can’t write the task file in the data folder. Check the disk, then switch sharing on again.",
-        "plugin_unavailable": "The plugin file is missing from this copy of the app. Reinstall Injust Releases.",
-        "closed_later_in_injust": "It was closed in Injust after you reopened it."
+        "plugin_unavailable": "The plugin file is missing from this copy of the app. Reinstall Injust Release.",
+        "closed_later_in_injust": "It was closed in Injust Release after you reopened it."
     },
     "stats": {
         "unknown_file": "Not a stats file the app knows. Columns found: {columns}.",

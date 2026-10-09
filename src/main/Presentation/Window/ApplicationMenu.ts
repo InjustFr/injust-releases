@@ -59,7 +59,7 @@ export class ApplicationMenu implements MenuControl {
             : [];
         return [
             {
-                label: 'Injust Releases',
+                label: 'Injust Release',
                 submenu: [
                     { role: 'about', label: labels.app.about },
                     { type: 'separator' },

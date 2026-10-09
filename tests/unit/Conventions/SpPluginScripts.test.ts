@@ -49,7 +49,7 @@ describe('Super Productivity node scripts (§10.4, §10.9)', () => {
 
     it('run on the direct path, without process, Buffer or timers: stat, read and an atomic write under the home folder', async () => {
         const home = dir.join('home');
-        const feed = ['Library', 'Application Support', 'Injust Releases', 'super-productivity', 'tasks.json'];
+        const feed = ['Library', 'Application Support', 'Injust Release', 'super-productivity', 'tasks.json'];
         expect(await runDirectly(STAT_SCRIPT, [feed], home)).toBeNull();
         fs.mkdirSync(path.join(home, ...feed.slice(0, -1)), { recursive: true });
         fs.writeFileSync(path.join(home, ...feed), '{"seq":1}');

@@ -1,7 +1,7 @@
 {
     "title": "Super Productivity",
     "switch": "Share tasks with Super Productivity",
-    "policy": "Injust writes its open tasks to a file in its own data folder; the Injust plugin in Super Productivity reads it and tells Injust what you tick. Nothing is sent over the network.",
+    "policy": "Injust Release writes its open tasks to a file in its own data folder; the Injust Release plugin in Super Productivity reads it and tells Injust Release what you tick. Nothing is sent over the network.",
     "save": "Save the plugin…",
     "saved": "Saved the plugin to {file}.",
     "install": "In Super Productivity, open Settings › Plugins › Upload plugin, choose the file, turn it on and tick “Remember my choice”.",
@@ -13,8 +13,8 @@
     "pluginMissing": "The plugin file is missing from this copy of the app.",
     "journal": {
         "unreadable": "Super Productivity’s answer couldn’t be read. It is read again in 30 seconds.",
-        "unknown_format": "The file in the plugin’s folder isn’t the Injust plugin’s. Reinstall the plugin.",
-        "newer_version": "The Injust plugin is newer than this app. Update Injust Releases.",
-        "other_instance": "Super Productivity is reading the tasks of another copy of Injust Releases."
+        "unknown_format": "The file in the plugin’s folder isn’t the Injust Release plugin’s. Reinstall the plugin.",
+        "newer_version": "The Injust Release plugin is newer than this app. Update Injust Release.",
+        "other_instance": "Super Productivity is reading the tasks of another copy of Injust Release."
     }
 }
