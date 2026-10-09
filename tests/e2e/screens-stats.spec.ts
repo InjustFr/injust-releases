@@ -25,6 +25,9 @@ async function resize(app: ElectronApplication, width: number, height: number): 
 async function settle(page: Page): Promise<void> {
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await page.waitForTimeout(250);
+    await page.evaluate(() =>
+        Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))).then(() => undefined),
+    );
 }
 
 async function checks(page: Page, scope: string): Promise<void> {

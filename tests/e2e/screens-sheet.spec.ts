@@ -53,6 +53,9 @@ async function checkScreen(page: Page): Promise<void> {
 async function settle(page: Page): Promise<void> {
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await page.waitForTimeout(250);
+    await page.evaluate(() =>
+        Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))).then(() => undefined),
+    );
 }
 
 test('screens of the release sheet, release info, credits and Settings › Artist in light and dark, wide and narrow', async () => {
