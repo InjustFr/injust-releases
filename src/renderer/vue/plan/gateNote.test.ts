@@ -7,6 +7,9 @@ import { automaticNote, gateCount, stepNotes, type NoteSource, type StepNoteForm
 const format: StepNoteFormat = {
     list: (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`),
     dayYear: (day) => `«${day}»`,
+    day: (day) => `‹${day}›`,
+    stepTitle: (entry) => entry.title ?? `[${entry.templateKey ?? ''}]`,
+    localDay: (instant) => instant.slice(0, 10),
 };
 
 const step = (change: Partial<PlanStepView>): PlanStepView => ({
@@ -27,6 +30,7 @@ const step = (change: Partial<PlanStepView>): PlanStepView => ({
     deletable: false,
     gate: null,
     files: [],
+    shoot: null,
     ...change,
 });
 
@@ -161,6 +165,67 @@ describe('stepNotes', () => {
     });
 });
 
+describe('shoot notes (H2, H3)', () => {
+    const single: ReleaseRefView = {
+        id: 'r1',
+        title: 'Life’s So Fucked Up',
+        type: 'single',
+        tone: 'berry',
+        releaseOn: '2027-07-30',
+        out: false,
+    };
+    const shared = (daysApart: number, done: boolean, completedAt: string | null = null) => ({
+        release: single,
+        templateKey: 'video_shoot',
+        title: null,
+        deadline: '2027-06-25',
+        daysApart,
+        done,
+        completedAt,
+    });
+
+    it('says an open shoot of the family can share the session, the same day or within a few days', () => {
+        const notes = stepNotes(
+            step({ templateKey: 'photo_shoot', shoot: { sharedWith: [shared(0, false), shared(2, false)], toFilm: null } }),
+            release,
+            format,
+        );
+        expect(notes).toEqual([
+            { key: 'plan.shoot.sameDay', params: { release: 'Life’s So Fucked Up', step: '[video_shoot]' }, count: null, action: null },
+            { key: 'plan.shoot.shared', params: { release: 'Life’s So Fucked Up', step: '[video_shoot]', n: 2 }, count: 2, action: null },
+        ]);
+    });
+
+    it('says a done shoot of the family may have covered this one, on the day it was done', () => {
+        const notes = stepNotes(
+            step({ templateKey: 'photo_shoot', shoot: { sharedWith: [shared(1, true, '2027-06-26T08:00:00.000Z')], toFilm: null } }),
+            release,
+            format,
+        );
+        expect(notes.map((entry) => [entry.key, entry.params['day']])).toEqual([['plan.shoot.sharedDone', '‹2027-06-26›']]);
+    });
+
+    it('lists the songs still to film on an EP or album video shoot, or says every song is filmed', () => {
+        const toFilm = [song('a', 'She Needs Help'), song('b', 'Never Good Enough')];
+        expect(stepNotes(step({ templateKey: 'video_shoot', shoot: { sharedWith: [], toFilm } }), release, format)).toEqual([
+            { key: 'plan.shoot.toFilm', params: { songs: 'She Needs Help and Never Good Enough' }, count: null, action: null },
+        ]);
+        expect(stepNotes(step({ templateKey: 'video_shoot', shoot: { sharedWith: [], toFilm: [] } }), release, format)[0]?.key).toBe(
+            'plan.shoot.allFilmed',
+        );
+    });
+
+    it('gives way to the step’s own notes', () => {
+        expect(
+            stepNotes(
+                step({ templateKey: 'video_shoot', notes: 'Studio B', shoot: { sharedWith: [shared(0, false)], toFilm: [] } }),
+                release,
+                format,
+            ),
+        ).toEqual([]);
+    });
+});
+
 describe('gateCount and automaticNote', () => {
     it('counts the songs through a stage gate', () => {
         expect(gateCount(mixing(['done', 'in_progress', 'todo', 'todo', null]))).toEqual({
@@ -204,6 +269,11 @@ describe('note keys', () => {
             'plan.pitch.none': [],
             'plan.isrc.reuse': ['isrc', 'song'],
             'plan.isrc.missing': ['song'],
+            'plan.shoot.sameDay': ['release', 'step'],
+            'plan.shoot.shared': ['n', 'release', 'step'],
+            'plan.shoot.sharedDone': ['day', 'release', 'step'],
+            'plan.shoot.toFilm': ['songs'],
+            'plan.shoot.allFilmed': [],
         };
         for (const language of ['en', 'fr']) {
             for (const [key, params] of Object.entries(keys)) {

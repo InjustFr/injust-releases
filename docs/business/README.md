@@ -21,6 +21,7 @@ Injust Releases plans Louis's albums, EPs and singles from the first idea to the
 | Plan, step, deadline, pinned | `Domain/Planning/Plan`, `PlanStep`, `Plan::deadlineOf()` | [plan.md](plan.md) |
 | Phase | `PlanPhase` | [plan.md](plan.md) |
 | Template (single, EP, album) | `Planning/Template/*PlanTemplate`, `StepCatalogue` | [plan.md](plan.md) |
+| Shoot (photo, video, post-release), shot list, footage folder, new template steps | `SHOOT_KEYS`, `ShootNotes`, `Plan::newTemplateSteps()`, `TemplateUpdateDialog`, `src/renderer/vue/plan/templateUpdate.ts` | [plan.md](plan.md) |
 | Gate, needed by, single slot | `Gate`, `GateEvaluator`, `NeededBy` | [plan.md](plan.md) |
 | Plan tab: Friday weeks, today rule, release-day row | `src/renderer/vue/plan/{weeks,offsets}.ts`, `components/plan/*` | [plan.md](plan.md) |
 | What's next (agenda), overdue, due soon, catch up | `Application/Planning/ShowNext`, `AgendaWindow`, `Deadlines`, `Plan::catchUp()`, `src/renderer/vue/agenda/*` | [plan.md](plan.md) |

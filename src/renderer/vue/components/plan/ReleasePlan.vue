@@ -8,6 +8,7 @@ import CollapsedWeeks from './CollapsedWeeks.vue';
 import PlanGutter from './PlanGutter.vue';
 import PlanStepRow from './PlanStepRow.vue';
 import PlanWeek from './PlanWeek.vue';
+import TemplateUpdateBanner from './TemplateUpdateBanner.vue';
 import TodayRule from './TodayRule.vue';
 import { collapsedWeeks, keepCollapsed, nextOpenStep, planByPhase, planLayout, weekSectionOf, type PlanSection } from '../../plan/weeks';
 import { useDayFormat } from '../../composables/useDayFormat';
@@ -211,6 +212,7 @@ watch(
 <template>
     <div ref="container" class="release-plan" @keydown="moveFocus">
         <CatchUpBanner v-if="release !== null && release.plan.overdueCount >= 3" />
+        <TemplateUpdateBanner v-if="release !== null && release.plan.templateUpdate !== null" />
         <template v-if="backCatalogue">
             <p class="release-plan__notice">{{ t('plan.backCatalogue') }}</p>
             <BaseButton class="release-plan__cta" @click="page.restoreTemplate()">{{ t('release.restoreTemplate') }}</BaseButton>

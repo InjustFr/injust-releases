@@ -9,7 +9,7 @@ import { day, newRelease, planOf, stepOf, withStep } from '../../../support/Rele
 const keys = (plan: Plan): (StepKey | null)[] => plan.steps().map((step) => step.key());
 
 describe('Plan reconcile (P5)', () => {
-    it('single → EP adds the photo shoot, the lead single slot and the tracklist reveal, and takes the EP offsets', () => {
+    it('single → EP adds the lead single slot and the tracklist reveal, and takes the EP offsets', () => {
         const plan = planOf(newRelease('She Needs Help', 'single'));
         const before = new Map(plan.steps().map((step) => [step.key(), step.id()]));
         plan.reconcile(PlanTemplates.for('ep'), LATER);
@@ -20,14 +20,14 @@ describe('Plan reconcile (P5)', () => {
         );
         expect(stepOf(plan, 'mix_approved').offsetDays()).toBe(-70);
         expect(stepOf(plan, 'mix_approved').id()).toBe(before.get('mix_approved'));
-        expect(stepOf(plan, 'photo_shoot').createdAt()).toEqual(LATER);
+        expect([stepOf(plan, 'photo_shoot').id(), stepOf(plan, 'photo_shoot').offsetDays()]).toEqual([before.get('photo_shoot'), -84]);
         expect(stepOf(plan, 'lead_single_out').createdAt()).toEqual(LATER);
     });
 
     it('EP → album adds the second single slot', () => {
         const plan = planOf(newRelease('Untitled EP', 'ep'));
         plan.reconcile(PlanTemplates.for('album'), LATER);
-        expect(plan.steps()).toHaveLength(29);
+        expect(plan.steps()).toHaveLength(38);
         expect(stepOf(plan, 'second_single_out').offsetDays()).toBe(-35);
     });
 
@@ -75,7 +75,7 @@ describe('Plan reconcile (P5)', () => {
             pinnedOn: null,
             moved: false,
             status: 'todo' as const,
-            position: 29,
+            position: 38,
             completedAt: null,
             createdAt: NOW,
         };
@@ -89,7 +89,8 @@ describe('Plan reconcile (P5)', () => {
                 .find((step) => step.key() === null)
                 ?.title(),
         ).toBe('Vinyl test pressing');
-        expect(keys(plan)).not.toContain('photo_shoot');
+        expect(keys(plan)).not.toContain('lead_single_out');
+        expect(stepOf(plan, 'photo_shoot').offsetDays()).toBe(-35);
     });
 
     it('is idempotent, and leaves an empty plan empty', () => {

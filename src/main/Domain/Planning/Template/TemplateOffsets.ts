@@ -16,7 +16,7 @@ const OFFSETS: Readonly<Record<StepKey, Offsets>> = {
     [StepKey.MasterDelivered]: offsets(-42, -56, -70),
     [StepKey.InstrumentalBounced]: offsets(-56, -70, -84),
     [StepKey.VisualBrief]: offsets(-49, -98, -112),
-    [StepKey.PhotoShoot]: offsets(null, -84, -98),
+    [StepKey.PhotoShoot]: offsets(-35, -84, -98),
     [StepKey.ArtworkReady]: offsets(-42, -49, -63),
     [StepKey.LeadSingleOut]: offsets(null, -49, -63),
     [StepKey.SecondSingleOut]: offsets(null, null, -35),
@@ -41,6 +41,15 @@ const OFFSETS: Readonly<Record<StepKey, Offsets>> = {
     [StepKey.VideoPosted]: offsets(7, 7, 7),
     [StepKey.SecondWave]: offsets(7, 7, 7),
     [StepKey.StatsReviewed]: offsets(28, 28, 28),
+    [StepKey.ShotListReady]: offsets(-42, -42, -56),
+    [StepKey.VideoShoot]: offsets(-35, -35, -49),
+    [StepKey.SpotifyClipsAdded]: offsets(-7, -7, -7),
+    [StepKey.ReleaseWeekReady]: offsets(-2, -2, -2),
+    [StepKey.OfficialSoundLive]: offsets(0, 0, 0),
+    [StepKey.LyricsSynced]: offsets(1, 1, 1),
+    [StepKey.PostReleaseShoot]: offsets(14, 14, 14),
+    [StepKey.SecondBatchEdited]: offsets(21, 21, 21),
+    [StepKey.PromoCheckpoint]: offsets(84, 84, 84),
 };
 
 export function templateFor(type: ReleaseType): PlanTemplate {

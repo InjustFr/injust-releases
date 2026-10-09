@@ -9,7 +9,7 @@ import { TemplateStepNotDeletable } from './Exception/TemplateStepNotDeletable';
 import { GateKind } from './Gate';
 import type { PlanPhase } from './PlanPhase';
 import { PlanStep, type PlanStepData } from './PlanStep';
-import type { PlanTemplate } from './Template/PlanTemplate';
+import type { PlanTemplate, TemplateStep } from './Template/PlanTemplate';
 import { StepCatalogue } from './Template/StepCatalogue';
 import type { StepKey } from './Template/StepKey';
 
@@ -166,10 +166,21 @@ export class Plan {
         this.stepList = [...kept, ...this.missing(kept, template, now)].sort(byPosition);
     }
 
-    restoreTemplateSteps(template: PlanTemplate, now: Instant): number {
-        const added = this.missing(this.stepList, template, now);
+    restoreTemplateSteps(template: PlanTemplate, skip: ReadonlySet<StepKey>, now: Instant): number {
+        const added = this.missing(this.stepList, template, now).map((step) => {
+            const key = step.key();
+            return key !== null && skip.has(key) ? step.withStatus(WorkStatus.Skipped, now) : step;
+        });
         this.stepList = [...this.stepList, ...added].sort(byPosition);
         return added.length;
+    }
+
+    newTemplateSteps(template: PlanTemplate): TemplateStep[] {
+        if (this.stepList.length === 0) {
+            return [];
+        }
+        const present = new Set(this.stepList.map((step) => step.key()));
+        return template.steps().filter((step) => !present.has(step.key));
     }
 
     catchUp(status: CatchUpStatus, releaseOn: Day | null, today: Day, now: Instant): number {

@@ -40,6 +40,15 @@ const ROWS: readonly [StepKey, PlanPhase, Gate | null][] = [
     [StepKey.VideoPosted, PlanPhase.Promotion, null],
     [StepKey.SecondWave, PlanPhase.Pitching, null],
     [StepKey.StatsReviewed, PlanPhase.Review, null],
+    [StepKey.ShotListReady, PlanPhase.Visuals, null],
+    [StepKey.VideoShoot, PlanPhase.Visuals, null],
+    [StepKey.SpotifyClipsAdded, PlanPhase.Release, null],
+    [StepKey.ReleaseWeekReady, PlanPhase.Release, null],
+    [StepKey.OfficialSoundLive, PlanPhase.Release, null],
+    [StepKey.LyricsSynced, PlanPhase.Release, null],
+    [StepKey.PostReleaseShoot, PlanPhase.Visuals, null],
+    [StepKey.SecondBatchEdited, PlanPhase.Promotion, null],
+    [StepKey.PromoCheckpoint, PlanPhase.Review, null],
 ];
 
 const ENTRIES: readonly CatalogueEntry[] = ROWS.map(([key, phase, gate], position) => ({ key, phase, gate, position }));

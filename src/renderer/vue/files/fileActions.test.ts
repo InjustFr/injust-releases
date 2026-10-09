@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { FileQuestionMark, Film } from '@lucide/vue';
 import { fileLink } from '../testing/fixtures';
+import { kindIcon } from './kindIcon';
 import { crumbs, fileMenu, fileNote, fileStateOf, leadOf, linkTitle, middleTruncate, openLabelKey, primaryAction } from './fileActions';
 
 describe('file actions', () => {
@@ -12,6 +14,7 @@ describe('file actions', () => {
         expect(primaryAction(fileLink({ fileType: 'markdown', playable: false }))).toBe('open');
         expect(primaryAction(fileLink({ fileType: 'image', previewable: true, playable: false }))).toBe('show-in-finder');
         expect(primaryAction(fileLink({ fileType: 'image_other', name: 'cover v4.xcf', playable: false }))).toBe('open-default');
+        expect(primaryAction(fileLink({ fileType: 'video', kind: 'visual', name: 'take 3.mp4', playable: false }))).toBe('open-default');
         expect(primaryAction(fileLink({ fileType: 'document', playable: false }))).toBe('open');
         expect(primaryAction(fileLink({ fileType: 'other', name: 'run.command', playable: false, openable: false }))).toBe(
             'show-in-finder',
@@ -25,6 +28,9 @@ describe('file actions', () => {
         expect(leadOf(fileLink({ fileType: 'image', previewable: true, playable: false }))).toBe('preview');
         expect(leadOf(fileLink({ fileType: 'image', previewable: true, playable: false, missing: true }))).toBe('tile');
         expect(leadOf(fileLink({ fileType: 'image_other', name: 'cover v4.xcf', playable: false }))).toBe('tile');
+        expect(leadOf(fileLink({ fileType: 'video', kind: 'visual', name: 'take 3.mp4', playable: false }))).toBe('tile');
+        expect(kindIcon({ kind: 'visual', fileType: 'video', missing: false })).toBe(Film);
+        expect(kindIcon({ kind: 'visual', fileType: 'video', missing: true })).toBe(FileQuestionMark);
     });
 
     it('names the open action after the app that opens the file', () => {
@@ -32,6 +38,7 @@ describe('file actions', () => {
         expect(openLabelKey(fileLink({ opensWith: 'obsidian' }))).toBe('common.openObsidian');
         expect(openLabelKey(fileLink({ playable: false }))).toBe('common.openDefault');
         expect(openLabelKey(fileLink({ fileType: 'document' }))).toBe('common.open');
+        expect(openLabelKey(fileLink({ fileType: 'video' }))).toBe('common.openDefault');
     });
 
     it('explains files that cannot be played or previewed here', () => {
@@ -39,6 +46,7 @@ describe('file actions', () => {
         expect(fileNote(fileLink({ name: 'Take.caf', playable: false }))).toEqual({ key: 'files.caf' });
         expect(fileNote(fileLink({ fileType: 'image_other', name: 'cover v4.xcf' }))).toEqual({ key: 'files.noPreview', type: 'gimp' });
         expect(fileNote(fileLink({ fileType: 'image_other', name: 'P1000123.RW2' }))).toEqual({ key: 'files.noPreview', type: 'raw' });
+        expect(fileNote(fileLink({ fileType: 'video', name: 'take 3.mov' }))).toEqual({ key: 'files.noPreview', type: 'video' });
         expect(fileNote(fileLink())).toBeNull();
     });
 

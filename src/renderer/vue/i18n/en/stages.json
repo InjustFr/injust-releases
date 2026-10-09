@@ -25,7 +25,7 @@
     },
     "guitar_tracking": {
         "title": "Guitar tracking",
-        "hint": "Rhythm and lead takes. Keep the DI so the Neural DSP tone can change until the mix."
+        "hint": "Rhythm and lead takes. Keep the DI so the Neural DSP tone can change until the mix. Film the session on a tripod: it is where the behind-the-scenes clips come from."
     },
     "drums_programming": {
         "title": "Drums programming",
@@ -33,11 +33,11 @@
     },
     "bass_tracking": {
         "title": "Bass tracking",
-        "hint": "Bass takes locked to the drums."
+        "hint": "Bass takes locked to the drums. Film the session on a tripod: it is where the behind-the-scenes clips come from."
     },
     "vocal_tracking": {
         "title": "Vocal tracking",
-        "hint": "Lead and backing, clean and screamed."
+        "hint": "Lead and backing, clean and screamed. Film the session on a tripod: it is where the behind-the-scenes clips come from."
     },
     "editing": {
         "title": "Editing",

@@ -7,6 +7,7 @@ const MIGRATIONS_DIR = join(import.meta.dirname, '../../../src/main/Infrastructu
 
 const SHIPPED: Readonly<Record<string, string>> = {
     '0001_initial_schema.sql': 'd6cfa8221e68cb7688f4cafd4e83e9ebcb20f4da5111c136cad52e06b0d0cc5e',
+    '0002_custom_steps_after_new_template_steps.sql': '088524a43f3e48b3195fc056e52b9a67abe4344d45efb041d206b2aa40728883',
 };
 
 describe('shipped migrations', () => {

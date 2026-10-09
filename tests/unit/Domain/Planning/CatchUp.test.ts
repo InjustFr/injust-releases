@@ -13,10 +13,17 @@ describe('Catch up (P12)', () => {
         });
         const late = plan.addStep(newId<'PlanStep'>(), 'Rehearse the live set', 'promotion', -40, NOW).id();
         const dueToday = plan.addStep(newId<'PlanStep'>(), 'Book the release show', 'promotion', -36, NOW).id();
-        expect(plan.catchUp('done', ep.releaseOn(), TODAY, LATER)).toBe(6);
+        expect(plan.catchUp('done', ep.releaseOn(), TODAY, LATER)).toBe(7);
         const status = (key: StepKey) => stepOf(plan, key).status();
-        const closed: StepKey[] = ['instrumental_bounced', 'artwork_ready', 'metadata_ready', 'distribution_submitted', 'sacem_declared'];
-        expect(closed.map(status)).toEqual(['done', 'done', 'done', 'done', 'done']);
+        const closed: StepKey[] = [
+            'instrumental_bounced',
+            'artwork_ready',
+            'metadata_ready',
+            'distribution_submitted',
+            'sacem_declared',
+            'shot_list_ready',
+        ];
+        expect(closed.map(status)).toEqual(['done', 'done', 'done', 'done', 'done', 'done']);
         expect(stepOf(plan, 'sacem_declared').completedAt()).toEqual(LATER);
         expect([plan.stepById(late).status(), plan.stepById(dueToday).status()]).toEqual(['done', 'todo']);
         expect([status('visual_brief'), stepOf(plan, 'visual_brief').completedAt()]).toEqual(['done', NOW]);
@@ -29,7 +36,7 @@ describe('Catch up (P12)', () => {
     it('skips them when asked, steps in progress included', () => {
         const ep = newRelease('Untitled EP', 'ep', '2026-11-13');
         const plan = withStep(planOf(ep), 'artwork_ready', { status: 'in_progress' });
-        expect(plan.catchUp('skipped', ep.releaseOn(), TODAY, LATER)).toBe(7);
+        expect(plan.catchUp('skipped', ep.releaseOn(), TODAY, LATER)).toBe(8);
         expect(stepOf(plan, 'artwork_ready').status()).toBe('skipped');
     });
 

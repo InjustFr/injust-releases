@@ -21,7 +21,7 @@ export class RestoreTemplateStepsHandler {
         this.transaction.run(() => {
             const release = this.releases.get(command.releaseId);
             const plan = this.plans.of(release.id());
-            plan.restoreTemplateSteps(PlanTemplates.for(release.type()), now);
+            plan.restoreTemplateSteps(PlanTemplates.for(release.type()), new Set(command.skip), now);
             this.plans.save(plan);
         });
         return this.show.handle(command.releaseId);

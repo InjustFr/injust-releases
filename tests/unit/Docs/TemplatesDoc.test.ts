@@ -163,7 +163,7 @@ describe('plan templates documentation', () => {
                 expect(template.step(key)?.offsetDays ?? null, `${type} ${key}`).toBe(offsets.get(key)?.[column]);
             }
         });
-        expect(planDoc).toContain('| **Steps** | **25** | **28** | **29** |');
+        expect(planDoc).toContain('| **Steps** | **35** | **37** | **38** |');
     });
 
     it('translates the phases in the documented order', () => {

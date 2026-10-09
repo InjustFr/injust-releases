@@ -18,7 +18,8 @@
         "raw": "RAW photo",
         "psd": "Photoshop image",
         "tiff": "TIFF image",
-        "heic": "HEIC photo"
+        "heic": "HEIC photo",
+        "video": "Video"
     },
     "preview": "Preview {name}",
     "noPreview": "{type}. No preview here.",

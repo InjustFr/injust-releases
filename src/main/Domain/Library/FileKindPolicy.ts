@@ -6,7 +6,7 @@ import { LinkTargetType } from './LinkTarget';
 const { Song, Stage, Release, PlanStep } = LinkTargetType;
 
 const ALLOWED: Readonly<Record<FileKind, readonly LinkTargetType[]>> = {
-    [FileKind.Folder]: [Song, Release],
+    [FileKind.Folder]: [Song, Release, PlanStep],
     [FileKind.LogicProject]: [Song, Stage],
     [FileKind.VoiceMemo]: [Song, Stage],
     [FileKind.Demo]: [Song, Stage],
@@ -68,6 +68,8 @@ function guess(path: string, isDirectory: boolean): FileKind {
         case FileType.Image:
         case FileType.ImageOther:
             return ARTWORK_NAMES.test(lower(LibraryPath.baseName(path))) ? FileKind.Artwork : FileKind.Visual;
+        case FileType.Video:
+            return FileKind.Visual;
         case FileType.Markdown:
         case FileType.Document:
             return documentKind(path);

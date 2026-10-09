@@ -34,6 +34,7 @@ const step = (id: string, offsetDays: number, over: Partial<PlanStepView> = {}):
     deletable: false,
     gate: null,
     files: [],
+    shoot: null,
     ...over,
 });
 

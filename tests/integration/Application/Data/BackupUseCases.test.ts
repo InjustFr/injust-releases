@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BACKUP_QUIET_MS } from '../../../../src/main/Application/Data/BackupScheduler';
 import { Studio } from '../../../support/Studio';
 import { TestKernel } from '../../../support/TestKernel';
+import { LATEST_SCHEMA_VERSION } from '../../../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
 
 interface ExportJson {
     format: string;
@@ -94,7 +95,7 @@ describe('Backups, export and restore', () => {
             const document = read(file);
             expect([document.format, document.schemaVersion, document.appVersion, document.exportedAt]).toEqual([
                 'injust-releases',
-                1,
+                LATEST_SCHEMA_VERSION,
                 '0.1.0',
                 '2026-10-08T07:00:00.000Z',
             ]);

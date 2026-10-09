@@ -3,6 +3,7 @@ import type {
     ReleaseDetailView,
     ReleaseSummaryView,
     ReusedIsrcView,
+    ShootNoteView,
     SongRefView,
     TrackView,
     WarningView,
@@ -15,6 +16,8 @@ import { ReleaseTypeClassifier } from '../../Domain/Catalog/ReleaseTypeClassifie
 import { SingleSchedule } from '../../Domain/Catalog/SingleSchedule';
 import { LinkTargetType } from '../../Domain/Library/LinkTarget';
 import { PitchCandidates } from '../../Domain/Planning/PitchCandidates';
+import type { PlanStep } from '../../Domain/Planning/PlanStep';
+import { ShootNotes, type PlannedRelease } from '../../Domain/Planning/ShootNotes';
 import { StepKey } from '../../Domain/Planning/Template/StepKey';
 import type { Day } from '../../Domain/Shared/Day';
 import type { Id } from '../../Domain/Shared/Id';
@@ -98,9 +101,42 @@ export class ReleaseViews {
             deliveredToDistributor: readings.some(
                 (reading) => reading.step.key() === StepKey.DistributionSubmitted && reading.status === WorkStatus.Done,
             ),
-            plan: PlanViews.view(readings, release, today, (stepId) => this.filesOn(LinkTargetType.PlanStep, stepId)),
+            plan: PlanViews.view(readings, release, today, {
+                files: (stepId) => this.filesOn(LinkTargetType.PlanStep, stepId),
+                shoot: (step) => this.shootNote(step, release),
+                plan: this.index.planOf(release),
+            }),
             files: this.filesOn(LinkTargetType.Release, release.id()),
             warnings: this.warnings(release).map(warningView),
+        };
+    }
+
+    private shootNote(step: PlanStep, release: Release): ShootNoteView | null {
+        const planned = (candidate: Release): PlannedRelease => ({ release: candidate, plan: this.index.planOf(candidate) });
+        const parent = this.index.parentOf(release);
+        const family = parent === null ? this.index.childrenOf(release) : [parent, ...this.index.childrenOf(parent)];
+        const note = ShootNotes.of(step, planned(release), family.map(planned), (songId) => this.index.releasesOf(songId).map(planned));
+        if (note === null) {
+            return null;
+        }
+        const songs = new Map(this.index.songsOf(release).map((song) => [song.id(), song]));
+        return {
+            sharedWith: note.sharedWith.map((shared) => ({
+                release: releaseRef(shared.release, this.today),
+                templateKey: shared.step.key() ?? '',
+                title: shared.step.title(),
+                deadline: shared.deadline.toString(),
+                daysApart: shared.daysApart,
+                done: shared.done,
+                completedAt: shared.step.completedAt()?.toString() ?? null,
+            })),
+            toFilm:
+                note.toFilm === null
+                    ? null
+                    : note.toFilm.flatMap((id) => {
+                          const song = songs.get(id);
+                          return song === undefined ? [] : [songRef(song)];
+                      }),
         };
     }
 

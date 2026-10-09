@@ -29,7 +29,7 @@ export function createSandbox(): Sandbox {
     };
 }
 
-export function launch(sandbox: Sandbox): Promise<ElectronApplication> {
+export function launch(sandbox: Sandbox, options: { now?: string } = {}): Promise<ElectronApplication> {
     const env: Record<string, string> = {};
     for (const [key, value] of Object.entries(process.env)) {
         if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE' && key !== 'ELECTRON_RENDERER_URL') {
@@ -45,7 +45,7 @@ export function launch(sandbox: Sandbox): Promise<ElectronApplication> {
             HOME: sandbox.home,
             INJUST_E2E: '1',
             INJUST_USER_DATA_DIR: sandbox.userData,
-            INJUST_NOW: E2E_NOW,
+            INJUST_NOW: options.now ?? E2E_NOW,
             INJUST_SYSTEM_LANGUAGES: 'en-GB',
             TZ: 'Europe/Paris',
             LANG: 'en_GB.UTF-8',

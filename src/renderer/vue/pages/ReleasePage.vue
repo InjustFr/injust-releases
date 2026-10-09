@@ -12,6 +12,7 @@ import RowMenu from '../components/ui/RowMenu.vue';
 import AddStepDialog from '../components/plan/AddStepDialog.vue';
 import EditStepDialog from '../components/plan/EditStepDialog.vue';
 import MoveStepDialog from '../components/plan/MoveStepDialog.vue';
+import TemplateUpdateDialog from '../components/plan/TemplateUpdateDialog.vue';
 import ReleasePlan from '../components/plan/ReleasePlan.vue';
 import AttachSingleDialog from '../components/release/AttachSingleDialog.vue';
 import CatchUpBanner from '../components/release/CatchUpBanner.vue';
@@ -364,6 +365,7 @@ onBeforeUnmount(() => {
         <AddStepDialog />
         <EditStepDialog />
         <MoveStepDialog />
+        <TemplateUpdateDialog />
     </div>
 </template>
 

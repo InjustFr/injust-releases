@@ -16,7 +16,7 @@ export const FILE_KINDS: readonly FileKind[] = [
 ];
 
 const ALLOWED: Record<FileKind, readonly LinkTargetType[]> = {
-    folder: ['song', 'release'],
+    folder: ['song', 'release', 'plan_step'],
     logic_project: ['song', 'stage'],
     voice_memo: ['song', 'stage'],
     demo: ['song', 'stage'],

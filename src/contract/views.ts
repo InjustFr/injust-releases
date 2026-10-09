@@ -10,7 +10,7 @@ export type WorkStatus = 'todo' | 'in_progress' | 'done' | 'skipped';
 export type FileKind =
     'folder' | 'logic_project' | 'voice_memo' | 'demo' | 'mix' | 'master' | 'stems' | 'artwork' | 'visual' | 'lyrics' | 'notes' | 'other';
 export type FileType =
-    'folder' | 'logic_project' | 'audio' | 'image' | 'image_other' | 'markdown' | 'document' | 'spreadsheet' | 'midi' | 'other';
+    'folder' | 'logic_project' | 'audio' | 'image' | 'image_other' | 'video' | 'markdown' | 'document' | 'spreadsheet' | 'midi' | 'other';
 export type LinkTargetType = 'song' | 'stage' | 'release' | 'plan_step';
 export type SongState = 'idea' | 'in_progress' | 'finished' | 'shelved';
 export type GatedStage = 'mixing' | 'mastering';
@@ -236,12 +236,37 @@ export interface PlanStepView {
     deletable: boolean;
     gate: GateView | null;
     files: FileLinkView[];
+    shoot: ShootNoteView | null;
+}
+
+export interface SharedShootView {
+    release: ReleaseRefView;
+    templateKey: string;
+    title: string | null;
+    deadline: DayString;
+    daysApart: number;
+    done: boolean;
+    completedAt: InstantString | null;
+}
+
+export interface ShootNoteView {
+    sharedWith: SharedShootView[];
+    toFilm: SongRefView[] | null;
+}
+
+export interface TemplateUpdateStepView {
+    templateKey: string;
+    phase: PlanPhase;
+    offsetDays: number;
+    deadline: DayString | null;
+    past: boolean;
 }
 
 export interface PlanView {
     scheduled: boolean;
     overdueCount: number;
     steps: PlanStepView[];
+    templateUpdate: { steps: TemplateUpdateStepView[] } | null;
 }
 
 export interface ReusedIsrcView {

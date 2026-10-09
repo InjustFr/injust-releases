@@ -3,7 +3,8 @@ import { RELEASE_TYPES } from '../../../../src/main/Domain/Catalog/ReleaseType';
 import { Plan } from '../../../../src/main/Domain/Planning/Plan';
 import { PlanTemplates } from '../../../../src/main/Domain/Planning/Template/PlanTemplates';
 import { StepCatalogue } from '../../../../src/main/Domain/Planning/Template/StepCatalogue';
-import { STEP_KEYS } from '../../../../src/main/Domain/Planning/Template/StepKey';
+import { SHOOT_KEYS } from '../../../../src/main/Domain/Planning/Template/ShootKeys';
+import { STEP_KEYS, type StepKey } from '../../../../src/main/Domain/Planning/Template/StepKey';
 import { newId } from '../../../../src/main/Domain/Shared/Id';
 import { NOW } from '../../../support/SongFixtures';
 
@@ -11,9 +12,9 @@ const releaseId = newId<'Release'>();
 
 describe('Plan generation (P1)', () => {
     it.each([
-        ['single', 25],
-        ['ep', 28],
-        ['album', 29],
+        ['single', 35],
+        ['ep', 37],
+        ['album', 38],
     ] as const)('generates the %s template with %i steps, all to do', (type, count) => {
         const plan = Plan.generate(releaseId, PlanTemplates.for(type), NOW);
         expect(plan.steps()).toHaveLength(count);
@@ -31,13 +32,12 @@ describe('Plan generation (P1)', () => {
         }
     });
 
-    it('leaves the single slots and the photo shoot out of the single template, and the second slot out of the EP', () => {
+    it('leaves the single slots and the tracklist out of the single template, and the second slot out of the EP', () => {
         const keys = (type: 'single' | 'ep' | 'album') =>
             PlanTemplates.for(type)
                 .steps()
                 .map((step) => step.key);
         expect(STEP_KEYS.filter((key) => !keys('single').includes(key))).toEqual([
-            'photo_shoot',
             'lead_single_out',
             'second_single_out',
             'tracklist_reveal',
@@ -71,6 +71,33 @@ describe('Plan generation (P1)', () => {
                 .filter((entry) => entry.gate !== null)
                 .map((entry) => entry.key),
         ).toEqual(['mix_approved', 'master_delivered', 'lead_single_out', 'second_single_out']);
+    });
+
+    it('H1 appends the nine shoot and video keys at positions 29 to 37, without gates, in every template', () => {
+        const added = StepCatalogue.entries().slice(29);
+        expect(added.map((entry) => [entry.key, entry.position, entry.phase, entry.gate])).toEqual([
+            ['shot_list_ready', 29, 'visuals', null],
+            ['video_shoot', 30, 'visuals', null],
+            ['spotify_clips_added', 31, 'release', null],
+            ['release_week_ready', 32, 'release', null],
+            ['official_sound_live', 33, 'release', null],
+            ['lyrics_synced', 34, 'release', null],
+            ['post_release_shoot', 35, 'visuals', null],
+            ['second_batch_edited', 36, 'promotion', null],
+            ['promo_checkpoint', 37, 'review', null],
+        ]);
+        const offsets = (key: StepKey) => RELEASE_TYPES.map((type) => PlanTemplates.for(type).step(key)?.offsetDays ?? null);
+        expect(offsets('photo_shoot')).toEqual([-35, -84, -98]);
+        expect(offsets('shot_list_ready')).toEqual([-42, -42, -56]);
+        expect(offsets('video_shoot')).toEqual([-35, -35, -49]);
+        expect(offsets('post_release_shoot')).toEqual([14, 14, 14]);
+        expect(offsets('promo_checkpoint')).toEqual([84, 84, 84]);
+        expect(SHOOT_KEYS).toEqual(['photo_shoot', 'video_shoot', 'post_release_shoot']);
+        for (const type of RELEASE_TYPES) {
+            for (const key of SHOOT_KEYS) {
+                expect(PlanTemplates.for(type).step(key), `${type} ${key}`).not.toBeNull();
+            }
+        }
     });
 
     it('keeps every offset within −730..365', () => {

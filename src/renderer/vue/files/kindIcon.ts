@@ -3,6 +3,7 @@ import {
     AudioLines,
     Disc3,
     File,
+    Film,
     FileQuestionMark,
     FileText,
     Folder,
@@ -34,6 +35,9 @@ const BY_KIND: Record<FileKind, Component> = {
 export function kindIcon(file: { kind: FileKind; fileType: FileType; missing: boolean }): Component {
     if (file.missing) {
         return FileQuestionMark;
+    }
+    if (file.fileType === 'video') {
+        return Film;
     }
     if (file.kind === 'other' && file.fileType === 'spreadsheet') {
         return Sheet;

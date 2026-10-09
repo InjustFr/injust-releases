@@ -28,6 +28,15 @@ export const StepKey = {
     VideoPosted: 'video_posted',
     SecondWave: 'second_wave',
     StatsReviewed: 'stats_reviewed',
+    ShotListReady: 'shot_list_ready',
+    VideoShoot: 'video_shoot',
+    SpotifyClipsAdded: 'spotify_clips_added',
+    ReleaseWeekReady: 'release_week_ready',
+    OfficialSoundLive: 'official_sound_live',
+    LyricsSynced: 'lyrics_synced',
+    PostReleaseShoot: 'post_release_shoot',
+    SecondBatchEdited: 'second_batch_edited',
+    PromoCheckpoint: 'promo_checkpoint',
 } as const;
 export type StepKey = (typeof StepKey)[keyof typeof StepKey];
 

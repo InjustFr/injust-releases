@@ -25,7 +25,7 @@
     },
     "guitar_tracking": {
         "title": "Enregistrement guitares",
-        "hint": "Rythmiques et leads. Garde la DI pour pouvoir changer le son Neural DSP jusqu’au mix."
+        "hint": "Rythmiques et leads. Garde la DI pour pouvoir changer le son Neural DSP jusqu’au mix. Filme la session sur un trépied : c’est de là que viennent les clips de coulisses."
     },
     "drums_programming": {
         "title": "Programmation batterie",
@@ -33,11 +33,11 @@
     },
     "bass_tracking": {
         "title": "Enregistrement basse",
-        "hint": "Prises de basse calées sur la batterie."
+        "hint": "Prises de basse calées sur la batterie. Filme la session sur un trépied : c’est de là que viennent les clips de coulisses."
     },
     "vocal_tracking": {
         "title": "Enregistrement voix",
-        "hint": "Lead et chœurs, chant clair et saturé."
+        "hint": "Lead et chœurs, chant clair et saturé. Filme la session sur un trépied : c’est de là que viennent les clips de coulisses."
     },
     "editing": {
         "title": "Édition",

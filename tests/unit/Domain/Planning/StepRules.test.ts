@@ -62,12 +62,12 @@ describe('Plan step rules', () => {
             moved: false,
             pinnedOn: null,
             status: 'todo',
-            position: 29,
+            position: 38,
             createdAt: NOW,
         });
-        expect(plan.addStep(newId<'PlanStep'>(), 'Listening party', 'release', 0, NOW).position()).toBe(30);
-        expect(plan.steps()).toHaveLength(30);
-        expect(Plan.empty(newId<'Release'>()).addStep(newId<'PlanStep'>(), 'Archive the stems', 'review', 30, NOW).position()).toBe(29);
+        expect(plan.addStep(newId<'PlanStep'>(), 'Listening party', 'release', 0, NOW).position()).toBe(39);
+        expect(plan.steps()).toHaveLength(39);
+        expect(Plan.empty(newId<'Release'>()).addStep(newId<'PlanStep'>(), 'Archive the stems', 'review', 30, NOW).position()).toBe(38);
     });
 
     it('P10 refuses an empty title and an offset outside −730..365', () => {
@@ -129,7 +129,7 @@ describe('Plan step rules', () => {
         const plan = epPlan();
         const id = plan.addStep(newId<'PlanStep'>(), 'Vinyl test pressing', 'production', -90, NOW).id();
         plan.deleteStep(id);
-        expect(plan.steps()).toHaveLength(28);
+        expect(plan.steps()).toHaveLength(37);
         expect(() => {
             plan.deleteStep(stepOf(plan, 'stats_reviewed').id());
         }).toThrow(TemplateStepNotDeletable);

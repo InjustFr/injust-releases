@@ -56,7 +56,15 @@ const closed = computed(() => isClosedStatus(status.value));
 
 const notes = computed<StepNote[]>(() => {
     const current = release.value;
-    return current === null ? [] : stepNotes(props.step, current, { list: format.value.list, dayYear: format.value.dayYear });
+    return current === null
+        ? []
+        : stepNotes(props.step, current, {
+              list: format.value.list,
+              dayYear: format.value.dayYear,
+              day: (day) => format.value.day(day, today.value),
+              stepTitle: (entry) => page.stepTitle(entry),
+              localDay: (instant) => localToday(new Date(instant)),
+          });
 });
 const count = computed(() => gateCount(props.step.gate));
 const automatic = computed(() => automaticNote(props.step.gate));

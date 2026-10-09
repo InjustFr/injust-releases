@@ -66,7 +66,7 @@ describe('Plan use cases', () => {
             const album = await studio.createRelease('Someday', 'album');
             const next = await app.data('show-next', {});
             expect(next.unscheduled.map((release) => [release.id, release.daysToGo, release.planCounts])).toEqual([
-                [album, null, { total: 29, closed: 0, overdue: 0, nextDeadline: null }],
+                [album, null, { total: 38, closed: 0, overdue: 0, nextDeadline: null }],
             ]);
             expect([next.overdue, next.thisWeek, next.nextWeek, next.later, next.beyondCount]).toEqual([[], [], [], [], 0]);
         });
@@ -102,7 +102,13 @@ describe('Plan use cases', () => {
                 '2027-07-09',
                 '2027-08-26',
             ]);
-            expect(next.overdue.map(label)).toEqual([`${single_} › sacem_declared 2027-06-18`, 'Untitled EP › photo_shoot 2027-06-25']);
+            expect(next.overdue.map(label)).toEqual([
+                `${single_} › sacem_declared 2027-06-18`,
+                `${single_} › shot_list_ready 2027-06-18`,
+                `${single_} › photo_shoot 2027-06-25`,
+                `${single_} › video_shoot 2027-06-25`,
+                'Untitled EP › photo_shoot 2027-06-25',
+            ]);
             expect(next.overdue.every((item) => item.overdue)).toBe(true);
             expect(next.thisWeek.map(label)).toEqual([
                 `${single_} › press_kit_updated 2027-07-02`,
@@ -124,6 +130,7 @@ describe('Plan use cases', () => {
             expect(next.later.map(label)).toEqual([
                 `${single_} › snippet_posted 2027-07-23`,
                 `${single_} › canvas_uploaded 2027-07-23`,
+                `${single_} › spotify_clips_added 2027-07-23`,
                 'She Needs Help › mastering for Untitled EP 2027-07-23',
                 'Never Good Enough › mastering for Untitled EP 2027-07-23',
                 'Song 4 › mastering for Untitled EP 2027-07-23',
@@ -131,23 +138,30 @@ describe('Plan use cases', () => {
                 'Untitled EP › master_delivered 2027-07-23',
                 'Untitled EP › sacem_declared 2027-07-23',
                 `${single_} › countdown_posted 2027-07-27`,
+                `${single_} › release_week_ready 2027-07-28`,
                 `${single_} › profiles_updated 2027-07-30`,
                 `${single_} › release_day_posts 2027-07-30`,
+                `${single_} › official_sound_live 2027-07-30`,
                 'Untitled EP › artwork_ready 2027-07-30',
                 'Untitled EP › lead_single_out 2027-07-30',
+                `${single_} › lyrics_synced 2027-07-31`,
                 `${single_} › replies_48h 2027-08-01`,
                 `${single_} › youtube_checked 2027-08-02`,
                 'Untitled EP › metadata_ready 2027-08-04',
                 `${single_} › video_posted 2027-08-06`,
                 `${single_} › second_wave 2027-08-06`,
                 'Untitled EP › distribution_submitted 2027-08-06',
+                'Untitled EP › shot_list_ready 2027-08-06',
+                `${single_} › post_release_shoot 2027-08-13`,
                 'Untitled EP › press_kit_updated 2027-08-13',
+                'Untitled EP › video_shoot 2027-08-13',
+                `${single_} › second_batch_edited 2027-08-20`,
                 'Untitled EP › spotify_pitch 2027-08-20',
                 'Untitled EP › media_outreach 2027-08-20',
                 'Untitled EP › presave_live 2027-08-20',
                 'Untitled EP › cover_reveal 2027-08-20',
             ]);
-            expect(next.beyondCount).toBe(14);
+            expect(next.beyondCount).toBe(22);
 
             const helpStage = await studio.stage(help, 'mixing');
             expect(next.nextWeek[4]).toEqual({
@@ -181,7 +195,7 @@ describe('Plan use cases', () => {
                     ],
                 },
             });
-            expect(next.later[12]).toMatchObject({
+            expect(next.later[15]).toMatchObject({
                 templateKey: 'lead_single_out',
                 gate: { kind: 'single', rank: 1, satisfied: false, single: { id: single, releaseOn: '2027-07-30', out: false } },
             });
@@ -190,7 +204,7 @@ describe('Plan use cases', () => {
                 id: single,
                 daysToGo: 29,
                 parent: { id: ep },
-                planCounts: { total: 25, closed: 7, overdue: 1, nextDeadline: '2027-07-02' },
+                planCounts: { total: 35, closed: 7, overdue: 4, nextDeadline: '2027-07-02' },
             });
             expect([next.celebration, next.unscheduled]).toEqual([null, []]);
             expect(next.focusSongs.map((song) => song.id)).toEqual([help, never, four, five]);
@@ -415,7 +429,7 @@ describe('Plan use cases', () => {
                     status: 'finished',
                 }),
             ).toMatchObject({ ok: false, error: { type: 'validation', violations: [{ path: 'status' }] } });
-            expect((await studio.release(ep)).plan.steps).toHaveLength(29);
+            expect((await studio.release(ep)).plan.steps).toHaveLength(38);
         });
 
         it('P10 adds a custom step at an offset from D', async () => {
@@ -427,7 +441,7 @@ describe('Plan use cases', () => {
                 offsetDays: -90,
                 deadline: null,
             });
-            expect(release.plan.steps).toHaveLength(29);
+            expect(release.plan.steps).toHaveLength(38);
             expect(custom(release, 'Vinyl test pressing')).toEqual({
                 id: expect.any(String) as string,
                 templateKey: null,
@@ -446,6 +460,7 @@ describe('Plan use cases', () => {
                 deletable: true,
                 gate: null,
                 files: [],
+                shoot: null,
             });
             expect(release.plan.steps.findIndex((step) => step.title === 'Vinyl test pressing')).toBe(
                 release.plan.steps.findIndex((step) => step.templateKey === 'photo_shoot') - 1,
@@ -603,7 +618,7 @@ describe('Plan use cases', () => {
                 deadline: null,
             });
             const step = custom(added, 'Vinyl test pressing');
-            expect((await app.data('delete-plan-step', { stepId: step.id })).plan.steps).toHaveLength(28);
+            expect((await app.data('delete-plan-step', { stepId: step.id })).plan.steps).toHaveLength(37);
             expect(await app.invoke('delete-plan-step', { stepId: step.id })).toEqual(failure('shared.not_found.step', { id: step.id }));
             const stats = await studio.planStep(ep, 'stats_reviewed');
             expect(await app.invoke('delete-plan-step', { stepId: stats.id })).toEqual(failure('step.template_not_deletable'));
@@ -613,10 +628,10 @@ describe('Plan use cases', () => {
     describe('restore-template-steps', () => {
         it('P7 gives a back-catalogue release its plan on demand, and adds nothing the second time', async () => {
             const old = await studio.createRelease('I’m not okay', 'ep', '2025-05-16');
-            expect((await studio.release(old)).plan).toEqual({ scheduled: true, overdueCount: 0, steps: [] });
+            expect((await studio.release(old)).plan).toEqual({ scheduled: true, overdueCount: 0, steps: [], templateUpdate: null });
             const restored = await app.data('restore-template-steps', { releaseId: old });
-            expect(restored.plan.steps).toHaveLength(28);
-            expect(restored.plan.overdueCount).toBe(28);
+            expect(restored.plan.steps).toHaveLength(37);
+            expect(restored.plan.overdueCount).toBe(37);
             const again = await app.data('restore-template-steps', { releaseId: old });
             expect(again.plan.steps.map((step) => step.id)).toEqual(restored.plan.steps.map((step) => step.id));
         });
@@ -626,7 +641,7 @@ describe('Plan use cases', () => {
         it('P12 closes every late step that is not gated, as done or skipped', async () => {
             const ep = await studio.createRelease('Untitled EP', 'ep', '2026-11-13');
             await studio.addSongs(ep, ['She Needs Help']);
-            expect((await studio.release(ep)).plan.overdueCount).toBe(10);
+            expect((await studio.release(ep)).plan.overdueCount).toBe(11);
             const caught = await app.data('catch-up-plan', { releaseId: ep, status: 'done' });
             expect(caught.plan.overdueCount).toBe(3);
             expect(caught.plan.steps.filter((step) => step.overdue).map((step) => step.templateKey)).toEqual([

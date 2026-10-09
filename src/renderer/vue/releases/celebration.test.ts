@@ -21,6 +21,7 @@ const step = (id: string, deadline: string, over: Partial<PlanStepView> = {}): P
     deletable: false,
     gate: null,
     files: [],
+    shoot: null,
     ...over,
 });
 

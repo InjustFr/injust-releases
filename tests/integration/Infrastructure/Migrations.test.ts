@@ -1,13 +1,16 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { StepCatalogue } from '../../../src/main/Domain/Planning/Template/StepCatalogue';
 import { DatabaseFromNewerApp } from '../../../src/main/Infrastructure/Persistence/Sqlite/Exception/DatabaseFromNewerApp';
 import { MigrationBrokeIntegrity } from '../../../src/main/Infrastructure/Persistence/Sqlite/Exception/MigrationBrokeIntegrity';
 import { MIGRATION_FILE, type Migration } from '../../../src/main/Infrastructure/Persistence/Sqlite/Migration';
 import { Migrator } from '../../../src/main/Infrastructure/Persistence/Sqlite/Migrator';
 import { LATEST_SCHEMA_VERSION, SCHEMA_MIGRATIONS } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
+import { EXPORT_TABLES, ExportTables } from '../../../src/main/Infrastructure/Persistence/Sqlite/ExportTables';
 import { Snapshots } from '../../../src/main/Infrastructure/Persistence/Sqlite/Snapshots';
 import { SqliteDatabase } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase';
+import { exportFixture, loadExport } from '../../support/ExportFixtures';
 import { FrozenClock } from '../../support/FrozenClock';
 import { createTempDir, type TempDir } from '../../support/TempDir';
 
@@ -111,6 +114,7 @@ describe('Migrator', () => {
         expect(report).toEqual({ from: 0, to: LATEST_SCHEMA_VERSION, applied: SCHEMA_MIGRATIONS.map((m) => m.version), snapshot: null });
         expect(database.all('SELECT version, name, applied_at FROM schema_migrations')).toEqual([
             { version: 1, name: 'initial schema', applied_at: '2026-10-08T07:00:00.000Z' },
+            { version: 2, name: 'custom steps after new template steps', applied_at: '2026-10-08T07:00:00.000Z' },
         ]);
         expect(database.get('SELECT language, appearance, backup_enabled FROM preferences WHERE id = 1')).toEqual({
             language: null,
@@ -162,11 +166,15 @@ describe('Migrator', () => {
         migrator.migrate(database, SCHEMA_MIGRATIONS);
         populate(database);
         const report = migrator.migrate(database, [...SCHEMA_MIGRATIONS, REBUILD_SONGS_AND_RELEASES]);
-        expect(report.snapshot).toBe(dir.join('snapshots', `before-migration-1-2-20261008T070000.sqlite`));
+        const from = String(LATEST_SCHEMA_VERSION);
+        const to = String(LATEST_SCHEMA_VERSION + 1);
+        expect(report.snapshot).toBe(dir.join('snapshots', `before-migration-${from}-${to}-20261008T070000.sqlite`));
         const copy = SqliteDatabase.open(report.snapshot ?? '');
         try {
             expect(count(copy, 'tracks')).toBe(3);
-            expect(copy.get<{ version: number }>('SELECT max(version) AS version FROM schema_migrations')?.version).toBe(1);
+            expect(copy.get<{ version: number }>('SELECT max(version) AS version FROM schema_migrations')?.version).toBe(
+                LATEST_SCHEMA_VERSION,
+            );
         } finally {
             copy.close();
         }
@@ -242,4 +250,80 @@ describe('Migrator', () => {
             expect(sql).not.toMatch(/--|\/\*/);
         }
     });
+});
+
+interface StepRow {
+    id: string;
+    release_id: string;
+    template_key: string | null;
+    position: number;
+}
+
+const cataloguePosition = (key: string | null): number | undefined => StepCatalogue.entries().find((entry) => entry.key === key)?.position;
+
+const tableRows = (database: SqliteDatabase): Record<string, Record<string, unknown>[]> =>
+    Object.fromEntries(EXPORT_TABLES.map((table) => [table, ExportTables.rows(database, table)]));
+
+const stepRows = (rows: Record<string, Record<string, unknown>[]>): StepRow[] => (rows['plan_steps'] ?? []) as unknown as StepRow[];
+
+const order = (rows: readonly StepRow[]): string[] =>
+    [...rows].sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1)).map((step) => step.id);
+
+describe('Migrator on populated databases (B6, P10)', () => {
+    let dir: TempDir;
+    let clock: FrozenClock;
+    let database: SqliteDatabase;
+
+    beforeEach(() => {
+        dir = createTempDir();
+        clock = new FrozenClock();
+        database = SqliteDatabase.open(dir.join('injust-releases.sqlite'));
+    });
+
+    afterEach(() => {
+        database.close();
+        dir.dispose();
+    });
+
+    it.each([['v1.json', 9]])(
+        'migrates %s to the latest version: every row kept, template steps at their catalogue positions, custom steps %i places up and still after them',
+        (name, shift) => {
+            const document = exportFixture(name);
+            const migrator = new Migrator(clock, new Snapshots(dir.join('snapshots'), clock));
+            migrator.migrate(database, SCHEMA_MIGRATIONS, document.schemaVersion);
+            loadExport(database, document);
+            const before = tableRows(database);
+            const stepsBefore = stepRows(before);
+            expect(stepsBefore.filter((step) => step.template_key === null).length).toBeGreaterThanOrEqual(2);
+
+            for (const migration of SCHEMA_MIGRATIONS.filter((candidate) => candidate.version > document.schemaVersion)) {
+                migrator.migrate(database, SCHEMA_MIGRATIONS, migration.version);
+                expect(database.all('PRAGMA integrity_check'), migration.name).toEqual([{ integrity_check: 'ok' }]);
+                expect(database.all('PRAGMA foreign_key_check'), migration.name).toEqual([]);
+                for (const step of stepRows(tableRows(database)).filter((candidate) => candidate.template_key !== null)) {
+                    expect(step.position, `${migration.name} ${step.template_key ?? ''}`).toBe(cataloguePosition(step.template_key));
+                }
+            }
+
+            expect(Migrator.currentVersion(database)).toBe(LATEST_SCHEMA_VERSION);
+            const after = tableRows(database);
+            for (const table of EXPORT_TABLES.filter((candidate) => candidate !== 'plan_steps')) {
+                expect(after[table], table).toEqual(before[table]);
+            }
+            const steps = stepRows(after);
+            expect(steps).toHaveLength(stepsBefore.length);
+            for (const step of steps) {
+                const old = stepsBefore.find((candidate) => candidate.id === step.id);
+                expect({ ...step, position: 0 }, step.id).toEqual({ ...old, position: 0 });
+                expect(step.position, step.id).toBe(step.template_key === null ? (old?.position ?? 0) + shift : old?.position);
+            }
+            for (const releaseId of new Set(steps.map((step) => step.release_id))) {
+                const custom = steps.filter((step) => step.release_id === releaseId && step.template_key === null);
+                expect(custom.every((step) => step.position >= StepCatalogue.entries().length)).toBe(true);
+                expect(order(custom)).toEqual(
+                    order(stepsBefore.filter((step) => step.release_id === releaseId && step.template_key === null)),
+                );
+            }
+        },
+    );
 });

@@ -58,6 +58,19 @@ describe('FileType (F9, F10)', () => {
         expect(FileTypes.of(`/Nextcloud/${name}`, false)).toMatchObject({ type, playable: false, previewable: false, openable: true });
     });
 
+    it.each(['take.mp4', 'Chorus.MOV', 'loop.m4v'])(
+        'F10 opens the video %s in its app, never plays or previews it in the window',
+        (name) => {
+            expect(FileTypes.of(`/Nextcloud/Rushes/${name}`, false)).toEqual({
+                type: FileType.Video,
+                playable: false,
+                previewable: false,
+                openable: true,
+                contentType: null,
+            });
+        },
+    );
+
     it('opens folders and Logic projects, never code packages', () => {
         expect(FileTypes.of('/Music/Injust/Break Me', true)).toMatchObject({ type: FileType.Folder, openable: true });
         expect(FileTypes.of('/Music/Injust/Break Me/Break Me.logicx', true)).toMatchObject({ type: FileType.LogicProject, openable: true });

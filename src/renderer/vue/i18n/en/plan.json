@@ -120,5 +120,22 @@
     "unpinnedToast": "{step} moves with the release date again.",
     "restored": "Restored {n} template steps.",
     "restoredNone": "Every template step is already there.",
-    "introPhases": "Grouped by phase, each step with its offset from release day."
+    "introPhases": "Grouped by phase, each step with its offset from release day.",
+    "templateUpdate": {
+        "banner": "The plan template has one new step: {step}. | The plan template has {n} new steps: shoots, clips and release-week checks.",
+        "review": "Review the new steps…",
+        "title": "Add the new steps",
+        "lede": "{release} gets these steps from the current template. Unticked steps are added as skipped; you can reopen them from the plan.",
+        "past": "already past",
+        "count": "{todo} to do, {skipped} skipped.",
+        "confirm": "Add steps",
+        "toast": "Added {n} steps to the plan, {todo} of them to do."
+    },
+    "shoot": {
+        "sameDay": "Same day as {release}’s {step}: one session can cover both.",
+        "shared": "One day from {release}’s {step}: one session can cover both. | Within {n} days of {release}’s {step}: one session can cover both.",
+        "sharedDone": "{release}’s {step} was done on {day}: if that session covered this one, tick it too.",
+        "toFilm": "To film: {songs}.",
+        "allFilmed": "Every song already has its video shoot."
+    }
 }

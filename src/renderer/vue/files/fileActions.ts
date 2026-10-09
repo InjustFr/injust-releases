@@ -47,6 +47,7 @@ export function primaryAction(file: FileFacts): FilePrimary {
         case 'image':
             return 'show-in-finder';
         case 'image_other':
+        case 'video':
             return file.openable ? 'open-default' : 'show-in-finder';
         case 'markdown':
             return !file.openable ? 'show-in-finder' : file.opensWith === 'obsidian' ? 'open-obsidian' : 'open';
@@ -65,7 +66,9 @@ export function openLabelKey(file: Pick<FileFacts, 'opensWith' | 'fileType' | 'p
     if (file.opensWith === 'obsidian') {
         return 'common.openObsidian';
     }
-    return (file.fileType === 'audio' && !file.playable) || file.fileType === 'image_other' ? 'common.openDefault' : 'common.open';
+    return (file.fileType === 'audio' && !file.playable) || file.fileType === 'image_other' || file.fileType === 'video'
+        ? 'common.openDefault'
+        : 'common.open';
 }
 
 export type FileNote = { key: 'files.aiff' | 'files.caf' } | { key: 'files.noPreview'; type: string } | null;
@@ -82,6 +85,9 @@ export function fileNote(file: FileFacts): FileNote {
     }
     if (file.fileType === 'image_other') {
         return { key: 'files.noPreview', type: NO_PREVIEW_TYPES[extension] ?? 'raw' };
+    }
+    if (file.fileType === 'video') {
+        return { key: 'files.noPreview', type: 'video' };
     }
     return null;
 }

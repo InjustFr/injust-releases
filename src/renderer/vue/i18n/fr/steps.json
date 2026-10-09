@@ -17,7 +17,7 @@
     },
     "photo_shoot": {
         "title": "Séance photo faite",
-        "hint": "Photos pour le dossier de presse et les réseaux, nécessaires dès le premier single."
+        "hint": "Photos pour la presse, les profils et les réseaux, d’après le brief visuel : en vertical et en horizontal, serrées et en pied, avec et sans guitare ou basse, le setup et le matos, des détails (mains, cordes, pédales, écran), des cadrages avec de la place pour du texte, en couleur et en noir et blanc, lisibles en miniature. Deux ou trois tenues. Si la pochette est une photo, fais la séance avant la pochette."
     },
     "artwork_ready": {
         "title": "Pochette prête",
@@ -45,7 +45,7 @@
     },
     "press_kit_updated": {
         "title": "Dossier de presse à jour",
-        "hint": "Bio, photo, liens et la nouvelle musique."
+        "hint": "Bio, photo, liens et la nouvelle musique. Mets la même nouvelle photo sur chaque profil."
     },
     "spotify_pitch": {
         "title": "Pitch éditorial Spotify envoyé",
@@ -65,11 +65,11 @@
     },
     "teasers_ready": {
         "title": "Teasers prêts",
-        "hint": "Extrait de riff, coulisses, un bout de refrain."
+        "hint": "Premier lot monté à partir du tournage vidéo : au moins douze clips (six par nouveau titre pour un EP ou un album), en 9:16, sous-titres incrustés, exportés sans filigrane d’aucune app. Extrait de riff, coulisses, un bout de refrain."
     },
     "cover_reveal": {
         "title": "Pochette dévoilée",
-        "hint": "Publie la pochette avec la date de sortie et le lien de pré-sauvegarde, le jour où la pré-sauvegarde ouvre."
+        "hint": "Publie la pochette avec la date de sortie et le lien de pré-sauvegarde, le jour où la pré-sauvegarde ouvre. Épingle-la sur Instagram et TikTok jusqu’au jour de sortie."
     },
     "tracklist_reveal": {
         "title": "Tracklist dévoilée",
@@ -85,15 +85,15 @@
     },
     "canvas_uploaded": {
         "title": "Canvas Spotify envoyé",
-        "hint": "Dans Spotify for Artists, Music, Upcoming : une boucle verticale de 3 à 8 secondes (9:16, 720 px de haut minimum, MP4, sans son, sans texte promotionnel) sur le titre pitché. Elle passe en ligne avec la sortie."
+        "hint": "Dans Spotify for Artists, Music, Upcoming : une boucle verticale de 3 à 8 secondes (9:16, 720 px de haut minimum, MP4, sans son, sans texte promotionnel) sur le titre pitché. Elle passe en ligne avec la sortie. Tire-la du tournage vidéo."
     },
     "profiles_updated": {
         "title": "Liens et bios à jour",
-        "hint": "Linktree, Spotify (Artist Pick), Apple Music for Artists, Instagram, TikTok et YouTube."
+        "hint": "Linktree, Spotify (Artist Pick), Apple Music for Artists, Instagram, TikTok et YouTube. Épingle la vidéo « c’est sorti » à la place de la pochette."
     },
     "release_day_posts": {
         "title": "Posts du jour de sortie",
-        "hint": "Post, story et un merci à celles et ceux qui ont pré-sauvegardé."
+        "hint": "Des stories toute la journée avec le sticker lien, un repartage de chaque mention, un carrousel photo et un merci à celles et ceux qui ont pré-sauvegardé."
     },
     "replies_48h": {
         "title": "Réponse à chaque commentaire",
@@ -101,7 +101,7 @@
     },
     "youtube_checked": {
         "title": "YouTube Music vérifié",
-        "hint": "L’Art Track et la page Topic apparaissent après la sortie : relie-les à ta chaîne et ajoute ta propre vidéo. Si YouTube Money (Content ID) est activé, fais lever toute revendication sur tes clips."
+        "hint": "L’Art Track et la page Topic apparaissent après la sortie : relie-les à ta chaîne et ajoute ta propre vidéo. Si YouTube Money (Content ID) est activé, fais lever toute revendication sur tes clips. Choisis l’Art Track comme vidéo associée des Shorts de ce titre."
     },
     "video_posted": {
         "title": "Clip ou vidéo live publié",
@@ -113,6 +113,42 @@
     },
     "stats_reviewed": {
         "title": "Stats analysées, leçons notées",
-        "hint": "Sources, villes et sauvegardes dans Spotify for Artists ; la Release Radar dure environ quatre semaines. Ce qui a marché ; décide la prochaine sortie."
+        "hint": "Sources, villes et sauvegardes dans Spotify for Artists ; la Release Radar dure environ quatre semaines. Ce qui a marché ; décide la prochaine sortie. Sur Instagram, TikTok et YouTube, note les trois clips avec le meilleur temps de visionnage et le plus de partages, et tournes-en davantage au prochain tournage."
+    },
+    "shot_list_ready": {
+        "title": "Liste de plans et accroches écrites",
+        "hint": "Liste chaque clip à tourner au tournage vidéo : une prise complète de chaque titre à la guitare et à la basse, les prises de voix, l’histoire du morceau en 15, 30 et 45 secondes, un clip de son, des plans d’ambiance tirés du brief visuel, la boucle Canvas et les prises face caméra de la semaine de sortie. Écris deux ou trois accroches par clip. Prévois trois tenues et deux lieux, pour qu’une journée de tournage dure des semaines."
+    },
+    "video_shoot": {
+        "title": "Tournage vidéo fait",
+        "hint": "En vertical 9:16, le master à fond pour la synchro. Tourne la liste de plans par lots : playthroughs, puis prises de voix, puis face caméra, puis plans d’ambiance muets et la boucle Canvas de 3 à 8 secondes. Laisse tourner la caméra pour le bêtisier. Pour un EP ou un album, filme les titres qu’aucun tournage précédent n’a couverts. Lie le dossier des rushs à cette tâche."
+    },
+    "spotify_clips_added": {
+        "title": "Clips Spotify ajoutés",
+        "hint": "Dans Spotify for Artists, Video & Visuals : des vidéos verticales avec le son, de 3 à 30 secondes, rattachées à la sortie à venir ; elles passent en ligne le jour de la sortie. Utilise l’histoire du morceau. Les Clips sont en bêta et pas disponibles partout : ignore cette tâche si l’envoi n’est pas proposé."
+    },
+    "release_week_ready": {
+        "title": "Vidéos de la semaine de sortie prêtes",
+        "hint": "Les vidéos de la semaine de sortie montées et sous-titrées : la veille, le jour de sortie (matin, midi, soir) et le lendemain. Programme-les quand l’app le permet, et teste le lien HyperFollow."
+    },
+    "official_sound_live": {
+        "title": "Son officiel en ligne sur TikTok, Instagram et YouTube",
+        "hint": "Cherche le titre dans le sélecteur audio de chaque app. Dès qu’il y est, chaque nouvelle vidéo du titre l’utilise : le clip renvoie alors à la page du titre, et TikTok propose d’ajouter le titre à une app de musique. S’il manque, publie avec ton propre son et revérifie chaque semaine. Revendique le compte artiste TikTok dès qu’une sortie est livrée."
+    },
+    "lyrics_synced": {
+        "title": "Paroles synchronisées envoyées à Musixmatch",
+        "hint": "Revendique ton profil artiste Musixmatch et envoie les paroles synchronisées de chaque nouveau titre : Spotify et Instagram affichent les paroles de Musixmatch. Certains comptes peuvent les envoyer avant la sortie, d’autres seulement une fois le titre en ligne ; la validation prend quelques jours."
+    },
+    "post_release_shoot": {
+        "title": "Tournage d’après-sortie fait",
+        "hint": "Deux semaines après la sortie, filme ce qui manque aux premières images : une performance du refrain façon live, une version dépouillée, comment jouer le riff principal (lent, puis à vitesse réelle), de nouvelles prises face caméra qui répondent aux commentaires, de nouveaux plans d’ambiance. Ajoute un nouveau clip pour chaque autre titre encore en rotation."
+    },
+    "second_batch_edited": {
+        "title": "Clips d’après-sortie montés",
+        "hint": "Au moins dix clips du tournage d’après-sortie, en 9:16, sous-titres incrustés, exportés sans filigrane. Ils prennent le relais quand les premières images s’épuisent."
+    },
+    "promo_checkpoint": {
+        "title": "Promotion revue, titre par titre",
+        "hint": "Douze semaines après la sortie, regarde les vues, partages, sauvegardes et nouveaux abonnés de chaque titre : garde-le en rotation ou arrête sa promotion. Rien ne s’arrête tout seul."
     }
 }

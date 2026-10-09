@@ -4,7 +4,7 @@ import { Appearance } from '../../../src/main/Domain/Preferences/Appearance';
 import { Instant } from '../../../src/main/Domain/Shared/Instant';
 import { DatabaseDamaged } from '../../../src/main/Infrastructure/Persistence/Sqlite/Exception/DatabaseDamaged';
 import { Migrator } from '../../../src/main/Infrastructure/Persistence/Sqlite/Migrator';
-import { SCHEMA_MIGRATIONS } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
+import { LATEST_SCHEMA_VERSION, SCHEMA_MIGRATIONS } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
 import { SqliteDatabase } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase';
 import { SqliteDatabaseFacts } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabaseFacts';
 import { SqlitePreferencesRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqlitePreferencesRepository';
@@ -51,7 +51,7 @@ describe('SqliteDatabase', () => {
     it('reports its facts', () => {
         const facts = new SqliteDatabaseFacts(database);
         expect(facts.path()).toBe(dir.join('data', 'injust-releases.sqlite'));
-        expect(facts.schemaVersion()).toBe(1);
+        expect(facts.schemaVersion()).toBe(LATEST_SCHEMA_VERSION);
         expect(facts.sizeBytes()).toBeGreaterThan(0);
     });
 

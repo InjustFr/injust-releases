@@ -6,7 +6,7 @@ import { LINK_TARGET_TYPES, LinkTargetType } from '../../../../src/main/Domain/L
 describe('FileKindPolicy', () => {
     describe('where each kind can be attached (F3)', () => {
         const matrix: Record<FileKind, string> = {
-            folder: 'song release',
+            folder: 'song release plan_step',
             logic_project: 'song stage',
             voice_memo: 'song stage',
             demo: 'song stage',
@@ -46,6 +46,9 @@ describe('FileKindPolicy', () => {
             ['/Nextcloud/Injust/Pochette finale.xcf', false, FileKind.Artwork],
             ['/Nextcloud/Injust/Artwork Darkest Memories.jpg', false, FileKind.Artwork],
             ['/Nextcloud/Injust/photo shoot.jpg', false, FileKind.Visual],
+            ['/Nextcloud/Injust/Rushes/Playthrough take 3.MP4', false, FileKind.Visual],
+            ['/Nextcloud/Injust/Rushes/Chorus.mov', false, FileKind.Visual],
+            ['/Nextcloud/Injust/Rushes/Canvas loop.m4v', false, FileKind.Visual],
             ['/Nextcloud/Injust/Paroles/Break Me.docx', false, FileKind.Lyrics],
             ['/Nextcloud/Injust/Break Me lyrics.md', false, FileKind.Lyrics],
             ['/Nextcloud/Injust/Break Me.md', false, FileKind.Notes],
@@ -63,6 +66,8 @@ describe('FileKindPolicy', () => {
             expect(FileKindPolicy.infer('/Music/Break me_Master02.wav', false, LinkTargetType.Stage)).toBe(FileKind.Other);
             expect(FileKindPolicy.infer('/Music/Injust/Break Me', true, LinkTargetType.Stage)).toBe(FileKind.Other);
             expect(FileKindPolicy.infer('/Nextcloud/Cover.png', false, LinkTargetType.Song)).toBe(FileKind.Other);
+            expect(FileKindPolicy.infer('/Nextcloud/Injust/Rushes', true, LinkTargetType.PlanStep)).toBe(FileKind.Folder);
+            expect(FileKindPolicy.infer('/Nextcloud/Injust/Rushes/take.mp4', false, LinkTargetType.PlanStep)).toBe(FileKind.Visual);
         });
 
         it('versions masters, mixes and demos only', () => {

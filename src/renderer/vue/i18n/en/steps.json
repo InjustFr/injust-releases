@@ -17,7 +17,7 @@
     },
     "photo_shoot": {
         "title": "Photo shoot done",
-        "hint": "Press kit and social photos, needed from the lead single onwards."
+        "hint": "Press, profile and social photos, from the visual brief: vertical and horizontal, close and full length, with and without guitar or bass, the setup and gear, details (hands, strings, pedals, screen), frames with empty space for text, colour and black and white, readable as a thumbnail. Two or three looks. If the cover is a photo, shoot before the artwork."
     },
     "artwork_ready": {
         "title": "Cover artwork ready",
@@ -45,7 +45,7 @@
     },
     "press_kit_updated": {
         "title": "Press kit updated",
-        "hint": "Bio, photo, links and the new music."
+        "hint": "Bio, photo, links and the new music. Put the same new photo on every profile."
     },
     "spotify_pitch": {
         "title": "Spotify editorial pitch sent",
@@ -65,11 +65,11 @@
     },
     "teasers_ready": {
         "title": "Teaser clips ready",
-        "hint": "Riff clip, behind the scenes, a piece of the chorus."
+        "hint": "First batch edited from the video shoot: at least twelve clips (six per new song on an EP or album), 9:16, captions burned in, exported without any app’s watermark. Riff clip, behind the scenes, a piece of the chorus."
     },
     "cover_reveal": {
         "title": "Cover revealed",
-        "hint": "Post the cover with the release date and the pre-save link, the day the pre-save goes live."
+        "hint": "Post the cover with the release date and the pre-save link, the day the pre-save goes live. Pin it on Instagram and TikTok until release day."
     },
     "tracklist_reveal": {
         "title": "Tracklist revealed",
@@ -85,15 +85,15 @@
     },
     "canvas_uploaded": {
         "title": "Spotify Canvas uploaded",
-        "hint": "In Spotify for Artists, Music, Upcoming: a 3 to 8 second vertical loop (9:16, at least 720 px tall, MP4, no sound, no promotional text) on the song you pitched. It goes live with the release."
+        "hint": "In Spotify for Artists, Music, Upcoming: a 3 to 8 second vertical loop (9:16, at least 720 px tall, MP4, no sound, no promotional text) on the song you pitched. It goes live with the release. Cut it from the video shoot."
     },
     "profiles_updated": {
         "title": "Links and bios updated",
-        "hint": "Linktree, Spotify (Artist Pick), Apple Music for Artists, Instagram, TikTok and YouTube."
+        "hint": "Linktree, Spotify (Artist Pick), Apple Music for Artists, Instagram, TikTok and YouTube. Pin the out-now video in place of the cover."
     },
     "release_day_posts": {
         "title": "Release day posts",
-        "hint": "Feed post, story and a thank-you to everyone who pre-saved."
+        "hint": "Stories through the day with the link sticker, a reshare of every mention, a photo carousel and a thank-you to everyone who pre-saved."
     },
     "replies_48h": {
         "title": "Every comment answered",
@@ -101,7 +101,7 @@
     },
     "youtube_checked": {
         "title": "YouTube Music checked",
-        "hint": "The Art Track and Topic page appear after release: link them to your channel and add your own video. If YouTube Money (Content ID) is on, clear any claim on your clips."
+        "hint": "The Art Track and Topic page appear after release: link them to your channel and add your own video. If YouTube Money (Content ID) is on, clear any claim on your clips. Set the Art Track as the related video of this song’s Shorts."
     },
     "video_posted": {
         "title": "Clip or live video posted",
@@ -113,6 +113,42 @@
     },
     "stats_reviewed": {
         "title": "Stats reviewed, learnings noted",
-        "hint": "Spotify for Artists sources, cities and saves; Release Radar runs about four weeks. What worked; decide the next release."
+        "hint": "Spotify for Artists sources, cities and saves; Release Radar runs about four weeks. What worked; decide the next release. On Instagram, TikTok and YouTube, note the three clips with the best watch time and shares, and film more of those at the next shoot."
+    },
+    "shot_list_ready": {
+        "title": "Shot list and hooks written",
+        "hint": "List every clip to film at the video shoot: a full take of each song on guitar and on bass, the vocal takes, the story of the song in 15, 30 and 45 seconds, a tone clip, B-roll from the visual brief, the Canvas loop and the release-week pieces to camera. Write two or three opening lines per clip. Plan three looks and two places, so one day of footage lasts weeks."
+    },
+    "video_shoot": {
+        "title": "Video shoot done",
+        "hint": "Vertical 9:16, with the master playing loud for sync. Film the shot list in batches: playthroughs, then vocal takes, then pieces to camera, then silent B-roll and the 3 to 8 second Canvas loop. Keep the camera rolling for bloopers. On an EP or album, film the songs no earlier shoot covered. Link the footage folder to this step."
+    },
+    "spotify_clips_added": {
+        "title": "Spotify Clips added",
+        "hint": "In Spotify for Artists, Video & Visuals: vertical videos with sound, 3 to 30 seconds, attached to the upcoming release; they go live on release day. Use the story of the song. Clips are in beta and not in every market: skip this step if the upload is not offered."
+    },
+    "release_week_ready": {
+        "title": "Release-week videos ready",
+        "hint": "The release-week videos edited and captioned: the day before, release day (morning, midday, evening) and the day after. Schedule them where the app allows it, and test the HyperFollow link."
+    },
+    "official_sound_live": {
+        "title": "Official sound live on TikTok, Instagram and YouTube",
+        "hint": "Search the song in each app’s audio picker. Once it is there, every new video of the song uses it: the clip then links to the song’s page, and TikTok offers to add the song to a music app. If it is missing, post with your own audio and check again each week. Claim the TikTok Artist Account once a release is delivered."
+    },
+    "lyrics_synced": {
+        "title": "Synced lyrics sent to Musixmatch",
+        "hint": "Claim your Musixmatch artist profile and send time-synced lyrics for each new song: Spotify and Instagram show lyrics from Musixmatch. Some accounts can send them before release, others only once the song is live; the review takes a few days."
+    },
+    "post_release_shoot": {
+        "title": "Post-release shoot done",
+        "hint": "Two weeks after release, film what the first footage lacks: a live-style performance of the chorus, a stripped version, how to play the main riff (slow, then full speed), new pieces to camera answering comments, fresh B-roll. Add one new clip for each other song still in rotation."
+    },
+    "second_batch_edited": {
+        "title": "Post-release clips edited",
+        "hint": "At least ten clips from the post-release shoot, 9:16, captions burned in, exported clean. They keep the videos going when the first footage runs out."
+    },
+    "promo_checkpoint": {
+        "title": "Promotion reviewed, song by song",
+        "hint": "Twelve weeks after release, look at each song’s views, shares, saves and new followers: keep it in rotation or stop promoting it. Nothing stops by itself."
     }
 }

@@ -196,7 +196,7 @@ export interface ChannelMap {
     'move-plan-step': { request: { stepId: string; deadline: DayString }; response: ReleaseDetailView };
     'pin-plan-step': { request: { stepId: string; on: DayString | null }; response: ReleaseDetailView };
     'delete-plan-step': { request: { stepId: string }; response: ReleaseDetailView };
-    'restore-template-steps': { request: { releaseId: string }; response: ReleaseDetailView };
+    'restore-template-steps': { request: { releaseId: string; skip?: string[] }; response: ReleaseDetailView };
     'catch-up-plan': { request: { releaseId: string; status: CatchUpStatus }; response: ReleaseDetailView };
     'show-library': { request: Record<string, never>; response: LibraryView };
     'add-library-root': { request: { path: string; name: string }; response: LibraryView };

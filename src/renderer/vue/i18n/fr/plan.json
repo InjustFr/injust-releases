@@ -120,5 +120,22 @@
     "unpinnedToast": "{step} suit de nouveau la date de sortie.",
     "restored": "{n} tâches du modèle rétablies.",
     "restoredNone": "Toutes les tâches du modèle sont déjà là.",
-    "introPhases": "Groupé par phase, chaque tâche avec son écart au jour de sortie."
+    "introPhases": "Groupé par phase, chaque tâche avec son écart au jour de sortie.",
+    "templateUpdate": {
+        "banner": "Le modèle de plan a une nouvelle tâche : {step}. | Le modèle de plan a {n} nouvelles tâches : tournages, clips et vérifications de la semaine de sortie.",
+        "review": "Voir les nouvelles tâches…",
+        "title": "Ajouter les nouvelles tâches",
+        "lede": "{release} reçoit ces tâches du modèle actuel. Les tâches décochées sont ajoutées comme ignorées ; tu peux les rouvrir depuis le plan.",
+        "past": "déjà passée",
+        "count": "{todo} à faire, {skipped} ignorées.",
+        "confirm": "Ajouter les tâches",
+        "toast": "{n} tâches ajoutées au plan, dont {todo} à faire."
+    },
+    "shoot": {
+        "sameDay": "Même jour que « {step} » de {release} : une seule séance peut couvrir les deux.",
+        "shared": "À un jour de « {step} » de {release} : une seule séance peut couvrir les deux. | À {n} jours de « {step} » de {release} : une seule séance peut couvrir les deux.",
+        "sharedDone": "« {step} » de {release} a été faite le {day} : si cette séance a couvert celle-ci, coche-la aussi.",
+        "toFilm": "À filmer : {songs}.",
+        "allFilmed": "Chaque titre a déjà son tournage vidéo."
+    }
 }

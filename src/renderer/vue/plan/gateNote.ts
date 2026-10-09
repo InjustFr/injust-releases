@@ -3,6 +3,9 @@ import type { GateView, PlanStepView, ReleaseDetailView, WorkStatus } from '../.
 export interface StepNoteFormat {
     list(names: readonly string[]): string;
     dayYear(day: string): string;
+    day(day: string): string;
+    stepTitle(step: { title: string | null; templateKey: string | null }): string;
+    localDay(instant: string): string;
 }
 
 export type StepNoteAction =
@@ -86,7 +89,36 @@ function isrcNotes(release: NoteSource): StepNote[] {
     );
 }
 
+function shootNotes(step: PlanStepView, format: StepNoteFormat): StepNote[] {
+    const shoot = step.shoot;
+    if (shoot === null || step.notes !== null) {
+        return [];
+    }
+    const shared = shoot.sharedWith.map((other) => {
+        const name = format.stepTitle(other);
+        if (other.done) {
+            const day = other.completedAt === null ? other.deadline : format.localDay(other.completedAt);
+            return note('plan.shoot.sharedDone', { release: other.release.title, step: name, day: format.day(day) });
+        }
+        return other.daysApart === 0
+            ? note('plan.shoot.sameDay', { release: other.release.title, step: name })
+            : note('plan.shoot.shared', { release: other.release.title, step: name, n: other.daysApart }, other.daysApart);
+    });
+    const toFilm = shoot.toFilm;
+    if (toFilm === null) {
+        return shared;
+    }
+    const filming =
+        toFilm.length === 0
+            ? note('plan.shoot.allFilmed')
+            : note('plan.shoot.toFilm', { songs: format.list(toFilm.map((song) => song.title)) });
+    return [...shared, filming];
+}
+
 export function stepNotes(step: PlanStepView, release: NoteSource, format: StepNoteFormat): StepNote[] {
+    if (step.shoot !== null) {
+        return shootNotes(step, format);
+    }
     if (step.gate?.kind === 'stage') {
         return stageGateNotes(step, step.gate, format);
     }

@@ -15,6 +15,7 @@ export interface ReleasePageDialogs {
     addingStep: boolean;
     editingStep: string | null;
     movingStep: string | null;
+    updatingTemplate: boolean;
 }
 
 const noticed = reactive(new Set<string>());
@@ -64,6 +65,7 @@ export function provideReleasePage(release: Ref<ReleaseDetailView | null>): Rele
         addingStep: false,
         editingStep: null,
         movingStep: null,
+        updatingTemplate: false,
     });
     const today = computed(() => release.value?.today ?? '');
     const fail = (error: unknown): void => {

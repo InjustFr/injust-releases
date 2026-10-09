@@ -48,7 +48,7 @@ describe('Release use cases', () => {
             const [song] = await studio.addSongs(ep, ['Life’s So Fucked Up']);
             const single = await studio.promote(ep, song ?? '', '2026-10-30');
             const list = await app.data('list-releases', {});
-            expect(list.overdueCount).toBe(21);
+            expect(list.overdueCount).toBe(25);
             expect(list.releases.find((release) => release.id === ep)).toEqual({
                 id: ep,
                 title: 'Untitled EP',
@@ -60,7 +60,7 @@ describe('Release use cases', () => {
                 parent: null,
                 trackCount: 1,
                 singleCount: 1,
-                planCounts: { total: 28, closed: 0, overdue: 10, nextDeadline: '2026-10-09' },
+                planCounts: { total: 37, closed: 0, overdue: 11, nextDeadline: '2026-10-09' },
                 coverLinkId: null,
                 warningCount: 5,
             });
@@ -70,7 +70,7 @@ describe('Release use cases', () => {
                 parent: { id: ep, title: 'Untitled EP', type: 'ep', tone: 'berry', releaseOn: '2026-11-13', out: false },
                 trackCount: 1,
                 singleCount: 0,
-                planCounts: { total: 25, closed: 0, overdue: 11 },
+                planCounts: { total: 35, closed: 0, overdue: 14 },
             });
         });
     });
@@ -102,11 +102,12 @@ describe('Release use cases', () => {
                 deliveredToDistributor: false,
                 files: [],
                 warnings: [{ code: 'no_tracks', severity: 'warning', params: {} }],
-                planCounts: { total: 28, closed: 0, overdue: 0, nextDeadline: '2027-06-11' },
+                planCounts: { total: 37, closed: 0, overdue: 0, nextDeadline: '2027-06-11' },
             });
             expect(release.plan.scheduled).toBe(true);
             expect(release.plan.overdueCount).toBe(0);
-            expect(release.plan.steps).toHaveLength(28);
+            expect(release.plan.steps).toHaveLength(37);
+            expect(release.plan.templateUpdate).toBeNull();
             expect(release.plan.steps[0]).toEqual({
                 id: release.plan.steps[0]?.id,
                 templateKey: 'visual_brief',
@@ -125,6 +126,7 @@ describe('Release use cases', () => {
                 deletable: false,
                 gate: null,
                 files: [],
+                shoot: null,
             });
             expect(release.plan.steps.find((step) => step.templateKey === 'mix_approved')?.gate).toEqual({
                 kind: 'stage',
@@ -138,7 +140,7 @@ describe('Release use cases', () => {
                 satisfied: false,
                 single: null,
             });
-            expect(release.plan.steps.at(-1)?.templateKey).toBe('stats_reviewed');
+            expect(release.plan.steps.at(-1)?.templateKey).toBe('promo_checkpoint');
         });
 
         it('shows tracks with their songs and singles, the next single date and the checks', async () => {
@@ -265,24 +267,24 @@ describe('Release use cases', () => {
             const chosen = await app.data('create-release', { title: 'Break Me', type: 'single', releaseOn: null, tone: 'rust' });
             const [ep, album, single] = [await studio.release(first.id), await studio.release(second.id), await studio.release(chosen.id)];
             expect([ep.title, ep.tone, album.tone, single.tone]).toEqual(['Untitled EP', 'berry', 'honey', 'rust']);
-            expect([ep.plan.steps.length, album.plan.steps.length, single.plan.steps.length]).toEqual([28, 29, 25]);
+            expect([ep.plan.steps.length, album.plan.steps.length, single.plan.steps.length]).toEqual([37, 38, 35]);
             expect(album.plan).toMatchObject({ scheduled: false, overdueCount: 0 });
             expect(album.plan.steps.every((step) => step.deadline === null)).toBe(true);
-            expect(rows.count('plan_steps')).toBe(82);
+            expect(rows.count('plan_steps')).toBe(110);
         });
 
         it('enters a release dated before today as back catalogue: celebrated, with an empty plan', async () => {
             const id = await studio.createRelease('Sick Of Me', 'single', '2023-05-12');
             const release = await studio.release(id);
             expect(release).toMatchObject({ out: true, daysToGo: -1245, celebratedAt: '2026-10-08T07:00:00.000Z' });
-            expect(release.plan).toEqual({ scheduled: true, overdueCount: 0, steps: [] });
+            expect(release.plan).toEqual({ scheduled: true, overdueCount: 0, steps: [], templateUpdate: null });
         });
 
         it('treats a release dated today as release day: plan generated, not yet celebrated', async () => {
             const release = await studio.release(await studio.createRelease('Light In My Darkness', 'single', '2026-10-08'));
             expect(release).toMatchObject({ out: true, daysToGo: 0, celebratedAt: null });
-            expect(release.plan.steps).toHaveLength(25);
-            expect(release.plan.overdueCount).toBe(18);
+            expect(release.plan.steps).toHaveLength(35);
+            expect(release.plan.overdueCount).toBe(23);
         });
 
         it('validates the request', async () => {
@@ -413,10 +415,10 @@ describe('Release use cases', () => {
         it('changes the type and reconciles the plan', async () => {
             const id = await studio.createRelease('Untitled EP', 'ep', '2027-09-17');
             const album = await retype(id, 'album');
-            expect(album.ok && [album.data.type, album.data.plan.steps.length]).toEqual(['album', 29]);
+            expect(album.ok && [album.data.type, album.data.plan.steps.length]).toEqual(['album', 38]);
             expect(album.ok && album.data.plan.steps.find((step) => step.templateKey === 'mix_approved')?.offsetDays).toBe(-84);
             const single = await retype(id, 'single');
-            expect(single.ok && single.data.plan.steps.length).toBe(25);
+            expect(single.ok && single.data.plan.steps.length).toBe(35);
         });
 
         it('P5 keeps a dropped to-do template step that has files, with its links', async () => {
@@ -468,7 +470,7 @@ describe('Release use cases', () => {
                 null,
                 '2027-07-30',
                 1,
-                25,
+                35,
             ]);
             expect(await app.invoke('delete-release', { id: ep })).toEqual(failure('shared.not_found.release', { id: ep }));
         });
@@ -637,7 +639,7 @@ describe('Release use cases', () => {
                 celebratedAt: null,
             });
             expect(single.tracks.map((track) => track.song.id)).toEqual([song]);
-            expect(single.plan.steps).toHaveLength(25);
+            expect(single.plan.steps).toHaveLength(35);
             expect(single.plan.steps.find((step) => step.templateKey === 'mix_approved')?.deadline).toBe('2027-06-04');
         });
 
@@ -654,7 +656,7 @@ describe('Release use cases', () => {
             const ep = await studio.createRelease('Untitled EP', 'ep');
             const [song = ''] = await studio.addSongs(ep, ['She Needs Help']);
             const single = await studio.release(await studio.promote(ep, song));
-            expect([single.releaseOn, single.plan.scheduled, single.plan.steps.length]).toEqual([null, false, 25]);
+            expect([single.releaseOn, single.plan.scheduled, single.plan.steps.length]).toEqual([null, false, 35]);
         });
 
         it('refuses a single parent, a song off the release, a song already a single and a date not before the parent', async () => {
@@ -727,7 +729,7 @@ describe('Release use cases', () => {
                 null,
                 '2027-07-30',
                 1,
-                25,
+                35,
             ]);
             expect((await app.data('detach-single', { id: single })).parent).toBeNull();
         });

@@ -23,6 +23,7 @@ const step = (id: string, files: PlanStepView['files']): PlanStepView => ({
     deletable: false,
     gate: null,
     files,
+    shoot: null,
 });
 
 describe('releaseFiles', () => {

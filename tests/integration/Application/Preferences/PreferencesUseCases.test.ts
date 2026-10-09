@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createTempDir } from '../../../support/TempDir';
 import { TestKernel } from '../../../support/TestKernel';
+import { LATEST_SCHEMA_VERSION } from '../../../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
 
 describe('Preferences use cases', () => {
     let app: TestKernel | null = null;
@@ -88,7 +89,7 @@ describe('Preferences use cases', () => {
             nextFileName: 'injust-releases-2026-10-08.json',
         });
         expect(settings.database.path).toBe(app.dir.join('userData', 'injust-releases.sqlite'));
-        expect(settings.database.schemaVersion).toBe(1);
+        expect(settings.database.schemaVersion).toBe(LATEST_SCHEMA_VERSION);
         expect(settings.database.sizeBytes).toBeGreaterThan(0);
         expect(settings.versions).toEqual({
             app: '0.1.0',
