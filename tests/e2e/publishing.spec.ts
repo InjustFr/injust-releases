@@ -182,3 +182,19 @@ test('rescheduling the single moves its release week and its posting steps, and 
         );
     });
 });
+
+test('a posting step past its deadline stays on Publishing, in red with its days late, until it is ticked (V10)', async () => {
+    test.setTimeout(90_000);
+    await journey(async (page, ids) => {
+        await call(page, 'reschedule-release', { id: ids.single, releaseOn: '2027-07-02', shiftSingles: false });
+        const single = await call(page, 'show-release', { id: ids.single });
+        const cover = single.plan.steps.find((step) => step.templateKey === 'cover_reveal');
+        const key = `s:${cover?.id ?? ''}`;
+        await openPage(page, '#/publishing');
+        await expect(row(page, key).locator('.post-row__relative--late')).toHaveText('20 days late');
+        await expect(row(page, key).locator('.status-check--late')).toBeVisible();
+        await line(page, key).getByRole('checkbox').click();
+        await expect(toast(page, 'Marked Cover reveal as published.')).toBeVisible();
+        await expect(row(page, key)).toHaveCount(0);
+    });
+});

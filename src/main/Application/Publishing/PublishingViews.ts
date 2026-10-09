@@ -166,6 +166,9 @@ export class PublishingViews {
 
     page(releases: ShootReadings): PublishingView {
         const horizon = this.today.plus(HORIZON_DAYS);
+        const late = this.plan.posts
+            .filter((planned) => planned.day.isBefore(this.today) && PlannedPosts.isLate(planned, this.today))
+            .map((planned) => this.post(planned));
         const missed = this.plan
             .between(this.today.plus(-MISSED_SHOWN_DAYS), this.today.plus(-1))
             .filter((planned) => PlannedPosts.isMissed(planned, this.today))
@@ -182,6 +185,7 @@ export class PublishingViews {
             nextWeekEnd: AgendaWindow.nextWeekEnd(this.today).toString(),
             horizon: horizon.toString(),
             settings: settingsView(this.index.publishingSettings),
+            late,
             missed,
             posts: this.posts(this.today, horizon),
             songs: [

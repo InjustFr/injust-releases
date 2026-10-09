@@ -215,6 +215,7 @@ export const publishingView = (over: Partial<PublishingView> = {}): PublishingVi
     nextWeekEnd: '2027-07-09',
     horizon: '2027-08-26',
     settings: { everyDays: 2, dayBefore: 1, releaseDay: 3, dayAfter: 1, platforms: ['instagram', 'tiktok', 'youtube_shorts'] },
+    late: [],
     missed: [],
     posts: [],
     songs: [],

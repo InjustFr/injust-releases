@@ -41,8 +41,16 @@ describe('post groups', () => {
     });
 
     it('lists the visible posts in order for keyboard focus', () => {
-        const groups = postGroups(publishingView({ missed: [post('2027-06-29')], posts: [post('2027-07-01'), post('2027-07-21')] }));
-        expect(visiblePosts(groups, false, false).map((entry) => entry.day)).toEqual(['2027-07-01']);
-        expect(visiblePosts(groups, true, true).map((entry) => entry.day)).toEqual(['2027-06-29', '2027-07-01', '2027-07-21']);
+        const late = postView({ key: 's:cover', origin: 'step', day: '2027-06-17', late: true });
+        const groups = postGroups(
+            publishingView({ late: [late], missed: [post('2027-06-29')], posts: [post('2027-07-01'), post('2027-07-21')] }),
+        );
+        expect(visiblePosts(groups, false, false).map((entry) => entry.day)).toEqual(['2027-06-17', '2027-07-01']);
+        expect(visiblePosts(groups, true, true).map((entry) => entry.day)).toEqual([
+            '2027-06-29',
+            '2027-06-17',
+            '2027-07-01',
+            '2027-07-21',
+        ]);
     });
 });

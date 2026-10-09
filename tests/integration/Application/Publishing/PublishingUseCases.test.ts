@@ -156,6 +156,18 @@ describe('Publishing use cases', () => {
             const step = (await studio.planStep(single, 'cover_reveal')).id;
             expect((await app.invoke('set-post-status', { key: `s:${step}`, status: 'done' })).ok).toBe(false);
         });
+
+        it('lists an open posting step past its deadline as late, whatever its age, until it is ticked (V10)', async () => {
+            await app.data('reschedule-release', { id: single, releaseOn: '2027-07-02', shiftSingles: false });
+            const view = await app.data('show-publishing', {});
+            const cover = view.late.find((candidate) => candidate.step?.templateKey === 'cover_reveal');
+            expect([cover?.origin, cover?.day, cover?.late, cover?.missed]).toEqual(['step', '2027-06-11', true, false]);
+            expect(view.missed.some((candidate) => candidate.origin === 'step')).toBe(false);
+            expect(view.posts.some((candidate) => candidate.key === cover?.key)).toBe(false);
+            const step = (await studio.planStep(single, 'cover_reveal')).id;
+            await app.data('set-step-status', { stepId: step, status: 'done' });
+            expect((await app.data('show-publishing', {})).late.some((candidate) => candidate.key === cover?.key)).toBe(false);
+        });
     });
 
     describe('edit-post, move-post, reset-post (V8)', () => {

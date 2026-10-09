@@ -10,6 +10,7 @@ export interface PostWeek {
 }
 
 export interface PostGroups {
+    late: PostView[];
     missed: PostView[];
     thisWeek: PostWeek;
     nextWeek: PostWeek;
@@ -17,7 +18,7 @@ export interface PostGroups {
     laterCount: number;
 }
 
-export type GroupSource = Pick<PublishingView, 'missed' | 'posts' | 'weekEnd' | 'nextWeekEnd' | 'releaseDays'>;
+export type GroupSource = Pick<PublishingView, 'late' | 'missed' | 'posts' | 'weekEnd' | 'nextWeekEnd' | 'releaseDays'>;
 
 function entriesOf(posts: readonly PostView[], releaseDays: GroupSource['releaseDays']): PostEntry[] {
     const entries: PostEntry[] = [];
@@ -59,6 +60,7 @@ export function postGroups(view: GroupSource): PostGroups {
     ].sort();
     const later = laterEnds.map(week);
     return {
+        late: [...view.late],
         missed: [...view.missed],
         thisWeek: week(view.weekEnd),
         nextWeek: week(view.nextWeekEnd),
@@ -75,6 +77,7 @@ export function visiblePosts(groups: PostGroups, showMissed: boolean, showLater:
     const flat = (week: PostWeek): PostView[] => week.entries.flatMap((entry) => (entry.type === 'post' ? [entry.post] : entry.posts));
     return [
         ...(showMissed ? groups.missed : []),
+        ...groups.late,
         ...flat(groups.thisWeek),
         ...flat(groups.nextWeek),
         ...(showLater ? groups.later.flatMap(flat) : []),

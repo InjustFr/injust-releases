@@ -56,7 +56,13 @@ const nearWeeks = computed(() => [
 
 const missedCount = computed(() => groups.value.missed.length);
 const empty = computed(
-    () => groups.value.thisWeek.entries.length + groups.value.nextWeek.entries.length + groups.value.later.length + missedCount.value === 0,
+    () =>
+        groups.value.thisWeek.entries.length +
+            groups.value.nextWeek.entries.length +
+            groups.value.later.length +
+            groups.value.late.length +
+            missedCount.value ===
+        0,
 );
 
 function moveFocus(event: KeyboardEvent): void {
@@ -113,6 +119,19 @@ defineExpose({ reveal });
             <ul v-if="showMissed && missedCount > 0" class="post-list__rows" role="list">
                 <PostRow
                     v-for="post in groups.missed"
+                    :key="post.key"
+                    :post="post"
+                    :today="today"
+                    :inks="inks"
+                    :covers="covers"
+                    :phase="phaseOf(post)"
+                    :focusable="focusKey === post.key"
+                    @focused="focused"
+                />
+            </ul>
+            <ul v-if="groups.late.length > 0" class="post-list__rows" role="list" data-late-posts>
+                <PostRow
+                    v-for="post in groups.late"
                     :key="post.key"
                     :post="post"
                     :today="today"

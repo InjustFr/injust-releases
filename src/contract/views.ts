@@ -463,6 +463,7 @@ export interface PublishingView {
     nextWeekEnd: DayString;
     horizon: DayString;
     settings: PublishingSettingsView;
+    late: PostView[];
     missed: PostView[];
     posts: PostView[];
     songs: PromotedSongView[];

@@ -86,7 +86,7 @@ const lede = computed(() => {
     return `${cadenceText(cadence)} ${rotationText(rotation)}`;
 });
 
-const hasPosts = computed(() => (view.value?.posts.length ?? 0) + (view.value?.missed.length ?? 0) > 0);
+const hasPosts = computed(() => (view.value?.posts.length ?? 0) + (view.value?.missed.length ?? 0) + (view.value?.late.length ?? 0) > 0);
 const hasSongs = computed(() => (view.value?.songs.length ?? 0) + (view.value?.stopped.length ?? 0) > 0);
 const empty = computed(() => view.value !== null && !hasPosts.value && !hasSongs.value);
 const nothingBefore = computed(() => {
@@ -123,7 +123,7 @@ async function focusPost(): Promise<void> {
     row.scrollIntoView({ block: 'center' });
     row.focus({ preventScroll: true });
     if (route.query['edit'] === '1') {
-        const post = [...view.value.missed, ...view.value.posts].find((candidate) => candidate.key === hash);
+        const post = [...view.value.late, ...view.value.missed, ...view.value.posts].find((candidate) => candidate.key === hash);
         if (post !== undefined) {
             dialogs.edit(post, post.song === null ? null : (phases.value.get(post.song.id) ?? null));
         }
