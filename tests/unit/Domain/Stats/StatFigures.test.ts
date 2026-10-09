@@ -97,6 +97,31 @@ describe('StatFigures (N10–N12)', () => {
         ]);
     });
 
+    it('counts only the latest songs table of each period, never rows an older table has and the newer one lacks', () => {
+        const song = 's' as Id<'Song'>;
+        const row = (over: Partial<StatSnapshot> & { values?: MetricValues }): StatSnapshot =>
+            snapshot({ source: 'spotify', grain: 'song_period', day: null, songId: song, period: '28day', ...over });
+        const figures = new StatFigures([
+            row({ externalKey: 'magic|2026-01-01', asOf: Day.of('2026-02-01'), values: { streams: 100 } }),
+            row({
+                externalKey: 'magic - original mix|2026-01-01',
+                asOf: Day.of('2026-04-01'),
+                importId: 'I2' as Id<'StatImport'>,
+                values: { streams: 7 },
+            }),
+            row({ externalKey: 'magic|2026-01-01', period: 'all', values: { streams: 500 } }),
+        ]);
+        expect(
+            figures
+                .spotifySong([song])
+                .map((entry) => [entry.period, entry.metrics.get('streams'), entry.rows, entry.twice, entry.asOf?.toString()]),
+        ).toEqual([
+            ['28day', 7, 1, false, '2026-04-01'],
+            ['all', 500, 1, false, '2026-09-28'],
+        ]);
+        expect(figures.spotifyLabels().map((entry) => entry.externalKey)).toEqual(['magic - original mix|2026-01-01', 'magic|2026-01-01']);
+    });
+
     it('reads the release window from the audience timeline, covered or not', () => {
         const days = Array.from({ length: 30 }, (_, offset) =>
             snapshot({

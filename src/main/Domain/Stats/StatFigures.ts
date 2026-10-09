@@ -95,8 +95,20 @@ export class StatFigures {
         return grouped;
     }
 
+    private songTables(): StatSnapshot[] {
+        const tables = this.rows.filter((row) => row.grain === StatGrain.SongPeriod);
+        const latest = new Map<StatPeriod | null, StatSnapshot>();
+        for (const row of tables) {
+            const held = latest.get(row.period);
+            if (held === undefined || StatSnapshots.isNewer(row, held)) {
+                latest.set(row.period, row);
+            }
+        }
+        return tables.filter((row) => row.importId === latest.get(row.period)?.importId);
+    }
+
     spotifySong(songIds: readonly Id<'Song'>[]): PeriodFigures[] {
-        const rows = this.rows.filter(
+        const rows = this.songTables().filter(
             (row) => row.grain === StatGrain.SongPeriod && isMatched(row) && row.songId !== null && songIds.includes(row.songId),
         );
         const periods = new Map<StatPeriod, StatSnapshot[]>();
@@ -115,7 +127,7 @@ export class StatFigures {
     }
 
     spotifyLabels(): StatSnapshot[] {
-        return this.rows.filter((row) => row.grain === StatGrain.SongPeriod && row.match !== StatMatch.Ignored);
+        return this.songTables().filter((row) => row.match !== StatMatch.Ignored);
     }
 
     window(releaseOn: Day): WindowFigures | null {
