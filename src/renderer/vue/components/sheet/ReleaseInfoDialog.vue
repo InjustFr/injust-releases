@@ -185,111 +185,113 @@ function chooseExplicit(value: unknown): void {
 <template>
     <BaseModal v-model:open="open" width="sheet" :title="t('sheet.info.title', { song: song?.title ?? '' })" :focus="focus">
         <form :id="formId" class="release-info" novalidate @submit.prevent="save">
-            <FormField
-                v-slot="{ id, describedBy, invalid }"
-                :label="t('sheet.info.version')"
-                :error="fields.of('versionLabel')"
-                :hint="t('sheet.info.versionHelp')"
-            >
-                <TextInput
-                    :id="id"
-                    v-model="version"
-                    data-field="versionLabel"
-                    :invalid="invalid"
-                    :described-by="describedBy"
-                    :maxlength="VERSION_LABEL_MAX"
-                />
-            </FormField>
-            <FormField v-slot="{ id, describedBy, invalid }" :label="t('sheet.info.language')" :error="fields.of('language')">
-                <BaseCombobox
-                    :id="id"
-                    v-model="language"
-                    :options="options"
-                    :label="t('sheet.info.language')"
-                    :invalid="invalid"
-                    :described-by="describedBy"
-                    :empty="t('sheet.info.languageEmpty')"
-                    field="language"
-                />
-            </FormField>
-            <FormField v-slot="{ describedBy }" group :label="t('sheet.info.explicit')" :error="fields.of('explicit')">
-                <ToggleGroupRoot
-                    :model-value="explicit"
-                    type="single"
-                    class="release-info__toggle"
-                    :aria-label="t('sheet.info.explicit')"
-                    :aria-describedby="describedBy"
-                    @update:model-value="chooseExplicit"
+            <div class="release-info__grid">
+                <FormField
+                    v-slot="{ id, describedBy, invalid }"
+                    :label="t('sheet.info.version')"
+                    :error="fields.of('versionLabel')"
+                    :hint="t('sheet.info.versionHelp')"
                 >
-                    <ToggleGroupItem value="yes" class="release-info__segment" data-field="explicit">{{
-                        t('sheet.info.explicitYes')
-                    }}</ToggleGroupItem>
-                    <ToggleGroupItem value="no" class="release-info__segment">{{ t('sheet.info.explicitNo') }}</ToggleGroupItem>
-                    <ToggleGroupItem value="undecided" class="release-info__segment">{{
-                        t('sheet.info.explicitUndecided')
-                    }}</ToggleGroupItem>
-                </ToggleGroupRoot>
-            </FormField>
-            <div class="release-info__switch-field">
-                <label class="release-info__switch" :for="instrumentalId">
-                    <BaseSwitch :id="instrumentalId" v-model="instrumental" data-field="instrumental" />
-                    <span>{{ t('sheet.info.instrumental') }}</span>
+                    <TextInput
+                        :id="id"
+                        v-model="version"
+                        data-field="versionLabel"
+                        :invalid="invalid"
+                        :described-by="describedBy"
+                        :maxlength="VERSION_LABEL_MAX"
+                    />
+                </FormField>
+                <FormField v-slot="{ id, describedBy, invalid }" :label="t('sheet.info.language')" :error="fields.of('language')">
+                    <BaseCombobox
+                        :id="id"
+                        v-model="language"
+                        :options="options"
+                        :label="t('sheet.info.language')"
+                        :invalid="invalid"
+                        :described-by="describedBy"
+                        :empty="t('sheet.info.languageEmpty')"
+                        field="language"
+                    />
+                </FormField>
+                <FormField v-slot="{ describedBy }" group :label="t('sheet.info.explicit')" :error="fields.of('explicit')">
+                    <ToggleGroupRoot
+                        :model-value="explicit"
+                        type="single"
+                        class="release-info__toggle"
+                        :aria-label="t('sheet.info.explicit')"
+                        :aria-describedby="describedBy"
+                        @update:model-value="chooseExplicit"
+                    >
+                        <ToggleGroupItem value="yes" class="release-info__segment" data-field="explicit">{{
+                            t('sheet.info.explicitYes')
+                        }}</ToggleGroupItem>
+                        <ToggleGroupItem value="no" class="release-info__segment">{{ t('sheet.info.explicitNo') }}</ToggleGroupItem>
+                        <ToggleGroupItem value="undecided" class="release-info__segment">{{
+                            t('sheet.info.explicitUndecided')
+                        }}</ToggleGroupItem>
+                    </ToggleGroupRoot>
+                </FormField>
+                <div class="release-info__switch-field">
+                    <label class="release-info__switch" :for="instrumentalId">
+                        <BaseSwitch :id="instrumentalId" v-model="instrumental" data-field="instrumental" />
+                        <span>{{ t('sheet.info.instrumental') }}</span>
+                    </label>
+                    <FieldError v-if="fields.of('instrumental') !== null">{{ fields.of('instrumental') }}</FieldError>
+                </div>
+                <FormField
+                    v-slot="{ id, describedBy, invalid }"
+                    :label="t('sheet.info.preview')"
+                    :error="previewError ?? fields.of('previewStartSeconds')"
+                    :hint="previewHint"
+                >
+                    <TextInput
+                        :id="id"
+                        v-model="preview"
+                        class="release-info__short"
+                        data-field="previewStartSeconds"
+                        inputmode="numeric"
+                        placeholder="1:05"
+                        :invalid="invalid"
+                        :described-by="describedBy"
+                        :maxlength="DURATION_INPUT_MAX"
+                    />
+                </FormField>
+                <FormField
+                    v-slot="{ id, describedBy, invalid }"
+                    :label="t('sheet.info.iswc')"
+                    :error="fields.of('iswc')"
+                    :hint="t('sheet.info.iswcHelp')"
+                >
+                    <TextInput
+                        :id="id"
+                        v-model="iswc"
+                        data-field="iswc"
+                        placeholder="T-123.456.789-0"
+                        :invalid="invalid"
+                        :described-by="describedBy"
+                        :maxlength="CODE_INPUT_MAX"
+                    />
+                </FormField>
+                <FormField
+                    v-slot="{ id, describedBy, invalid }"
+                    :label="t('sheet.info.publisher')"
+                    :error="fields.of('publisher')"
+                    :hint="t('sheet.info.publisherHelp')"
+                >
+                    <TextInput
+                        :id="id"
+                        v-model="publisher"
+                        data-field="publisher"
+                        :invalid="invalid"
+                        :described-by="describedBy"
+                        :maxlength="PUBLISHER_MAX"
+                    />
+                </FormField>
+                <label class="release-info__switch" :for="phonoId">
+                    <BaseSwitch :id="phonoId" v-model="followPhono" data-field="followPhono" />
+                    <span>{{ t('sheet.info.followPhono') }}</span>
                 </label>
-                <FieldError v-if="fields.of('instrumental') !== null">{{ fields.of('instrumental') }}</FieldError>
             </div>
-            <FormField
-                v-slot="{ id, describedBy, invalid }"
-                :label="t('sheet.info.preview')"
-                :error="previewError ?? fields.of('previewStartSeconds')"
-                :hint="previewHint"
-            >
-                <TextInput
-                    :id="id"
-                    v-model="preview"
-                    class="release-info__short"
-                    data-field="previewStartSeconds"
-                    inputmode="numeric"
-                    placeholder="1:05"
-                    :invalid="invalid"
-                    :described-by="describedBy"
-                    :maxlength="DURATION_INPUT_MAX"
-                />
-            </FormField>
-            <FormField
-                v-slot="{ id, describedBy, invalid }"
-                :label="t('sheet.info.iswc')"
-                :error="fields.of('iswc')"
-                :hint="t('sheet.info.iswcHelp')"
-            >
-                <TextInput
-                    :id="id"
-                    v-model="iswc"
-                    data-field="iswc"
-                    placeholder="T-123.456.789-0"
-                    :invalid="invalid"
-                    :described-by="describedBy"
-                    :maxlength="CODE_INPUT_MAX"
-                />
-            </FormField>
-            <FormField
-                v-slot="{ id, describedBy, invalid }"
-                :label="t('sheet.info.publisher')"
-                :error="fields.of('publisher')"
-                :hint="t('sheet.info.publisherHelp')"
-            >
-                <TextInput
-                    :id="id"
-                    v-model="publisher"
-                    data-field="publisher"
-                    :invalid="invalid"
-                    :described-by="describedBy"
-                    :maxlength="PUBLISHER_MAX"
-                />
-            </FormField>
-            <label class="release-info__switch" :for="phonoId">
-                <BaseSwitch :id="phonoId" v-model="followPhono" data-field="followPhono" />
-                <span>{{ t('sheet.info.followPhono') }}</span>
-            </label>
         </form>
         <template #footer>
             <BaseButton @click="open = false">{{ t('common.cancel') }}</BaseButton>
@@ -300,6 +302,33 @@ function chooseExplicit(value: unknown): void {
 
 <style scoped>
 .release-info {
+    --release-info-label: 9rem;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    container: release-info / inline-size;
+}
+
+@container release-info (min-width: 34rem) {
+    .release-info__grid {
+        gap: var(--space-4);
+    }
+
+    .release-info__grid > :deep(.form-field) {
+        display: grid;
+        grid-template-columns: var(--release-info-label) minmax(0, 1fr);
+        align-items: baseline;
+        column-gap: var(--space-4);
+    }
+
+    .release-info__grid > .release-info__switch-field,
+    .release-info__grid > .release-info__switch {
+        margin-left: calc(var(--release-info-label) + var(--space-4));
+    }
+}
+
+.release-info__grid {
     display: flex;
     flex-direction: column;
     gap: var(--space-5);
