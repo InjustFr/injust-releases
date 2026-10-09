@@ -106,5 +106,6 @@
             "body": "{name} est retiré de tes personnes. Les titres gardent leurs autres crédits.",
             "confirm": "Supprimer"
         }
-    }
+    },
+    "personMenu": "Actions pour {name}"
 }

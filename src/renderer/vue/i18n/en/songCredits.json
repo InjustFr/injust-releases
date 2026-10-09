@@ -106,5 +106,6 @@
             "body": "{name} is removed from your people. Songs keep their other credits.",
             "confirm": "Delete"
         }
-    }
+    },
+    "personMenu": "Actions for {name}"
 }

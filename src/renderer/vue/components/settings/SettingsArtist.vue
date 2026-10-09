@@ -183,7 +183,7 @@ onMounted(() => {
                     <span class="settings-artist__name">{{ person.creditedName }}</span>
                     <span class="settings-artist__facts">{{ facts(person) }}</span>
                     <span class="settings-artist__songs tnum">{{ t('sheet.settings.songs', { n: person.songs }, person.songs) }}</span>
-                    <RowMenu :items="menuFor(person)" />
+                    <RowMenu :items="menuFor(person)" :label="t('songCredits.personMenu', { name: person.creditedName })" />
                 </li>
             </ul>
             <BaseButton size="compact" @click="dialogs.contributor(null)">{{ t('sheet.settings.addPerson') }}</BaseButton>

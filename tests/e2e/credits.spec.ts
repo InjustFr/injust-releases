@@ -20,7 +20,7 @@ test('Settings › Artist keeps the people you credit: add, fix an IPI, refuse a
     const row = artist.locator('[data-person-row]').filter({ hasText: 'Mastering Person' });
     await expect(row).toContainText('0 songs');
 
-    await row.getByRole('button', { name: /More actions|Mastering Person/u }).click();
+    await row.getByRole('button', { name: 'Actions for Mastering Person' }).click();
     await page.getByRole('menuitem', { name: 'Edit…' }).click();
     const edit = page.getByRole('dialog', { name: 'Edit Mastering Person' });
     await edit.getByRole('switch', { name: 'SACEM member' }).click();
@@ -43,7 +43,7 @@ test('Settings › Artist keeps the people you credit: add, fix an IPI, refuse a
     });
     await page.reload();
     await expect(row).toContainText('1 song');
-    await row.getByRole('button', { name: /More actions|Mastering Person/u }).click();
+    await row.getByRole('button', { name: 'Actions for Mastering Person' }).click();
     await page.getByRole('menuitem', { name: 'Delete…' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
     await expect(toast(page, 'Remove Mastering Person from the credits first. Songs credited: 1.')).toBeVisible();
@@ -52,7 +52,7 @@ test('Settings › Artist keeps the people you credit: add, fix an IPI, refuse a
     await call(page, 'set-song-credits', { songId: song.id, writers: [], credits: [] });
     await page.reload();
     await expect(row).toContainText('0 songs');
-    await row.getByRole('button', { name: /More actions|Mastering Person/u }).click();
+    await row.getByRole('button', { name: 'Actions for Mastering Person' }).click();
     await page.getByRole('menuitem', { name: 'Delete…' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();
     await expect(toast(page, 'Deleted Mastering Person.')).toBeVisible();
