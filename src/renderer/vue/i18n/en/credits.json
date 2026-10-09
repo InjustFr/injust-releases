@@ -4,7 +4,7 @@
     "licence": "Licence",
     "electron": "Electron licence",
     "chromium": "Chromium licences",
-    "handmade": "No AI-generated images. The app icon, crop marks, phonogram mark, keeper ellipse and empty-state drawing are drawn by hand for this app.",
+    "handmade": "No AI-generated images. The app icon, crop marks, phonogram mark, keeper ellipse, empty-state drawing and the Super Productivity plugin icon are drawn by hand for this app.",
     "author": {
         "jost": "The Jost Project Authors (Owen Earl)",
         "literata": "The Literata Project Authors (TypeTogether)",

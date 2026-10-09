@@ -96,7 +96,12 @@
             "button": "Restore"
         },
         "logicFilter": "Logic Pro",
-        "exportFilter": "Injust export"
+        "exportFilter": "Injust export",
+        "save-sp-plugin": {
+            "title": "Save the Super Productivity plugin",
+            "button": "Save"
+        },
+        "pluginFilter": "Super Productivity plugin"
     },
     "startup": {
         "newer": {
@@ -115,5 +120,34 @@
         "showLogFile": "Show Log File",
         "restoreFromExport": "Restore From Export…",
         "quit": "Quit"
+    },
+    "tasks": {
+        "tag": {
+            "studio": "Studio",
+            "posts": "Posts"
+        },
+        "title": {
+            "stage": "{stage}: {song}",
+            "post": "{kind}: {song}",
+            "postAlone": "{kind}"
+        },
+        "block": {
+            "due": "{release}, due {day} ({offset}).",
+            "dueAlone": "{release}, due {day}.",
+            "neededBy": "Needed for {step} ({release}), {day}: {count}.",
+            "mixed": "{done} of {total} mixed",
+            "mastered": "{done} of {total} mastered",
+            "current": "Current stage, {position} of {total}.",
+            "video": "Video: {kind}, {song}.",
+            "platforms": "{first} first, then {others}.",
+            "platform": "On {first}.",
+            "inReleaseWeek": "It falls in {release}’s release week: move it to keep that week for {release}."
+        },
+        "platform": {
+            "instagram": "Instagram Reels",
+            "tiktok": "TikTok",
+            "youtube_shorts": "YouTube Shorts"
+        },
+        "pluginFile": "Injust Releases for Super Productivity.zip"
     }
 }

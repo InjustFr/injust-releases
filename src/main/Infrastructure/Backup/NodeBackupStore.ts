@@ -36,12 +36,16 @@ export class NodeBackupStore implements BackupStore {
         return this.writeFile(join(folder, name), json);
     }
 
-    writeFile(path: string, json: string): string {
+    writeFile(path: string, contents: string | Uint8Array): string {
         const part = join(dirname(path), BackupFiles.partName(basename(path), randomUUID()));
         const descriptor = openSync(part, EXCLUSIVE, 0o644);
         try {
             try {
-                writeSync(descriptor, json);
+                if (typeof contents === 'string') {
+                    writeSync(descriptor, contents);
+                } else {
+                    writeSync(descriptor, contents);
+                }
                 fsyncSync(descriptor);
             } finally {
                 closeSync(descriptor);

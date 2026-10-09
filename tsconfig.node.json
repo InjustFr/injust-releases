@@ -36,6 +36,7 @@
         "src/renderer/vue/publishing/postKinds.ts",
         "src/renderer/vue/publishing/settings.ts",
         "tests/**/*.ts",
+        "integrations/**/*.ts",
         "electron.vite.config.ts",
         "vitest.config.ts"
     ],

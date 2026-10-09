@@ -1,0 +1,355 @@
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { COPY } from '../../../../integrations/super-productivity/src/copy';
+import { Bridge, freshState } from '../../../../integrations/super-productivity/src/core';
+import type { FilePort } from '../../../../integrations/super-productivity/src/types';
+import type { TaskFeed, TaskJournalEvent } from '../../../../src/contract/taskFeed';
+import { FakePluginApi, FakeUi } from '../../../support/FakePluginApi';
+import { Studio } from '../../../support/Studio';
+import { TestKernel } from '../../../support/TestKernel';
+import { createTempDir, type TempDir } from '../../../support/TempDir';
+
+const NOW = '2027-07-01T09:00:00+02:00';
+const EPOCH = 'k3Jd9aQe';
+
+describe('Super Productivity task sharing (T1–T12)', () => {
+    let dir: TempDir;
+    let app: TestKernel;
+    let studio: Studio;
+    let dm: string;
+    let lsfu: string;
+    let single: string;
+
+    const boot = (): TestKernel =>
+        TestKernel.boot({
+            now: NOW,
+            userDataDir: dir.join('userData'),
+            spBridgeDir: dir.join('bridge'),
+            pluginArchive: dir.join('resources', 'injust-releases-sp.zip'),
+        });
+
+    const feedPath = (): string => dir.join('userData', 'super-productivity', 'tasks.json');
+    const feed = (): TaskFeed => JSON.parse(readFileSync(feedPath(), 'utf8')) as TaskFeed;
+    const instance = (): string => feed().instance;
+
+    const writeJournal = (events: Omit<TaskJournalEvent, 'instance'>[], options: { epoch?: string; instance?: string } = {}): void => {
+        mkdirSync(dir.join('bridge'), { recursive: true });
+        const owner = options.instance ?? instance();
+        writeFileSync(
+            dir.join('bridge', 'journal.json'),
+            JSON.stringify({
+                format: 'injust-releases/sp-journal',
+                version: 1,
+                epoch: options.epoch ?? EPOCH,
+                plugin: '1.0.0',
+                sp: '17.1.7',
+                writtenAt: '2027-07-01T07:10:00.000Z',
+                feedSeen: { instance: owner, seq: 1, at: '2027-07-01T07:05:00.000Z' },
+                events: events.map((event) => ({ ...event, instance: owner })),
+            }),
+        );
+    };
+
+    beforeEach(async () => {
+        dir = createTempDir();
+        app = boot();
+        studio = new Studio(app);
+        dm = await studio.createSong('Darkest Memories');
+        lsfu = await studio.createSong('Life’s So Fucked Up');
+        single = await studio.createRelease('Life’s So Fucked Up', 'single', '2027-07-30');
+        await studio.addTrack(single, lsfu);
+        await app.data('start-promotion', { songId: dm, on: '2027-07-01' });
+        await studio.setStage(dm, 'ideation', 'done');
+        await studio.setStage(dm, 'composition', 'done');
+    });
+
+    afterEach(() => {
+        app.close();
+        dir.dispose();
+    });
+
+    it('T1 is off by default and writes nothing', async () => {
+        const settings = await app.data('show-settings', {});
+        expect(settings.taskSharing).toMatchObject({
+            enabled: false,
+            pluginAvailable: false,
+            lastFeedAt: null,
+            lastSeenAt: null,
+            refusals: [],
+        });
+        expect(settings.taskSharing.feedFile).toBe(feedPath());
+        expect(existsSync(dir.join('userData', 'super-productivity'))).toBe(false);
+        expect(app.kernel.database.all('SELECT * FROM task_sharing')).toEqual([]);
+    });
+
+    it('T1–T4 switching on creates this install’s row and writes a complete task file atomically, inside the data folder only', async () => {
+        const settings = await app.data('configure-task-sharing', { enabled: true });
+        expect(settings.taskSharing).toMatchObject({ enabled: true, lastError: null });
+        expect(readdirSync(dir.join('userData', 'super-productivity'))).toEqual(['tasks.json']);
+        expect(existsSync(dir.join('bridge'))).toBe(false);
+        expect(readdirSync(dir.path).sort()).toEqual(['home', 'userData'].filter((name) => existsSync(dir.join(name))).sort());
+        const file = feed();
+        expect(file).toMatchObject({
+            format: 'injust-releases/task-feed',
+            version: 1,
+            seq: 1,
+            today: '2027-07-01',
+            language: 'en',
+            state: 'on',
+            journal: { epoch: null, appliedThrough: 0, refused: [] },
+        });
+        expect(file.instance).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/u);
+        const cover = file.open.find((item) => item.title === 'Cover revealed');
+        expect(cover).toMatchObject({ kind: 'step', due: '2027-07-09', tags: ['Life’s So Fucked Up'] });
+        expect(cover?.block).toBe(
+            'Life’s So Fucked Up, due Fri 9 Jul (D−21).\nVideo: Cover reveal, Life’s So Fucked Up.\nInstagram Reels first, then TikTok and YouTube Shorts.',
+        );
+        expect(cover?.rev).toMatch(/^[0-9a-f]{8}$/u);
+        expect(file.open.some((item) => item.title === 'Final mixes approved')).toBe(false);
+        const mixing = file.open.find((item) => item.title === 'Mixing: Life’s So Fucked Up');
+        expect(mixing).toMatchObject({ kind: 'stage', tags: ['Life’s So Fucked Up'] });
+        expect(mixing?.block).toMatch(/^Needed for Final mixes approved \(Life’s So Fucked Up\), .+: 0 of 1 mixed\.$/u);
+        const studioStage = file.open.find((item) => item.title === 'Arrangement: Darkest Memories');
+        expect(studioStage).toMatchObject({ kind: 'stage', due: null, tags: ['Studio'], block: 'Current stage, 3 of 13.' });
+        const today = file.open.find((item) => item.id === 'post:r:2027-07-01');
+        expect(today).toMatchObject({
+            kind: 'post',
+            due: '2027-07-01',
+            tags: ['Posts'],
+            title: 'Behind the scenes in the studio: Darkest Memories',
+        });
+        expect(today?.block.split('\n')[0]).toBe('Instagram Reels first, then TikTok and YouTube Shorts.');
+        expect(file.open.every((item) => item.id.startsWith('step:') || item.id.startsWith('stage:') || item.id.startsWith('post:'))).toBe(
+            true,
+        );
+        expect(file.open.some((item) => item.id.startsWith('post:s:'))).toBe(false);
+        expect(
+            file.open
+                .filter((item) => item.kind === 'post')
+                .every((item) => item.due !== null && item.due >= '2027-07-01' && item.due <= '2027-08-26'),
+        ).toBe(true);
+        expect(file.open.every((item) => item.block.split('\n').every((line) => !/^[#+@]/u.test(line)))).toBe(true);
+        expect(file.closed.map((item) => item.id)).toContain(`stage:${(await studio.stage(dm, 'composition')).id}`);
+    });
+
+    it('T4 publishes again 2 s after a command, with the next seq', async () => {
+        await app.data('configure-task-sharing', { enabled: true });
+        const scheduler = app.kernel.taskScheduler;
+        app.clock.advance(1000);
+        await studio.setStage(dm, 'arrangement', 'done');
+        expect(scheduler.publishDue(app.clock.now())).toBe(false);
+        app.clock.advance(2000);
+        expect(scheduler.publishDue(app.clock.now())).toBe(true);
+        app.kernel.handlers.publishTaskFeed.attempt();
+        expect(feed().seq).toBe(2);
+        expect(feed().open.some((item) => item.title === 'Vocal melody: Darkest Memories')).toBe(true);
+        expect(scheduler.pending()).toBe(false);
+    });
+
+    it('T1 switching off writes a paused file and never deletes it', async () => {
+        await app.data('configure-task-sharing', { enabled: true });
+        const settings = await app.data('configure-task-sharing', { enabled: false });
+        expect(settings.taskSharing.enabled).toBe(false);
+        expect(feed()).toMatchObject({ state: 'paused', seq: 2, open: [], closed: [] });
+        await app.data('configure-task-sharing', { enabled: true });
+        expect(feed()).toMatchObject({ state: 'on', seq: 3 });
+    });
+
+    it('a task file that can’t be written leaves sharing off with the reason', async () => {
+        writeFileSync(dir.join('userData', 'super-productivity'), 'not a folder');
+        expect(await app.invoke('configure-task-sharing', { enabled: true })).toMatchObject({
+            ok: false,
+            error: { type: 'tasks.feed_unwritable' },
+        });
+        const settings = await app.data('show-settings', {});
+        expect(settings.taskSharing).toMatchObject({ enabled: false, lastError: 'tasks.feed_unwritable' });
+    });
+
+    describe('applying the journal (T5–T8)', () => {
+        beforeEach(async () => {
+            await app.data('configure-task-sharing', { enabled: true });
+        });
+
+        it('applies each event once, with the tick’s time, and records refusals with their reasons', async () => {
+            const cover = await studio.planStep(single, 'cover_reveal');
+            const mix = await studio.planStep(single, 'mix_approved');
+            const lyrics = await studio.stage(dm, 'lyrics');
+            writeJournal([
+                { seq: 1, item: `step:${cover.id}`, type: 'done', at: '2027-07-01T06:30:00.000Z' },
+                { seq: 2, item: 'post:r:2027-07-03', type: 'done', at: '2027-07-01T06:40:00.000Z' },
+                { seq: 3, item: `stage:${lyrics.id}`, type: 'done', at: '2027-07-01T06:50:00.000Z' },
+                { seq: 4, item: `step:${mix.id}`, type: 'done', at: '2027-07-01T06:55:00.000Z' },
+                { seq: 5, item: 'step:01J00000000000000000000000', type: 'done', at: '2027-07-01T06:55:00.000Z' },
+            ]);
+            expect(app.kernel.handlers.applyTaskJournal.handle()).toEqual({ applied: 2, refused: 2, acknowledged: 5 });
+            expect(await studio.planStep(single, 'cover_reveal')).toMatchObject({
+                status: 'done',
+                completedAt: '2027-07-01T06:30:00.000Z',
+            });
+            expect(app.kernel.database.get('SELECT slot, status, completed_at FROM posts')).toEqual({
+                slot: 'r:2027-07-03',
+                status: 'done',
+                completed_at: '2027-07-01T06:40:00.000Z',
+            });
+            const settings = await app.data('show-settings', {});
+            expect(settings.taskSharing).toMatchObject({
+                lastAppliedCount: 2,
+                lastAppliedAt: '2027-07-01T07:00:00.000Z',
+                lastSeenAt: '2027-07-01T07:05:00.000Z',
+                journalIssue: null,
+            });
+            expect(settings.taskSharing.refusals.map((refusal) => [refusal.title, refusal.error.type])).toEqual([
+                ['Final mixes approved', 'step.gated_automatic'],
+                ['Lyrics: Darkest Memories', 'stage.lyrics_before_melody'],
+            ]);
+            expect(app.kernel.handlers.applyTaskJournal.handle()).toEqual({ applied: 0, refused: 0, acknowledged: 0 });
+            app.kernel.handlers.publishTaskFeed.attempt();
+            expect(feed().journal).toMatchObject({ epoch: EPOCH, appliedThrough: 5 });
+            expect(feed().journal.refused.map((refusal) => refusal.event)).toEqual([3, 4]);
+            expect(feed().closed.map((item) => item.id)).toEqual(
+                expect.arrayContaining([`step:${cover.id}`, 'post:r:2027-07-03']) as unknown,
+            );
+        });
+
+        it('applies exactly once across a restart, restarts the count with a new epoch and ignores another instance', async () => {
+            const cover = await studio.planStep(single, 'cover_reveal');
+            const tracklist = await studio.planStep(single, 'teasers_ready');
+            writeJournal([
+                { seq: 1, item: `step:${cover.id}`, type: 'done', at: '2027-07-01T06:30:00.000Z' },
+                { seq: 2, item: `step:${tracklist.id}`, type: 'done', at: '2027-07-01T06:31:00.000Z' },
+            ]);
+            app.kernel.handlers.applyTaskJournal.handle();
+            await studio.setStep(single, 'cover_reveal', 'todo');
+            app.close();
+            app = boot();
+            studio = new Studio(app);
+            const snippet = await studio.planStep(single, 'snippet_posted');
+            writeJournal([
+                { seq: 1, item: `step:${cover.id}`, type: 'done', at: '2027-07-01T06:30:00.000Z' },
+                { seq: 2, item: `step:${tracklist.id}`, type: 'done', at: '2027-07-01T06:31:00.000Z' },
+                { seq: 3, item: `step:${snippet.id}`, type: 'done', at: '2027-07-01T06:32:00.000Z' },
+            ]);
+            expect(app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1, acknowledged: 1 });
+            expect((await studio.planStep(single, 'cover_reveal')).status).toBe('todo');
+            writeJournal([{ seq: 1, item: `step:${cover.id}`, type: 'done', at: '2027-07-01T06:45:00.000Z' }], { epoch: 'newEpoch' });
+            expect(app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
+            expect((await studio.planStep(single, 'cover_reveal')).status).toBe('done');
+            writeJournal([{ seq: 2, item: `step:${cover.id}`, type: 'reopened', at: '2027-07-01T06:50:00.000Z' }], {
+                epoch: 'newEpoch',
+                instance: '01JB0000000000000000000000',
+            });
+            expect(app.kernel.handlers.applyTaskJournal.handle()).toEqual({ applied: 0, refused: 0, acknowledged: 0 });
+            expect((await app.data('show-settings', {})).taskSharing.journalIssue).toBe('other_instance');
+            expect((await studio.planStep(single, 'cover_reveal')).status).toBe('done');
+        });
+
+        it('reopens only when the untick is later than the close in Injust (T7)', async () => {
+            const cover = await studio.planStep(single, 'cover_reveal');
+            await studio.setStep(single, 'cover_reveal', 'done');
+            writeJournal([{ seq: 1, item: `step:${cover.id}`, type: 'reopened', at: '2027-07-01T06:00:00.000Z' }]);
+            expect(app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 0, refused: 1 });
+            expect((await app.data('show-settings', {})).taskSharing.refusals[0]?.error.type).toBe('tasks.closed_later_in_injust');
+            writeJournal([
+                { seq: 1, item: `step:${cover.id}`, type: 'reopened', at: '2027-07-01T06:00:00.000Z' },
+                { seq: 2, item: `step:${cover.id}`, type: 'reopened', at: '2027-07-01T07:30:00.000Z' },
+            ]);
+            expect(app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
+            expect((await studio.planStep(single, 'cover_reveal')).status).toBe('todo');
+        });
+
+        it('skips an item, and reports a journal it can’t read', async () => {
+            const lsfuMixing = await studio.stage(lsfu, 'mixing');
+            writeJournal([{ seq: 1, item: `stage:${lsfuMixing.id}`, type: 'skipped', at: '2027-07-01T06:30:00.000Z' }]);
+            app.kernel.handlers.applyTaskJournal.handle();
+            expect((await studio.stage(lsfu, 'mixing')).status).toBe('skipped');
+            writeFileSync(dir.join('bridge', 'journal.json'), '{"format":"something-else","version":1,"events":[]}');
+            app.kernel.handlers.applyTaskJournal.handle();
+            expect((await app.data('show-settings', {})).taskSharing.journalIssue).toBe('unknown_format');
+            writeFileSync(dir.join('bridge', 'journal.json'), '{"format":"injust-releases/sp-journal","version":2,"events":[]}');
+            app.kernel.handlers.applyTaskJournal.handle();
+            expect((await app.data('show-settings', {})).taskSharing.journalIssue).toBe('newer_version');
+        });
+
+        it('never reads the journal while sharing is off', async () => {
+            const cover = await studio.planStep(single, 'cover_reveal');
+            await app.data('configure-task-sharing', { enabled: false });
+            writeJournal([{ seq: 1, item: `step:${cover.id}`, type: 'done', at: '2027-07-01T06:30:00.000Z' }]);
+            expect(app.kernel.handlers.applyTaskJournal.handle()).toEqual({ applied: 0, refused: 0, acknowledged: 0 });
+        });
+    });
+
+    describe('save-sp-plugin (B8, T12)', () => {
+        it('copies the bundled zip to the path of main’s save dialog, through a part file, adding .zip', async () => {
+            const archive = dir.join('resources', 'injust-releases-sp.zip');
+            mkdirSync(dirname(archive), { recursive: true });
+            writeFileSync(archive, Buffer.from([0x50, 0x4b, 0x05, 0x06, 1, 2, 3]));
+            expect((await app.data('show-settings', {})).taskSharing.pluginAvailable).toBe(true);
+            mkdirSync(dir.join('Downloads'));
+            app.native.dialogs.answerSave(dir.join('Downloads', 'Injust plugin'));
+            expect(await app.data('save-sp-plugin', {})).toEqual({ canceled: false, file: dir.join('Downloads', 'Injust plugin.zip') });
+            expect(readFileSync(dir.join('Downloads', 'Injust plugin.zip'))).toEqual(readFileSync(archive));
+            expect(readdirSync(dir.join('Downloads'))).toEqual(['Injust plugin.zip']);
+            expect(app.native.dialogs.saved).toEqual([
+                { purpose: 'save-sp-plugin', defaultName: 'Injust Releases for Super Productivity.zip' },
+            ]);
+            app.native.dialogs.answerSave(null);
+            expect(await app.data('save-sp-plugin', {})).toEqual({ canceled: true });
+        });
+
+        it('says the plugin is missing before opening any dialog', async () => {
+            expect(await app.invoke('save-sp-plugin', {})).toMatchObject({ ok: false, error: { type: 'tasks.plugin_unavailable' } });
+            expect(app.native.dialogs.saved).toEqual([]);
+        });
+
+        it('refuses a path in its payload, like every write channel', async () => {
+            const target = dir.join('master.wav');
+            writeFileSync(target, 'precious master');
+            const before = statSync(target).mtimeMs;
+            expect(await app.invoke('save-sp-plugin', { path: target })).toMatchObject({
+                ok: false,
+                error: { type: 'validation', violations: [{ key: 'unexpected_field' }] },
+            });
+            expect(statSync(target).mtimeMs).toBe(before);
+        });
+    });
+
+    it('§10.9 full loop without Super Productivity: file → plugin core → journal → Injust → acknowledgement', async () => {
+        await app.data('configure-task-sharing', { enabled: true });
+        const files: FilePort = {
+            statFeed: () => {
+                try {
+                    const stats = statSync(feedPath());
+                    return Promise.resolve({ size: stats.size, mtimeMs: stats.mtimeMs });
+                } catch {
+                    return Promise.resolve(null);
+                }
+            },
+            readFeed: () => Promise.resolve(readFileSync(feedPath(), 'utf8')),
+            writeJournal: (text) => {
+                mkdirSync(dir.join('bridge'), { recursive: true });
+                writeFileSync(dir.join('bridge', 'journal.json'), text);
+                return Promise.resolve();
+            },
+        };
+        const api = new FakePluginApi();
+        const state = freshState(EPOCH);
+        const bridge = new Bridge(api, files, new FakeUi(), state, COPY.en, { sp: '17.1.7' });
+        const now = Date.parse('2027-07-01T07:00:00Z');
+        await bridge.cycle(now);
+        const cover = await studio.planStep(single, 'cover_reveal');
+        const mapped = state.items[`step:${cover.id}`];
+        expect(api.task(mapped?.task ?? '')).toMatchObject({ title: 'Cover revealed', dueDay: '2027-07-09', isDone: false });
+        expect(api.task(state.items['post:r:2027-07-01']?.task ?? '').title).toBe('Behind the scenes in the studio: Darkest Memories');
+        api.tick(mapped?.task ?? '', Date.parse('2027-07-01T06:58:00Z'));
+        await bridge.cycle(now + 1000);
+        expect(app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
+        expect(await studio.planStep(single, 'cover_reveal')).toMatchObject({ status: 'done', completedAt: '2027-07-01T06:58:00.000Z' });
+        expect(app.kernel.handlers.publishTaskFeed.attempt()).toMatchObject({ error: null });
+        expect(feed().journal.appliedThrough).toBe(1);
+        await bridge.cycle(now + 2000);
+        expect(state.pending).toEqual([]);
+        expect(api.task(mapped?.task ?? '').isDone).toBe(true);
+        expect((await app.data('show-settings', {})).taskSharing.lastSeenAt).toBe('2027-07-01T07:00:00.000Z');
+    });
+});

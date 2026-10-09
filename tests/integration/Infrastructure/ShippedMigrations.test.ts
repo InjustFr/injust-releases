@@ -9,6 +9,7 @@ const SHIPPED: Readonly<Record<string, string>> = {
     '0001_initial_schema.sql': 'd6cfa8221e68cb7688f4cafd4e83e9ebcb20f4da5111c136cad52e06b0d0cc5e',
     '0002_custom_steps_after_new_template_steps.sql': '088524a43f3e48b3195fc056e52b9a67abe4344d45efb041d206b2aa40728883',
     '0003_publishing.sql': '973c9956b716fa1508f8ef78ae98e0345f63fafe544c29b67f7c714d964903a7',
+    '0004_task_sharing.sql': '276fdcdb69f47a356fbeeeb1ea62b947c93f0cfcd2a72519a33e6d3d9bd24f00',
 };
 
 describe('shipped migrations', () => {

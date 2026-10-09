@@ -33,6 +33,7 @@ export function installEvents(bridge: Pick<InjustBridge, 'on'>, router: Router, 
                 });
                 break;
             case 'backup-finished':
+            case 'tasks-applied':
                 void api.refreshAll();
                 break;
         }

@@ -9,3 +9,5 @@ function versionOf(name: string): number {
 }
 
 export const PUBLISHING_SCHEMA_VERSION: number = versionOf('publishing');
+
+export const TASK_SHARING_SCHEMA_VERSION: number = versionOf('task sharing');

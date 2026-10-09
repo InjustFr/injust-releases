@@ -14,6 +14,8 @@ export interface TestKernelOptions {
     systemLanguages?: readonly string[];
     userDataDir?: string;
     schemes?: readonly string[];
+    pluginArchive?: string;
+    spBridgeDir?: string;
 }
 
 export const TRUSTED_EVENT: GuardedEvent = { sender: { mainFrame: null }, senderFrame: null };
@@ -47,6 +49,8 @@ export class TestKernel {
             urlSchemes: { canOpen: (scheme) => schemes.has(scheme) },
             logger,
             licences: { electron: dir.join('licenses', 'LICENSE'), chromium: dir.join('licenses', 'LICENSES.chromium.html') },
+            spBridgeDir: options.spBridgeDir ?? dir.join('sp-bridge'),
+            pluginArchive: options.pluginArchive ?? dir.join('sp-plugin', 'injust-releases-sp.zip'),
         };
         const kernel = Kernel.boot(config, native);
         const dispatcher = kernel.dispatcher({ trusted: () => true });

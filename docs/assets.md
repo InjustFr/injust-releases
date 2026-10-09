@@ -14,6 +14,7 @@ Every visual and sound asset shipped with Injust Releases, with its source and l
 | Phonogram mark (℗ line) | Hand-drawn SVG in `src/renderer/vue/components/release/PhonogramMark.vue` |
 | UPC barcode | Drawn from the release's own UPC by `src/renderer/vue/releases/barcode.ts` and `UpcBox.vue` |
 | Appearance cards | Hand-drawn SVG mini flats in `src/renderer/vue/components/settings/MiniFlat.vue` |
+| Super Productivity plugin icon | Hand-drawn SVG `integrations/super-productivity/icon.svg` (four crop marks around a proof square with a tick), shipped only inside the plugin zip |
 
 ## Fonts and icons
 

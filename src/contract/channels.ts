@@ -24,6 +24,7 @@ import type {
     ReleasesView,
     ReleaseType,
     RestoreRequestView,
+    SavedPluginView,
     SessionView,
     SettingsView,
     SongDetailView,
@@ -272,6 +273,8 @@ export interface ChannelMap {
         request: { everyDays: number; dayBefore: number; releaseDay: number; dayAfter: number; platforms: Platform[] };
         response: SettingsView;
     };
+    'configure-task-sharing': { request: { enabled: boolean }; response: SettingsView };
+    'save-sp-plugin': { request: Record<string, never>; response: { canceled: true } | SavedPluginView };
 }
 
 export const CHANNELS = {
@@ -360,6 +363,8 @@ export const CHANNELS = {
     'delete-post': 'command',
     'reset-post': 'command',
     'configure-publishing': 'command',
+    'configure-task-sharing': 'command',
+    'save-sp-plugin': 'action',
 } as const satisfies Record<keyof ChannelMap, ChannelKind>;
 
 export type ChannelName = keyof ChannelMap;

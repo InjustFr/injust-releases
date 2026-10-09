@@ -1,0 +1,103 @@
+# Tasks: sharing with Super Productivity
+
+Louis tracks his day in Super Productivity (SP). Injust can share its tasks with it, so he ticks them in one place. The two apps never talk over the network and never write in each other's folders: Injust writes a **task file** in its own data folder, a small SP plugin kept in this repo (`integrations/super-productivity/`) reads it, keeps an "Injust" project in step, and writes a **journal** of Louis's ticks in its own folder, which Injust only reads.
+
+```
+Injust ─► <data folder>/super-productivity/tasks.json ─► plugin (every 60 s, on SP focus, 2 s after a hook)
+Injust ◄─ ~/Library/Application Support/injust-releases-sp/journal.json ◄─ plugin
+```
+
+## Rules
+
+- **T1** **Sharing** is off by default. Turning it on creates this install's sharing row (a new instance ULID) and writes the task file at once; if that write fails, sharing stays off and the reason is shown. Turning it off writes one file with `state: "paused"`: the plugin stops and never deletes anything in SP. Switching is not itself a change (no backup, no new file after it). — `TaskSharing`, `ConfigureTaskSharingHandler`, `configureTaskSharingChannel`, `TaskFeedUnwritable`
+- **T2** The task file lists as **open**: open plan steps with a deadline (P2) that are neither gated (X1) nor single slots (X4), of every release, shoots and posting steps included; open Mixing and Mastering stages with a needed-by day (X3), dated on it; the current stage (G5) of each song in progress (S4, not shelved) not already listed, undated; open posts that are not posting steps and not missed, from today to today + 56 (V2). It lists as **closed** the steps, stages and post records done or skipped in the last 30 days. An id in neither list was removed from Injust. — `TaskFeed`, `PublishTaskFeedHandler`
+- **T3** Item ids are `step:<id>`, `stage:<id>` and `post:<PostKey>`. They never change: a generated post keeps its id when it is ticked, edited or moved (V9), so the SP task stays the same task. A posting step is one item, `step:<id>`, whose notes name its video (P15). — `TaskItemId`
+- **T4** The file is written atomically (exclusive hidden part file, fsync, rename) to `<data folder>/super-productivity/tasks.json` 2 s after the last successful command, at start, when the day changes (D1), when sharing is switched and once more when the app quits with a change not yet written; `seq` grows by one per write; titles and notes are in the app's language (A1); `rev` is the first 8 hex characters of the SHA-256 of the title, day, tags and notes, so the plugin rewrites a task only when it changed. A failed write is recorded (B3 style) and shown in Settings; it never blocks anything. — `TaskSharingScheduler`, `PublishTaskFeedHandler`, `NodeTaskFeedStore`, `Sha256Digest`, `MessageCatalogueTitles`
+- **T5** The journal is **read only**, from `~/Library/Application Support/injust-releases-sp/journal.json` (the path is fixed by the app; `INJUST_SP_BRIDGE_DIR` replaces it only when unpackaged, for e2e), every 30 s, when the window gets focus and at start, only when its size or modification time changed. A file that is not a journal, a newer major `version` or a heartbeat from another `instance` is ignored and shown as a status line. — `NodeJournalReader`, `ApplyTaskJournalHandler`, `JournalEvents`
+- **T6** Events of this instance are applied in `seq` order, **one transaction per event** that also stores `applied_through = seq`, so each applies **exactly once**, even across a crash or a restart; a journal with a new `epoch` (the plugin was reinstalled) restarts the count. The next task file acknowledges them (`journal.appliedThrough`). — `ApplyTaskJournalHandler`, `TaskSharing::applied()`, `TaskSharing::expects()`
+- **T7** **Resolution** (last writer wins; one clock, one Mac): `done` closes an open item as done with the event's time as `completedAt` (capped at now; a generated post gets its record, V8); `reopened` reopens a closed item only when the event is later than its `completedAt`, otherwise it is refused (`tasks.closed_later_in_injust`); `skipped` skips an open item; anything else (already in that state, unknown or removed item) changes nothing. Domain refusals (G3, a gated step) are refused with their own reason. — `EventResolution`, `ClosedLaterInInjust`, `PostRecords`
+- **T8** The last 20 refusals are kept, reported in the next task file (the plugin reopens or re-ticks the SP task and says why in a snack) and listed in Settings with their translated reason. — `TaskSharing::refuse()`, `TaskSharingViews`, `settings/taskStatus.ts`
+- **T9** Gated steps and single slots are never shared: their Mixing and Mastering stages are, dated on the gate's day, with "1 of 5 mixed" in their notes; the gate closes itself in Injust when the last stage is ticked anywhere (X2). Missed posts are never shared (V10). — `TaskFeed`
+- **T10** **Dates go from Injust to SP only.** An SP day is a plan, an Injust date a deadline: planning a task on another day in SP never moves an Injust deadline, and the plugin keeps Louis's SP day when he re-planned or timed the task there (the notes still show the deadline). — `TaskFeed` (one-way `due`), the plugin's `core.ts`
+- **T11** The sharing state belongs to this install: never exported (B7), kept by a restore (B5); a dev build or a fresh install has its own instance, whose events the other ignores. — `SqliteRestorer`, `TaskSharing`, `SqliteTaskSharingRepository`
+- **T12** The plugin reaches Louis only through **Save the plugin…** (B8): a zip bundled with the app, copied to the path of a save dialog opened by main. — `SaveSuperProductivityPluginHandler`, `saveSpPluginChannel`, `BundledPluginArchive`, `PluginUnavailable`
+- **T13** The plugin only reads Injust's task file and writes only its journal (`~/Library/Application Support/injust-releases-sp/`, created by the plugin) and its own state through SP's plugin storage. Its file access is three fixed node scripts (`stat`, `read`, an atomic write) that require only `fs`, `path` and `os`, take every value through `args`, refuse paths that climb out of the home folder and never contain a word that makes SP spawn `node`. It makes no network request (an ESLint rule, a test and the build check it). — the plugin's `scripts.ts`, `SpPluginScripts.test.ts`, `NoNetwork.test.ts`
+
+## What the plugin does in Super Productivity
+
+- It finds or creates the project **Injust** (or uses the one Louis picks in its panel) and one tag per release, plus Studio and Posts (SP plugins cannot delete tags).
+- It creates a task for each open item due within the horizon (14 days by default; 7, 14, 28 or everything), overdue, or an undated studio stage (when studio stages are on): first a task titled "Injust", then at once its title, notes and day in one update, so SP's short syntax (`#tag`, `+project`, `@date`, `2h`, links) never parses an Injust title and the Today default day is overridden.
+- Its notes end with `---`, the Injust notes and a hidden marker `<!-- injust:<id> -->`; Louis's notes above the line are never touched, and after a reinstall the plugin relinks tasks by their markers before creating anything.
+- A tick in SP is journaled as `done` with the tick's time; an untick after Injust closed the item as `reopened`; a task Injust acknowledged but kept open (reopened there, or refused) is reopened in SP with its day restored.
+- An item closed in Injust is ticked in SP (done) or retired (skipped). An item removed from Injust is retired: deleted when untouched (not done, no time tracked, no subtasks, no notes of Louis's, the plugin's own title), otherwise kept, no longer managed and listed in the panel.
+- Deleting a task in SP is never taken as done: after 10 s (SP's Undo), the plugin asks "Skip “{title}” in Injust too?" with **Skip in Injust** or **Only remove it here**.
+- A deleted Injust project pauses the plugin ("Create the project again" or "Stop syncing"); it is never recreated silently.
+- The panel (menu entry "Injust") shows when Injust's file was last read, Sync now, the project, the horizon, studio stages, the changes Injust refused and the tasks Injust no longer tracks.
+
+## Task file, format 1
+
+`src/contract/taskFeed.ts` holds the types both sides use.
+
+```json
+{
+  "format": "injust-releases/task-feed", "version": 1,
+  "instance": "01JA2Z5Q6M8N0P2R4T6V8X0Z2B", "seq": 214,
+  "generatedAt": "2027-07-01T07:15:02.120Z", "today": "2027-07-01", "language": "en", "state": "on",
+  "journal": { "epoch": "k3Jd9aQe", "appliedThrough": 37,
+               "refused": [ { "event": 36, "item": "stage:01J8ZQ…", "reason": { "type": "stage.lyrics_before_melody", "params": {} } } ] },
+  "open": [
+    { "id": "step:01J9W4…", "kind": "step", "rev": "5b10aa71", "title": "Cover revealed", "due": "2027-07-09",
+      "tags": ["Life's So Fucked Up"], "block": "Life's So Fucked Up, due Fri 9 Jul (D−21).\nVideo: Cover reveal, Life's So Fucked Up.\nInstagram Reels first, then TikTok and YouTube Shorts." },
+    { "id": "stage:01J8ZQ…", "kind": "stage", "rev": "77b0a1f3", "title": "Mixing: She Needs Help", "due": "2027-07-09",
+      "tags": ["Untitled EP"], "block": "Needed for Final mixes approved (Untitled EP), Fri 9 Jul: 1 of 5 mixed." },
+    { "id": "stage:01J7KD…", "kind": "stage", "rev": "0e5c9b11", "title": "Vocal tracking: Never Good Enough", "due": null,
+      "tags": ["Studio"], "block": "Current stage, 10 of 13." },
+    { "id": "post:r:2027-07-03", "kind": "post", "rev": "a9d4e600", "title": "Guitar playthrough: Darkest Memories", "due": "2027-07-03",
+      "tags": ["Posts"], "block": "Instagram Reels first, then TikTok and YouTube Shorts.\nClose-up on the fretboard, slow then full speed, tab on screen. 30–60 s." }
+  ],
+  "closed": [
+    { "id": "step:01J9W1…", "status": "done", "at": "2027-06-10T17:02:11.000Z" },
+    { "id": "post:r:2027-06-29", "status": "skipped", "at": "2027-06-30T08:00:00.000Z" }
+  ]
+}
+```
+
+- Titles: a step's own title or its catalogue title; a stage "{stage}: {song}"; a post "{title or kind}: {song}" (or "{title or kind}" with no song). Release names go in tags, never in titles.
+- The notes are plain text built from the views; no line starts with `#`, `+` or `@`.
+
+## Journal, format 1 (written by the plugin)
+
+```json
+{
+  "format": "injust-releases/sp-journal", "version": 1, "epoch": "k3Jd9aQe", "plugin": "1.0.0", "sp": "17.1.7",
+  "writtenAt": "2027-07-01T08:20:45.020Z",
+  "feedSeen": { "instance": "01JA2Z…", "seq": 214, "at": "2027-07-01T07:16:01.000Z" },
+  "events": [
+    { "seq": 38, "instance": "01JA2Z…", "item": "step:01J9W3…", "type": "done", "at": "2027-07-01T08:20:44.512Z" },
+    { "seq": 39, "instance": "01JA2Z…", "item": "post:r:2027-07-03", "type": "skipped", "at": "2027-07-01T08:21:10.000Z" }
+  ]
+}
+```
+
+It holds only the events Injust has not acknowledged. `feedSeen.at` is the heartbeat Settings shows ("Super Productivity read the tasks today at 09:14.").
+
+## On screen
+
+**Settings › Super Productivity** (right after Backups): the switch **Share tasks with Super Productivity**, the sentence saying nothing goes over the network, **Save the plugin…** (works whether sharing is on or off; disabled with a note when the zip is missing from this copy of the app), the install steps, then the status: when SP last read the tasks, how many changes it sent and when, each refused change with its reason (in ink, never red), a journal Injust cannot use, and, in ember, a task file that could not be written with Show in Finder (the data folder). The page refreshes when changes arrive from SP. The section is `components/settings/SettingsTaskSharing.vue`, its lines come from `settings/taskStatus.ts`.
+
+## Install (what Louis does, once)
+
+1. Injust › Settings › Super Productivity: switch on **Share tasks with Super Productivity**, then **Save the plugin…** (default `~/Downloads/Injust Releases for Super Productivity.zip`).
+2. Super Productivity › Settings › Plugins › Upload plugin: choose the zip, turn it on, and in the system-access dialog tick **Remember my choice** (otherwise SP silently does not load it after its next restart), then Grant.
+3. Within a minute SP has an **Injust** project with the overdue items and the next two weeks of steps, needed-by stages, studio stages and videos, tagged by release, Studio and Posts.
+
+## Manual acceptance on Super Productivity 17.1.7 (done once by Louis; agents never open, quit or change SP or its data)
+
+1. Upload the zip, turn the plugin on, grant with Remember my choice.
+2. First sync: the Injust project, tags and tasks appear; titles with `#`, `+` or `@` are kept as written.
+3. Tick a task in SP: Injust shows it done within a minute (at once when Injust gets focus). Tick a step in Injust: SP ticks it.
+4. Delete a task in SP: after 10 s the dialog asks; try both answers.
+5. Quit and reopen SP: the plugin loads again without asking.
+6. Tick a task in SP's phone app: it reaches Injust through SP's sync within about two minutes.
+7. Re-plan a task to another day in SP, then move its deadline in Injust: SP keeps Louis's day, the notes show the new deadline.
+8. Delete the Injust project in SP: the plugin pauses and offers Create the project again or Stop syncing.

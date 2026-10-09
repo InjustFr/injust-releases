@@ -21,6 +21,7 @@ export const READ_PURPOSES = [
 
 export const SavePurpose = {
     ExportData: 'export-data',
+    SavePlugin: 'save-sp-plugin',
 } as const;
 export type SavePurpose = (typeof SavePurpose)[keyof typeof SavePurpose];
 

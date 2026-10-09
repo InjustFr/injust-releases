@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import type { Appearance, Language, LibraryView, SettingsView } from '../../../contract/views';
 import AppearancePicker from '../components/settings/AppearancePicker.vue';
 import SettingsPublishing from '../components/settings/SettingsPublishing.vue';
+import SettingsTaskSharing from '../components/settings/SettingsTaskSharing.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseSelect, { type SelectOption } from '../components/ui/BaseSelect.vue';
 import BaseSwitch from '../components/ui/BaseSwitch.vue';
@@ -234,6 +235,8 @@ onMounted(() => {
                     </div>
                 </div>
             </section>
+
+            <SettingsTaskSharing :settings="settings" />
 
             <section class="settings__row settings__row--ruled" aria-labelledby="settings-data">
                 <h2 id="settings-data" class="settings__label">{{ t('settings.data.title') }}</h2>

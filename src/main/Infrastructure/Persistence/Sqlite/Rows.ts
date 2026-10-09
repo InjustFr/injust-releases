@@ -137,3 +137,17 @@ export interface FileLinkRow {
     plan_step_id: string | null;
     added_at: string;
 }
+
+export interface TaskSharingRow {
+    enabled: number;
+    instance_id: string;
+    feed_seq: number;
+    journal_epoch: string | null;
+    applied_through: number;
+    last_feed_at: string | null;
+    last_seen_at: string | null;
+    last_applied_at: string | null;
+    last_applied_count: number;
+    refusals: string;
+    last_error: string | null;
+}

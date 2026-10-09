@@ -1,0 +1,13 @@
+{
+    "id": "injust-releases",
+    "name": "Injust Releases",
+    "version": "1.0.0",
+    "manifestVersion": 1,
+    "minSupVersion": "17.0.0",
+    "description": "Keeps an Injust project in step with the tasks of Injust Releases, through two local files.",
+    "permissions": ["nodeExecution"],
+    "hooks": ["taskComplete", "taskUpdate", "taskDelete"],
+    "iFrame": true,
+    "isSkipMenuEntry": false,
+    "icon": "icon.svg"
+}

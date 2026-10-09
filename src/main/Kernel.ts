@@ -21,6 +21,22 @@ import { setPostStatusChannel } from './Presentation/Ipc/Publishing/SetPostStatu
 import { showPublishingChannel } from './Presentation/Ipc/Publishing/ShowPublishingChannel';
 import { startPromotionChannel } from './Presentation/Ipc/Publishing/StartPromotionChannel';
 import { stopPromotionChannel } from './Presentation/Ipc/Publishing/StopPromotionChannel';
+import { ApplyTaskJournalHandler } from './Application/Tasks/ApplyTaskJournal/ApplyTaskJournalHandler';
+import { ConfigureTaskSharingHandler } from './Application/Tasks/ConfigureTaskSharing/ConfigureTaskSharingHandler';
+import { PublishTaskFeedHandler } from './Application/Tasks/PublishTaskFeed/PublishTaskFeedHandler';
+import { SaveSuperProductivityPluginHandler } from './Application/Tasks/SaveSuperProductivityPlugin/SaveSuperProductivityPluginHandler';
+import { TaskSharingScheduler } from './Application/Tasks/TaskSharingScheduler';
+import { TaskSharingViews } from './Application/Tasks/TaskSharingViews';
+import { LibraryPath } from './Domain/Library/LibraryPath';
+import type { Instant } from './Domain/Shared/Instant';
+import { SqliteTaskSharingRepository } from './Infrastructure/Persistence/Sqlite/SqliteTaskSharingRepository';
+import { BundledPluginArchive } from './Infrastructure/System/BundledPluginArchive';
+import { NodeJournalReader } from './Infrastructure/System/NodeJournalReader';
+import { NodeTaskFeedStore } from './Infrastructure/System/NodeTaskFeedStore';
+import { Sha256Digest } from './Infrastructure/System/Sha256Digest';
+import { configureTaskSharingChannel } from './Presentation/Ipc/Tasks/ConfigureTaskSharingChannel';
+import { saveSpPluginChannel } from './Presentation/Ipc/Tasks/SaveSpPluginChannel';
+import { MessageCatalogueTitles } from './Presentation/Window/i18n/MessageCatalogueTitles';
 import type { Licence } from '../contract/channels';
 import type { BootNoticeView } from '../contract/views';
 import type { AppInfo, Versions } from './Application/AppInfo';
@@ -232,6 +248,8 @@ export interface KernelConfig {
     urlSchemes: UrlSchemes;
     logger: Logger;
     licences: Readonly<Record<Licence, string>>;
+    spBridgeDir: string;
+    pluginArchive: string;
 }
 
 export interface KernelHandlers {
@@ -314,6 +332,10 @@ export interface KernelHandlers {
     deletePost: DeletePostHandler;
     resetPost: ResetPostHandler;
     configurePublishing: ConfigurePublishingHandler;
+    configureTaskSharing: ConfigureTaskSharingHandler;
+    saveSuperProductivityPlugin: SaveSuperProductivityPluginHandler;
+    publishTaskFeed: PublishTaskFeedHandler;
+    applyTaskJournal: ApplyTaskJournalHandler;
 }
 
 export class Kernel {
@@ -324,6 +346,7 @@ export class Kernel {
         readonly channels: readonly AnyChannel[],
         readonly preferences: PreferencesRepository,
         readonly backupScheduler: BackupScheduler,
+        readonly taskScheduler: TaskSharingScheduler,
         readonly windowState: WindowStateStore,
         readonly queue: CommandQueue,
         readonly probe: FileProbe,
@@ -387,6 +410,45 @@ export class Kernel {
         const previewSongFolderImport = new PreviewSongFolderImportHandler(importPlanner, config.home);
 
         const showSession = new ShowSessionHandler(preferences, config.systemLanguages, config.appVersion, bootNotice);
+        const sharing = new SqliteTaskSharingRepository(database);
+        const taskScheduler = new TaskSharingScheduler(() => sharing.find()?.isEnabled() === true);
+        const changes = (now: Instant): void => {
+            backupScheduler.noteChange(now);
+            taskScheduler.noteChange(now);
+        };
+        const titles = new MessageCatalogueTitles();
+        const feedStore = new NodeTaskFeedStore(config.userDataDir);
+        const pluginArchive = new BundledPluginArchive(config.pluginArchive);
+        const publishTaskFeed = new PublishTaskFeedHandler(
+            sharing,
+            catalog,
+            preferences,
+            showSession,
+            titles,
+            new Sha256Digest(),
+            feedStore,
+            transaction,
+            today,
+            taskScheduler,
+            config.logger,
+        );
+        const applyTaskJournal = new ApplyTaskJournalHandler(
+            sharing,
+            new NodeJournalReader(config.spBridgeDir),
+            catalog,
+            plans,
+            songs,
+            posts,
+            showSession,
+            titles,
+            transaction,
+            today,
+            changes,
+            config.logger,
+        );
+        const taskSharingViews = new TaskSharingViews(sharing, feedStore, pluginArchive, applyTaskJournal, (path) =>
+            LibraryPath.display(path, config.home),
+        );
         const showSettings = new ShowSettingsHandler(
             showSession,
             preferences,
@@ -394,6 +456,7 @@ export class Kernel {
             today,
             app,
             config.systemLanguages,
+            () => taskSharingViews.view(),
         );
         const handlers: KernelHandlers = {
             showSession,
@@ -485,6 +548,10 @@ export class Kernel {
             deletePost: new DeletePostHandler(catalog, posts, transaction, today, showPublishing),
             resetPost: new ResetPostHandler(posts, transaction, showPublishing),
             configurePublishing: new ConfigurePublishingHandler(preferences, transaction, showSettings),
+            configureTaskSharing: new ConfigureTaskSharingHandler(sharing, publishTaskFeed, transaction, showSettings),
+            saveSuperProductivityPlugin: new SaveSuperProductivityPluginHandler(pluginArchive, backupStore, showSession, titles),
+            publishTaskFeed,
+            applyTaskJournal,
         };
 
         const channels: AnyChannel[] = [
@@ -573,11 +640,24 @@ export class Kernel {
             deletePostChannel(handlers.deletePost),
             resetPostChannel(handlers.resetPost),
             configurePublishingChannel(handlers.configurePublishing),
+            configureTaskSharingChannel(handlers.configureTaskSharing),
+            saveSpPluginChannel(handlers.saveSuperProductivityPlugin, native.dialogs),
         ];
 
         const windowState = new JsonWindowStateStore(join(config.userDataDir, 'window-state.json'));
 
-        return new Kernel(config, database, handlers, channels, preferences, backupScheduler, windowState, new CommandQueue(), probe);
+        return new Kernel(
+            config,
+            database,
+            handlers,
+            channels,
+            preferences,
+            backupScheduler,
+            taskScheduler,
+            windowState,
+            new CommandQueue(),
+            probe,
+        );
     }
 
     static restoreHandler(config: KernelConfig): RestoreFromExportHandler {
@@ -596,7 +676,13 @@ export class Kernel {
     }
 
     dispatcher(guard: TrustPolicy): Dispatcher {
-        return new Dispatcher(guard, this.queue, new ErrorMapper(this.config.logger), this.backupScheduler, this.config.clock);
+        const changes = {
+            noteChange: (now: Instant): void => {
+                this.backupScheduler.noteChange(now);
+                this.taskScheduler.noteChange(now);
+            },
+        };
+        return new Dispatcher(guard, this.queue, new ErrorMapper(this.config.logger), changes, this.config.clock);
     }
 
     close(): void {

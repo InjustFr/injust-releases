@@ -2,8 +2,11 @@ import { app, ipcMain, protocol, session, type BrowserWindow } from 'electron';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { EVENT_CHANNEL } from '../contract/channels';
+import { SP_BRIDGE_FOLDER } from '../contract/taskFeed';
 import type { AppEvent } from '../contract/events';
 import { EffectiveLanguage } from './Application/Preferences/EffectiveLanguage';
+import { Today } from './Application/Today';
+import { PLUGIN_ARCHIVE_FILE } from './Infrastructure/System/BundledPluginArchive';
 import { FileLogger } from './Infrastructure/System/FileLogger';
 import { OffsetClock } from './Infrastructure/System/OffsetClock';
 import { SystemClock } from './Infrastructure/System/SystemClock';
@@ -30,6 +33,7 @@ const env = {
     userDataDir: unpackaged ? (process.env['INJUST_USER_DATA_DIR'] ?? null) : null,
     now: e2e ? (process.env['INJUST_NOW'] ?? null) : null,
     systemLanguages: e2e ? (process.env['INJUST_SYSTEM_LANGUAGES']?.split(',') ?? null) : null,
+    spBridgeDir: unpackaged ? (process.env['INJUST_SP_BRIDGE_DIR'] ?? null) : null,
     e2e,
     hidden: e2e && process.env['INJUST_E2E_VISIBLE'] !== '1',
 };
@@ -38,10 +42,13 @@ const userDataDir = env.userDataDir ?? join(app.getPath('appData'), unpackaged ?
 app.setPath('userData', userDataDir);
 
 const BACKUP_CHECK_MS = 60_000;
+const TASK_SHARING_CHECK_MS = 1000;
 
 let mainWindow: BrowserWindow | null = null;
 let kernel: Kernel | null = null;
 let quitBackupTried = false;
+let quitPublishTried = false;
+let taskWork: Promise<void> | null = null;
 
 const currentWindow = (): BrowserWindow | null => (mainWindow !== null && !mainWindow.isDestroyed() ? mainWindow : null);
 
@@ -79,10 +86,14 @@ if (!app.requestSingleInstanceLock()) {
     app.on('browser-window-focus', () => {
         kernel?.probe.clear();
         send({ type: 'focus' });
+        if (kernel !== null) {
+            readTaskJournal(kernel);
+        }
     });
 
     app.on('before-quit', () => {
         backUpBeforeQuit();
+        publishBeforeQuit();
     });
 
     app.on('will-quit', () => {
@@ -151,6 +162,10 @@ function boot(): void {
             electron: join(licenceFolder, unpackaged ? 'LICENSE' : 'LICENSE.electron.txt'),
             chromium: join(licenceFolder, 'LICENSES.chromium.html'),
         },
+        spBridgeDir: env.spBridgeDir ?? join(app.getPath('appData'), SP_BRIDGE_FOLDER),
+        pluginArchive: unpackaged
+            ? join(app.getAppPath(), 'out', 'sp-plugin', PLUGIN_ARCHIVE_FILE)
+            : join(process.resourcesPath, 'sp-plugin', PLUGIN_ARCHIVE_FILE),
     };
 
     try {
@@ -219,6 +234,7 @@ function boot(): void {
         mainWindow = null;
     });
     scheduleBackups(kernel);
+    scheduleTaskSharing(kernel);
     logger.info(`Started ${app.getVersion()} with ${userDataDir}`);
 }
 
@@ -234,6 +250,64 @@ function scheduleBackups(booted: Kernel): void {
             });
     }, BACKUP_CHECK_MS);
     timer.unref();
+}
+
+function runTaskWork(booted: Kernel, work: () => void): void {
+    if (taskWork !== null) {
+        return;
+    }
+    taskWork = booted.queue
+        .enqueue(work)
+        .catch((error: unknown) => {
+            booted.config.logger.error('Task sharing failed', error);
+        })
+        .finally(() => {
+            taskWork = null;
+        });
+}
+
+function readTaskJournal(booted: Kernel): void {
+    runTaskWork(booted, () => {
+        booted.taskScheduler.journalRead(booted.config.clock.now());
+        const outcome = booted.handlers.applyTaskJournal.handle();
+        if (outcome.applied + outcome.refused > 0) {
+            send({ type: 'tasks-applied', count: outcome.applied });
+        }
+    });
+}
+
+function scheduleTaskSharing(booted: Kernel): void {
+    const today = new Today(booted.config.clock);
+    booted.taskScheduler.dayChanged(today.date());
+    booted.taskScheduler.request();
+    const timer = setInterval(() => {
+        if (kernel !== booted) {
+            return;
+        }
+        const now = booted.config.clock.now();
+        booted.taskScheduler.dayChanged(today.date());
+        if (booted.taskScheduler.publishDue(now)) {
+            runTaskWork(booted, () => {
+                booted.handlers.publishTaskFeed.attempt();
+            });
+        } else if (booted.taskScheduler.journalDue(now)) {
+            readTaskJournal(booted);
+        }
+    }, TASK_SHARING_CHECK_MS);
+    timer.unref();
+}
+
+function publishBeforeQuit(): void {
+    if (quitPublishTried || kernel === null) {
+        return;
+    }
+    quitPublishTried = true;
+    if (kernel.taskScheduler.pending()) {
+        const attempt = kernel.handlers.publishTaskFeed.attempt();
+        if (attempt !== null && attempt.error !== null) {
+            kernel.config.logger.error(`Quit task file failed: ${attempt.error}`, null);
+        }
+    }
 }
 
 function backUpBeforeQuit(): void {

@@ -98,8 +98,29 @@ export interface SettingsView extends SessionView {
     };
     database: { path: string; displayPath: string; sizeBytes: number; schemaVersion: number };
     publishing: PublishingSettingsView;
+    taskSharing: TaskSharingView;
     versions: { app: string; electron: string; chrome: string; node: string; sqlite: string };
     dataFolder: string;
+}
+
+export type JournalIssue = 'unreadable' | 'unknown_format' | 'newer_version' | 'other_instance';
+
+export interface TaskSharingView {
+    enabled: boolean;
+    pluginAvailable: boolean;
+    feedFile: string;
+    lastFeedAt: InstantString | null;
+    lastSeenAt: InstantString | null;
+    lastAppliedAt: InstantString | null;
+    lastAppliedCount: number;
+    refusals: { at: InstantString; title: string; error: ErrorView }[];
+    lastError: string | null;
+    journalIssue: JournalIssue | null;
+}
+
+export interface SavedPluginView {
+    canceled: false;
+    file: string;
 }
 
 export interface PublishingSettingsView {

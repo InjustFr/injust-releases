@@ -1,7 +1,8 @@
-import { dialog, type BrowserWindow, type OpenDialogOptions } from 'electron';
+import { app, dialog, type BrowserWindow, type OpenDialogOptions } from 'electron';
+import { join } from 'node:path';
 import type { Language } from '../../Domain/Preferences/Language';
 import { messagesFor } from '../Window/i18n/messages';
-import { OpenPurpose, type Dialogs, type SavePurpose } from './Dialogs';
+import { OpenPurpose, SavePurpose, type Dialogs } from './Dialogs';
 
 type OpenProperties = NonNullable<OpenDialogOptions['properties']>;
 
@@ -42,11 +43,14 @@ export class ElectronDialogs implements Dialogs {
 
     async savePath(purpose: SavePurpose, defaultName: string): Promise<string | null> {
         const messages = messagesFor(this.language()).dialogs;
+        const plugin = purpose === SavePurpose.SavePlugin;
         const options = {
             title: messages[purpose].title,
             buttonLabel: messages[purpose].button,
-            defaultPath: defaultName,
-            filters: [{ name: messages.exportFilter, extensions: ['json'] }],
+            defaultPath: plugin ? join(app.getPath('downloads'), defaultName) : defaultName,
+            filters: plugin
+                ? [{ name: messages.pluginFilter, extensions: ['zip'] }]
+                : [{ name: messages.exportFilter, extensions: ['json'] }],
             properties: ['createDirectory', 'showOverwriteConfirmation'] as ('createDirectory' | 'showOverwriteConfirmation')[],
         };
         const owner = this.window();

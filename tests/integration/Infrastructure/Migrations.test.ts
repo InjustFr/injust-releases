@@ -117,6 +117,7 @@ describe('Migrator', () => {
             { version: 1, name: 'initial schema', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 2, name: 'custom steps after new template steps', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 3, name: 'publishing', applied_at: '2026-10-08T07:00:00.000Z' },
+            { version: 4, name: 'task sharing', applied_at: '2026-10-08T07:00:00.000Z' },
         ]);
         expect(database.get('SELECT language, appearance, backup_enabled FROM preferences WHERE id = 1')).toEqual({
             language: null,
@@ -299,6 +300,7 @@ describe('Migrator on populated databases (B6, P10)', () => {
         ['v1.json', 9],
         ['v2.json', 0],
         ['v3.json', 0],
+        ['v4.json', 0],
     ])(
         'migrates %s to the latest version: every row kept, template steps at their catalogue positions, custom steps %i places up and still after them',
         (name, shift) => {
@@ -322,6 +324,7 @@ describe('Migrator on populated databases (B6, P10)', () => {
             }
 
             expect(Migrator.currentVersion(database)).toBe(LATEST_SCHEMA_VERSION);
+            expect(database.all('SELECT * FROM task_sharing')).toEqual([]);
             const after = tableRows(database, LATEST_SCHEMA_VERSION);
             const kept = ExportTables.at(document.schemaVersion);
             for (const table of kept.filter((candidate) => candidate !== 'plan_steps' && candidate !== 'preferences')) {

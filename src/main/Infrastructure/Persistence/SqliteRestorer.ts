@@ -10,9 +10,11 @@ import { DatabaseDamaged } from './Sqlite/Exception/DatabaseDamaged';
 import { RestoreBrokeIntegrity } from './Sqlite/Exception/RestoreBrokeIntegrity';
 import { EXPORT_SHAPE, ExportTables } from './Sqlite/ExportTables';
 import { Migrator } from './Sqlite/Migrator';
+import type { TaskSharingRow } from './Sqlite/Rows';
 import { SCHEMA_MIGRATIONS } from './Sqlite/SchemaMigrations';
 import { Snapshots } from './Sqlite/Snapshots';
 import { SqliteDatabase } from './Sqlite/SqliteDatabase';
+import { TASK_SHARING_COLUMNS } from './Sqlite/SqliteTaskSharingRepository';
 
 const SIDECARS = ['-wal', '-shm'] as const;
 
@@ -56,7 +58,7 @@ export class SqliteRestorer {
             const fileName = basename(source);
             const document = ExportDocument.of(new NodeExportReader().read(source), EXPORT_SHAPE, fileName);
             remove(temporary);
-            this.build(temporary, document, fileName, this.installBackup());
+            this.build(temporary, document, fileName, this.installBackup(), this.installTaskSharing());
             const snapshot = this.setAside(stamp);
             remove(this.databasePath);
             renameSync(temporary, this.databasePath);
@@ -99,6 +101,25 @@ export class SqliteRestorer {
         }
     }
 
+    private installTaskSharing(): TaskSharingRow | null {
+        if (!existsSync(this.databasePath)) {
+            return null;
+        }
+        try {
+            const live = SqliteDatabase.open(this.databasePath);
+            try {
+                const table = live.get<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'task_sharing'");
+                return table === undefined
+                    ? null
+                    : (live.get<TaskSharingRow>(`SELECT ${TASK_SHARING_COLUMNS} FROM task_sharing WHERE id = 1`) ?? null);
+            } finally {
+                live.close();
+            }
+        } catch {
+            return null;
+        }
+    }
+
     private setAside(stamp: string): string | null {
         if (!existsSync(this.databasePath)) {
             return null;
@@ -121,7 +142,7 @@ export class SqliteRestorer {
         }
     }
 
-    private build(path: string, document: ExportDocument, fileName: string, backup: InstallBackup): void {
+    private build(path: string, document: ExportDocument, fileName: string, backup: InstallBackup, sharing: TaskSharingRow | null): void {
         const database = SqliteDatabase.open(path);
         try {
             const migrator = new Migrator(this.clock, null);
@@ -129,6 +150,7 @@ export class SqliteRestorer {
             this.load(database, document, fileName);
             migrator.migrate(database, SCHEMA_MIGRATIONS);
             this.keepInstallBackup(database, backup);
+            this.keepInstallTaskSharing(database, sharing);
             const violations = database.all<Record<string, unknown>>('PRAGMA foreign_key_check');
             const integrity = database.all<{ integrity_check: string }>('PRAGMA integrity_check').map((row) => row.integrity_check);
             if (violations.length > 0 || integrity.length !== 1 || integrity[0] !== 'ok') {
@@ -145,6 +167,18 @@ export class SqliteRestorer {
             `UPDATE preferences SET backup_enabled = :enabled, backup_folder = :folder, last_backup_at = :lastBackupAt,
                 last_backup_error = :lastBackupError WHERE id = 1`,
             { ...backup },
+        );
+    }
+
+    private keepInstallTaskSharing(database: SqliteDatabase, sharing: TaskSharingRow | null): void {
+        database.exec('DELETE FROM task_sharing');
+        if (sharing === null) {
+            return;
+        }
+        database.run(
+            `INSERT INTO task_sharing (id, ${TASK_SHARING_COLUMNS}) VALUES (1, :enabled, :instance_id, :feed_seq, :journal_epoch,
+                :applied_through, :last_feed_at, :last_seen_at, :last_applied_at, :last_applied_count, :refusals, :last_error)`,
+            { ...sharing },
         );
     }
 

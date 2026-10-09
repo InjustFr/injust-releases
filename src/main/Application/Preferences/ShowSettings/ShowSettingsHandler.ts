@@ -1,4 +1,4 @@
-import type { SettingsView } from '../../../../contract/views';
+import type { SettingsView, TaskSharingView } from '../../../../contract/views';
 import { LibraryPath } from '../../../Domain/Library/LibraryPath';
 import type { PreferencesRepository } from '../../../Domain/Preferences/PreferencesRepository';
 import type { AppInfo } from '../../AppInfo';
@@ -17,6 +17,7 @@ export class ShowSettingsHandler {
         private readonly today: Today,
         private readonly app: AppInfo,
         private readonly systemLanguages: SystemLanguages,
+        private readonly taskSharing: () => TaskSharingView,
     ) {}
 
     handle(): SettingsView {
@@ -41,6 +42,7 @@ export class ShowSettingsHandler {
                 schemaVersion: this.database.schemaVersion(),
             },
             publishing: settingsView(preferences.publishing()),
+            taskSharing: this.taskSharing(),
             versions: { ...this.app.versions },
             dataFolder: this.app.userDataDir,
         };

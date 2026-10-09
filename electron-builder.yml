@@ -11,6 +11,8 @@ extraResources:
     to: licenses/LICENSE.electron.txt
   - from: node_modules/electron/dist/LICENSES.chromium.html
     to: licenses/LICENSES.chromium.html
+  - from: out/sp-plugin
+    to: sp-plugin
 asar: true
 npmRebuild: false
 electronFuses:

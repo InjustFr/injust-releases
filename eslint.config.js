@@ -122,6 +122,24 @@ export default defineConfig(
         rules: { 'no-restricted-imports': ['error', { paths: NO_CHILD_PROCESS }] },
     },
     {
+        files: ['integrations/**/*.ts'],
+        ignores: ['integrations/**/vite.config.ts'],
+        languageOptions: { globals: globals.browser },
+        rules: {
+            'no-restricted-globals': [
+                'error',
+                ...['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource'].map((name) => ({
+                    name,
+                    message: 'The plugin never uses the network.',
+                })),
+            ],
+            'no-restricted-imports': [
+                'error',
+                { patterns: ['node:*', 'electron', 'fs', 'fs/*', 'child_process', 'http', 'https', 'net', 'dgram', 'tls'] },
+            ],
+        },
+    },
+    {
         files: ['tests/e2e/**/*.ts'],
         rules: { 'no-empty-pattern': ['error', { allowObjectPatternsAsParameters: true }] },
     },

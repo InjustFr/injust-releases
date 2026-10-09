@@ -281,4 +281,29 @@ describe('restore at the next start (B5)', () => {
         expect(tables(again)['posts']).toEqual(original['posts']);
         expect(tables(again)['preferences']).toEqual(original['preferences']);
     });
+
+    it('B5 and T11 keep this install’s task sharing row through a restore, and an export never carries it', async () => {
+        const first = boot();
+        await first.data('configure-task-sharing', { enabled: true });
+        const before = first.kernel.database.get<{ instance_id: string; feed_seq: number }>(
+            'SELECT instance_id, feed_seq FROM task_sharing',
+        );
+        const exported = await exportNow(first, 'export.json');
+        const document = JSON.parse(readFileSync(exported, 'utf8')) as { tables: Record<string, unknown> };
+        expect(Object.keys(document.tables)).not.toContain('task_sharing');
+        expect(JSON.stringify(document)).not.toContain(before?.instance_id ?? 'missing');
+        pointTo(exported);
+        const second = boot();
+        expect((await second.data('show-session', {})).bootNotice).toMatchObject({ type: 'restored' });
+        expect(second.kernel.database.get('SELECT instance_id, feed_seq FROM task_sharing')).toEqual(before);
+        expect((await second.data('show-settings', {})).taskSharing.enabled).toBe(true);
+    });
+
+    it('B5 restores into a fresh install without a task sharing row', async () => {
+        mkdirSync(userData, { recursive: true });
+        pointTo(join(EXPORT_FIXTURES, 'v4.json'));
+        const restored = boot();
+        expect((await restored.data('show-session', {})).bootNotice).toMatchObject({ type: 'restored' });
+        expect(restored.kernel.database.all('SELECT * FROM task_sharing')).toEqual([]);
+    });
 });

@@ -12,6 +12,7 @@ const BASES: Readonly<Record<string, readonly string[]>> = {
     Preferences: ['InvalidPreferences'],
     Data: ['InvalidExport'],
     Publishing: ['InvalidPost', 'InvalidPromotion'],
+    Tasks: ['InvalidTaskSharing'],
 };
 
 describe('domain exceptions (spec §3.4)', () => {

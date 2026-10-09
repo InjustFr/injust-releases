@@ -12,19 +12,19 @@
     },
     "scripts": {
         "dev": "electron-vite dev",
-        "build": "electron-vite build",
+        "build": "node scripts/build-sp-plugin.mjs && electron-vite build",
         "start": "electron-vite preview",
         "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.e2e.json && vue-tsc --noEmit -p tsconfig.web.json",
         "lint": "eslint . && prettier --check .",
         "format": "prettier --write . && eslint . --fix",
         "depcruise": "depcruise src --config .dependency-cruiser.cjs",
         "test": "ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run",
-        "test:unit": "ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run --project unit --project renderer",
+        "test:unit": "ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run --project unit --project renderer --project plugin",
         "test:integration": "ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run --project integration",
         "test:watch": "ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs",
-        "e2e": "electron-vite build && playwright test",
+        "e2e": "npm run build && playwright test",
         "icons": "electron scripts/render-icon.mjs && iconutil -c icns build/icon.iconset -o build/icon.icns",
-        "dist": "electron-vite build && electron-builder --mac --arm64",
+        "dist": "npm run build && electron-builder --mac --arm64",
         "qa": "npm run lint && npm run typecheck && npm run depcruise && npm test && npm run e2e"
     },
     "dependencies": {

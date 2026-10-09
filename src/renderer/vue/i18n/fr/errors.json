@@ -94,5 +94,10 @@
     "preferences": {
         "invalid_platforms": "Choisis au moins une plateforme, chacune une seule fois.",
         "cadence_out_of_range": "Choisis un rythme entre tous les jours et tous les 7 jours, et 0 à 3 vidéos par jour de la semaine de sortie."
+    },
+    "tasks": {
+        "feed_unwritable": "Impossible d’écrire le fichier de tâches dans le dossier de données. Vérifie le disque, puis réactive le partage.",
+        "plugin_unavailable": "Le fichier du plugin manque dans cette copie de l’app. Réinstalle Injust Releases.",
+        "closed_later_in_injust": "Elle a été fermée dans Injust après que tu l’as rouverte."
     }
 }

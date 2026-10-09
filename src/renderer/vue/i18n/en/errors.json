@@ -94,5 +94,10 @@
     "preferences": {
         "invalid_platforms": "Choose at least one platform, each once.",
         "cadence_out_of_range": "Choose a rhythm between every day and every 7 days, and 0 to 3 videos per release-week day."
+    },
+    "tasks": {
+        "feed_unwritable": "Can’t write the task file in the data folder. Check the disk, then switch sharing on again.",
+        "plugin_unavailable": "The plugin file is missing from this copy of the app. Reinstall Injust Releases.",
+        "closed_later_in_injust": "It was closed in Injust after you reopened it."
     }
 }

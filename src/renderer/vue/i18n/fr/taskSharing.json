@@ -1,0 +1,20 @@
+{
+    "title": "Super Productivity",
+    "switch": "Partager les tâches avec Super Productivity",
+    "policy": "Injust écrit ses tâches ouvertes dans un fichier de son propre dossier de données ; le plugin Injust de Super Productivity le lit et indique à Injust ce que tu coches. Rien ne passe par le réseau.",
+    "save": "Enregistrer le plugin…",
+    "saved": "Plugin enregistré dans {file}.",
+    "install": "Dans Super Productivity, ouvre Réglages › Plugins › Téléverser un plugin, choisis le fichier, active-le et coche « Se souvenir de mon choix ».",
+    "seen": "Super Productivity a lu les tâches {when}.",
+    "never": "Super Productivity n’a pas encore lu les tâches.",
+    "applied": "{n} changement venu de Super Productivity appliqué {when}. | {n} changements venus de Super Productivity appliqués {when}.",
+    "refused": "Non appliqué : « {task} ». {reason}",
+    "failed": "Le fichier de tâches n’a pas pu être écrit le {day} à {time} : {reason}",
+    "pluginMissing": "Le fichier du plugin manque dans cette copie de l’app.",
+    "journal": {
+        "unreadable": "La réponse de Super Productivity n’a pas pu être lue. Elle est relue dans 30 secondes.",
+        "unknown_format": "Le fichier du dossier du plugin n’est pas celui du plugin Injust. Réinstalle le plugin.",
+        "newer_version": "Le plugin Injust est plus récent que cette app. Mets à jour Injust Releases.",
+        "other_instance": "Super Productivity lit les tâches d’une autre copie d’Injust Releases."
+    }
+}

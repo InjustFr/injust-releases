@@ -1,0 +1,176 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <style>
+            body {
+                font-family: system-ui, sans-serif;
+                padding: 1rem;
+                max-width: 40rem;
+            }
+            .row {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.5rem 1rem;
+                align-items: center;
+                margin: 0.75rem 0;
+            }
+            .muted {
+                opacity: 0.7;
+            }
+            ul {
+                padding-left: 1.25rem;
+            }
+        </style>
+    </head>
+    <body>
+        <p id="status" class="muted"></p>
+        <div class="row" id="actions"></div>
+        <div class="row">
+            <label id="projectLabel" for="project"></label>
+            <select id="project"></select>
+        </div>
+        <div class="row">
+            <label id="horizonLabel" for="horizon"></label>
+            <select id="horizon"></select>
+        </div>
+        <div class="row">
+            <input type="checkbox" id="studio" />
+            <label id="studioLabel" for="studio"></label>
+        </div>
+        <section id="refusedBlock" hidden>
+            <h3 id="refusedTitle"></h3>
+            <ul id="refused"></ul>
+        </section>
+        <section id="keptBlock" hidden>
+            <h3 id="keptTitle"></h3>
+            <ul id="kept"></ul>
+        </section>
+        <script>
+            (function () {
+                var pending = {};
+                var counter = 0;
+
+                function ask(message) {
+                    counter += 1;
+                    var id = 'injust-' + counter;
+                    return new Promise(function (resolve) {
+                        pending[id] = resolve;
+                        window.parent.postMessage({ type: 'PLUGIN_MESSAGE', messageId: id, message: message }, '*');
+                    });
+                }
+
+                window.addEventListener('message', function (event) {
+                    var data = event.data || {};
+                    if ((data.type === 'PLUGIN_MESSAGE_RESPONSE' || data.type === 'PLUGIN_MESSAGE_ERROR') && pending[data.messageId]) {
+                        var resolve = pending[data.messageId];
+                        delete pending[data.messageId];
+                        resolve(data.result || null);
+                    }
+                });
+
+                function text(id, value) {
+                    document.getElementById(id).textContent = value;
+                }
+
+                function button(label, op, extra) {
+                    var element = document.createElement('button');
+                    element.type = 'button';
+                    element.textContent = label;
+                    element.addEventListener('click', function () {
+                        send(Object.assign({ op: op }, extra || {}));
+                    });
+                    return element;
+                }
+
+                function statusLine(copy, status) {
+                    if (status.state === 'no_feed') return copy.neverRead;
+                    if (status.state === 'unreadable') return copy.unreadable;
+                    if (status.state === 'paused') return copy.sharingOff;
+                    if (status.state === 'update_plugin') return copy.updatePlugin;
+                    if (status.state === 'project_deleted') return copy.projectDeleted;
+                    if (status.state === 'stopped') return copy.stopped;
+                    var when = status.readAt ? new Date(status.readAt).toLocaleString() : '';
+                    return copy.readAt.replace('{when}', when);
+                }
+
+                function render(next) {
+                    if (!next) return;
+                    var copy = next.copy;
+                    text('status', statusLine(copy, next.status));
+                    var actions = document.getElementById('actions');
+                    actions.replaceChildren(button(copy.syncNow, 'sync'));
+                    if (next.status.state === 'project_deleted') {
+                        actions.append(button(copy.recreate, 'recreate'), button(copy.stop, 'stop'));
+                    }
+                    if (next.status.state === 'stopped') {
+                        actions.append(button(copy.resume, 'resume'));
+                    }
+                    text('projectLabel', copy.projectLabel);
+                    var project = document.getElementById('project');
+                    project.replaceChildren();
+                    next.projects.forEach(function (candidate) {
+                        var option = document.createElement('option');
+                        option.value = candidate.id;
+                        option.textContent = candidate.title;
+                        option.selected = candidate.id === next.projectId;
+                        project.append(option);
+                    });
+                    text('horizonLabel', copy.horizon);
+                    var horizon = document.getElementById('horizon');
+                    horizon.replaceChildren();
+                    [
+                        ['7', copy.days7],
+                        ['14', copy.days14],
+                        ['28', copy.days28],
+                        ['all', copy.everything],
+                    ].forEach(function (pair) {
+                        var option = document.createElement('option');
+                        option.value = pair[0];
+                        option.textContent = pair[1];
+                        option.selected = String(next.settings.horizonDays === null ? 'all' : next.settings.horizonDays) === pair[0];
+                        horizon.append(option);
+                    });
+                    text('studioLabel', copy.studio);
+                    document.getElementById('studio').checked = next.settings.studio;
+                    text('refusedTitle', copy.refusedTitle);
+                    var refused = document.getElementById('refused');
+                    refused.replaceChildren();
+                    next.status.refused.forEach(function (entry) {
+                        var item = document.createElement('li');
+                        item.textContent = entry.title;
+                        refused.append(item);
+                    });
+                    document.getElementById('refusedBlock').hidden = next.status.refused.length === 0;
+                    text('keptTitle', copy.kept);
+                    var kept = document.getElementById('kept');
+                    kept.replaceChildren();
+                    next.kept.forEach(function (entry) {
+                        var item = document.createElement('li');
+                        item.textContent = entry.title + ' ';
+                        item.append(button(copy.delete, 'deleteKept', { item: entry.item }));
+                        kept.append(item);
+                    });
+                    document.getElementById('keptBlock').hidden = next.kept.length === 0;
+                }
+
+                function send(message) {
+                    return ask(message).then(render);
+                }
+
+                document.getElementById('project').addEventListener('change', function (event) {
+                    send({ op: 'settings', projectId: event.target.value });
+                });
+                document.getElementById('horizon').addEventListener('change', function (event) {
+                    var value = event.target.value;
+                    send({ op: 'settings', horizonDays: value === 'all' ? null : Number(value) });
+                });
+                document.getElementById('studio').addEventListener('change', function (event) {
+                    send({ op: 'settings', studio: event.target.checked });
+                });
+
+                send({ op: 'status' });
+            })();
+        </script>
+    </body>
+</html>

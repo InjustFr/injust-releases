@@ -14,6 +14,7 @@ export default defineConfig({
                     testTimeout: 15_000,
                 },
             },
+            { test: { name: 'plugin', include: ['tests/plugin/**/*.test.ts'], environment: 'node' } },
             { plugins: [vue()], test: { name: 'renderer', include: ['src/renderer/**/*.test.ts'], environment: 'node' } },
         ],
     },

@@ -25,6 +25,7 @@ One column, labels on the left (above the controls in a narrow window):
 - **Library folders**: their names and the number of linked files, with **Open Library**;
 - **Publishing** (A5, `id="publishing"`, opened by Publishing › Publishing settings…): Videos "Every 2 days"; around each release, the count of videos the day before, on release day and the day after (No video, 1 video… 3 videos); the platforms as checkboxes (the last ticked one cannot be unticked); "Post first on" among the ticked ones; then the sentence on how videos are planned. Every control saves at once with every field (`configure-publishing`), toast "Publishing settings saved." — `SettingsPublishing`, `publishing/settingsForm.ts`;
 - **Backups** and **Data**, described in [data.md](data.md);
+- **Super Productivity**, right after Backups: the switch Share tasks with Super Productivity, Save the plugin… and the status of the last exchanges, described in [tasks.md](tasks.md);
 - **About**: the versions of the app, Electron, Chromium, Node and SQLite, and links to Credits and licences and to the keyboard shortcuts.
 — `SettingsPage`
 

@@ -26,11 +26,11 @@ describe('channels contract', () => {
         }
     });
 
-    it('notes changes only for commands, except the backup itself', () => {
+    it('notes changes only for commands, except the backup itself and switching task sharing', () => {
         for (const channel of app.kernel.channels) {
             expect([channel.name, channel.notesChange]).toEqual([
                 channel.name,
-                channel.kind === 'command' && channel.name !== 'back-up-now',
+                channel.kind === 'command' && channel.name !== 'back-up-now' && channel.name !== 'configure-task-sharing',
             ]);
         }
     });

@@ -47,6 +47,7 @@ export function launch(sandbox: Sandbox, options: { now?: string } = {}): Promis
             INJUST_USER_DATA_DIR: sandbox.userData,
             INJUST_NOW: options.now ?? E2E_NOW,
             INJUST_SYSTEM_LANGUAGES: 'en-GB',
+            INJUST_SP_BRIDGE_DIR: join(sandbox.root, 'sp-bridge'),
             TZ: 'Europe/Paris',
             LANG: 'en_GB.UTF-8',
         },

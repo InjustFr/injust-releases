@@ -16,6 +16,12 @@ module.exports = {
             to: { path: main('Domain/Publishing') },
         },
         {
+            name: 'tasks-is-downstream',
+            severity: 'error',
+            from: { path: main('(Domain|Application)/(Catalog|Studio|Planning|Library|Preferences|Data|Shared|Publishing)') },
+            to: { path: main('(Domain|Application)/Tasks') },
+        },
+        {
             name: 'application-depends-on-domain-and-contract',
             severity: 'error',
             from: { path: main('Application') },
