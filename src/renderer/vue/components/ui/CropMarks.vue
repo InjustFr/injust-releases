@@ -1,12 +1,15 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ small?: boolean }>(), { small: false });
+type Corner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
-const CORNERS = ['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const;
+withDefaults(defineProps<{ small?: boolean; corners?: readonly Corner[] }>(), {
+    small: false,
+    corners: () => ['top-left', 'top-right', 'bottom-left', 'bottom-right'],
+});
 </script>
 
 <template>
     <span :class="['crop-marks', { 'crop-marks--small': small }]" aria-hidden="true">
-        <svg v-for="corner in CORNERS" :key="corner" :class="['crop-marks__corner', `crop-marks__corner--${corner}`]" viewBox="0 0 22 22">
+        <svg v-for="corner in corners" :key="corner" :class="['crop-marks__corner', `crop-marks__corner--${corner}`]" viewBox="0 0 22 22">
             <line x1="0" y1="22" x2="10" y2="22" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" />
             <line x1="22" y1="0" x2="22" y2="10" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke" />
         </svg>

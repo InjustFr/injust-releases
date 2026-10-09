@@ -30,22 +30,24 @@ const artwork = computed(() => artworkState(props.release));
 </script>
 
 <template>
-    <figure class="release-flat" :aria-label="t('release.flat.aria', { title: release.title })">
+    <figure class="release-flat" data-test="flat" :aria-label="t('release.flat.aria', { title: release.title })">
         <div class="release-flat__sheet">
             <SleeveBack class="release-flat__back" :release="release" :songs="songs" :editable="editable" :pressed="pressed" />
             <SleeveSpine class="release-flat__spine" :title="release.title" />
-            <SleeveFront
-                class="release-flat__front"
-                :state="artwork"
-                :title="release.title"
-                :pressed="pressed"
-                @link="emit('link')"
-                @locate="emit('locate', $event)"
-                @open="emit('open', $event)"
-                @drop="emit('drop', $event)"
-                @size="emit('size', $event)"
-            />
-            <CropMarks />
+            <div class="release-flat__front">
+                <SleeveFront
+                    :state="artwork"
+                    :title="release.title"
+                    :pressed="pressed"
+                    @link="emit('link')"
+                    @locate="emit('locate', $event)"
+                    @open="emit('open', $event)"
+                    @drop="emit('drop', $event)"
+                    @size="emit('size', $event)"
+                />
+                <CropMarks :corners="['top-right', 'bottom-right']" />
+            </div>
+            <CropMarks :corners="['top-left', 'bottom-left']" />
         </div>
     </figure>
 </template>
@@ -53,6 +55,7 @@ const artwork = computed(() => artworkState(props.release));
 <style scoped>
 .release-flat {
     display: inline-block;
+    width: fit-content;
     max-width: 100%;
     margin: 0;
     padding: var(--space-5);
@@ -69,12 +72,14 @@ const artwork = computed(() => artworkState(props.release));
 }
 
 .release-flat__front {
+    position: relative;
     align-self: start;
 }
 
 @container flat (max-width: 45.999rem) {
     .release-flat {
         display: block;
+        width: auto;
     }
 
     .release-flat__sheet {
