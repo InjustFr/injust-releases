@@ -28,6 +28,8 @@ export interface PlannedPost {
     readonly plannedDay: Day | null;
     readonly outOfPlan: boolean;
     readonly inReleaseWeekOf: Release | null;
+    readonly clipIds: readonly Id<'FileLink'>[];
+    readonly stockLeft: number | null;
 }
 
 export const PlannedPosts = {

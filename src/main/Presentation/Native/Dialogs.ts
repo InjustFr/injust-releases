@@ -6,6 +6,7 @@ export const OpenPurpose = {
     LibraryRoot: 'library-root',
     ImportFolder: 'import-folder',
     StatsFiles: 'stats-files',
+    FootageFolder: 'footage-folder',
     BackupFolder: 'backup-folder',
     RestoreFromExport: 'restore-from-export',
 } as const;
@@ -19,6 +20,7 @@ export const READ_PURPOSES = [
     OpenPurpose.LibraryRoot,
     OpenPurpose.ImportFolder,
     OpenPurpose.StatsFiles,
+    OpenPurpose.FootageFolder,
 ] as const;
 
 export const SavePurpose = {

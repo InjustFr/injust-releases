@@ -1,0 +1,8 @@
+import type { Day } from '../../Shared/Day';
+import { InvalidClip } from './InvalidClip';
+
+export class ClipPickedElsewhere extends InvalidClip {
+    constructor(name: string, day: Day) {
+        super('clip.picked_elsewhere', { name, day: day.toString() });
+    }
+}

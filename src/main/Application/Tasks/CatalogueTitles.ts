@@ -21,6 +21,11 @@ export const TaskText = {
     BlockPlatforms: 'block.platforms',
     BlockPlatform: 'block.platform',
     BlockInReleaseWeek: 'block.inReleaseWeek',
+    BlockClip: 'block.clip',
+    BlockClips: 'block.clips',
+    BlockClipReady: 'block.clipReady',
+    BlockClipsReady: 'block.clipsReady',
+    BlockNoneLeft: 'block.noneLeft',
     PluginFile: 'pluginFile',
 } as const;
 export type TaskText = (typeof TaskText)[keyof typeof TaskText];
@@ -28,7 +33,7 @@ export type TaskText = (typeof TaskText)[keyof typeof TaskText];
 export interface CatalogueTitles {
     step(language: Language, key: StepKey): string;
     stage(language: Language, key: StageKey): string;
-    postKind(language: Language, kind: PostKind): { readonly name: string; readonly how: string };
+    postKind(language: Language, kind: PostKind): { readonly name: string; readonly how: string; readonly plural: string };
     platform(language: Language, platform: Platform): string;
     day(language: Language, day: Day): string;
     list(language: Language, items: readonly string[]): string;

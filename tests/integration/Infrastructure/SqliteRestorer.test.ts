@@ -6,6 +6,7 @@ import { EXPORT_FIXTURES } from '../../support/ExportFixtures';
 import { Studio } from '../../support/Studio';
 import { TestKernel } from '../../support/TestKernel';
 import { createTempDir, type TempDir } from '../../support/TempDir';
+import { writeMp4 } from '../../support/VideoFixtures';
 
 const EMPTY_TABLES = Object.fromEntries(
     ['library_roots', 'songs', 'stages', 'releases', 'tracks', 'plan_steps', 'file_links', 'preferences'].map((table) => [table, []]),
@@ -279,6 +280,7 @@ describe('restore at the next start (B5)', () => {
         const original = tables(join(EXPORT_FIXTURES, 'v3.json'));
         expect(Object.keys(tables(again))).toEqual([...EXPORT_TABLES]);
         expect(tables(again)['stat_imports']).toEqual([]);
+        expect(tables(again)['clips']).toEqual([]);
         expect(tables(again)['promotion_marks']).toEqual(original['promotion_marks']);
         expect(tables(again)['posts']).toEqual(original['posts']);
         for (const table of ['contributors', 'song_writers', 'song_credits']) {
@@ -287,6 +289,40 @@ describe('restore at the next start (B5)', () => {
         expect(tables(again)['preferences']).toEqual(
             (original['preferences'] as Record<string, unknown>[]).map((row) => ({ ...row, artist_name: null, label_name: null })),
         );
+    });
+
+    it('B7 round-trips clips with their tags, picks and used days', async () => {
+        const first = boot();
+        const studio = new Studio(first);
+        const song = await studio.createSong('She Needs Help');
+        const take = writeMp4(dir.join('Shoot', 'snh_gtr_take1.mov'));
+        const other = writeMp4(dir.join('Shoot', 'snh_gtr_take2.mov'));
+        const linked = await first.data('link-files', { target: { type: 'song', id: song }, paths: [take, other], kind: null });
+        const [one, two] = linked.linked.map((link) => link.id);
+        await first.data('add-post', {
+            day: '2026-10-10',
+            songId: song,
+            kind: 'guitar_playthrough',
+            title: null,
+            notes: null,
+            clipIds: [one],
+        });
+        await first.data('tag-clip', { linkId: one, songId: song, kind: 'guitar_playthrough' });
+        await first.data('mark-clip-used', { linkId: two, on: '2026-10-01' });
+        const exported = await exportNow(first, 'export.json');
+        const document = JSON.parse(readFileSync(exported, 'utf8')) as { tables: Record<string, Record<string, unknown>[]> };
+        expect(document.tables['clips']?.map((row) => [row['link_id'], row['kind'], row['used_on']])).toEqual(
+            [
+                [one, 'guitar_playthrough', null],
+                [two, null, '2026-10-01'],
+            ].sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+        );
+        pointTo(exported);
+        const second = boot();
+        expect((await second.data('show-session', {})).bootNotice).toMatchObject({ type: 'restored' });
+        const again = await exportNow(second, 'again.json');
+        const tables = (path: string): unknown => (JSON.parse(readFileSync(path, 'utf8')) as { tables: unknown }).tables;
+        expect(tables(again)).toEqual(tables(exported));
     });
 
     it('B5 and T11 keep this install’s task sharing row through a restore, and an export never carries it', async () => {

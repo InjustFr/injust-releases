@@ -1,4 +1,5 @@
 import type {
+    ClipCountView,
     FileLinkView,
     GateView,
     PlanCountsView,
@@ -54,14 +55,17 @@ export type StepShoot = (step: PlanStep) => ShootNoteView | null;
 
 export type StepVideo = (step: PlanStep) => StepVideoView | null;
 
+export type StepClips = (step: PlanStep) => ClipCountView | null;
+
 export interface PlanExtras {
     readonly files: StepFiles;
     readonly shoot: StepShoot;
     readonly video: StepVideo;
+    readonly clips?: StepClips;
     readonly plan: Plan | null;
 }
 
-const NO_EXTRAS: PlanExtras = { files: () => [], shoot: () => null, video: () => null, plan: null };
+const NO_EXTRAS: PlanExtras = { files: () => [], shoot: () => null, video: () => null, clips: () => null, plan: null };
 
 function videoMissing(step: PlanStep, release: Release, deadline: Day | null): VideoMissing | null {
     if (StepPosts.kindOf(step.key()) === null) {
@@ -116,6 +120,7 @@ function stepView(reading: StepReading, release: Release, today: Day, extras: Pl
         video: extras.video(step),
         videoMissing: videoMissing(step, release, reading.deadline),
         review: key === StepKey.PromoCheckpoint && release.tracks().length > 0,
+        clips: extras.clips?.(step) ?? null,
     };
 }
 

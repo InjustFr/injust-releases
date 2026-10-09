@@ -1,4 +1,5 @@
 import type {
+    ClipCountView,
     FileLinkView,
     NeededByView,
     PostView,
@@ -26,6 +27,7 @@ export interface SongPromotionViews {
     readonly promotion: PromotedSongView;
     readonly posts: PostView[];
     readonly results?: SongResultsView | null;
+    readonly footage: ClipCountView | null;
 }
 
 export interface SongFiles {
@@ -147,6 +149,7 @@ export const SongViews = {
             posts: promotion.posts,
             results: promotion.results ?? null,
             ...releaseInfo,
+            footage: promotion.footage,
         };
     },
 };

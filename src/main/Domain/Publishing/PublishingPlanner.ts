@@ -8,7 +8,9 @@ import type { Instant } from '../Shared/Instant';
 import { WorkStatus, WorkStatuses } from '../Shared/WorkStatus';
 import type { Song } from '../Studio/Song';
 import { Campaigns } from './Campaigns';
+import type { ClipFacts } from './ClipSources';
 import { Footage } from './Footage';
+import { FootageStock } from './FootageStock';
 import type { PlannedPost } from './PlannedPost';
 import type { Post } from './Post';
 import { PostKey } from './PostKey';
@@ -35,7 +37,10 @@ export interface PlannerInput {
     readonly songs: readonly Song[];
     readonly promotions: ReadonlyMap<string, SongPromotion>;
     readonly records: readonly Post[];
+    readonly clips: readonly ClipFacts[];
 }
+
+type PostDraft = Omit<PlannedPost, 'clipIds' | 'stockLeft'>;
 
 interface Event {
     readonly key: PostKey;
@@ -102,11 +107,9 @@ export const PublishingPlanner = {
         };
         const newSongs = new Map<string, Id<'Song'>[]>(releases.map((release) => [release.id(), ReleaseWeek.newSongs(release, releases)]));
         const focusOf = (release: Release): Id<'Song'> | null => newSongs.get(release.id())?.[0] ?? null;
-        const footage = new Footage(
-            (songId) => releasesOf(songId).map((release) => ({ release, plan: planOf(release) })),
-            input.today,
-            zone,
-        );
+        const songReleasePlans = (songId: Id<'Song'>): { release: Release; plan: Plan }[] =>
+            releasesOf(songId).map((release) => ({ release, plan: planOf(release) }));
+        let footage = new Footage(songReleasePlans, input.today, zone);
 
         const weekReleases = releases.filter((release) => ReleaseWeek.hasWeek(release, planOf(release), settings));
         const weekPosts = ReleaseWeek.kept(
@@ -162,6 +165,21 @@ export const PublishingPlanner = {
             }
         }
 
+        const known = new Set<string>([
+            ...generated.keys(),
+            ...stepPosts.map((post) => PostKey.step(post.step.id()).toString()),
+            ...records.map((record) => record.key().toString()),
+        ]);
+        const picked = (clip: ClipFacts): boolean => clip.postKey !== null && known.has(clip.postKey.toString());
+        const picks = new Map<string, Id<'FileLink'>[]>();
+        for (const clip of input.clips) {
+            if (clip.postKey !== null && picked(clip)) {
+                push(picks, clip.postKey.toString(), clip.linkId);
+            }
+        }
+        const stock = FootageStock.of(input.clips, picked);
+        footage = new Footage(songReleasePlans, input.today, zone, stock);
+
         const weekByDay = new Map<number, WeekPost[]>();
         for (const post of weekPosts) {
             push(weekByDay, post.day.epochDays(), post);
@@ -194,11 +212,18 @@ export const PublishingPlanner = {
         );
 
         const posts: PlannedPost[] = [];
-        const emit = (post: PlannedPost): void => {
-            if (post.songId !== null) {
-                rotation.record(post.day, post.songId, post.kind, post.key.origin === PostOrigin.Rhythm);
+        const emit = (draft: PostDraft): void => {
+            const clipIds = picks.get(draft.key.toString()) ?? [];
+            const { songId } = draft;
+            const stockLeft =
+                songId !== null && stock.governs(songId, draft.kind, draft.day)
+                    ? Math.max(0, stock.left(songId, draft.kind, draft.day))
+                    : null;
+            if (songId !== null) {
+                rotation.record(draft.day, songId, draft.kind, draft.key.origin === PostOrigin.Rhythm);
+                stock.record(draft.day, songId, draft.kind, clipIds.length > 0);
             }
-            posts.push(post);
+            posts.push({ ...draft, clipIds, stockLeft });
         };
 
         for (let day = start; !day.isAfter(until); day = day.plus(1)) {
@@ -315,7 +340,7 @@ export const PublishingPlanner = {
                 );
             }
         }
-        return new PublishingPlan(posts, generated, { footage, timelines, releasesOf, phaseOf, focusOf, weekReleases });
+        return new PublishingPlan(posts, generated, { footage, timelines, releasesOf, phaseOf, focusOf, weekReleases }, known);
     },
 };
 
@@ -328,7 +353,7 @@ interface RecordPlace {
     readonly outOfPlan?: boolean;
 }
 
-function fromRecord(record: Post, place: RecordPlace): PlannedPost {
+function fromRecord(record: Post, place: RecordPlace): PostDraft {
     const completedAt: Instant | null = record.completedAt();
     return {
         key: record.key(),

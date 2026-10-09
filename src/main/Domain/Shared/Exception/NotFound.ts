@@ -11,6 +11,7 @@ export const NotFoundSubject = {
     StatImport: 'stat_import',
     StatRow: 'stat_row',
     Contributor: 'contributor',
+    Clip: 'clip',
 } as const;
 export type NotFoundSubject = (typeof NotFoundSubject)[keyof typeof NotFoundSubject];
 

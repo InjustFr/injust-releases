@@ -7,6 +7,7 @@ import { StepCatalogue } from '../../Domain/Planning/Template/StepCatalogue';
 import type { Language } from '../../Domain/Preferences/Language';
 import type { PostPlatforms } from '../../Domain/Preferences/PostPlatforms';
 import type { PlannedPost } from '../../Domain/Publishing/PlannedPost';
+import { PostKey } from '../../Domain/Publishing/PostKey';
 import { PostOrigin } from '../../Domain/Publishing/PostOrigin';
 import { HORIZON_DAYS } from '../../Domain/Publishing/PublishingConstants';
 import type { PublishingPlan } from '../../Domain/Publishing/PublishingPlan';
@@ -19,11 +20,14 @@ import type { Stage } from '../../Domain/Studio/Stage';
 import { StageKey } from '../../Domain/Studio/StageKey';
 import { TaskItemId } from '../../Domain/Tasks/TaskItemId';
 import type { CatalogIndex } from '../Catalog/CatalogIndex';
+import { linkName } from '../Publishing/FootageViews';
 import type { ReleaseViews } from '../Catalog/ReleaseViews';
 import { TaskText, type CatalogueTitles } from './CatalogueTitles';
 import type { Digest } from './Digest';
 
 export const CLOSED_SHOWN_DAYS = 30;
+
+const lowerFirst = (text: string): string => text.charAt(0).toLocaleLowerCase() + text.slice(1);
 const DAY_MS = 86_400_000;
 const KIND_ORDER: Readonly<Record<WireKind, number>> = { stage: 0, step: 1, post: 2 };
 
@@ -176,6 +180,10 @@ export class TaskFeed {
                     if (video.inReleaseWeekOf !== null) {
                         lines.push(this.text(TaskText.BlockInReleaseWeek, { release: video.inReleaseWeekOf.title }));
                     }
+                    const planned = this.plan().post(PostKey.step(step.id()));
+                    if (planned !== null) {
+                        lines.push(this.clipLine(planned));
+                    }
                 }
                 return [{ id: TaskItemId.step(step.id()), title: this.stepTitle(step), due: deadline, tags: [release.title()], lines }];
             }),
@@ -251,7 +259,30 @@ export class TaskFeed {
                 title: this.postTitle(planned),
                 due: planned.day,
                 tags: [this.text(TaskText.TagPosts)],
-                lines: [this.platformsLine(), this.titles.postKind(this.context.language, planned.kind).how, planned.notes ?? ''],
+                lines: [
+                    this.platformsLine(),
+                    this.titles.postKind(this.context.language, planned.kind).how,
+                    planned.notes ?? '',
+                    this.clipLine(planned),
+                ],
             }));
+    }
+
+    private clipLine(planned: PlannedPost): string {
+        const { index, language } = this.context;
+        if (planned.clipIds.length > 0) {
+            const names = index.linksAmong(planned.clipIds).map((link) => linkName(link));
+            return this.text(names.length === 1 ? TaskText.BlockClip : TaskText.BlockClips, { names: this.titles.list(language, names) });
+        }
+        const song = planned.songId === null ? null : index.findSong(planned.songId);
+        if (planned.stockLeft === null || song === null) {
+            return '';
+        }
+        const kind = this.titles.postKind(language, planned.kind);
+        const params = { n: planned.stockLeft, kind: lowerFirst(kind.name), kinds: kind.plural, song: song.title() };
+        if (planned.stockLeft === 0) {
+            return this.text(TaskText.BlockNoneLeft, params);
+        }
+        return this.text(planned.stockLeft === 1 ? TaskText.BlockClipReady : TaskText.BlockClipsReady, params);
     }
 }

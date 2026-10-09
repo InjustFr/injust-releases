@@ -14,7 +14,7 @@ const ALLOWED: Readonly<Record<FileKind, readonly LinkTargetType[]>> = {
     [FileKind.Master]: [Song],
     [FileKind.Stems]: [Song, Stage],
     [FileKind.Artwork]: [Release, PlanStep],
-    [FileKind.Visual]: [Song, Release, PlanStep],
+    [FileKind.Visual]: [Song, Stage, Release, PlanStep],
     [FileKind.Lyrics]: [Song, Stage],
     [FileKind.Notes]: [Song, Stage, Release, PlanStep],
     [FileKind.Other]: [Song, Stage, Release, PlanStep],

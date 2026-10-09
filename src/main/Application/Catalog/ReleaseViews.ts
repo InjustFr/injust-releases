@@ -112,6 +112,7 @@ export class ReleaseViews {
                 files: (stepId) => this.filesOn(LinkTargetType.PlanStep, stepId),
                 shoot: (step) => this.shootNote(step, release),
                 video: (step) => this.publishing().video(release, step),
+                clips: (step) => this.publishing().footage.stepCounts(step.id()),
                 plan: this.index.planOf(release),
             }),
             files: this.filesOn(LinkTargetType.Release, release.id()),
@@ -122,7 +123,7 @@ export class ReleaseViews {
     }
 
     publishing(): PublishingViews {
-        this.publishingViews ??= new PublishingViews(this.index, this.today);
+        this.publishingViews ??= new PublishingViews(this.index, this.today, this.missing);
         return this.publishingViews;
     }
 

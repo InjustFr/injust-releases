@@ -14,6 +14,7 @@ const PROPERTIES: Record<OpenPurpose, OpenProperties> = {
     [OpenPurpose.LibraryRoot]: ['openDirectory'],
     [OpenPurpose.ImportFolder]: ['openDirectory'],
     [OpenPurpose.StatsFiles]: ['openFile', 'multiSelections'],
+    [OpenPurpose.FootageFolder]: ['openDirectory'],
     [OpenPurpose.BackupFolder]: ['openDirectory', 'createDirectory'],
     [OpenPurpose.RestoreFromExport]: ['openFile'],
 };

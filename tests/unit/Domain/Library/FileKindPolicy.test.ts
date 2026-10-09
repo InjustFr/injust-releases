@@ -14,7 +14,7 @@ describe('FileKindPolicy', () => {
             master: 'song',
             stems: 'song stage',
             artwork: 'release plan_step',
-            visual: 'song release plan_step',
+            visual: 'song stage release plan_step',
             lyrics: 'song stage',
             notes: 'song stage release plan_step',
             other: 'song stage release plan_step',
@@ -68,6 +68,11 @@ describe('FileKindPolicy', () => {
             expect(FileKindPolicy.infer('/Nextcloud/Cover.png', false, LinkTargetType.Song)).toBe(FileKind.Other);
             expect(FileKindPolicy.infer('/Nextcloud/Injust/Rushes', true, LinkTargetType.PlanStep)).toBe(FileKind.Folder);
             expect(FileKindPolicy.infer('/Nextcloud/Injust/Rushes/take.mp4', false, LinkTargetType.PlanStep)).toBe(FileKind.Visual);
+        });
+
+        it('F3 lets a stage take a video of its session', () => {
+            expect(FileKindPolicy.infer('/Music/Injust/Break Me/guitar take.mov', false, LinkTargetType.Stage)).toBe(FileKind.Visual);
+            expect(FileKindPolicy.allows(FileKind.Visual, LinkTargetType.Stage)).toBe(true);
         });
 
         it('versions masters, mixes and demos only', () => {

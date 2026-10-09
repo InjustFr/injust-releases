@@ -1,13 +1,13 @@
 import * as v from 'valibot';
 import type { AddPostHandler } from '../../../Application/Publishing/AddPost/AddPostHandler';
 import { POST_KINDS } from '../../../Domain/Publishing/PostKind';
-import { POST_NOTES_MAX, POST_TITLE_MAX } from '../../../Domain/Publishing/PublishingConstants';
+import { POST_CLIPS_MAX, POST_NOTES_MAX, POST_TITLE_MAX } from '../../../Domain/Publishing/PublishingConstants';
 import { idOf } from '../../../Domain/Shared/Id';
 import { WORK_STATUSES, WorkStatus } from '../../../Domain/Shared/WorkStatus';
 import type { Channel } from '../Channel';
 import { DayParameter } from '../DayParameter';
 import { defineChannel } from '../defineChannel';
-import { choice, day, id, object, text } from '../Payload';
+import { choice, day, id, list, object, text } from '../Payload';
 
 export const addPostChannel = (handler: AddPostHandler): Channel<'add-post'> =>
     defineChannel({
@@ -19,6 +19,7 @@ export const addPostChannel = (handler: AddPostHandler): Channel<'add-post'> =>
             title: v.nullable(text(POST_TITLE_MAX)),
             notes: v.nullable(text(POST_NOTES_MAX)),
             status: v.optional(choice(WORK_STATUSES), WorkStatus.Todo),
+            clipIds: v.optional(list(id(), POST_CLIPS_MAX), []),
         }),
         run: (input) =>
             handler.handle({
@@ -28,5 +29,6 @@ export const addPostChannel = (handler: AddPostHandler): Channel<'add-post'> =>
                 title: input.title,
                 notes: input.notes,
                 status: input.status,
+                clipIds: input.clipIds.map((clipId) => idOf<'FileLink'>(clipId)),
             }),
     });

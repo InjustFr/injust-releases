@@ -115,6 +115,7 @@ describe('Backups, export and restore', () => {
                 'contributors',
                 'song_writers',
                 'song_credits',
+                'clips',
                 'preferences',
             ]);
             expect(document.tables['songs']?.map((row) => row['title'])).toEqual(['Break Me']);

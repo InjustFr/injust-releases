@@ -9,6 +9,8 @@ import { NeededBy, type NeededByDay, type NeededByDays } from '../../Domain/Plan
 import { Plan } from '../../Domain/Planning/Plan';
 import type { ArtistIdentity } from '../../Domain/Preferences/ArtistIdentity';
 import type { PublishingSettings } from '../../Domain/Preferences/PublishingSettings';
+import type { Clip } from '../../Domain/Publishing/Clip';
+import { ClipSources, type ClipFacts, type ClipStep } from '../../Domain/Publishing/ClipSources';
 import type { Post } from '../../Domain/Publishing/Post';
 import type { PublishingPlan } from '../../Domain/Publishing/PublishingPlan';
 import { HORIZON_DAYS } from '../../Domain/Publishing/PublishingConstants';
@@ -47,6 +49,8 @@ export class CatalogIndex {
     private publishingCache: { today: Day; plan: PublishingPlan } | null = null;
     private readonly records: readonly Post[];
     private readonly promotions: ReadonlyMap<string, SongPromotion>;
+    private readonly clipsByLink: ReadonlyMap<string, Clip>;
+    private clipFactsCache: readonly ClipFacts[] | null = null;
     readonly publishingSettings: PublishingSettings;
     readonly zone: string;
     readonly artist: ArtistIdentity;
@@ -62,6 +66,7 @@ export class CatalogIndex {
         this.plansByRelease = new Map(snapshot.plans.map((plan) => [plan.releaseId(), plan]));
         this.records = snapshot.posts;
         this.promotions = new Map(snapshot.promotions.map((promotion) => [promotion.songId(), promotion]));
+        this.clipsByLink = new Map(snapshot.clips.map((clip) => [clip.linkId(), clip]));
         this.publishingSettings = snapshot.publishing;
         this.zone = snapshot.zone;
         this.artist = snapshot.artist;
@@ -138,6 +143,7 @@ export class CatalogIndex {
                     songs: this.songList,
                     promotions: this.promotions,
                     records: this.records,
+                    clips: this.clipFacts(),
                 }),
             };
             this.publishingCache = cache;
@@ -159,6 +165,29 @@ export class CatalogIndex {
 
     allCredits(): SongCredits[] {
         return [...this.creditsBySong.values()];
+    }
+
+    clipFacts(): readonly ClipFacts[] {
+        if (this.clipFactsCache === null) {
+            const steps = new Map<string, ClipStep>();
+            for (const release of this.ordered) {
+                for (const step of this.planOf(release).steps()) {
+                    steps.set(step.id(), { release, step });
+                }
+            }
+            this.clipFactsCache = ClipSources.facts({
+                links: [...this.linksById.values()],
+                clips: this.clipsByLink,
+                steps,
+                stages: new Set(this.songList.flatMap((song) => song.stages().map((stage) => stage.id()))),
+                zone: this.zone,
+            });
+        }
+        return this.clipFactsCache;
+    }
+
+    clip(linkId: Id<'FileLink'>): Clip | null {
+        return this.clipsByLink.get(linkId) ?? null;
     }
 
     promotionOf(songId: Id<'Song'>): SongPromotion | null {

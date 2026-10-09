@@ -38,6 +38,7 @@ const step = (id: string, offsetDays: number, over: Partial<PlanStepView> = {}):
     video: null,
     videoMissing: null,
     review: false,
+    clips: null,
     ...over,
 });
 

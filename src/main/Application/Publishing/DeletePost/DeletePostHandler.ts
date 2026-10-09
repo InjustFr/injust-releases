@@ -1,4 +1,5 @@
 import type { PublishingView } from '../../../../contract/views';
+import type { ClipRepository } from '../../../Domain/Publishing/ClipRepository';
 import { GeneratedPostNotDeletable } from '../../../Domain/Publishing/Exception/GeneratedPostNotDeletable';
 import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
 import { CatalogIndex } from '../../Catalog/CatalogIndex';
@@ -16,6 +17,7 @@ export class DeletePostHandler {
         private readonly transaction: Transaction,
         private readonly today: Today,
         private readonly show: ShowPublishingHandler,
+        private readonly clips: ClipRepository,
     ) {}
 
     handle(command: DeletePost): PublishingView {
@@ -31,6 +33,7 @@ export class DeletePostHandler {
                 throw new GeneratedPostNotDeletable();
             }
             this.posts.remove(record.id());
+            this.clips.releasePicks(record.key(), this.today.now());
         });
         return this.show.handle();
     }

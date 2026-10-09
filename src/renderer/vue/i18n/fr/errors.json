@@ -10,7 +10,8 @@
             "post": "Cette publication n’est plus dans le plan.",
             "stat_import": "Cet import a été retiré.",
             "stat_row": "Cette ligne a été retirée avec son import.",
-            "contributor": "Cette personne n’existe plus."
+            "contributor": "Cette personne n’existe plus.",
+            "clip": "Ce clip n’est plus dans les rushs."
         },
         "invalid_day": "« {day} » n’est pas une date valide.",
         "forbidden": "Cette requête a été bloquée.",
@@ -153,5 +154,12 @@
         "too_many": "Un titre prend au plus 20 ayants droit et 40 autres crédits.",
         "unknown_contributor": "Cette personne n’existe plus. Recharge le titre.",
         "instrument_mismatch": "Seuls les interprètes ont un instrument, et chacun en a un : vérifie {name}."
+    },
+    "clip": {
+        "not_a_video": "Seules les vidéos (MP4, MOV, M4V) vont dans les rushs.",
+        "used": "Ce clip est sorti le {day}. Marque-le inutilisé d’abord pour le republier.",
+        "picked": "Ce clip est choisi pour la publication du {day} : coche cette publication, ou retire le clip.",
+        "picked_elsewhere": "{name} est choisi pour la publication du {day}. Déplace-le depuis sa propre ligne.",
+        "day_out_of_range": "Choisis aujourd’hui ou un jour des dix dernières années."
     }
 }

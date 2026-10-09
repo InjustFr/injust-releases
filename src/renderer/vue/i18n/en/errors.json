@@ -10,7 +10,8 @@
             "post": "This post is no longer in the plan.",
             "stat_import": "This import was removed.",
             "stat_row": "This row was removed with its import.",
-            "contributor": "This person no longer exists."
+            "contributor": "This person no longer exists.",
+            "clip": "This clip is no longer in the library."
         },
         "invalid_day": "“{day}” is not a valid date.",
         "forbidden": "This request was blocked.",
@@ -153,5 +154,12 @@
         "too_many": "A song takes at most 20 writers and 40 other credits.",
         "unknown_contributor": "This person no longer exists. Reload the song.",
         "instrument_mismatch": "Only performers take an instrument, and each one needs it: check {name}."
+    },
+    "clip": {
+        "not_a_video": "Only video files (MP4, MOV, M4V) go in the footage library.",
+        "used": "This clip went out on {day}. Mark it unused first to post it again.",
+        "picked": "This clip is picked for {day}’s post: tick that post, or unpick the clip.",
+        "picked_elsewhere": "{name} is picked for {day}’s post. Move it from its own row.",
+        "day_out_of_range": "Choose today or a day in the last ten years."
     }
 }

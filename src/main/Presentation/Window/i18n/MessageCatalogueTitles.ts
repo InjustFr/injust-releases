@@ -16,7 +16,7 @@ import { messagesFor } from './messages';
 interface Catalogue {
     readonly steps: Readonly<Record<string, { title: string } | undefined>>;
     readonly stages: Readonly<Record<string, { title: string } | undefined>>;
-    readonly postKinds: Readonly<Record<string, { name: string; how: string } | undefined>>;
+    readonly postKinds: Readonly<Record<string, { name: string; how: string; plural: string } | undefined>>;
 }
 
 const CATALOGUES: Readonly<Record<Language, Catalogue>> = {
@@ -55,8 +55,8 @@ export class MessageCatalogueTitles implements CatalogueTitles {
         return CATALOGUES[language].stages[key]?.title ?? key;
     }
 
-    postKind(language: Language, kind: PostKind): { readonly name: string; readonly how: string } {
-        return CATALOGUES[language].postKinds[kind] ?? { name: kind, how: '' };
+    postKind(language: Language, kind: PostKind): { readonly name: string; readonly how: string; readonly plural: string } {
+        return CATALOGUES[language].postKinds[kind] ?? { name: kind, how: '', plural: kind };
     }
 
     platform(language: Language, platform: Platform): string {

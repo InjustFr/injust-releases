@@ -27,6 +27,7 @@ import type { Id } from '../../Domain/Shared/Id';
 import { WorkStatuses } from '../../Domain/Shared/WorkStatus';
 import type { Song } from '../../Domain/Studio/Song';
 import type { CatalogIndex } from '../Catalog/CatalogIndex';
+import { FootageViews } from './FootageViews';
 import { releaseRef } from '../Catalog/ReleaseRef';
 import type { StepReading } from '../Planning/PlanViews';
 
@@ -67,12 +68,15 @@ export function settingsView(settings: PublishingSettings): PublishingSettingsVi
 
 export class PublishingViews {
     readonly plan: PublishingPlan;
+    readonly footage: FootageViews;
 
     constructor(
         private readonly index: CatalogIndex,
         private readonly today: Day,
+        missing: ReadonlySet<Id<'FileLink'>> = new Set(),
     ) {
         this.plan = index.publishing(today);
+        this.footage = new FootageViews(index, this.plan, today, missing);
     }
 
     post(planned: PlannedPost): PostView {
@@ -105,6 +109,9 @@ export class PublishingViews {
             inReleaseWeekOf: planned.inReleaseWeekOf === null ? null : releaseRef(planned.inReleaseWeekOf, this.today),
             deletable: record !== null && (record.isAdded() || !generated),
             resettable: record !== null && !record.isAdded() && open && generated,
+            clips: this.footage.clipRefs(planned),
+            stockLeft: planned.stockLeft,
+            clipNote: this.footage.clipNote(planned),
         };
     }
 
@@ -231,6 +238,7 @@ export class PublishingViews {
                                 release: releaseRef(release, this.today),
                                 sharedWith: note?.sharedWith ?? [],
                                 toFilm: note?.toFilm ?? null,
+                                clips: this.footage.stepCounts(step.id()),
                             },
                         },
                     ];

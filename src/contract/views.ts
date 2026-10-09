@@ -268,6 +268,7 @@ export interface SongDetailView extends SongSummaryView {
     lyrics: string | null;
     credits: SongCreditsView;
     sacemDeclaredOn: DayString | null;
+    footage: ClipCountView | null;
 }
 
 export interface TrackView {
@@ -309,6 +310,7 @@ export interface PlanStepView {
     video: StepVideoView | null;
     videoMissing: VideoMissing | null;
     review: boolean;
+    clips: ClipCountView | null;
 }
 
 export interface StepVideoView {
@@ -443,6 +445,9 @@ export interface PostView {
     inReleaseWeekOf: ReleaseRefView | null;
     deletable: boolean;
     resettable: boolean;
+    clips: ClipRefView[];
+    stockLeft: number | null;
+    clipNote: ClipNote | null;
 }
 
 export interface PromotedSongView {
@@ -466,6 +471,7 @@ export interface ShootView {
     release: ReleaseRefView;
     sharedWith: SharedShootView[];
     toFilm: SongRefView[] | null;
+    clips: ClipCountView | null;
 }
 
 export interface PublishingView {
@@ -831,4 +837,89 @@ export interface SongMetadataView {
 export interface SongCreditsView {
     writers: { contributor: ContributorView; lyrics: boolean; music: boolean; shareBp: number | null }[];
     credits: { contributor: ContributorView; role: CreditRole; instrument: string | null }[];
+}
+
+export type ClipState = 'ready' | 'picked' | 'used' | 'unsorted';
+export type ClipSource = 'video_shoot' | 'post_release_shoot' | 'photo' | 'studio' | 'other';
+export type ClipOrientation = 'vertical' | 'horizontal' | 'square';
+export type ClipNote = 'pick' | 'none_left' | 'which';
+
+export interface ClipCountView {
+    count: number;
+    ready: number;
+}
+
+export interface ClipRefView {
+    linkId: string;
+    name: string;
+    missing: boolean;
+}
+
+export interface ClipProbeView {
+    seconds: number | null;
+    orientation: ClipOrientation | null;
+}
+
+export interface ClipView {
+    link: FileLinkView;
+    song: SongRefView | null;
+    kind: PostKind | null;
+    source: ClipSource;
+    origin:
+        { release: ReleaseRefView; step: { id: string; title: string | null; templateKey: string | null } } | { song: SongRefView } | null;
+    readyOn: DayString;
+    state: ClipState;
+    pickedFor: { key: string; day: DayString; kind: PostKind | null; song: SongRefView | null; status: WorkStatus } | null;
+    usedOn: DayString | null;
+    usedByHand: boolean;
+    probe: ClipProbeView | null;
+}
+
+export interface FootageStockView {
+    song: SongRefView;
+    kinds: { kind: PostKind; ready: number; picked: number; used: number }[];
+}
+
+export interface FootageShootView {
+    release: ReleaseRefView;
+    step: { id: string; templateKey: string; title: string | null; status: WorkStatus; doneOn: DayString | null };
+    folder: { linkId: string; name: string; missing: boolean } | null;
+    clips: number;
+    ready: number;
+}
+
+export interface FootageView {
+    today: DayString;
+    clips: ClipView[];
+    stock: FootageStockView[];
+    shoots: FootageShootView[];
+}
+
+export interface ClipImportRowView {
+    path: string;
+    folder: string;
+    size: number;
+    probe: ClipProbeView | null;
+    guess: { songId: string | null; kind: PostKind | null };
+    state: 'new' | 'in_library';
+    inLibraryAs: { target: string } | null;
+}
+
+export interface ClipImportPreviewView {
+    folder: string;
+    displayFolder: string;
+    target: { type: 'step' | 'song'; id: string; label: string };
+    songs: SongRefView[];
+    rows: ClipImportRowView[];
+    truncated: boolean;
+    folderLinked: boolean;
+}
+
+export type ClipSkipReason = 'gone' | 'already_clip' | 'not_video';
+
+export interface ClipImportReportView {
+    imported: number;
+    inLibrary: number;
+    skipped: { path: string; reason: ClipSkipReason }[];
+    linkIds: string[];
 }

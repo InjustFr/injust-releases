@@ -28,6 +28,28 @@ import { editSongLyricsChannel } from './Presentation/Ipc/Studio/EditSongLyricsC
 import { editSongMetadataChannel } from './Presentation/Ipc/Studio/EditSongMetadataChannel';
 import { recordSacemDeclarationChannel } from './Presentation/Ipc/Studio/RecordSacemDeclarationChannel';
 import { MessageSheetLabels } from './Presentation/Window/i18n/MessageSheetLabels';
+import { ClipFolderScanner } from './Application/Publishing/ClipFolderScanner';
+import { ImportClipsHandler } from './Application/Publishing/ImportClips/ImportClipsHandler';
+import { MarkClipUsedHandler } from './Application/Publishing/MarkClipUsed/MarkClipUsedHandler';
+import { PickClipHandler } from './Application/Publishing/PickClip/PickClipHandler';
+import { PreviewClipImportHandler } from './Application/Publishing/PreviewClipImport/PreviewClipImportHandler';
+import { SetPostClipsHandler } from './Application/Publishing/SetPostClips/SetPostClipsHandler';
+import { ShowFootageHandler } from './Application/Publishing/ShowFootage/ShowFootageHandler';
+import { TagClipHandler } from './Application/Publishing/TagClip/TagClipHandler';
+import { UndoClipImportHandler } from './Application/Publishing/UndoClipImport/UndoClipImportHandler';
+import { UnpickClipHandler } from './Application/Publishing/UnpickClip/UnpickClipHandler';
+import { CachedVideoHeaders } from './Application/Library/CachedVideoHeaders';
+import { NodeVideoHeaders } from './Infrastructure/Files/NodeVideoHeaders';
+import { SqliteClipRepository } from './Infrastructure/Persistence/Sqlite/SqliteClipRepository';
+import { importClipsChannel } from './Presentation/Ipc/Publishing/ImportClipsChannel';
+import { markClipUsedChannel } from './Presentation/Ipc/Publishing/MarkClipUsedChannel';
+import { pickClipChannel } from './Presentation/Ipc/Publishing/PickClipChannel';
+import { previewClipImportChannel } from './Presentation/Ipc/Publishing/PreviewClipImportChannel';
+import { setPostClipsChannel } from './Presentation/Ipc/Publishing/SetPostClipsChannel';
+import { showFootageChannel } from './Presentation/Ipc/Publishing/ShowFootageChannel';
+import { tagClipChannel } from './Presentation/Ipc/Publishing/TagClipChannel';
+import { undoClipImportChannel } from './Presentation/Ipc/Publishing/UndoClipImportChannel';
+import { unpickClipChannel } from './Presentation/Ipc/Publishing/UnpickClipChannel';
 import { ConfigurePublishingHandler } from './Application/Preferences/ConfigurePublishing/ConfigurePublishingHandler';
 import { AddPostHandler } from './Application/Publishing/AddPost/AddPostHandler';
 import { DeletePostHandler } from './Application/Publishing/DeletePost/DeletePostHandler';
@@ -403,6 +425,15 @@ export interface KernelHandlers {
     editContributor: EditContributorHandler;
     deleteContributor: DeleteContributorHandler;
     setSongCredits: SetSongCreditsHandler;
+    showFootage: ShowFootageHandler;
+    previewClipImport: PreviewClipImportHandler;
+    importClips: ImportClipsHandler;
+    undoClipImport: UndoClipImportHandler;
+    tagClip: TagClipHandler;
+    pickClip: PickClipHandler;
+    unpickClip: UnpickClipHandler;
+    setPostClips: SetPostClipsHandler;
+    markClipUsed: MarkClipUsedHandler;
 }
 
 export class Kernel {
@@ -458,6 +489,7 @@ export class Kernel {
         const promotions = new SqliteSongPromotionRepository(database);
         const contributors = new SqliteContributorRepository(database);
         const credits = new SqliteSongCreditsRepository(database);
+        const clips = new SqliteClipRepository(database);
         const catalog = new SqliteCatalogReader(
             releases,
             songs,
@@ -470,6 +502,7 @@ export class Kernel {
             config.clock,
             contributors,
             credits,
+            clips,
         );
         const showPublishing = new ShowPublishingHandler(catalog, today);
         const fileSystem = new NodeFileSystem();
@@ -492,6 +525,9 @@ export class Kernel {
         const walker = new FolderWalker(fileSystem);
         const importPlanner = new SongFolderImportPlanner(new SongFolderScanner(fileSystem, probe), catalog, preferences);
         const previewSongFolderImport = new PreviewSongFolderImportHandler(importPlanner, config.home);
+        const videoHeaders = new CachedVideoHeaders(new NodeVideoHeaders(), fileSystem);
+        const clipScanner = new ClipFolderScanner(fileSystem);
+        const showFootage = new ShowFootageHandler(catalog, reader, videoHeaders, today);
 
         const showSession = new ShowSessionHandler(preferences, config.systemLanguages, config.appVersion, bootNotice);
         const sharing = new SqliteTaskSharingRepository(database);
@@ -635,8 +671,8 @@ export class Kernel {
             setPostStatus: new SetPostStatusHandler(catalog, posts, transaction, today, showPublishing),
             editPost: new EditPostHandler(catalog, posts, transaction, today, showPublishing),
             movePost: new MovePostHandler(catalog, posts, transaction, today, showPublishing),
-            addPost: new AddPostHandler(songs, posts, transaction, today, showPublishing),
-            deletePost: new DeletePostHandler(catalog, posts, transaction, today, showPublishing),
+            addPost: new AddPostHandler(songs, posts, transaction, today, showPublishing, catalog, clips),
+            deletePost: new DeletePostHandler(catalog, posts, transaction, today, showPublishing, clips),
             resetPost: new ResetPostHandler(posts, transaction, showPublishing),
             configurePublishing: new ConfigurePublishingHandler(preferences, transaction, showSettings),
             configureTaskSharing: new ConfigureTaskSharingHandler(sharing, publishTaskFeed, transaction, showSettings),
@@ -663,6 +699,15 @@ export class Kernel {
             editContributor: new EditContributorHandler(contributors, transaction, today, listContributors),
             deleteContributor: new DeleteContributorHandler(contributors, transaction, listContributors),
             setSongCredits: new SetSongCreditsHandler(songs, contributors, credits, transaction, showSong),
+            showFootage,
+            previewClipImport: new PreviewClipImportHandler(catalog, clipScanner, videoHeaders, preferences, config.home),
+            importClips: new ImportClipsHandler(catalog, clipScanner, writer, clips, preferences, probe, transaction, today),
+            undoClipImport: new UndoClipImportHandler(links, probe, transaction),
+            tagClip: new TagClipHandler(catalog, clips, transaction, today, showFootage),
+            pickClip: new PickClipHandler(catalog, clips, transaction, today, showFootage),
+            unpickClip: new UnpickClipHandler(catalog, clips, transaction, today, showFootage),
+            setPostClips: new SetPostClipsHandler(catalog, clips, transaction, today, showFootage),
+            markClipUsed: new MarkClipUsedHandler(catalog, clips, transaction, today, showFootage),
         };
 
         const channels: AnyChannel[] = [
@@ -773,6 +818,15 @@ export class Kernel {
             editContributorChannel(handlers.editContributor),
             deleteContributorChannel(handlers.deleteContributor),
             setSongCreditsChannel(handlers.setSongCredits),
+            showFootageChannel(handlers.showFootage),
+            previewClipImportChannel(handlers.previewClipImport),
+            importClipsChannel(handlers.importClips),
+            undoClipImportChannel(handlers.undoClipImport),
+            tagClipChannel(handlers.tagClip),
+            pickClipChannel(handlers.pickClip),
+            unpickClipChannel(handlers.unpickClip),
+            setPostClipsChannel(handlers.setPostClips),
+            markClipUsedChannel(handlers.markClipUsed),
         ];
 
         const windowState = new JsonWindowStateStore(join(config.userDataDir, 'window-state.json'));

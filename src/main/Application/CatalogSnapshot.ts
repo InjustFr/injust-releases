@@ -6,6 +6,7 @@ import type { LibraryRoot } from '../Domain/Library/LibraryRoot';
 import type { Plan } from '../Domain/Planning/Plan';
 import type { ArtistIdentity } from '../Domain/Preferences/ArtistIdentity';
 import type { PublishingSettings } from '../Domain/Preferences/PublishingSettings';
+import type { Clip } from '../Domain/Publishing/Clip';
 import type { Post } from '../Domain/Publishing/Post';
 import type { SongPromotion } from '../Domain/Publishing/SongPromotion';
 import type { Song } from '../Domain/Studio/Song';
@@ -18,6 +19,7 @@ export interface CatalogSnapshot {
     readonly roots: readonly LibraryRoot[];
     readonly posts: readonly Post[];
     readonly promotions: readonly SongPromotion[];
+    readonly clips: readonly Clip[];
     readonly publishing: PublishingSettings;
     readonly zone: string;
     readonly contributors: readonly Contributor[];

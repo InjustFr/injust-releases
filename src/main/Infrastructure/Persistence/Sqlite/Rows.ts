@@ -195,3 +195,12 @@ export interface SongCreditRow {
     instrument: string | null;
     position: number;
 }
+export interface ClipRow {
+    link_id: string;
+    song_id: string | null;
+    kind: string | null;
+    post_key: string | null;
+    used_on: string | null;
+    created_at: string;
+    updated_at: string;
+}

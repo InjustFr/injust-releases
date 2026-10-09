@@ -1,94 +1,117 @@
 {
     "cover_reveal": {
         "name": "Cover reveal",
-        "how": "The artwork with a slow push-in, the date and “pre-save, link in bio” on screen. 7–12 s."
+        "how": "The artwork with a slow push-in, the date and “pre-save, link in bio” on screen. 7–12 s.",
+        "plural": "cover reveals"
     },
     "teaser_snippet": {
         "name": "Teaser",
-        "how": "The strongest 10–15 s of the master over performance or mood shots."
+        "how": "The strongest 10–15 s of the master over performance or mood shots.",
+        "plural": "teasers"
     },
     "presave_push": {
         "name": "Pre-save call",
-        "how": "A hook clip with “pre-save, link in bio” on screen, and a story with the link sticker. 10–20 s."
+        "how": "A hook clip with “pre-save, link in bio” on screen, and a story with the link sticker. 10–20 s.",
+        "plural": "pre-save calls"
     },
     "countdown": {
         "name": "Countdown",
-        "how": "You on camera, or the hook, with “3 days” or “tomorrow”. 7–15 s."
+        "how": "You on camera, or the hook, with “3 days” or “tomorrow”. 7–15 s.",
+        "plural": "countdowns"
     },
     "song_story": {
         "name": "Story of the song",
-        "how": "Where the song comes from, told on camera with captions burned in. It is also your Spotify Clip. 20–45 s."
+        "how": "Where the song comes from, told on camera with captions burned in. It is also your Spotify Clip. 20–45 s.",
+        "plural": "stories of the song"
     },
     "studio_bts": {
         "name": "Behind the scenes in the studio",
-        "how": "Takes, the Logic session and the room, filmed during a recording session. 10–30 s."
+        "how": "Takes, the Logic session and the room, filmed during a recording session. 10–30 s.",
+        "plural": "behind-the-scenes clips"
     },
     "layer_breakdown": {
         "name": "The track, layer by layer",
-        "how": "Solo the drums, then bass, guitars and vocals in the Logic session, screen captured. 20–40 s."
+        "how": "Solo the drums, then bass, guitars and vocals in the Logic session, screen captured. 20–40 s.",
+        "plural": "layer-by-layer breakdowns"
     },
     "guitar_playthrough": {
         "name": "Guitar playthrough",
-        "how": "A full take on the master: wide shot and hands. 20–45 s."
+        "how": "A full take on the master: wide shot and hands. 20–45 s.",
+        "plural": "guitar playthroughs"
     },
     "bass_playthrough": {
         "name": "Bass playthrough",
-        "how": "A full bass take on the master: wide shot and hands. 20–45 s."
+        "how": "A full bass take on the master: wide shot and hands. 20–45 s.",
+        "plural": "bass playthroughs"
     },
     "vocal_take": {
         "name": "Vocal take, clean and scream",
-        "how": "The chorus or a scream part at the mic, synced to the master. 10–30 s."
+        "how": "The chorus or a scream part at the mic, synced to the master. 10–30 s.",
+        "plural": "vocal takes"
     },
     "tone_clip": {
         "name": "Tone clip (Neural DSP)",
-        "how": "The same riff dry, then through the Neural DSP preset, plugin on screen. 15–30 s."
+        "how": "The same riff dry, then through the Neural DSP preset, plugin on screen. 15–30 s.",
+        "plural": "tone clips"
     },
     "gear_setup": {
         "name": "Setup and gear",
-        "how": "A slow pan or photos of the setup over a piece of the song. 7–15 s."
+        "how": "A slow pan or photos of the setup over a piece of the song. 7–15 s.",
+        "plural": "setup and gear clips"
     },
     "audio_snippet": {
         "name": "Audio snippet",
-        "how": "15–30 s of the master over a photo, the artwork or the setup."
+        "how": "15–30 s of the master over a photo, the artwork or the setup.",
+        "plural": "audio snippets"
     },
     "mood_broll": {
         "name": "Mood clip",
-        "how": "Cinematic shots from the visual brief, cut to the heaviest moment. 7–15 s."
+        "how": "Cinematic shots from the visual brief, cut to the heaviest moment. 7–15 s.",
+        "plural": "mood clips"
     },
     "lyric_clip": {
         "name": "Lyric clip",
-        "how": "The chorus lyrics on screen over mood or performance shots. 10–20 s."
+        "how": "The chorus lyrics on screen over mood or performance shots. 10–20 s.",
+        "plural": "lyric clips"
     },
     "out_now": {
         "name": "Out now",
-        "how": "The strongest hook with “out now” on screen, with the official sound once it is live. 10–20 s."
+        "how": "The strongest hook with “out now” on screen, with the official sound once it is live. 10–20 s.",
+        "plural": "out now clips"
     },
     "tracklist_montage": {
         "name": "Track by track",
-        "how": "Three to five seconds of each track, with the titles on screen. 20–40 s."
+        "how": "Three to five seconds of each track, with the titles on screen. 20–40 s.",
+        "plural": "track-by-track clips"
     },
     "performance": {
         "name": "Performance",
-        "how": "A live-style performance of the chorus, guitar and voice. 20–45 s."
+        "how": "A live-style performance of the chorus, guitar and voice. 20–45 s.",
+        "plural": "performances"
     },
     "stripped_version": {
         "name": "Stripped version",
-        "how": "The chorus with clean or acoustic guitar and voice. 30–60 s."
+        "how": "The chorus with clean or acoustic guitar and voice. 30–60 s.",
+        "plural": "stripped versions"
     },
     "how_to_play": {
         "name": "How to play the riff",
-        "how": "Close-up on the fretboard, slow then full speed, tab on screen. 30–60 s."
+        "how": "Close-up on the fretboard, slow then full speed, tab on screen. 30–60 s.",
+        "plural": "riff lessons"
     },
     "blooper": {
         "name": "Blooper",
-        "how": "Failed takes kept from every shoot and session. 7–20 s."
+        "how": "Failed takes kept from every shoot and session. 7–20 s.",
+        "plural": "bloopers"
     },
     "reaction_stitch": {
         "name": "Reply, duet or stitch (by hand)",
-        "how": "A video reply to a comment, or a duet or stitch of a video that uses your sound. 15–45 s."
+        "how": "A video reply to a comment, or a duet or stitch of a video that uses your sound. 15–45 s.",
+        "plural": "replies, duets or stitches"
     },
     "milestone": {
         "name": "Milestone (by hand)",
-        "how": "A playlist add or a Spotify Promo Card, with a short thank-you. 7–15 s."
+        "how": "A playlist add or a Spotify Promo Card, with a short thank-you. 7–15 s.",
+        "plural": "milestones"
     }
 }

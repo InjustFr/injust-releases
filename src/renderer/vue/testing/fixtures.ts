@@ -194,6 +194,7 @@ export const songDetail = (over: Partial<SongDetailView> = {}): SongDetailView =
     lyrics: null,
     credits: { writers: [], credits: [] },
     sacemDeclaredOn: null,
+    footage: null,
     ...over,
 });
 
@@ -220,6 +221,9 @@ export const postView = (over: Partial<PostView> = {}): PostView => ({
     inReleaseWeekOf: null,
     deletable: false,
     resettable: false,
+    clips: [],
+    stockLeft: null,
+    clipNote: null,
     ...over,
 });
 

@@ -1,5 +1,8 @@
 import type {
     Appearance,
+    ClipImportPreviewView,
+    ClipImportReportView,
+    FootageView,
     BackupReportView,
     ContributorsView,
     CreatedView,
@@ -48,7 +51,18 @@ export type Licence = 'electron' | 'chromium';
 
 export type CatchUpStatus = 'done' | 'skipped';
 
-export type ChoosePathsPurpose = 'link-files' | 'logic-project' | 'folder' | 'relink' | 'library-root' | 'import-folder' | 'stats-files';
+export type ChoosePathsPurpose = 'link-files' | 'logic-project' | 'folder' | 'relink' | 'library-root' | 'import-folder' | 'stats-files' | 'footage-folder';
+
+export interface ClipTargetRequest {
+    type: 'step' | 'song';
+    id: string;
+}
+
+export interface ClipImportFileRequest {
+    path: string;
+    songId: string | null;
+    kind: PostKind | null;
+}
 
 export interface LinkTargetRequest {
     type: LinkTargetType;
@@ -150,6 +164,13 @@ export const ROW_MENU_IDS = [
     'review-songs',
     'copy-field',
     'edit-field',
+    'pick-clip',
+    'unpick-clip',
+    'open-clip',
+    'tag-clip',
+    'mark-clip-used',
+    'mark-clip-unused',
+    'import-clips',
 ] as const;
 
 export type RowMenuId = (typeof ROW_MENU_IDS)[number];
@@ -291,7 +312,15 @@ export interface ChannelMap {
     };
     'move-post': { request: { key: string; day: DayString }; response: PublishingView };
     'add-post': {
-        request: { day: DayString; songId: string | null; kind: PostKind; title: string | null; notes: string | null; status?: WorkStatus };
+        request: {
+            day: DayString;
+            songId: string | null;
+            kind: PostKind;
+            title: string | null;
+            notes: string | null;
+            status?: WorkStatus;
+            clipIds?: string[];
+        };
         response: PublishingView;
     };
     'delete-post': { request: { key: string }; response: PublishingView };
@@ -342,6 +371,18 @@ export interface ChannelMap {
         };
         response: SongDetailView;
     };
+    'show-footage': { request: Record<string, never>; response: FootageView };
+    'preview-clip-import': { request: { target: ClipTargetRequest; folder: string }; response: ClipImportPreviewView };
+    'import-clips': {
+        request: { target: ClipTargetRequest; folder: string; files: ClipImportFileRequest[]; linkFolder: boolean };
+        response: ClipImportReportView;
+    };
+    'undo-clip-import': { request: { linkIds: string[] }; response: null };
+    'tag-clip': { request: { linkId: string; songId: string | null; kind: PostKind | null }; response: FootageView };
+    'pick-clip': { request: { linkId: string; postKey: string }; response: FootageView };
+    'unpick-clip': { request: { linkId: string }; response: FootageView };
+    'set-post-clips': { request: { postKey: string; linkIds: string[] }; response: FootageView };
+    'mark-clip-used': { request: { linkId: string; on: DayString | null }; response: FootageView };
 }
 
 export interface ContributorRequest {
@@ -461,6 +502,15 @@ export const CHANNELS = {
     'edit-contributor': 'command',
     'delete-contributor': 'command',
     'set-song-credits': 'command',
+    'show-footage': 'query',
+    'preview-clip-import': 'scan',
+    'import-clips': 'command',
+    'undo-clip-import': 'command',
+    'tag-clip': 'command',
+    'pick-clip': 'command',
+    'unpick-clip': 'command',
+    'set-post-clips': 'command',
+    'mark-clip-used': 'command',
 } as const satisfies Record<keyof ChannelMap, ChannelKind>;
 
 export type ChannelName = keyof ChannelMap;

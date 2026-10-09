@@ -1,0 +1,34 @@
+import type { FootageView } from '../../../../contract/views';
+import type { ClipRepository } from '../../../Domain/Publishing/ClipRepository';
+import { CatalogIndex } from '../../Catalog/CatalogIndex';
+import type { CatalogReader } from '../../CatalogReader';
+import type { Today } from '../../Today';
+import type { Transaction } from '../../Transaction';
+import { ClipLinks } from '../ClipLinks';
+import { FootageViews } from '../FootageViews';
+import type { ShowFootageHandler } from '../ShowFootage/ShowFootageHandler';
+import type { MarkClipUsed } from './MarkClipUsed';
+
+export class MarkClipUsedHandler {
+    constructor(
+        private readonly reader: CatalogReader,
+        private readonly clips: ClipRepository,
+        private readonly transaction: Transaction,
+        private readonly today: Today,
+        private readonly show: ShowFootageHandler,
+    ) {}
+
+    handle(command: MarkClipUsed): Promise<FootageView> {
+        const now = this.today.now();
+        const today = this.today.date();
+        this.transaction.run(() => {
+            const index = new CatalogIndex(this.reader.snapshot());
+            const footage = new FootageViews(index, index.publishing(today), today);
+            const { facts } = ClipLinks.video(index, command.linkId);
+            const clip = this.clips.of(command.linkId, now);
+            clip.markUsed(command.on, footage.reading(facts).post?.day ?? null, today, now);
+            this.clips.save(clip);
+        });
+        return this.show.handle();
+    }
+}

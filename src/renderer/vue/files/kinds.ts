@@ -24,7 +24,7 @@ const ALLOWED: Record<FileKind, readonly LinkTargetType[]> = {
     master: ['song'],
     stems: ['song', 'stage'],
     artwork: ['release', 'plan_step'],
-    visual: ['song', 'release', 'plan_step'],
+    visual: ['song', 'stage', 'release', 'plan_step'],
     lyrics: ['song', 'stage'],
     notes: ['song', 'stage', 'release', 'plan_step'],
     other: ['song', 'stage', 'release', 'plan_step'],

@@ -1,6 +1,6 @@
 import type { ExportShape } from '../../../Domain/Data/ExportDocument';
 import { LATEST_SCHEMA_VERSION } from './SchemaMigrations';
-import { PUBLISHING_SCHEMA_VERSION, RELEASE_SHEET_SCHEMA_VERSION, STATS_SCHEMA_VERSION } from './SchemaVersions';
+import { FOOTAGE_SCHEMA_VERSION, PUBLISHING_SCHEMA_VERSION, RELEASE_SHEET_SCHEMA_VERSION, STATS_SCHEMA_VERSION } from './SchemaVersions';
 import type { SqliteDatabase } from './SqliteDatabase';
 
 export const EXPORT_TABLES = [
@@ -19,6 +19,7 @@ export const EXPORT_TABLES = [
     'contributors',
     'song_writers',
     'song_credits',
+    'clips',
     'preferences',
 ] as const;
 export type ExportTable = (typeof EXPORT_TABLES)[number];
@@ -39,6 +40,7 @@ export const EXPORT_TABLES_SINCE: Readonly<Record<ExportTable, number>> = {
     contributors: RELEASE_SHEET_SCHEMA_VERSION,
     song_writers: RELEASE_SHEET_SCHEMA_VERSION,
     song_credits: RELEASE_SHEET_SCHEMA_VERSION,
+    clips: FOOTAGE_SCHEMA_VERSION,
     preferences: 1,
 };
 
@@ -58,6 +60,7 @@ const ORDER: Readonly<Record<ExportTable, string>> = {
     contributors: 'created_at, id',
     song_writers: 'song_id, position',
     song_credits: 'song_id, position, id',
+    clips: 'link_id',
     preferences: 'id',
 };
 

@@ -126,6 +126,7 @@ describe('PublishingPlanner properties (§6.9)', () => {
             songs: [fresh, old],
             promotions: new Map([fresh, old].map((song) => [song.id(), start(song)])),
             records: [],
+            clips: [],
         });
         const rhythm = result.posts.filter((post) => post.origin === PostOrigin.Rhythm);
         const freshCount = rhythm.filter((post) => post.songId === fresh.id()).length;
@@ -385,6 +386,7 @@ describe('PublishingPlanner edge cases (§7.4)', () => {
             songs,
             promotions,
             records: [],
+            clips: [],
         });
         expect(result.posts.map((post) => post.songId)).toEqual(['01K00000000000000000000001', '01K00000000000000000000002']);
     });

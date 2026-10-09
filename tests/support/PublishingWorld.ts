@@ -5,6 +5,7 @@ import { Plan } from '../../src/main/Domain/Planning/Plan';
 import { PlanTemplates } from '../../src/main/Domain/Planning/Template/PlanTemplates';
 import type { StepKey } from '../../src/main/Domain/Planning/Template/StepKey';
 import { PublishingSettings } from '../../src/main/Domain/Preferences/PublishingSettings';
+import { ClipSource, type ClipFacts } from '../../src/main/Domain/Publishing/ClipSources';
 import { Post } from '../../src/main/Domain/Publishing/Post';
 import { PostKey, type WeekOffset } from '../../src/main/Domain/Publishing/PostKey';
 import type { PostKind } from '../../src/main/Domain/Publishing/PostKind';
@@ -44,6 +45,16 @@ export interface RecordSpec {
     readonly createdAt?: string;
 }
 
+export interface ClipSpec {
+    readonly name: string;
+    readonly song: SongName | null;
+    readonly kind: PostKind | null;
+    readonly step: { release: ReleaseName; key: StepKey } | null;
+    readonly ready: string;
+    readonly post?: { step: { release: ReleaseName; key: StepKey } } | { slot: string } | { record: string };
+    readonly used?: string;
+}
+
 export interface WorldOptions {
     readonly today?: string;
     readonly until?: string;
@@ -57,6 +68,7 @@ export interface WorldOptions {
     readonly epTracks?: readonly SongName[];
     readonly shelved?: Partial<Record<SongName, string>>;
     readonly extraSongs?: number;
+    readonly clips?: readonly ClipSpec[];
 }
 
 export interface World {
@@ -65,6 +77,7 @@ export interface World {
     readonly releases: Readonly<Record<ReleaseName, Release>>;
     readonly plans: Readonly<Record<ReleaseName, Plan>>;
     readonly records: Readonly<Record<string, Post>>;
+    readonly clips: readonly ClipFacts[];
     name(key: string): string;
     songName(id: string | null): string;
 }
@@ -188,6 +201,39 @@ export function buildWorld(options: WorldOptions = {}): World {
     const extra = Array.from({ length: options.extraSongs ?? 0 }, (_, index) =>
         Song.create(newId<'Song'>(), `Extra ${String(index)}`, DefaultStageTemplate, Instant.ofEpochMs(1_700_100_000_000 + index)),
     );
+    const stepOf = (release: ReleaseName, key: StepKey) => {
+        const step = plans[release].step(key);
+        if (step === null) {
+            throw new Error(`No ${key} on ${release}`);
+        }
+        return step;
+    };
+    const SOURCES: Partial<Record<StepKey, ClipFacts['source']>> = {
+        video_shoot: ClipSource.VideoShoot,
+        post_release_shoot: ClipSource.PostReleaseShoot,
+        photo_shoot: ClipSource.Photo,
+    };
+    const clips: ClipFacts[] = (options.clips ?? []).map((spec, index) => {
+        const post = spec.post;
+        return {
+            linkId: fixedId(7, index) as Id<'FileLink'>,
+            songId: spec.song === null ? null : songs[spec.song].id(),
+            kind: spec.kind,
+            source: spec.step === null ? ClipSource.Studio : (SOURCES[spec.step.key] ?? ClipSource.Other),
+            releaseId: spec.step === null ? null : releases[spec.step.release].id(),
+            stepId: spec.step === null ? null : stepOf(spec.step.release, spec.step.key).id(),
+            readyOn: Day.of(spec.ready),
+            postKey:
+                post === undefined
+                    ? null
+                    : 'step' in post
+                      ? PostKey.step(stepOf(post.step.release, post.step.key).id())
+                      : 'slot' in post
+                        ? PostKey.parse(post.slot)
+                        : (records[post.record]?.key() ?? null),
+            usedOn: spec.used === undefined ? null : Day.of(spec.used),
+        };
+    });
     const today = Day.of(options.today ?? '2027-07-01');
     const input: PlannerInput = {
         today,
@@ -199,6 +245,7 @@ export function buildWorld(options: WorldOptions = {}): World {
         songs: [...Object.values(songs), ...extra],
         promotions,
         records: Object.values(records),
+        clips,
     };
     const names = new Map<string, string>();
     for (const name of SONG_NAMES) {
@@ -215,6 +262,9 @@ export function buildWorld(options: WorldOptions = {}): World {
     for (const [name, record] of Object.entries(records)) {
         names.set(record.id(), name);
     }
+    (options.clips ?? []).forEach((spec, index) => {
+        names.set(fixedId(7, index), spec.name);
+    });
     const name = (key: string): string => key.replace(/[0-9A-HJKMNP-TV-Z]{26}/g, (id) => names.get(id) ?? id);
     return {
         input,
@@ -222,6 +272,7 @@ export function buildWorld(options: WorldOptions = {}): World {
         releases,
         plans,
         records,
+        clips,
         name,
         songName: (id) => (id === null ? '' : (names.get(id) ?? id)),
     };

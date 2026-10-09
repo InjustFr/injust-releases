@@ -83,6 +83,10 @@
             "title": "Choose the folder that holds your song folders",
             "button": "Choose"
         },
+        "footage-folder": {
+            "title": "Choose the folder of the clips",
+            "button": "Choose"
+        },
         "backup-folder": {
             "title": "Choose where backups go",
             "button": "Choose"
@@ -151,7 +155,12 @@
             "video": "Video: {kind}, {song}.",
             "platforms": "{first} first, then {others}.",
             "platform": "On {first}.",
-            "inReleaseWeek": "It falls in {release}’s release week: move it to keep that week for {release}."
+            "inReleaseWeek": "It falls in {release}’s release week: move it to keep that week for {release}.",
+            "clip": "Clip: {names}.",
+            "clips": "Clips: {names}.",
+            "clipReady": "{n} {kind} of {song} ready.",
+            "clipsReady": "{n} {kinds} of {song} ready.",
+            "noneLeft": "No {kind} of {song} left."
         },
         "platform": {
             "instagram": "Instagram Reels",

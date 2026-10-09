@@ -27,6 +27,9 @@ Injust Releases plans Louis's albums, EPs and singles from the first idea to the
 | What's next (agenda), overdue, due soon, catch up | `Application/Planning/ShowNext`, `AgendaWindow`, `Deadlines`, `Plan::catchUp()`, `src/renderer/vue/agenda/*` | [plan.md](plan.md) |
 | Publishing, post, record, kind of video, rhythm, release week, quiet days, missed | `Domain/Publishing/*`, `PublishingPlanner`, `PlannedPost`, `Post`, `PostKinds`, `RhythmGrid`, `ReleaseWeek` | [publishing.md](publishing.md) |
 | Campaign start, in rotation, promote, stop promoting, footage | `Campaigns`, `PromotionTimeline`, `SongPromotion`, `Footage` | [publishing.md](publishing.md) |
+| Clip, footage library, not sorted, ready, picked for, used, source, guess | `Clip`, `ClipSources`, `ClipState`, `ClipGuess`, `FootageViews` | [publishing.md](publishing.md) |
+| Stock (clips left), catalogue day, shoot-only kind | `FootageStock`, `PostKinds.shootOnly()`, `PlannedPost.stockLeft` | [publishing.md](publishing.md) |
+| Import clips from a folder, video header | `ClipFolderScanner`, `ImportClipsHandler`, `VideoHeaders`, `NodeVideoHeaders` | [publishing.md](publishing.md) |
 | Posting step (a step that is also a post) | `StepPosts`, `PlanStepView.video` | [plan.md](plan.md) |
 | Publishing settings (every N days, release-week counts, platforms) | `PublishingSettings`, `PostPlatforms` | [preferences.md](preferences.md) |
 | File link, kind, missing, relink | `Domain/Library/FileLink`, `FileKindPolicy`, `CachedFileProbe` | [files.md](files.md) |

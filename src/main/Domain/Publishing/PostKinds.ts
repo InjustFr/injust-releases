@@ -1,4 +1,4 @@
-import { FootageSource } from './FootageSource';
+import { FootageSource, isShootSource } from './FootageSource';
 import { PostKind } from './PostKind';
 import { PromotionPhase } from './PromotionPhase';
 
@@ -39,6 +39,7 @@ const ROWS: readonly [PostKind, readonly FootageSource[], number, number, boolea
 
 const ENTRIES: readonly PostKindEntry[] = ROWS.map(([key, sources, from, to, byHand]) => ({ key, sources, byHand, seconds: [from, to] }));
 const BY_KEY: ReadonlyMap<PostKind, PostKindEntry> = new Map(ENTRIES.map((entry) => [entry.key, entry]));
+const SHOOT_ONLY: readonly PostKind[] = ENTRIES.filter((entry) => entry.sources.every(isShootSource)).map((entry) => entry.key);
 
 const LISTS: Readonly<Record<PromotionPhase, readonly PostKind[]>> = {
     [PromotionPhase.Pre]: [
@@ -115,6 +116,14 @@ export const PostKinds = {
 
     seconds(key: PostKind): readonly [number, number] {
         return entryOf(key).seconds;
+    },
+
+    shootOnly(): readonly PostKind[] {
+        return SHOOT_ONLY;
+    },
+
+    isShootOnly(key: PostKind): boolean {
+        return SHOOT_ONLY.includes(key);
     },
 
     listOf(phase: PromotionPhase): readonly PostKind[] {

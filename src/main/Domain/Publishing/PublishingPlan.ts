@@ -23,12 +23,17 @@ export class PublishingPlan {
         readonly posts: readonly PlannedPost[],
         private readonly generatedSlots: ReadonlyMap<string, Day>,
         readonly facts: PublishingPlanFacts,
+        private readonly known: ReadonlySet<string> = new Set(),
     ) {
         this.byKey = new Map(posts.map((post) => [post.key.toString(), post]));
     }
 
     post(key: PostKey): PlannedPost | null {
         return this.byKey.get(key.toString()) ?? null;
+    }
+
+    knows(key: PostKey): boolean {
+        return this.known.has(key.toString()) || this.byKey.has(key.toString());
     }
 
     generated(key: PostKey): boolean {
