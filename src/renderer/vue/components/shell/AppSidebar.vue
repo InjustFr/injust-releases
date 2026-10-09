@@ -221,11 +221,11 @@ const navLabel = (item: NavItem): string | undefined => {
     font: 500 var(--text-meta) / 1.35 var(--font-sleeve);
 }
 
-.sidebar__add {
+.sidebar__coming-header :deep(.sidebar__add) {
     margin-right: calc(-1 * var(--space-1));
 }
 
-.sidebar__add :deep(svg) {
+.sidebar__coming-header :deep(.sidebar__add svg) {
     width: 1rem;
     height: 1rem;
 }

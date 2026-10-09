@@ -27,6 +27,43 @@ test('the sidebar navigates between the sections', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeVisible();
 });
 
+test('the titlebar history buttons leave the window drag region and walk the history', async ({ page }) => {
+    const back = page.getByRole('button', { name: 'Back', exact: true });
+    const forward = page.getByRole('button', { name: 'Forward', exact: true });
+    for (const button of [back, forward]) {
+        expect(await button.evaluate((element) => getComputedStyle(element).getPropertyValue('app-region'))).toBe('no-drag');
+    }
+    await page.getByRole('link', { name: 'Releases', exact: true }).click();
+    await page.getByRole('link', { name: 'Songs', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Songs' })).toBeVisible();
+    await expect(forward).toBeDisabled();
+    await back.click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Releases' })).toBeVisible();
+    await expect(forward).toBeEnabled();
+    await forward.click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Songs' })).toBeVisible();
+    await expect(forward).toBeDisabled();
+    await page.keyboard.press('Meta+BracketLeft');
+    await expect(page.getByRole('heading', { level: 1, name: 'Releases' })).toBeVisible();
+    await page.keyboard.press('Meta+BracketRight');
+    await expect(page.getByRole('heading', { level: 1, name: 'Songs' })).toBeVisible();
+});
+
+test('no control of the shell sits in a window drag region', async ({ page }) => {
+    for (const hash of ['#/next', '#/releases', '#/songs']) {
+        await page.evaluate((target) => {
+            window.location.hash = target;
+        }, hash);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        const dragging = await page.evaluate(() =>
+            [...document.querySelectorAll('button, a[href], input, [role="button"], [role="switch"], [tabindex="0"]')]
+                .filter((element) => getComputedStyle(element).getPropertyValue('app-region') === 'drag')
+                .map((element) => element.getAttribute('aria-label') ?? (element.textContent || element.tagName).trim()),
+        );
+        expect(dragging).toEqual([]);
+    }
+});
+
 test('Skip to content focuses the main column, over it, without leaving the page', async ({ page }) => {
     await page.evaluate(() => {
         window.location.hash = '#/releases';

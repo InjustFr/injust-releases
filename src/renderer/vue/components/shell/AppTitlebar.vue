@@ -60,22 +60,8 @@ onBeforeUnmount(() => {
 <template>
     <div class="titlebar">
         <div class="titlebar__history">
-            <IconButton
-                class="titlebar__control"
-                :icon="ChevronLeft"
-                :label="t('ui.back')"
-                keys="⌘["
-                :disabled="!canGoBack"
-                @click="back"
-            />
-            <IconButton
-                class="titlebar__control"
-                :icon="ChevronRight"
-                :label="t('ui.forward')"
-                keys="⌘]"
-                :disabled="!canGoForward"
-                @click="forward"
-            />
+            <IconButton :icon="ChevronLeft" :label="t('ui.back')" keys="⌘[" :disabled="!canGoBack" @click="back" />
+            <IconButton :icon="ChevronRight" :label="t('ui.forward')" keys="⌘]" :disabled="!canGoForward" @click="forward" />
         </div>
         <p :class="['titlebar__title', { 'titlebar__title--visible': visible && title !== null }]" :aria-hidden="!visible">
             <InkedTitle v-if="ink !== null" size="text" :ink="ink.ink" :final="ink.final">{{ title }}</InkedTitle>
@@ -103,7 +89,7 @@ onBeforeUnmount(() => {
     margin-left: calc(-1 * var(--space-2));
 }
 
-.titlebar__control,
+.titlebar__history,
 .titlebar__actions :deep(*) {
     -webkit-app-region: no-drag;
 }
