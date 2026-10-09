@@ -27,6 +27,23 @@ import * as limits from '../../../src/renderer/vue/forms/limits';
 import { SHOOT_KEYS } from '../../../src/renderer/vue/plan/shoots';
 import { PHASE_ORDER } from '../../../src/renderer/vue/plan/weeks';
 import { MODES, TONICS, normaliseIsrc } from '../../../src/renderer/vue/songs/traits';
+import { GENRE_MAX } from '../../../src/main/Domain/Catalog/ReleaseGenres';
+import { CREDIT_ROLES } from '../../../src/main/Domain/Credits/CreditRole';
+import { CREDITED_NAME_MAX } from '../../../src/main/Domain/Credits/CreditedName';
+import { LEGAL_NAME_MAX } from '../../../src/main/Domain/Credits/LegalName';
+import { SHARE_BP_TOTAL } from '../../../src/main/Domain/Credits/ShareBp';
+import { CREDITS_MAX, INSTRUMENT_MAX, WRITERS_MAX } from '../../../src/main/Domain/Credits/SongCredits';
+import { ARTIST_NAME_MAX, LABEL_NAME_MAX } from '../../../src/main/Domain/Preferences/ArtistIdentity';
+import { LYRICS_MAX } from '../../../src/main/Domain/Studio/Lyrics';
+import { SONG_LANGUAGE_CODES } from '../../../src/main/Domain/Studio/SongLanguage';
+import * as domainMetadata from '../../../src/main/Domain/Studio/SongMetadata';
+import { CREDIT_ROLE_ORDER } from '../../../src/renderer/vue/songCredits/roles';
+import { SHARE_TOTAL_BP } from '../../../src/renderer/vue/songCredits/shares';
+import * as releaseInfo from '../../../src/renderer/vue/sheet/releaseInfo';
+import { LANGUAGE_CODES } from '../../../src/renderer/vue/songs/languages';
+import { LyricsLint } from '../../../src/main/Domain/Distribution/LyricsLint';
+import { Lyrics } from '../../../src/main/Domain/Studio/Lyrics';
+import { lyricsChecks } from '../../../src/renderer/vue/sheet/lyricsLint';
 
 const RENDERER = new URL('../../../src/renderer/', import.meta.url).pathname;
 
@@ -56,7 +73,48 @@ describe('renderer mirrors of domain rules', () => {
             ISRC_LENGTH: Isrc.of('FR-X20-26-12345').toString().length,
             POST_TITLE_MAX,
             POST_NOTES_MAX,
+            ARTIST_NAME_MAX,
+            LABEL_NAME_MAX,
+            GENRE_MAX,
+            VERSION_LABEL_MAX: domainMetadata.VERSION_LABEL_MAX,
+            PUBLISHER_MAX: domainMetadata.PUBLISHER_MAX,
+            LYRICS_MAX,
+            CREDITED_NAME_MAX,
+            LEGAL_NAME_MAX,
+            INSTRUMENT_MAX,
+            WRITERS_MAX,
+            CREDITS_MAX,
+            CODE_INPUT_MAX: limits.CODE_INPUT_MAX,
         });
+    });
+
+    it('the lyrics checks under the song’s lyrics match LyricsLint (U11 j)', () => {
+        const samples = [
+            '[Chorus]\nI fall down x2\nand get up\nLouis: hey',
+            'Refrain :\nTout va bien (×3)\nCouplet 2\n2x encore',
+            'All good\nStill good',
+            'pré-refrain\nÉlodie : oui\nmerci',
+        ];
+        for (const sample of samples) {
+            const lyrics = Lyrics.of(sample);
+            const domain = lyrics === null ? [] : LyricsLint.checks(lyrics).map((check) => ({ ...check, params: { ...check.params } }));
+            expect(lyricsChecks(lyrics?.toString() ?? null), sample).toEqual(domain);
+        }
+    });
+
+    it('credit roles, song languages, shares and the preview limits match the domain (U3, U8, U9)', () => {
+        expect([...CREDIT_ROLE_ORDER].sort()).toEqual([...CREDIT_ROLES].sort());
+        expect([...LANGUAGE_CODES]).toEqual([...SONG_LANGUAGE_CODES]);
+        expect(SHARE_TOTAL_BP).toBe(SHARE_BP_TOTAL);
+        expect([releaseInfo.PREVIEW_LENGTH_SECONDS, releaseInfo.PREVIEW_MIN_DURATION_SECONDS, releaseInfo.PREVIEW_START_MAX]).toEqual([
+            domainMetadata.PREVIEW_LENGTH_SECONDS,
+            domainMetadata.PREVIEW_MIN_DURATION_SECONDS,
+            domainMetadata.PREVIEW_START_MAX,
+        ]);
+        for (const duration of [null, 30, 76, 77, 252]) {
+            const limit = releaseInfo.previewLimit(duration);
+            expect(limit.kind === 'none' ? null : limit.max, String(duration)).toBe(domainMetadata.SongMetadata.previewMax(duration));
+        }
     });
 
     it('the kinds of video match PostKinds, with their footage sources and the by-hand flag (V7)', () => {

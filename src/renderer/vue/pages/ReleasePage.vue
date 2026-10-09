@@ -24,6 +24,7 @@ import ReleaseFlat from '../components/release/ReleaseFlat.vue';
 import ReleaseNotes from '../components/release/ReleaseNotes.vue';
 import WarningList from '../components/release/WarningList.vue';
 import ReleaseResults from '../components/stats/ReleaseResults.vue';
+import ReleaseSheet from '../components/sheet/ReleaseSheet.vue';
 import type { ApiError } from '../api/ApiError';
 import { folderOf } from '../releases/facts';
 import { releaseFiles } from '../releases/files';
@@ -39,14 +40,15 @@ import { useLocate } from '../composables/useLocate';
 import { usePromotionReview } from '../composables/usePromotionReview';
 import { useReleaseActions } from '../composables/useReleaseActions';
 import { useReleaseDialogs } from '../composables/useReleaseDialogs';
+import { useSheetDialogs } from '../composables/useSheetDialogs';
 import { provideReleasePage } from '../composables/useReleasePage';
 import { useToast } from '../composables/useToast';
 import FindFilesMenu from '../components/release/FindFilesMenu.vue';
 
-type Tab = 'overview' | 'plan' | 'files';
+type Tab = 'overview' | 'plan' | 'files' | 'sheet';
 type PlanView = 'weeks' | 'phases';
 
-const TABS: readonly Tab[] = ['overview', 'plan', 'files'];
+const TABS: readonly Tab[] = ['overview', 'plan', 'files', 'sheet'];
 
 const { t } = useI18n();
 const api = useApi();
@@ -58,6 +60,7 @@ const dialogs = useReleaseDialogs();
 const actions = useReleaseActions();
 const locate = useLocate();
 const review = usePromotionReview();
+const sheetDialogs = useSheetDialogs();
 
 const release = ref<ReleaseDetailView | null>(null);
 const songs = ref<SongsView | null>(null);
@@ -175,6 +178,20 @@ const menu = computed<MenuEntry[]>(() => {
                 dialogs.changeType(current);
             },
         },
+        {
+            id: 'edit-genres',
+            label: t('sheet.genres.menu'),
+            run: () => {
+                sheetDialogs.genres(current);
+            },
+        },
+        {
+            id: 'open-sheet',
+            label: t('sheet.menu.openSheet'),
+            run: () => {
+                tab.value = 'sheet';
+            },
+        },
     ];
     if (current.type === 'single' && current.parent === null) {
         entries.push({
@@ -244,7 +261,7 @@ function onKeydown(event: KeyboardEvent): void {
     if (release.value === null) {
         return;
     }
-    if (event.metaKey && event.altKey && !event.ctrlKey && ['1', '2', '3'].includes(event.code.replace('Digit', ''))) {
+    if (event.metaKey && event.altKey && !event.ctrlKey && ['1', '2', '3', '4'].includes(event.code.replace('Digit', ''))) {
         const index = Number(event.code.replace('Digit', '')) - 1;
         const next = TABS[index];
         if (next !== undefined) {
@@ -307,6 +324,12 @@ onBeforeUnmount(() => {
                             <TabsTrigger value="files" class="release-page__tab">
                                 <span>{{ t('release.tabs.files') }}</span>
                                 <span v-if="fileCount > 0" class="release-page__tab-count tnum">{{ fileCount }}</span>
+                            </TabsTrigger>
+                            <TabsTrigger value="sheet" class="release-page__tab">
+                                <span>{{ t('sheet.tab') }}</span>
+                                <span v-if="release.sheet.toFill > 0" class="release-page__tab-fill tnum">{{
+                                    t('sheet.tabCount', { n: release.sheet.toFill })
+                                }}</span>
                             </TabsTrigger>
                             <TabsIndicator class="visually-hidden" />
                         </TabsList>
@@ -371,6 +394,9 @@ onBeforeUnmount(() => {
                 </TabsContent>
                 <TabsContent value="files" class="release-page__panel" tabindex="-1">
                     <ReleaseFiles :release="release" />
+                </TabsContent>
+                <TabsContent value="sheet" class="release-page__panel" tabindex="-1">
+                    <ReleaseSheet :release="release" @tracklist="openTracklist" @files="tab = 'files'" />
                 </TabsContent>
             </template>
         </TabsRoot>
@@ -464,6 +490,11 @@ onBeforeUnmount(() => {
 
 .release-page__tab-late {
     color: var(--color-late);
+    font: 500 var(--text-meta) / 1 var(--font-sleeve);
+}
+
+.release-page__tab-fill {
+    color: var(--color-ink);
     font: 500 var(--text-meta) / 1 var(--font-sleeve);
 }
 

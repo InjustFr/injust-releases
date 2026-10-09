@@ -2,6 +2,7 @@ import type { ReleaseDetailView } from '../../../../contract/views';
 import { ReleaseChecks } from '../../../Domain/Catalog/Check/ReleaseChecks';
 import type { Id } from '../../../Domain/Shared/Id';
 import type { CatalogReader } from '../../CatalogReader';
+import type { ShowReleaseSheetHandler } from '../../Distribution/ShowReleaseSheet/ShowReleaseSheetHandler';
 import type { LinkReader } from '../../Library/LinkReader';
 import { PublishingViews } from '../../Publishing/PublishingViews';
 import { ResultsViews } from '../../Stats/ResultsViews';
@@ -16,6 +17,7 @@ export class ShowReleaseHandler {
         private readonly links: LinkReader,
         private readonly today: Today,
         private readonly stats: StatsReader,
+        private readonly sheets: ShowReleaseSheetHandler,
     ) {}
 
     async handle(id: Id<'Release'>): Promise<ReleaseDetailView> {
@@ -26,8 +28,9 @@ export class ShowReleaseHandler {
         const readings = await this.links.read(probed, index.rootMap());
         const missing = new Set([...readings.values()].filter((reading) => !reading.facts.exists).map((reading) => reading.link.id()));
         const results = new ResultsViews(index, today, this.stats.snapshots(), new PublishingViews(index, today));
-        return new ReleaseViews(index, today, missing, { readings, home: this.links.home }, ReleaseChecks.standard(), (candidate) =>
+        const view = new ReleaseViews(index, today, missing, { readings, home: this.links.home }, ReleaseChecks.standard(), (candidate) =>
             results.release(candidate),
         ).detail(release);
+        return { ...view, sheet: (await this.sheets.sheetIn(index, release, today)).counts() };
     }
 }

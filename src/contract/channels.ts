@@ -51,7 +51,8 @@ export type Licence = 'electron' | 'chromium';
 
 export type CatchUpStatus = 'done' | 'skipped';
 
-export type ChoosePathsPurpose = 'link-files' | 'logic-project' | 'folder' | 'relink' | 'library-root' | 'import-folder' | 'stats-files' | 'footage-folder';
+export type ChoosePathsPurpose =
+    'link-files' | 'logic-project' | 'folder' | 'relink' | 'library-root' | 'import-folder' | 'stats-files' | 'footage-folder';
 
 export interface ClipTargetRequest {
     type: 'step' | 'song';
@@ -171,6 +172,13 @@ export const ROW_MENU_IDS = [
     'mark-clip-used',
     'mark-clip-unused',
     'import-clips',
+    'open-sheet',
+    'edit-genres',
+    'edit-release-info',
+    'edit-credits',
+    'mark-declared',
+    'edit-contributor',
+    'delete-contributor',
 ] as const;
 
 export type RowMenuId = (typeof ROW_MENU_IDS)[number];

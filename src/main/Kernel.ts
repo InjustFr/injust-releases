@@ -512,7 +512,13 @@ export class Kernel {
         const showStats = new ShowStatsHandler(catalog, stats, today);
         const statsFiles = new NodeStatsFileReader();
         const showSong = new ShowSongHandler(catalog, reader, today, stats);
-        const showRelease = new ShowReleaseHandler(catalog, reader, today, stats);
+        const showReleaseSheet = new ShowReleaseSheetHandler(
+            catalog,
+            reader,
+            new CachedMediaHeaders(new NodeMediaHeaders(), fileSystem),
+            today,
+        );
+        const showRelease = new ShowReleaseHandler(catalog, reader, today, stats, showReleaseSheet);
         const showLibrary = new ShowLibraryHandler(roots, links, reader, probe, fileSystem);
         const families = new SingleFamilies(releases, songs);
         const removal = new SongRemoval(songs, releases);
@@ -577,12 +583,6 @@ export class Kernel {
             app,
             config.systemLanguages,
             () => taskSharingViews.view(),
-        );
-        const showReleaseSheet = new ShowReleaseSheetHandler(
-            catalog,
-            reader,
-            new CachedMediaHeaders(new NodeMediaHeaders(), fileSystem),
-            today,
         );
         const listContributors = new ListContributorsHandler(contributors, credits);
         const handlers: KernelHandlers = {

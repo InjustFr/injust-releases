@@ -150,3 +150,25 @@ test('the page is isolated from Node and served with a strict policy', async ({ 
     const smuggled = await page.evaluate(() => window.injust.invoke('show-session', { path: '/etc/passwd' } as never));
     expect(smuggled).toMatchObject({ ok: false, error: { type: 'validation' } });
 });
+
+test('no control of the release sheet sits in a window drag region', async ({ page }) => {
+    const release = await page.evaluate(async () => {
+        const created = await window.injust.invoke('create-release', {
+            title: 'Untitled EP',
+            type: 'ep',
+            releaseOn: '2027-09-17',
+            tone: null,
+        });
+        return created.ok ? created.data.id : '';
+    });
+    await page.evaluate((id) => {
+        window.location.hash = `#/releases/${id}?tab=sheet`;
+    }, release);
+    await expect(page.getByRole('heading', { level: 2, name: 'DistroKid' })).toBeVisible();
+    const dragging = await page.evaluate(() =>
+        [...document.querySelectorAll('button, a[href], input, [role="button"], [tabindex="0"]')]
+            .filter((element) => getComputedStyle(element).getPropertyValue('app-region') === 'drag')
+            .map((element) => element.getAttribute('aria-label') ?? (element.textContent || element.tagName).trim()),
+    );
+    expect(dragging).toEqual([]);
+});

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { LibraryView, SongDetailView } from '../../../contract/views';
@@ -13,6 +13,7 @@ import SongFiles from '../components/song/SongFiles.vue';
 import SongNotes from '../components/song/SongNotes.vue';
 import SongResults from '../components/stats/SongResults.vue';
 import StageList from '../components/song/StageList.vue';
+import SongLyrics from '../components/sheet/SongLyrics.vue';
 import type { ApiError } from '../api/ApiError';
 import { inkOf } from '../songs/ink';
 import { SEPARATOR, type MenuEntry } from '../ui/menu';
@@ -23,6 +24,7 @@ import { usePostActions } from '../composables/usePostActions';
 import { usePublishingDialogs } from '../composables/usePublishingDialogs';
 import { useSongActions } from '../composables/useSongActions';
 import { useSongDialogs } from '../composables/useSongDialogs';
+import { useSheetDialogs } from '../composables/useSheetDialogs';
 import { provideSongPage } from '../composables/useSongPage';
 import { useToast } from '../composables/useToast';
 
@@ -35,6 +37,7 @@ const actions = useSongActions();
 const dialogs = useSongDialogs();
 const postActions = usePostActions();
 const publishingDialogs = usePublishingDialogs();
+const sheetDialogs = useSheetDialogs();
 
 const song = ref<SongDetailView | null>(null);
 const library = ref<LibraryView | null>(null);
@@ -63,6 +66,23 @@ watch(
     { immediate: true },
 );
 void api.load('show-library', {}, library).catch(() => undefined);
+
+const ANCHORS: Readonly<Record<string, string>> = { '#lyrics': 'lyrics', '#files': 'song-files' };
+
+watch(
+    () => [song.value?.id, route.hash] as const,
+    ([loaded, hash]) => {
+        const anchor = ANCHORS[hash];
+        if (loaded === undefined || anchor === undefined) {
+            return;
+        }
+        void nextTick(() => {
+            const target = document.getElementById(anchor);
+            target?.scrollIntoView({ block: 'start' });
+            target?.querySelector<HTMLElement>('textarea')?.focus({ preventScroll: true });
+        });
+    },
+);
 
 const ink = computed(() => (song.value === null ? { ink: 0, final: false } : inkOf(song.value)));
 
@@ -100,6 +120,27 @@ const menu = computed<MenuEntry[]>(() => {
             label: t('song.addToRelease'),
             run: () => {
                 dialogs.addToRelease(current);
+            },
+        },
+        {
+            id: 'edit-release-info',
+            label: t('sheet.info.menu'),
+            run: () => {
+                sheetDialogs.releaseInfo(current.id);
+            },
+        },
+        {
+            id: 'edit-credits',
+            label: t('songCredits.menu'),
+            run: () => {
+                sheetDialogs.credits(current.id);
+            },
+        },
+        {
+            id: 'mark-declared',
+            label: t('sheet.declare.menu'),
+            run: () => {
+                sheetDialogs.declare(current, current.sacemDeclaredOn);
             },
         },
         { id: 'link-logic-project', label: t('song.actions.linkLogic'), run: () => void page.linkToSong(undefined, 'logic-project') },
@@ -179,6 +220,7 @@ onBeforeUnmount(() => {
             <div class="song-page__columns">
                 <div class="song-page__main">
                     <StageList :song="song" />
+                    <SongLyrics :song="song" />
                     <SongNotes :song="song" />
                     <SongResults v-if="song.results !== null" :results="song.results" :today="song.today" />
                 </div>

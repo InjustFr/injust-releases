@@ -74,7 +74,7 @@ describe('Release sheet use cases', () => {
             expect(fields(sheet, 'release.cover')[0]).toMatchObject({
                 state: 'ok',
                 copy: 'Artwork.jpg',
-                value: { type: 'file', name: 'Artwork.jpg', facts: '3000 × 3000 px · JPEG' },
+                value: { type: 'file', name: 'Artwork.jpg', facts: '3000 × 3000 px, JPEG' },
                 checks: [{ key: 'cover.colour', level: 'file', params: { colour: 'cmyk' } }],
             });
             expect(fields(sheet, 'track.audio').map((field) => [field.state, field.checks.map((check) => check.key)])).toEqual([
@@ -84,6 +84,19 @@ describe('Release sheet use cases', () => {
             rows.unlink(cover);
             const after = await app.data('show-release-sheet', { releaseId: ep });
             expect(fields(after, 'release.cover')[0]).toMatchObject({ state: 'missing', checks: [{ key: 'cover.missing' }] });
+        });
+
+        it('U10 the release page counts the fields to fill with the file headers, like the sheet', async () => {
+            const single = await studio.createRelease('First', 'single', '2027-09-17');
+            const [song = ''] = await studio.addSongs(single, ['First']);
+            const wav = media.wav('first.wav', { rate: 48000, bits: 24, channels: 2, seconds: 222 });
+            await app.data('choose-final-master', {
+                songId: song,
+                linkId: rows.link({ kind: 'master', target: { type: 'song', id: song }, path: wav }),
+            });
+            const sheet = await app.data('show-release-sheet', { releaseId: single });
+            expect(fields(sheet, 'track.duration')[0]).toMatchObject({ state: 'ok', copy: '3:42' });
+            expect((await studio.release(single)).sheet).toEqual(sheet.counts);
         });
 
         it('notes a 22.05 kHz master and a duration that differs from the song’s', async () => {

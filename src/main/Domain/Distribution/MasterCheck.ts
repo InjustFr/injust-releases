@@ -49,6 +49,6 @@ export const MasterCheck = {
             header.bitDepth === null ? null : `${String(header.bitDepth)}-bit`,
             header.seconds === null ? null : CopyText.duration(header.seconds),
         ];
-        return parts.filter((part) => part !== null).join(' · ');
+        return parts.filter((part) => part !== null).join(', ');
     },
 };

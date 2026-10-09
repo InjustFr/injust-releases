@@ -26,7 +26,12 @@ export class ShowSongHandler {
         const readings = await this.links.read(links, index.rootMap());
         const publishing = new PublishingViews(index, today);
         const results = new ResultsViews(index, today, this.stats.snapshots(), publishing).song(id);
-        const promotion = { promotion: publishing.song(song), posts: publishing.songPosts(id), results, footage: publishing.footage.songCounts(id) };
+        const promotion = {
+            promotion: publishing.song(song),
+            posts: publishing.songPosts(id),
+            results,
+            footage: publishing.footage.songCounts(id),
+        };
         return SongViews.detail(
             song,
             index.releasesOf(id),

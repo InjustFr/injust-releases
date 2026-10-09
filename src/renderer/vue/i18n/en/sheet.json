@@ -1,0 +1,280 @@
+{
+    "tab": "Sheet",
+    "tabCount": "{n} to fill",
+    "lede": "Everything DistroKid and SACEM ask, with a copy button on each value.",
+    "ledeFill": "{n} field to fill | {n} fields to fill",
+    "ledeChecks": "{n} check | {n} checks",
+    "ledeCounts": {
+        "both": "{fill} and {checks}.",
+        "fillOnly": "{fill}, nothing else to check.",
+        "checksOnly": "Nothing to fill; {checks}.",
+        "none": "Nothing to fill and nothing to check."
+    },
+    "ledeSafe": "Nothing here is sent anywhere.",
+    "distrokid": "DistroKid",
+    "sacem": "SACEM",
+    "block": {
+        "release": "Release",
+        "tracks": "Tracks"
+    },
+    "trackLabel": "Track {n}: {title}",
+    "notSet": "Not set",
+    "notDecided": "Not decided",
+    "empty": "—",
+    "copy": "Copy",
+    "copied": "Copied: {field}",
+    "copyNothing": "Nothing to copy yet.",
+    "copyDistroKid": "DistroKid fills this one.",
+    "copyFailed": "Couldn’t copy. Try again.",
+    "copyField": "Copy {field}",
+    "editField": "Edit {field}",
+    "field": {
+        "release": {
+            "artist": "Artist",
+            "songs": "Number of songs",
+            "title": "Release title",
+            "date": "Release date",
+            "previous": "Previously released",
+            "label": "Record label",
+            "genre": "Primary genre",
+            "subgenre": "Secondary genre",
+            "language": "Language",
+            "upc": "UPC",
+            "cover": "Artwork",
+            "ai": "AI-generated content"
+        },
+        "track": {
+            "title": "Title",
+            "version": "Version",
+            "featured": "Featured artist",
+            "songwriters": "Songwriters (real names)",
+            "pro": "Performing rights",
+            "producer": "Producer",
+            "performers": "Performers",
+            "mixing": "Mixing engineer",
+            "mastering": "Mastering engineer",
+            "explicit": "Explicit lyrics",
+            "instrumental": "Instrumental",
+            "language": "Language",
+            "isrc": "ISRC",
+            "duration": "Duration",
+            "preview": "Preview start",
+            "audio": "Audio file",
+            "lyrics": "Lyrics"
+        },
+        "work": {
+            "title": "Title (titre)",
+            "subtitle": "Subtitle (sous-titre)",
+            "genre": "Genre",
+            "status": "Status (statut)",
+            "publisher": "Publisher (éditeur)",
+            "origin": "Origin (origine)",
+            "duration": "Duration (durée)",
+            "creator": "Creator (ayant droit)",
+            "role": "Role",
+            "ipi": "IPI",
+            "coad": "COAD",
+            "share": "PHONO share",
+            "followPhono": "DEP and DR follow PHONO",
+            "performer": "Performer (interprète)",
+            "priorUse": "Already used",
+            "attachments": "Files to attach"
+        }
+    },
+    "value": {
+        "labelDefault": "DistroKid’s default",
+        "upcAssigned": "DistroKid assigns one.",
+        "isrcGenerated": "DistroKid generates one.",
+        "previouslyYes": "Yes, first released {day}",
+        "yes": "Yes",
+        "no": "No",
+        "lines": "{n} line. | {n} lines.",
+        "pro": "SACEM, IPI {ipi}",
+        "proNoIpi": "SACEM member, IPI not recorded",
+        "share": "{share} %",
+        "file": "{name}, {facts}",
+        "colour": {
+            "rgb": "RGB",
+            "cmyk": "CMYK",
+            "grey": "greyscale",
+            "indexed": "indexed colours"
+        }
+    },
+    "check": {
+        "title": {
+            "feat": "Put featured artists in their own field, not in the title.",
+            "version": "Put “{version}” in the version field.",
+            "year": "Stores refuse a year in the title.",
+            "by": "Stores add the artist and the format themselves."
+        },
+        "upc": {
+            "checkDigit": "The last digit doesn’t match: check the code in DistroKid."
+        },
+        "language": {
+            "mixed": "The songs are in {languages}. DistroKid takes one language per release: the language of most titles.",
+            "locked": "DistroKid can’t change it after upload."
+        },
+        "explicit": {
+            "undecided": "Decide before upload: a song marked clean that isn’t can be taken down.",
+            "titleWord": "“{word}” in the title counts as explicit for the stores."
+        },
+        "apple": {
+            "producer": "Apple Music needs at least one producer.",
+            "performer": "Apple Music needs at least one performer."
+        },
+        "songwriter": {
+            "legalName": "DistroKid needs {name}’s real name.",
+            "none": "Add who wrote the lyrics and the music."
+        },
+        "shares": {
+            "missing": "Set each writer’s PHONO share."
+        },
+        "preview": {
+            "tooShort": "DistroKid offers a preview start only above 1:16.",
+            "pastEnd": "The preview would run past the end: start it before {time}."
+        },
+        "lyrics": {
+            "sections": "Remove section labels such as “{line}”.",
+            "repeats": "Write repeated lines out instead of “{mark}”.",
+            "lowercase": "{n} line starts with a lowercase letter. | {n} lines start with a lowercase letter.",
+            "speaker": "Remove singer names at the start of lines."
+        },
+        "cover": {
+            "missing": "Link a 3000 × 3000 px JPEG.",
+            "small": "{w} × {h} px: DistroKid takes it, 3000 × 3000 px looks better.",
+            "tooSmall": "{w} × {h} px: DistroKid needs at least 1000 × 1000 px.",
+            "notSquare": "The artwork must be square.",
+            "notJpeg": "DistroKid asks for a JPEG.",
+            "colour": "The artwork is in {colour}: save it in RGB."
+        },
+        "audio": {
+            "missing": "Choose the final master on the song page.",
+            "format": "DistroKid asks for WAV or FLAC.",
+            "rate": "{rate} kHz, {bits}-bit: DistroKid needs at least 44.1 kHz, 16-bit.",
+            "rateOnly": "{rate} kHz: DistroKid needs at least 44.1 kHz, 16-bit.",
+            "bitsOnly": "{bits}-bit: DistroKid needs at least 44.1 kHz, 16-bit."
+        },
+        "duration": {
+            "mismatch": "The final master lasts {master}; the song says {song}."
+        },
+        "isrc": {
+            "reuse": "Reuse {isrc}, the ISRC of {single}: the streams stay together.",
+            "copy": "Copy the ISRC of {single} from DistroKid first."
+        },
+        "sacem": {
+            "tooLong": "SACEM’s online form takes works under 15 minutes: declare this one on paper.",
+            "fileName": "SACEM wants a name under 20 characters, without spaces, with a lowercase extension: rename a copy before attaching it.",
+            "memberIds": "Add {name}’s IPI from the SACEM member card."
+        }
+    },
+    "languageMissing": "{n} song has no language yet. | {n} songs have no language yet.",
+    "works": {
+        "lede": "{n} work to declare online. Declare a work before it is first played in public. | {n} works to declare online. Declare a work before it is first played in public.",
+        "none": "Every work of this release is declared.",
+        "declared": "{n} work declared: {songs}. | {n} works declared: {songs}.",
+        "declaredOn": "Declared {dayYear}.",
+        "noIswc": "ISWC not recorded yet.",
+        "addIswc": "Add the ISWC…",
+        "markDeclared": "Mark as declared…",
+        "allDeclared": "Every work of this release is declared.",
+        "tickStep": "Tick “{step}”",
+        "stepTicked": "Ticked “{step}”."
+    },
+    "declare": {
+        "title": "Declared to SACEM: {song}",
+        "field": "Declared on",
+        "help": "The day you declared the work on sacem.fr.",
+        "submit": "Mark as declared",
+        "menu": "Mark as declared to SACEM…",
+        "clear": "Not declared yet"
+    },
+    "toast": {
+        "declared": "Marked {song} as declared to SACEM.",
+        "undeclared": "{song} is no longer marked as declared.",
+        "saved": "Saved the sheet to {file}.",
+        "genres": "Saved the genres of {release}.",
+        "info": "Saved the release info of {song}.",
+        "artist": "Saved."
+    },
+    "save": "Save as text…",
+    "emptyTracks": "Add songs to see their tracks and works here.",
+    "openTracklist": "Open the tracklist",
+    "menu": {
+        "openSheet": "Open the sheet"
+    },
+    "genres": {
+        "title": "Genres: {release}",
+        "primary": "Primary genre",
+        "secondary": "Secondary genre",
+        "help": "DistroKid can’t change genres after upload.",
+        "menu": "Edit genres…",
+        "custom": "Use “{text}”"
+    },
+    "info": {
+        "title": "Release info: {song}",
+        "menu": "Edit release info…",
+        "fact": "Release info",
+        "version": "Version",
+        "versionHelp": "Radio Edit, Acoustic, Live…",
+        "language": "Language",
+        "languageEmpty": "No language matches.",
+        "explicit": "Explicit lyrics",
+        "explicitYes": "Yes",
+        "explicitNo": "No",
+        "explicitUndecided": "Not decided",
+        "instrumental": "Instrumental",
+        "preview": "Preview start",
+        "previewHelp": "m:ss, between 0:00 and {max}.",
+        "previewHelpAny": "m:ss. The song has no duration yet.",
+        "previewShort": "The song lasts 1:16 or less: DistroKid offers no preview start.",
+        "previewInvalid": "Write the start as m:ss, like 1:05.",
+        "iswc": "ISWC",
+        "iswcHelp": "Given by SACEM after the declaration.",
+        "publisher": "Publisher",
+        "publisherHelp": "Leave it empty if the work is unpublished.",
+        "followPhono": "DEP and DR follow the PHONO shares",
+        "submit": "Save",
+        "summary": {
+            "version": "Version {v}.",
+            "noVersion": "No version.",
+            "language": "{language}.",
+            "noLanguage": "Language not set.",
+            "explicit": "Explicit.",
+            "notExplicit": "Not explicit.",
+            "explicitUndecided": "Explicit not decided.",
+            "instrumental": "Instrumental.",
+            "notInstrumental": "Not instrumental.",
+            "preview": "Preview from {t}.",
+            "iswc": "ISWC {iswc}.",
+            "noIswc": "ISWC not recorded.",
+            "published": "Published by {p} (éditée).",
+            "unpublished": "Unpublished (inédite).",
+            "declared": "SACEM: declared {day}.",
+            "notDeclared": "SACEM: not declared yet."
+        }
+    },
+    "lyrics": {
+        "title": "Lyrics",
+        "placeholder": "Paste or type the lyrics, one line per line sung.",
+        "saved": "Saved",
+        "instrumental": "Instrumental: no lyrics."
+    },
+    "settings": {
+        "title": "Artist",
+        "artistName": "Artist name",
+        "artistHelp": "As DistroKid prints it. The back cover’s ℗ line uses it.",
+        "label": "Label",
+        "labelHelp": "Leave it empty to use DistroKid’s default.",
+        "people": "People you credit",
+        "peopleEmpty": "No one yet. Add yourself and the people who work on your songs.",
+        "addPerson": "Add a person…",
+        "songs": "{n} song | {n} songs",
+        "you": "you",
+        "member": "SACEM member"
+    },
+    "shortcuts": {
+        "group": "Release sheet",
+        "copy": "Copy the focused field",
+        "edit": "Edit the focused field"
+    }
+}

@@ -1,0 +1,110 @@
+{
+    "fact": "Credits",
+    "menu": "Edit credits…",
+    "title": "Credits: {song}",
+    "writers": "Writers",
+    "others": "Other credits",
+    "person": "Person",
+    "lyrics": "Lyrics",
+    "music": "Music",
+    "share": "PHONO share",
+    "shareOf": "PHONO share of {name}",
+    "setShares": "Set PHONO shares",
+    "total": "Total {total} %",
+    "totalOff": "The shares add up to {total} %.",
+    "shareInvalid": "Write each share as a number from 0.01 to 100, like 50 or 33.34.",
+    "addWriter": "Add a writer",
+    "addCredit": "Add a credit",
+    "remove": "Remove",
+    "removeOf": "Remove {name}",
+    "role": {
+        "label": "Role",
+        "producer": "Producer",
+        "performer": "Performer",
+        "featured": "Featured artist",
+        "mixing_engineer": "Mixing engineer",
+        "mastering_engineer": "Mastering engineer"
+    },
+    "plural": {
+        "producer": "Producers",
+        "performer": "Performers",
+        "featured": "Featured",
+        "mixing_engineer": "Mixing",
+        "mastering_engineer": "Mastering"
+    },
+    "instrument": "Instrument",
+    "instruments": {
+        "vocals": "Vocals",
+        "guitar": "Guitar",
+        "bass": "Bass",
+        "drums": "Drums",
+        "drumProgramming": "Drum programming",
+        "keyboards": "Keyboards",
+        "synth": "Synth"
+    },
+    "choosePerson": "Choose a person",
+    "noPerson": "No one matches.",
+    "newPerson": "New person: “{name}”…",
+    "self": "Credit yourself…",
+    "selfTitle": "Credit yourself",
+    "selfLede": "The roles you usually hold. Untick what you didn’t do on this song.",
+    "selfRoles": {
+        "lyrics": "Lyrics",
+        "music": "Music",
+        "producer": "Producer",
+        "mixing": "Mixing engineer",
+        "vocals": "Performer: Vocals",
+        "guitar": "Performer: Guitar",
+        "bass": "Performer: Bass",
+        "drumProgramming": "Performer: Drum programming"
+    },
+    "selfApply": "Add these roles",
+    "selfWho": "Who are you on the credits?",
+    "selfWhoHelp": "Your credited name and your legal name, once for every song.",
+    "sameAs": "Same credits as…",
+    "sameAsNone": "{song} has no credits yet.",
+    "sameAsDone": "Copied the credits of {song}. Save to keep them.",
+    "summary": {
+        "both": "Lyrics and music: {names}.",
+        "lyrics": "Lyrics: {names}.",
+        "music": "Music: {names}.",
+        "role": "{role}: {names}.",
+        "performer": "{name} ({instruments})",
+        "share": "{name} ({share} %)",
+        "none": "No one credited yet."
+    },
+    "toast": {
+        "saved": "Saved the credits of {song}."
+    },
+    "contributor": {
+        "title": "Edit {name}",
+        "newTitle": "Add a person",
+        "credited": "Credited name",
+        "creditedHelp": "As stores print it.",
+        "legal": "Legal name",
+        "legalHelp": "First and last name, for DistroKid and SACEM.",
+        "isSelf": "This is me",
+        "member": "SACEM member",
+        "ipi": "IPI",
+        "ipiHelp": "9 to 11 digits, on the SACEM member card.",
+        "coad": "COAD",
+        "coadHelp": "On SACEM statements.",
+        "privacy": "No email or phone number is kept.",
+        "submit": "Save",
+        "add": "Add",
+        "edit": "Edit…",
+        "delete": "Delete…",
+        "toast": {
+            "added": "Added {name}.",
+            "saved": "Saved {name}.",
+            "deleted": "Deleted {name}."
+        }
+    },
+    "confirm": {
+        "delete": {
+            "title": "Delete {name}?",
+            "body": "{name} is removed from your people. Songs keep their other credits.",
+            "confirm": "Delete"
+        }
+    }
+}

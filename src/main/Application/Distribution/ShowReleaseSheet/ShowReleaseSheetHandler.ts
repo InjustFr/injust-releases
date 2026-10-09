@@ -6,6 +6,7 @@ import type { FileLink } from '../../../Domain/Library/FileLink';
 import { FileKind } from '../../../Domain/Library/FileKind';
 import { LibraryPath } from '../../../Domain/Library/LibraryPath';
 import type { AudioHeader, ImageHeader } from '../../../Domain/Library/MediaHeader';
+import type { Day } from '../../../Domain/Shared/Day';
 import type { Id } from '../../../Domain/Shared/Id';
 import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
@@ -34,8 +35,10 @@ export class ShowReleaseSheetHandler {
 
     async sheet(releaseId: Id<'Release'>): Promise<ReleaseSheet> {
         const index = new CatalogIndex(this.reader.snapshot());
-        const today = this.today.date();
-        const release = index.release(releaseId);
+        return this.sheetIn(index, index.release(releaseId), this.today.date());
+    }
+
+    async sheetIn(index: CatalogIndex, release: Release, today: Day): Promise<ReleaseSheet> {
         const songs = index.songsOf(release);
         const cover = await this.cover(index, release);
         const masters = new Map<string, SheetAudio>();

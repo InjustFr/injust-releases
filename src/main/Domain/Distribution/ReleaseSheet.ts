@@ -403,7 +403,7 @@ export class ReleaseSheet {
         return members.map((person) => {
             const ipi = person.ipi()?.toString() ?? null;
             return SheetFields.field('track.pro', {
-                value: { type: 'text', text: ipi === null ? 'SACEM' : `SACEM · ${ipi}` },
+                value: { type: 'text', text: ipi === null ? 'SACEM' : `SACEM, ${ipi}` },
                 copy: ipi,
                 state: SheetFieldState.Ok,
                 subject: { contributorId: person.id() },

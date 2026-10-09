@@ -149,3 +149,50 @@ test('at the minimum window, the post editor and the promote and stop dialogs ke
     await page.keyboard.press('n');
     await within('Add a post', ['Cancel', 'Add post']);
 });
+
+test('at the minimum window, the release sheet’s dialogs keep their buttons on screen (S2)', async ({ app, page }) => {
+    const release = await call(page, 'create-release', { title: 'Untitled EP', type: 'ep', releaseOn: '2027-09-17', tone: null });
+    const song = (await call(page, 'add-new-song-to-release', { releaseId: release.id, title: 'She Needs Help' })).tracks[0]?.song.id ?? '';
+    await app.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()[0]?.setSize(720, 560);
+    });
+    const within = async (name: string, buttons: readonly string[]): Promise<void> => {
+        const dialog = page.getByRole('dialog', { name });
+        await expect(dialog).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+        for (const button of buttons) {
+            const box = await dialog.getByRole('button', { name: button, exact: true }).boundingBox();
+            expect(box === null ? Number.POSITIVE_INFINITY : box.y + box.height, `${name} ${button}`).toBeLessThanOrEqual(560);
+        }
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+    };
+    await page.evaluate((id) => {
+        window.location.hash = `#/songs/${id}`;
+    }, song);
+    await page.getByRole('button', { name: 'Edit release info…' }).click();
+    await within('Release info: She Needs Help', ['Cancel', 'Save']);
+    await page.getByRole('button', { name: 'Edit credits…' }).click();
+    const credits = page.getByRole('dialog', { name: 'Credits: She Needs Help' });
+    await expect(credits).toBeVisible();
+    await credits.getByRole('button', { name: 'Add a writer' }).click();
+    await credits.getByRole('button', { name: 'Add a credit' }).click();
+    await credits.getByRole('button', { name: 'Credit yourself…' }).click();
+    await within('Credit yourself', ['Cancel', 'Add these roles']);
+    await within('Credits: She Needs Help', ['Cancel', 'Save']);
+    await page.getByRole('button', { name: 'More actions' }).first().click();
+    await page.getByRole('menuitem', { name: 'Mark as declared to SACEM…' }).click();
+    await within('Declared to SACEM: She Needs Help', ['Cancel', 'Mark as declared']);
+    await page.evaluate((id) => {
+        window.location.hash = `#/releases/${id}?tab=sheet`;
+    }, release.id);
+    await page.getByRole('button', { name: 'More actions' }).first().click();
+    await page.getByRole('menuitem', { name: 'Edit genres…' }).click();
+    await within('Genres: Untitled EP', ['Cancel', 'Save']);
+    await page.evaluate(() => {
+        window.location.hash = '#/settings';
+    });
+    await page.getByRole('button', { name: 'Add a person…' }).click();
+    await within('Add a person', ['Cancel', 'Add']);
+});

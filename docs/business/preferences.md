@@ -22,6 +22,7 @@
 
 One column, labels on the left (above the controls in a narrow window):
 - **Language** (A1) and **Appearance** (A2), as cards drawn in each appearance;
+- **Artist** (U1, U7, `id="artist"`, opened by the sheet's Artist and Record label fields): the artist name and the label, then the people you credit, described in [sheet.md](sheet.md);
 - **Library folders**: their names and the number of linked files, with **Open Library**;
 - **Publishing** (A5, `id="publishing"`, opened by Publishing › Publishing settings…): Videos "Every 2 days"; around each release, the count of videos the day before, on release day and the day after (No video, 1 video… 3 videos); the platforms as checkboxes (the last ticked one cannot be unticked); "Post first on" among the ticked ones; then the sentence on how videos are planned. Every control saves at once with every field (`configure-publishing`), toast "Publishing settings saved." — `SettingsPublishing`, `publishing/settingsForm.ts`;
 - **Backups** and **Data**, described in [data.md](data.md);

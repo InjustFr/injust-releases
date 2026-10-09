@@ -141,7 +141,7 @@
         "self_taken": "{name} is already marked as you.",
         "invalid_ipi": "An IPI is 9 to 11 digits, on the SACEM member card.",
         "invalid_coad": "A COAD is up to 12 digits, on SACEM statements.",
-        "credited": "{name} is credited on {songs} songs. Remove those credits first.",
+        "credited": "Remove {name} from the credits first. Songs credited: {songs}.",
         "empty_name": "Write the name as the stores print it.",
         "short_legal_name": "A legal name has at least 3 characters: first and last name."
     },

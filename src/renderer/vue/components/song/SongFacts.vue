@@ -5,6 +5,7 @@ import { I18nT, useI18n } from 'vue-i18n';
 import type { SongDetailView } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import SongPromotion from './SongPromotion.vue';
+import SongReleaseInfo from '../sheet/SongReleaseInfo.vue';
 import { mediaUrl } from '../../files/mediaUrl';
 import { formatDuration } from '../../releases/durations';
 import { songOn } from '../../songs/list';
@@ -190,6 +191,7 @@ const on = computed(() => {
                 </dd>
             </div>
         </dl>
+        <SongReleaseInfo :song="song" />
         <I18nT v-if="on.items.length > 0" keypath="song.on" tag="p" class="song-facts__on song-facts__on--releases">
             <template #releases
                 ><template v-for="(part, index) in on.parts" :key="index"

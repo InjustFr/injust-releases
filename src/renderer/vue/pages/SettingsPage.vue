@@ -4,6 +4,7 @@ import { RouterLink, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { Appearance, Language, LibraryView, SettingsView } from '../../../contract/views';
 import AppearancePicker from '../components/settings/AppearancePicker.vue';
+import SettingsArtist from '../components/settings/SettingsArtist.vue';
 import SettingsPublishing from '../components/settings/SettingsPublishing.vue';
 import SettingsTaskSharing from '../components/settings/SettingsTaskSharing.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -191,6 +192,7 @@ onMounted(() => {
                     <AppearancePicker v-model="appearance" :label="t('settings.appearance.title')" />
                 </div>
             </section>
+            <SettingsArtist :settings="settings" />
             <section class="settings__row" aria-labelledby="settings-library">
                 <h2 id="settings-library" class="settings__label">{{ t('settings.library.title') }}</h2>
                 <div class="settings__control settings__control--inline">

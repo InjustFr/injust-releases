@@ -1,0 +1,110 @@
+{
+    "fact": "Crédits",
+    "menu": "Modifier les crédits…",
+    "title": "Crédits : {song}",
+    "writers": "Auteurs et compositeurs",
+    "others": "Autres crédits",
+    "person": "Personne",
+    "lyrics": "Paroles",
+    "music": "Musique",
+    "share": "Part PHONO",
+    "shareOf": "Part PHONO de {name}",
+    "setShares": "Indiquer les parts PHONO",
+    "total": "Total {total} %",
+    "totalOff": "Les parts font {total} %.",
+    "shareInvalid": "Écris chaque part comme un nombre de 0,01 à 100, comme 50 ou 33,34.",
+    "addWriter": "Ajouter un auteur ou compositeur",
+    "addCredit": "Ajouter un crédit",
+    "remove": "Retirer",
+    "removeOf": "Retirer {name}",
+    "role": {
+        "label": "Rôle",
+        "producer": "Producteur",
+        "performer": "Interprète",
+        "featured": "Artiste invité",
+        "mixing_engineer": "Ingé mix",
+        "mastering_engineer": "Ingé mastering"
+    },
+    "plural": {
+        "producer": "Production",
+        "performer": "Interprètes",
+        "featured": "Invités",
+        "mixing_engineer": "Mix",
+        "mastering_engineer": "Mastering"
+    },
+    "instrument": "Instrument",
+    "instruments": {
+        "vocals": "Chant",
+        "guitar": "Guitare",
+        "bass": "Basse",
+        "drums": "Batterie",
+        "drumProgramming": "Programmation batterie",
+        "keyboards": "Claviers",
+        "synth": "Synthé"
+    },
+    "choosePerson": "Choisis une personne",
+    "noPerson": "Personne ne correspond.",
+    "newPerson": "Nouvelle personne : « {name} »…",
+    "self": "Te créditer…",
+    "selfTitle": "Te créditer",
+    "selfLede": "Les rôles que tu tiens d’habitude. Décoche ce que tu n’as pas fait sur ce titre.",
+    "selfRoles": {
+        "lyrics": "Paroles",
+        "music": "Musique",
+        "producer": "Producteur",
+        "mixing": "Ingé mix",
+        "vocals": "Interprète : Chant",
+        "guitar": "Interprète : Guitare",
+        "bass": "Interprète : Basse",
+        "drumProgramming": "Interprète : Programmation batterie"
+    },
+    "selfApply": "Ajouter ces rôles",
+    "selfWho": "Qui es-tu dans les crédits ?",
+    "selfWhoHelp": "Ton nom crédité et ton nom légal, une fois pour tous les titres.",
+    "sameAs": "Mêmes crédits que…",
+    "sameAsNone": "{song} n’a pas encore de crédits.",
+    "sameAsDone": "Crédits de {song} copiés. Enregistre pour les garder.",
+    "summary": {
+        "both": "Paroles et musique : {names}.",
+        "lyrics": "Paroles : {names}.",
+        "music": "Musique : {names}.",
+        "role": "{role} : {names}.",
+        "performer": "{name} ({instruments})",
+        "share": "{name} ({share} %)",
+        "none": "Personne de crédité pour l’instant."
+    },
+    "toast": {
+        "saved": "Crédits de {song} enregistrés."
+    },
+    "contributor": {
+        "title": "Modifier {name}",
+        "newTitle": "Ajouter une personne",
+        "credited": "Nom crédité",
+        "creditedHelp": "Comme les plateformes l’affichent.",
+        "legal": "Nom légal",
+        "legalHelp": "Prénom et nom, pour DistroKid et la Sacem.",
+        "isSelf": "C’est moi",
+        "member": "Membre Sacem",
+        "ipi": "IPI",
+        "ipiHelp": "9 à 11 chiffres, sur la carte de membre Sacem.",
+        "coad": "COAD",
+        "coadHelp": "Sur les relevés Sacem.",
+        "privacy": "Aucun e-mail ni numéro de téléphone n’est gardé.",
+        "submit": "Enregistrer",
+        "add": "Ajouter",
+        "edit": "Modifier…",
+        "delete": "Supprimer…",
+        "toast": {
+            "added": "{name} ajouté.",
+            "saved": "{name} enregistré.",
+            "deleted": "{name} supprimé."
+        }
+    },
+    "confirm": {
+        "delete": {
+            "title": "Supprimer {name} ?",
+            "body": "{name} est retiré de tes personnes. Les titres gardent leurs autres crédits.",
+            "confirm": "Supprimer"
+        }
+    }
+}

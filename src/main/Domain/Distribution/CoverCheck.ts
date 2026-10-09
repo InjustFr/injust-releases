@@ -33,6 +33,6 @@ export const CoverCheck = {
             return null;
         }
         const size = header.width === null || header.height === null ? null : `${String(header.width)} × ${String(header.height)} px`;
-        return [size, header.format.toUpperCase()].filter((part) => part !== null).join(' · ');
+        return [size, header.format.toUpperCase()].filter((part) => part !== null).join(', ');
     },
 };

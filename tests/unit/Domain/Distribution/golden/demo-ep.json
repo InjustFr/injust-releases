@@ -146,7 +146,7 @@
             "value": {
                 "type": "file",
                 "name": "Artwork.png",
-                "facts": "2000 × 1990 px · PNG"
+                "facts": "2000 × 1990 px, PNG"
             },
             "copy": "Artwork.png",
             "checks": [
@@ -462,7 +462,7 @@
                     "value": {
                         "type": "file",
                         "name": "LSFU - Master 2.WAV",
-                        "facts": "MP3 · 22.05 kHz · 3:34"
+                        "facts": "MP3, 22.05 kHz, 3:34"
                     },
                     "copy": "LSFU - Master 2.WAV",
                     "checks": [

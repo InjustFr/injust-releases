@@ -141,7 +141,7 @@
         "self_taken": "{name} est déjà indiqué comme toi.",
         "invalid_ipi": "Un IPI fait 9 à 11 chiffres, sur la carte de membre Sacem.",
         "invalid_coad": "Un COAD fait jusqu’à 12 chiffres, sur les relevés Sacem.",
-        "credited": "{name} est crédité sur {songs} titres. Retire d’abord ces crédits.",
+        "credited": "Retire d’abord {name} des crédits. Titres crédités : {songs}.",
         "empty_name": "Écris le nom tel que les plateformes l’affichent.",
         "short_legal_name": "Un nom légal fait au moins 3 caractères : prénom et nom."
     },

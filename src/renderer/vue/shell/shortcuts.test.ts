@@ -7,7 +7,7 @@ const lookup = (language: string, key: string): unknown =>
 
 describe('keyboard shortcuts sheet', () => {
     it('lists the groups of the design, each with a translated title', () => {
-        expect(SHORTCUT_GROUPS).toEqual(['everywhere', 'player', 'rows', 'tracklist', 'lists', 'stats']);
+        expect(SHORTCUT_GROUPS).toEqual(['everywhere', 'player', 'rows', 'tracklist', 'lists', 'stats', 'sheet']);
         for (const language of ['en', 'fr']) {
             for (const group of SHORTCUT_GROUPS) {
                 expect(typeof lookup(language, groupTitle(group)), `${language} ${group}`).toBe('string');
@@ -29,6 +29,12 @@ describe('keyboard shortcuts sheet', () => {
         for (const combo of ['⌘1', '⌘2', '⌘3', '⌘4', '⌘5', '⌘,', '⌘N', '⇧⌘N', '⇧⌘I', '⌘L', '⇧⌘B', '⌘F', '⌘/', '⌃⌘S']) {
             expect(combos).toContain(combo);
         }
+    });
+
+    it('lists the release sheet’s keys in their own group: ⌘⌥4, c and Enter', () => {
+        const combos = SHORTCUTS.everywhere.flatMap((shortcut) => shortcut.keys.map((keys) => keys.join('')));
+        expect(combos).toContain('⌘⌥4');
+        expect(SHORTCUTS.sheet.map((shortcut) => shortcut.keys.map((keys) => keys.join('')).join(' '))).toEqual(['c', '↩']);
     });
 
     it('opens on ? without a modifier', () => {

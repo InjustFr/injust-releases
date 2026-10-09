@@ -127,7 +127,7 @@
             "value": {
                 "type": "file",
                 "name": "cover.jpg",
-                "facts": "3000 × 3000 px · JPEG"
+                "facts": "3000 × 3000 px, JPEG"
             },
             "copy": "cover.jpg",
             "edit": {
@@ -207,7 +207,7 @@
                     "state": "ok",
                     "value": {
                         "type": "text",
-                        "text": "SACEM · 00123456789"
+                        "text": "SACEM, 00123456789"
                     },
                     "copy": "00123456789",
                     "edit": {
@@ -359,7 +359,7 @@
                     "value": {
                         "type": "file",
                         "name": "nge-master.wav",
-                        "facts": "WAV · 48 kHz · 24-bit · 3:20"
+                        "facts": "WAV, 48 kHz, 24-bit, 3:20"
                     },
                     "copy": "nge-master.wav",
                     "edit": {
