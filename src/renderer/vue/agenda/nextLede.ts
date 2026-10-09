@@ -1,4 +1,5 @@
-import type { AgendaItemView, DayString, NextView } from '../../../contract/views';
+import type { DayString } from '../../../contract/views';
+import type { DeadlineItem, DeadlineNextView } from './rows';
 
 export type NextLedePart =
     | { key: 'next.lede.empty' }
@@ -8,12 +9,12 @@ export type NextLedePart =
     | { key: 'next.lede.due'; count: number }
     | { key: 'next.lede.dueOnly'; count: number }
     | { key: 'next.lede.nothingElse' }
-    | { key: 'next.lede.quiet'; item: AgendaItemView }
+    | { key: 'next.lede.quiet'; item: DeadlineItem }
     | { key: 'next.lede.nothingDue' };
 
 export type NextState = 'empty' | 'noDates' | 'quiet' | 'busy';
 
-export type NextSource = Pick<NextView, 'today' | 'overdue' | 'thisWeek' | 'nextWeek' | 'later' | 'beyondCount'>;
+export type NextSource = Pick<DeadlineNextView, 'today' | 'overdue' | 'thisWeek' | 'nextWeek' | 'later' | 'beyondCount'>;
 
 export function nextState(view: NextSource, anything: boolean): NextState {
     const listed = view.overdue.length + view.thisWeek.length + view.nextWeek.length + view.later.length;

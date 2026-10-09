@@ -10,6 +10,12 @@ module.exports = {
             to: { pathNot: [main('Domain'), '(^|/)node_modules/ulid/'] },
         },
         {
+            name: 'publishing-is-downstream',
+            severity: 'error',
+            from: { path: main('Domain/(Catalog|Studio|Planning|Library|Preferences|Data|Shared)') },
+            to: { path: main('Domain/Publishing') },
+        },
+        {
             name: 'application-depends-on-domain-and-contract',
             severity: 'error',
             from: { path: main('Application') },

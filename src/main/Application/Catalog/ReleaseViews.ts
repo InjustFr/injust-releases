@@ -26,6 +26,7 @@ import type { Song } from '../../Domain/Studio/Song';
 import { FileLinkViews } from '../Library/FileLinkViews';
 import type { LinkReadings } from '../Library/LinkReader';
 import { PlanViews, type StepReading } from '../Planning/PlanViews';
+import { PublishingViews } from '../Publishing/PublishingViews';
 import { SongViews } from '../Studio/SongViews';
 import type { CatalogIndex } from './CatalogIndex';
 import { releaseRef } from './ReleaseRef';
@@ -46,6 +47,7 @@ const warningView = (warning: ReleaseWarning): WarningView => ({
 export class ReleaseViews {
     private readonly readingsCache = new Map<string, StepReading[]>();
     private readonly warningsCache = new Map<string, ReleaseWarning[]>();
+    private publishingViews: PublishingViews | null = null;
 
     constructor(
         private readonly index: CatalogIndex,
@@ -104,6 +106,7 @@ export class ReleaseViews {
             plan: PlanViews.view(readings, release, today, {
                 files: (stepId) => this.filesOn(LinkTargetType.PlanStep, stepId),
                 shoot: (step) => this.shootNote(step, release),
+                video: (step) => this.publishing().video(release, step),
                 plan: this.index.planOf(release),
             }),
             files: this.filesOn(LinkTargetType.Release, release.id()),
@@ -111,7 +114,12 @@ export class ReleaseViews {
         };
     }
 
-    private shootNote(step: PlanStep, release: Release): ShootNoteView | null {
+    publishing(): PublishingViews {
+        this.publishingViews ??= new PublishingViews(this.index, this.today);
+        return this.publishingViews;
+    }
+
+    shootNote(step: PlanStep, release: Release): ShootNoteView | null {
         const planned = (candidate: Release): PlannedRelease => ({ release: candidate, plan: this.index.planOf(candidate) });
         const parent = this.index.parentOf(release);
         const family = parent === null ? this.index.childrenOf(release) : [parent, ...this.index.childrenOf(parent)];

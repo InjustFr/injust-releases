@@ -1,0 +1,88 @@
+import { Post } from '../../../Domain/Publishing/Post';
+import { PostKey } from '../../../Domain/Publishing/PostKey';
+import { POST_KINDS } from '../../../Domain/Publishing/PostKind';
+import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
+import { Day } from '../../../Domain/Shared/Day';
+import { NotFound, NotFoundSubject } from '../../../Domain/Shared/Exception/NotFound';
+import type { Id } from '../../../Domain/Shared/Id';
+import { Instant } from '../../../Domain/Shared/Instant';
+import type { PostRow } from './Rows';
+import { RowValues } from './RowValues';
+import type { SqliteDatabase } from './SqliteDatabase';
+
+const POST_SELECT = 'SELECT id, slot, day, moved, song_id, kind, title, notes, status, completed_at, created_at, updated_at FROM posts';
+
+const postOf = (row: PostRow): Post =>
+    Post.restore({
+        id: row.id as Id<'Post'>,
+        slot: row.slot === null ? null : PostKey.parse(row.slot),
+        day: Day.of(row.day),
+        moved: row.moved === 1,
+        songId: row.song_id as Id<'Song'> | null,
+        kind: RowValues.oneOf(row.kind, POST_KINDS, 'post kind'),
+        title: row.title,
+        notes: row.notes,
+        status: RowValues.workStatus(row.status),
+        completedAt: RowValues.instantOrNull(row.completed_at),
+        createdAt: Instant.of(row.created_at),
+        updatedAt: Instant.of(row.updated_at),
+    });
+
+export class SqlitePostRepository implements PostRepository {
+    constructor(private readonly database: SqliteDatabase) {}
+
+    get(id: Id<'Post'>): Post {
+        const row = this.database.get<PostRow>(`${POST_SELECT} WHERE id = :id`, { id });
+        if (row === undefined) {
+            throw new NotFound(NotFoundSubject.Post, id);
+        }
+        return postOf(row);
+    }
+
+    bySlot(key: PostKey): Post | null {
+        const row = this.database.get<PostRow>(`${POST_SELECT} WHERE slot = :slot`, { slot: key.toString() });
+        return row === undefined ? null : postOf(row);
+    }
+
+    add(post: Post): void {
+        this.database.run(
+            `INSERT INTO posts (id, slot, day, moved, song_id, kind, title, notes, status, completed_at, created_at, updated_at)
+                VALUES (:id, :slot, :day, :moved, :songId, :kind, :title, :notes, :status, :completedAt, :createdAt, :updatedAt)`,
+            this.params(post),
+        );
+    }
+
+    save(post: Post): void {
+        this.database.run(
+            `UPDATE posts SET slot = :slot, day = :day, moved = :moved, song_id = :songId, kind = :kind, title = :title, notes = :notes,
+                status = :status, completed_at = :completedAt, created_at = :createdAt, updated_at = :updatedAt WHERE id = :id`,
+            this.params(post),
+        );
+    }
+
+    remove(id: Id<'Post'>): void {
+        this.database.run('DELETE FROM posts WHERE id = :id', { id });
+    }
+
+    all(): Post[] {
+        return this.database.all<PostRow>(`${POST_SELECT} ORDER BY day, created_at, id`).map(postOf);
+    }
+
+    private params(post: Post): Record<string, string | number | null> {
+        const data = post.toState();
+        return {
+            id: data.id,
+            slot: data.slot?.toString() ?? null,
+            day: data.day.toString(),
+            moved: data.moved ? 1 : 0,
+            songId: data.songId,
+            kind: data.kind,
+            title: data.title,
+            notes: data.notes,
+            status: data.status,
+            completedAt: data.completedAt?.toString() ?? null,
+            createdAt: data.createdAt.toString(),
+            updatedAt: data.updatedAt.toString(),
+        };
+    }
+}

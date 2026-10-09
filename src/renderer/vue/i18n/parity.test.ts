@@ -27,6 +27,15 @@ describe('i18n', () => {
         expect(Object.keys(en).length).toBeGreaterThan(100);
     });
 
+    it('loads the catalogues shared with main from src/contract/catalogues', () => {
+        for (const language of ['en', 'fr']) {
+            const namespaces = MESSAGES[language] ?? {};
+            expect(Object.keys(namespaces['postKinds'] ?? {}), language).toHaveLength(23);
+            expect(namespaces['steps'], language).toBeDefined();
+            expect(namespaces['stages'], language).toBeDefined();
+        }
+    });
+
     it('has the same keys in English and French', () => {
         expect(Object.keys(fr).sort()).toEqual(Object.keys(en).sort());
     });

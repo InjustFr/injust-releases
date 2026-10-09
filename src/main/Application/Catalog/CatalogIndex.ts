@@ -5,6 +5,12 @@ import { LinkTargetType, type LinkTarget } from '../../Domain/Library/LinkTarget
 import { ReleaseOrder } from '../../Domain/Catalog/ReleaseOrder';
 import { NeededBy, type NeededByDay, type NeededByDays } from '../../Domain/Planning/NeededBy';
 import { Plan } from '../../Domain/Planning/Plan';
+import type { PublishingSettings } from '../../Domain/Preferences/PublishingSettings';
+import type { Post } from '../../Domain/Publishing/Post';
+import type { PublishingPlan } from '../../Domain/Publishing/PublishingPlan';
+import { HORIZON_DAYS } from '../../Domain/Publishing/PublishingConstants';
+import { PublishingPlanner } from '../../Domain/Publishing/PublishingPlanner';
+import type { SongPromotion } from '../../Domain/Publishing/SongPromotion';
 import type { Day } from '../../Domain/Shared/Day';
 import { NotFound, NotFoundSubject } from '../../Domain/Shared/Exception/NotFound';
 import type { Id } from '../../Domain/Shared/Id';
@@ -35,6 +41,11 @@ export class CatalogIndex {
     private readonly rootsById: ReadonlyMap<string, LibraryRoot>;
     private readonly rootList: readonly LibraryRoot[];
     private neededByCache: { today: Day; days: NeededByDays } | null = null;
+    private publishingCache: { today: Day; plan: PublishingPlan } | null = null;
+    private readonly records: readonly Post[];
+    private readonly promotions: ReadonlyMap<string, SongPromotion>;
+    readonly publishingSettings: PublishingSettings;
+    readonly zone: string;
 
     constructor(snapshot: CatalogSnapshot) {
         this.ordered = [...snapshot.releases].sort(ReleaseOrder.byDate);
@@ -42,6 +53,10 @@ export class CatalogIndex {
         this.songList = snapshot.songs;
         this.songsById = new Map(snapshot.songs.map((song) => [song.id(), song]));
         this.plansByRelease = new Map(snapshot.plans.map((plan) => [plan.releaseId(), plan]));
+        this.records = snapshot.posts;
+        this.promotions = new Map(snapshot.promotions.map((promotion) => [promotion.songId(), promotion]));
+        this.publishingSettings = snapshot.publishing;
+        this.zone = snapshot.zone;
         this.linksById = new Map(snapshot.links.map((link) => [link.id(), link]));
         this.rootList = snapshot.roots;
         this.rootsById = new Map(snapshot.roots.map((root) => [root.id(), root]));
@@ -91,6 +106,40 @@ export class CatalogIndex {
             this.neededByCache = cache;
         }
         return cache.days.get(songId) ?? [];
+    }
+
+    findSong(id: Id<'Song'>): Song | null {
+        return this.songsById.get(id) ?? null;
+    }
+
+    publishing(today: Day): PublishingPlan {
+        let cache = this.publishingCache;
+        if (cache?.today.equals(today) !== true) {
+            cache = {
+                today,
+                plan: PublishingPlanner.plan({
+                    today,
+                    until: today.plus(HORIZON_DAYS),
+                    zone: this.zone,
+                    settings: this.publishingSettings,
+                    releases: this.ordered,
+                    plans: this.plansByRelease,
+                    songs: this.songList,
+                    promotions: this.promotions,
+                    records: this.records,
+                }),
+            };
+            this.publishingCache = cache;
+        }
+        return cache.plan;
+    }
+
+    promotionOf(songId: Id<'Song'>): SongPromotion | null {
+        return this.promotions.get(songId) ?? null;
+    }
+
+    posts(): readonly Post[] {
+        return this.records;
     }
 
     parentOf(release: Release): Release | null {

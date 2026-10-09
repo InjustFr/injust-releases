@@ -1,0 +1,35 @@
+import * as v from 'valibot';
+import type { EditPostHandler } from '../../../Application/Publishing/EditPost/EditPostHandler';
+import { PostKey } from '../../../Domain/Publishing/PostKey';
+import { POST_KINDS } from '../../../Domain/Publishing/PostKind';
+import { POST_NOTES_MAX, POST_TITLE_MAX } from '../../../Domain/Publishing/PublishingConstants';
+import { idOf } from '../../../Domain/Shared/Id';
+import { WORK_STATUSES } from '../../../Domain/Shared/WorkStatus';
+import type { Channel } from '../Channel';
+import { DayParameter } from '../DayParameter';
+import { defineChannel } from '../defineChannel';
+import { choice, day, id, object, postKey, text } from '../Payload';
+
+export const editPostChannel = (handler: EditPostHandler): Channel<'edit-post'> =>
+    defineChannel({
+        name: 'edit-post',
+        schema: object({
+            key: postKey(),
+            songId: v.nullable(id()),
+            kind: choice(POST_KINDS),
+            title: v.nullable(text(POST_TITLE_MAX)),
+            notes: v.nullable(text(POST_NOTES_MAX)),
+            day: v.optional(day()),
+            status: v.optional(choice(WORK_STATUSES)),
+        }),
+        run: (input) =>
+            handler.handle({
+                key: PostKey.parse(input.key),
+                songId: input.songId === null ? null : idOf(input.songId),
+                kind: input.kind,
+                title: input.title,
+                notes: input.notes,
+                day: input.day === undefined ? null : DayParameter.of(input.day),
+                status: input.status ?? null,
+            }),
+    });

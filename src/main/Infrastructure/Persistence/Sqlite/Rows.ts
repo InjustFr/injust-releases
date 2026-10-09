@@ -6,6 +6,34 @@ export interface PreferencesRow {
     last_backup_at: string | null;
     last_backup_error: string | null;
     onboarded_at: string | null;
+    post_every_days: number;
+    posts_day_before: number;
+    posts_release_day: number;
+    posts_day_after: number;
+    post_platforms: string;
+}
+
+export interface PromotionMarkRow {
+    id: string;
+    song_id: string;
+    day: string;
+    mark: string;
+    created_at: string;
+}
+
+export interface PostRow {
+    id: string;
+    slot: string | null;
+    day: string;
+    moved: number;
+    song_id: string | null;
+    kind: string;
+    title: string | null;
+    notes: string | null;
+    status: string;
+    completed_at: string | null;
+    created_at: string;
+    updated_at: string;
 }
 
 export interface SongRow {

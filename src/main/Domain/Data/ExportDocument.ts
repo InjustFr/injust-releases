@@ -9,7 +9,7 @@ export type ExportTables = Readonly<Record<string, readonly ExportRow[]>>;
 
 export interface ExportShape {
     readonly latestSchemaVersion: number;
-    readonly tables: readonly string[];
+    tablesAt(version: number): readonly string[];
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -50,11 +50,12 @@ export class ExportDocument {
         }
         const given = raw['tables'];
         const names = Object.keys(given);
-        if (names.length !== shape.tables.length || shape.tables.some((table) => !names.includes(table))) {
+        const expected = shape.tablesAt(version);
+        if (names.length !== expected.length || expected.some((table) => !names.includes(table))) {
             throw new NotAnExport(name);
         }
         const tables: Record<string, ExportRow[]> = {};
-        for (const table of shape.tables) {
+        for (const table of expected) {
             tables[table] = rowsOf(given[table], name);
         }
         const appVersion = typeof raw['appVersion'] === 'string' ? raw['appVersion'] : null;

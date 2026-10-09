@@ -1,4 +1,4 @@
-export type NavigationTarget = '/next' | '/releases' | '/songs' | '/library' | '/settings' | '/credits';
+export type NavigationTarget = '/next' | '/releases' | '/songs' | '/publishing' | '/library' | '/settings' | '/credits';
 
 export type MenuCommand =
     | 'new-song'

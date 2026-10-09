@@ -3,7 +3,7 @@ export interface MessageTree {
 }
 export type Messages = Record<string, Record<string, MessageTree>>;
 
-const NAMESPACE_FILE = /^\.\/([a-z]{2})\/([a-zA-Z]+)\.json$/;
+const NAMESPACE_FILE = /\/([a-z]{2})\/([a-zA-Z]+)\.json$/;
 
 export function collectMessages(files: Readonly<Record<string, MessageTree>>): Messages {
     const messages: Messages = {};

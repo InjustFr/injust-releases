@@ -5,7 +5,9 @@ import type {
     PlanStepView,
     PlanView,
     ShootNoteView,
+    StepVideoView,
     TemplateUpdateStepView,
+    VideoMissing,
 } from '../../../contract/views';
 import type { Release } from '../../Domain/Catalog/Release';
 import { Deadlines } from '../../Domain/Planning/Deadlines';
@@ -14,6 +16,7 @@ import { GateEvaluator, type GateContext, type GateResult } from '../../Domain/P
 import type { Plan } from '../../Domain/Planning/Plan';
 import type { PlanStep } from '../../Domain/Planning/PlanStep';
 import { PlanTemplates } from '../../Domain/Planning/Template/PlanTemplates';
+import { StepPosts } from '../../Domain/Publishing/StepPosts';
 import type { Day } from '../../Domain/Shared/Day';
 import { WorkStatuses, type WorkStatus } from '../../Domain/Shared/WorkStatus';
 import { releaseRef } from '../Catalog/ReleaseRef';
@@ -48,13 +51,26 @@ export type StepFiles = (stepId: string) => FileLinkView[];
 
 export type StepShoot = (step: PlanStep) => ShootNoteView | null;
 
+export type StepVideo = (step: PlanStep) => StepVideoView | null;
+
 export interface PlanExtras {
     readonly files: StepFiles;
     readonly shoot: StepShoot;
+    readonly video: StepVideo;
     readonly plan: Plan | null;
 }
 
-const NO_EXTRAS: PlanExtras = { files: () => [], shoot: () => null, plan: null };
+const NO_EXTRAS: PlanExtras = { files: () => [], shoot: () => null, video: () => null, plan: null };
+
+function videoMissing(step: PlanStep, release: Release, deadline: Day | null): VideoMissing | null {
+    if (StepPosts.kindOf(step.key()) === null) {
+        return null;
+    }
+    if (release.tracks().length === 0) {
+        return 'no_tracks';
+    }
+    return deadline === null ? 'no_date' : null;
+}
 
 function templateUpdate(plan: Plan, release: Release, today: Day): PlanView['templateUpdate'] {
     const releaseOn = release.releaseOn();
@@ -96,6 +112,8 @@ function stepView(reading: StepReading, release: Release, today: Day, extras: Pl
         gate: reading.gate === null ? null : gateView(reading.gate, today),
         files: extras.files(step.id()),
         shoot: extras.shoot(step),
+        video: extras.video(step),
+        videoMissing: videoMissing(step, release, reading.deadline),
     };
 }
 

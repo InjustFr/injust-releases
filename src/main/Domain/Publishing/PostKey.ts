@@ -1,0 +1,78 @@
+import { Day } from '../Shared/Day';
+import { isId, type Id } from '../Shared/Id';
+import { PostOrigin } from './PostOrigin';
+
+const RHYTHM = /^r:(\d{4}-\d{2}-\d{2})$/;
+const WEEK = /^w:([0-9A-HJKMNP-TV-Z]{26}):(-1|0|1):([0-2])$/;
+const STEP = /^s:([0-9A-HJKMNP-TV-Z]{26})$/;
+
+export type WeekOffset = -1 | 0 | 1;
+
+export class PostKey {
+    private constructor(
+        readonly origin: PostOrigin,
+        private readonly raw: string,
+    ) {}
+
+    static rhythm(day: Day): PostKey {
+        return new PostKey(PostOrigin.Rhythm, `r:${day.toString()}`);
+    }
+
+    static week(releaseId: Id<'Release'>, offset: WeekOffset, n: number): PostKey {
+        if (!Number.isInteger(n) || n < 0 || n > 2) {
+            throw new RangeError(`Not a release-week post number: ${String(n)}`);
+        }
+        return new PostKey(PostOrigin.Week, `w:${releaseId}:${String(offset)}:${String(n)}`);
+    }
+
+    static step(stepId: Id<'PlanStep'>): PostKey {
+        return new PostKey(PostOrigin.Step, `s:${stepId}`);
+    }
+
+    static added(postId: Id<'Post'>): PostKey {
+        return new PostKey(PostOrigin.Added, postId);
+    }
+
+    static parse(raw: string): PostKey {
+        const rhythm = RHYTHM.exec(raw);
+        if (rhythm !== null) {
+            return PostKey.rhythm(Day.of(rhythm[1] ?? ''));
+        }
+        const week = WEEK.exec(raw);
+        if (week !== null && isId(week[1] ?? '')) {
+            return new PostKey(PostOrigin.Week, raw);
+        }
+        const step = STEP.exec(raw);
+        if (step !== null && isId(step[1] ?? '')) {
+            return new PostKey(PostOrigin.Step, raw);
+        }
+        if (isId(raw)) {
+            return new PostKey(PostOrigin.Added, raw);
+        }
+        throw new RangeError(`Not a post key: ${raw}`);
+    }
+
+    releaseId(): Id<'Release'> | null {
+        return this.origin === PostOrigin.Week ? (this.raw.split(':')[1] as Id<'Release'>) : null;
+    }
+
+    stepId(): Id<'PlanStep'> | null {
+        return this.origin === PostOrigin.Step ? (this.raw.slice(2) as Id<'PlanStep'>) : null;
+    }
+
+    isSlot(): boolean {
+        return this.origin === PostOrigin.Rhythm || this.origin === PostOrigin.Week;
+    }
+
+    isWeek(): boolean {
+        return this.origin === PostOrigin.Week;
+    }
+
+    equals(other: PostKey): boolean {
+        return this.raw === other.raw;
+    }
+
+    toString(): string {
+        return this.raw;
+    }
+}

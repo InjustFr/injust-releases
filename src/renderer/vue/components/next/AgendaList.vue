@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { AgendaItemView, DayString, WorkStatus } from '../../../../contract/views';
+import type { DayString, WorkStatus } from '../../../../contract/views';
 import AgendaRow from './AgendaRow.vue';
-import { itemKey, type AgendaRowModel, type StepItem } from '../../agenda/rows';
+import { itemKey, type AgendaRowModel, type DeadlineItem, type StepItem } from '../../agenda/rows';
 import type { Ink } from '../../songs/ink';
 
 export interface AgendaContext {
@@ -15,9 +15,9 @@ export interface AgendaContext {
 defineProps<{ rows: readonly AgendaRowModel[]; context: AgendaContext }>();
 
 const emit = defineEmits<{
-    tick: [item: AgendaItemView];
-    untick: [item: AgendaItemView];
-    status: [item: AgendaItemView, status: WorkStatus];
+    tick: [item: DeadlineItem];
+    untick: [item: DeadlineItem];
+    status: [item: DeadlineItem, status: WorkStatus];
     link: [item: StepItem];
     focused: [key: string];
 }>();

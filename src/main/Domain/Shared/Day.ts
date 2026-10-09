@@ -48,6 +48,10 @@ export class Day {
         return new Day(this.epochDay + days);
     }
 
+    epochDays(): number {
+        return this.epochDay;
+    }
+
     daysUntil(other: Day): number {
         return other.epochDay - this.epochDay;
     }

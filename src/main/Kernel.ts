@@ -1,4 +1,26 @@
 import { join } from 'node:path';
+import { ConfigurePublishingHandler } from './Application/Preferences/ConfigurePublishing/ConfigurePublishingHandler';
+import { AddPostHandler } from './Application/Publishing/AddPost/AddPostHandler';
+import { DeletePostHandler } from './Application/Publishing/DeletePost/DeletePostHandler';
+import { EditPostHandler } from './Application/Publishing/EditPost/EditPostHandler';
+import { MovePostHandler } from './Application/Publishing/MovePost/MovePostHandler';
+import { ResetPostHandler } from './Application/Publishing/ResetPost/ResetPostHandler';
+import { SetPostStatusHandler } from './Application/Publishing/SetPostStatus/SetPostStatusHandler';
+import { ShowPublishingHandler } from './Application/Publishing/ShowPublishing/ShowPublishingHandler';
+import { StartPromotionHandler } from './Application/Publishing/StartPromotion/StartPromotionHandler';
+import { StopPromotionHandler } from './Application/Publishing/StopPromotion/StopPromotionHandler';
+import { SqlitePostRepository } from './Infrastructure/Persistence/Sqlite/SqlitePostRepository';
+import { SqliteSongPromotionRepository } from './Infrastructure/Persistence/Sqlite/SqliteSongPromotionRepository';
+import { configurePublishingChannel } from './Presentation/Ipc/Preferences/ConfigurePublishingChannel';
+import { addPostChannel } from './Presentation/Ipc/Publishing/AddPostChannel';
+import { deletePostChannel } from './Presentation/Ipc/Publishing/DeletePostChannel';
+import { editPostChannel } from './Presentation/Ipc/Publishing/EditPostChannel';
+import { movePostChannel } from './Presentation/Ipc/Publishing/MovePostChannel';
+import { resetPostChannel } from './Presentation/Ipc/Publishing/ResetPostChannel';
+import { setPostStatusChannel } from './Presentation/Ipc/Publishing/SetPostStatusChannel';
+import { showPublishingChannel } from './Presentation/Ipc/Publishing/ShowPublishingChannel';
+import { startPromotionChannel } from './Presentation/Ipc/Publishing/StartPromotionChannel';
+import { stopPromotionChannel } from './Presentation/Ipc/Publishing/StopPromotionChannel';
 import type { Licence } from '../contract/channels';
 import type { BootNoticeView } from '../contract/views';
 import type { AppInfo, Versions } from './Application/AppInfo';
@@ -282,6 +304,16 @@ export interface KernelHandlers {
     restoreFromExport: RestoreFromExportHandler;
     resolveLinkedFile: ResolveLinkedFileHandler;
     openLinkedMedia: OpenLinkedMediaHandler;
+    showPublishing: ShowPublishingHandler;
+    startPromotion: StartPromotionHandler;
+    stopPromotion: StopPromotionHandler;
+    setPostStatus: SetPostStatusHandler;
+    editPost: EditPostHandler;
+    movePost: MovePostHandler;
+    addPost: AddPostHandler;
+    deletePost: DeletePostHandler;
+    resetPost: ResetPostHandler;
+    configurePublishing: ConfigurePublishingHandler;
 }
 
 export class Kernel {
@@ -332,7 +364,10 @@ export class Kernel {
         const songLinks = new SqliteSongLinks(linkPaths);
         const links = new SqliteFileLinkRepository(database);
         const roots = new SqliteLibraryRootRepository(database);
-        const catalog = new SqliteCatalogReader(releases, songs, plans, links, roots);
+        const posts = new SqlitePostRepository(database);
+        const promotions = new SqliteSongPromotionRepository(database);
+        const catalog = new SqliteCatalogReader(releases, songs, plans, links, roots, posts, promotions, preferences, config.clock);
+        const showPublishing = new ShowPublishingHandler(catalog, today);
         const fileSystem = new NodeFileSystem();
         const probe = new CachedFileProbe(fileSystem, config.clock);
         const reader = new LinkReader(probe, config.urlSchemes, config.home);
@@ -440,6 +475,16 @@ export class Kernel {
             restoreFromExport: Kernel.restoreHandler(config),
             resolveLinkedFile,
             openLinkedMedia: new OpenLinkedMediaHandler(links, roots, new NodeMediaSource()),
+            showPublishing,
+            startPromotion: new StartPromotionHandler(catalog, promotions, transaction, today, showPublishing),
+            stopPromotion: new StopPromotionHandler(catalog, promotions, transaction, today, showPublishing),
+            setPostStatus: new SetPostStatusHandler(catalog, posts, transaction, today, showPublishing),
+            editPost: new EditPostHandler(catalog, posts, transaction, today, showPublishing),
+            movePost: new MovePostHandler(catalog, posts, transaction, today, showPublishing),
+            addPost: new AddPostHandler(songs, posts, transaction, today, showPublishing),
+            deletePost: new DeletePostHandler(catalog, posts, transaction, today, showPublishing),
+            resetPost: new ResetPostHandler(posts, transaction, showPublishing),
+            configurePublishing: new ConfigurePublishingHandler(preferences, transaction, showSettings),
         };
 
         const channels: AnyChannel[] = [
@@ -518,6 +563,16 @@ export class Kernel {
             showContextMenuChannel(native.contextMenu),
             showLibraryRootChannel(handlers.resolveLibraryRoot, native.shell),
             setPageContextChannel(native.menu),
+            showPublishingChannel(handlers.showPublishing),
+            startPromotionChannel(handlers.startPromotion),
+            stopPromotionChannel(handlers.stopPromotion),
+            setPostStatusChannel(handlers.setPostStatus),
+            editPostChannel(handlers.editPost),
+            movePostChannel(handlers.movePost),
+            addPostChannel(handlers.addPost),
+            deletePostChannel(handlers.deletePost),
+            resetPostChannel(handlers.resetPost),
+            configurePublishingChannel(handlers.configurePublishing),
         ];
 
         const windowState = new JsonWindowStateStore(join(config.userDataDir, 'window-state.json'));

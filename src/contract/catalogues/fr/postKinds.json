@@ -1,0 +1,94 @@
+{
+    "cover_reveal": {
+        "name": "Dévoilement de la pochette",
+        "how": "La pochette avec un lent zoom avant, la date et « pré-sauvegarde, lien en bio » à l’écran. 7 à 12 s."
+    },
+    "teaser_snippet": {
+        "name": "Teaser",
+        "how": "Les 10 à 15 s les plus fortes du master sur des plans de jeu ou d’ambiance."
+    },
+    "presave_push": {
+        "name": "Appel à la pré-sauvegarde",
+        "how": "Un clip accrocheur avec « pré-sauvegarde, lien en bio » à l’écran, et une story avec le sticker lien. 10 à 20 s."
+    },
+    "countdown": {
+        "name": "Compte à rebours",
+        "how": "Toi face caméra, ou l’accroche, avec « J−3 » ou « demain ». 7 à 15 s."
+    },
+    "song_story": {
+        "name": "L’histoire du morceau",
+        "how": "D’où vient le morceau, raconté face caméra avec les sous-titres incrustés. C’est aussi ton Clip Spotify. 20 à 45 s."
+    },
+    "studio_bts": {
+        "name": "Coulisses en studio",
+        "how": "Des prises, la session Logic et la pièce, filmées pendant une session d’enregistrement. 10 à 30 s."
+    },
+    "layer_breakdown": {
+        "name": "Le morceau couche par couche",
+        "how": "La batterie en solo, puis la basse, les guitares et la voix dans la session Logic, en capture d’écran. 20 à 40 s."
+    },
+    "guitar_playthrough": {
+        "name": "Playthrough guitare",
+        "how": "Une prise complète sur le master : plan large et mains. 20 à 45 s."
+    },
+    "bass_playthrough": {
+        "name": "Playthrough basse",
+        "how": "Une prise complète de basse sur le master : plan large et mains. 20 à 45 s."
+    },
+    "vocal_take": {
+        "name": "Prise de voix, clair et scream",
+        "how": "Le refrain ou un passage scream au micro, calé sur le master. 10 à 30 s."
+    },
+    "tone_clip": {
+        "name": "Clip de son (Neural DSP)",
+        "how": "Le même riff en DI, puis à travers le preset Neural DSP, plugin à l’écran. 15 à 30 s."
+    },
+    "gear_setup": {
+        "name": "Setup et matos",
+        "how": "Un lent panoramique ou des photos du setup sur un extrait du morceau. 7 à 15 s."
+    },
+    "audio_snippet": {
+        "name": "Extrait audio",
+        "how": "15 à 30 s du master sur une photo, la pochette ou le setup."
+    },
+    "mood_broll": {
+        "name": "Clip d’ambiance",
+        "how": "Des plans cinématographiques tirés du brief visuel, montés sur le moment le plus lourd. 7 à 15 s."
+    },
+    "lyric_clip": {
+        "name": "Clip paroles",
+        "how": "Les paroles du refrain à l’écran sur des plans d’ambiance ou de jeu. 10 à 20 s."
+    },
+    "out_now": {
+        "name": "C’est sorti",
+        "how": "L’accroche la plus forte avec « disponible » à l’écran, avec le son officiel dès qu’il est en ligne. 10 à 20 s."
+    },
+    "tracklist_montage": {
+        "name": "Titre par titre",
+        "how": "Trois à cinq secondes de chaque titre, avec les titres à l’écran. 20 à 40 s."
+    },
+    "performance": {
+        "name": "Performance",
+        "how": "Une performance du refrain façon live, guitare et voix. 20 à 45 s."
+    },
+    "stripped_version": {
+        "name": "Version dépouillée",
+        "how": "Le refrain en guitare claire ou acoustique et voix. 30 à 60 s."
+    },
+    "how_to_play": {
+        "name": "Apprends le riff",
+        "how": "Gros plan sur le manche, lent puis à vitesse réelle, tablature à l’écran. 30 à 60 s."
+    },
+    "blooper": {
+        "name": "Bêtisier",
+        "how": "Les prises ratées gardées de chaque tournage et session. 7 à 20 s."
+    },
+    "reaction_stitch": {
+        "name": "Réponse, duo ou collage",
+        "how": "Une réponse vidéo à un commentaire, ou un duo ou un collage d’une vidéo qui utilise ton son. 15 à 45 s."
+    },
+    "milestone": {
+        "name": "Cap franchi",
+        "how": "Un ajout en playlist ou une Promo Card Spotify, avec un court merci. 7 à 15 s."
+    }
+}

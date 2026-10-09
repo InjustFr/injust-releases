@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BackupPolicy } from '../../../../src/main/Domain/Preferences/BackupPolicy';
 import { BackupNotConfigured } from '../../../../src/main/Domain/Preferences/Exception/BackupNotConfigured';
 import { Preferences, type PreferencesState } from '../../../../src/main/Domain/Preferences/Preferences';
+import { PublishingSettings } from '../../../../src/main/Domain/Preferences/PublishingSettings';
 import { Instant } from '../../../../src/main/Domain/Shared/Instant';
 
 const defaults = (overrides: Partial<PreferencesState> = {}): Preferences =>
@@ -12,6 +13,7 @@ const defaults = (overrides: Partial<PreferencesState> = {}): Preferences =>
         lastBackupAt: null,
         lastBackupError: null,
         onboardedAt: null,
+        publishing: PublishingSettings.defaults(),
         ...overrides,
     });
 

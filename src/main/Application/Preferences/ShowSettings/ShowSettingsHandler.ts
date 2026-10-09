@@ -5,6 +5,7 @@ import type { AppInfo } from '../../AppInfo';
 import type { SystemLanguages } from '../../SystemLanguages';
 import type { DatabaseFacts } from '../../Data/DatabaseFacts';
 import type { Today } from '../../Today';
+import { settingsView } from '../../Publishing/PublishingViews';
 import { EffectiveLanguage } from '../EffectiveLanguage';
 import type { ShowSessionHandler } from '../ShowSession/ShowSessionHandler';
 
@@ -39,6 +40,7 @@ export class ShowSettingsHandler {
                 sizeBytes: this.database.sizeBytes(),
                 schemaVersion: this.database.schemaVersion(),
             },
+            publishing: settingsView(preferences.publishing()),
             versions: { ...this.app.versions },
             dataFolder: this.app.userDataDir,
         };

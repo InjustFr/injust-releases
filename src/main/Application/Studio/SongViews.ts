@@ -1,4 +1,12 @@
-import type { FileLinkView, NeededByView, SongDetailView, SongSummaryView, StageView } from '../../../contract/views';
+import type {
+    FileLinkView,
+    NeededByView,
+    PostView,
+    PromotedSongView,
+    SongDetailView,
+    SongSummaryView,
+    StageView,
+} from '../../../contract/views';
 import type { Release } from '../../Domain/Catalog/Release';
 import type { FileLink } from '../../Domain/Library/FileLink';
 import { LinkTargetType } from '../../Domain/Library/LinkTarget';
@@ -11,6 +19,11 @@ import type { Stage } from '../../Domain/Studio/Stage';
 import { releaseRef } from '../Catalog/ReleaseRef';
 import { FileLinkViews } from '../Library/FileLinkViews';
 import type { LinkReadings } from '../Library/LinkReader';
+
+export interface SongPromotionViews {
+    readonly promotion: PromotedSongView;
+    readonly posts: PostView[];
+}
 
 export interface SongFiles {
     readonly links: readonly FileLink[];
@@ -87,6 +100,7 @@ export const SongViews = {
         releases: readonly Release[],
         today: Day,
         neededBy: readonly NeededByDay[],
+        promotion: SongPromotionViews,
         files: SongFiles = NO_FILES,
     ): SongDetailView {
         const traits = song.traits();
@@ -125,6 +139,8 @@ export const SongViews = {
                 files.home,
             ),
             finalMasterId: finalId,
+            promotion: promotion.promotion,
+            posts: promotion.posts,
         };
     },
 };

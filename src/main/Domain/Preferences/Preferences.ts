@@ -2,6 +2,7 @@ import type { Instant } from '../Shared/Instant';
 import type { Appearance } from './Appearance';
 import { BackupPolicy } from './BackupPolicy';
 import type { Language } from './Language';
+import type { PublishingSettings } from './PublishingSettings';
 
 export const BACKUP_ERROR_MAX = 500;
 
@@ -12,6 +13,7 @@ export interface PreferencesState {
     lastBackupAt: Instant | null;
     lastBackupError: string | null;
     onboardedAt: Instant | null;
+    publishing: PublishingSettings;
 }
 
 export class Preferences {
@@ -45,6 +47,10 @@ export class Preferences {
         return this.state.lastBackupError;
     }
 
+    publishing(): PublishingSettings {
+        return this.state.publishing;
+    }
+
     isOnboarded(): boolean {
         return this.state.onboardedAt !== null;
     }
@@ -75,6 +81,10 @@ export class Preferences {
 
     recordBackupFailure(at: Instant, message: string): void {
         this.state = { ...this.state, lastBackupAt: at, lastBackupError: Array.from(message.trim()).slice(0, BACKUP_ERROR_MAX).join('') };
+    }
+
+    publishWith(settings: PublishingSettings): void {
+        this.state = { ...this.state, publishing: settings };
     }
 
     completeOnboarding(now: Instant): void {

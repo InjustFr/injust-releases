@@ -1,7 +1,24 @@
-import type { AgendaItemView } from '../../../contract/views';
+import type { AgendaItemView, NextView } from '../../../contract/views';
 
+export type DeadlineItem = Exclude<AgendaItemView, { kind: 'post' }>;
 export type StepItem = Extract<AgendaItemView, { kind: 'step' }>;
 export type StageItem = Extract<AgendaItemView, { kind: 'stage' }>;
+
+type Buckets = 'overdue' | 'thisWeek' | 'nextWeek' | 'later';
+
+export type DeadlineNextView = Omit<NextView, Buckets> & Record<Buckets, DeadlineItem[]>;
+
+const deadlines = (items: readonly AgendaItemView[]): DeadlineItem[] => items.filter((item): item is DeadlineItem => item.kind !== 'post');
+
+export function deadlinesOnly(view: NextView): DeadlineNextView {
+    return {
+        ...view,
+        overdue: deadlines(view.overdue),
+        thisWeek: deadlines(view.thisWeek),
+        nextWeek: deadlines(view.nextWeek),
+        later: deadlines(view.later),
+    };
+}
 
 export type AgendaRowModel = { kind: 'step'; item: StepItem; nested: StageItem[] } | { kind: 'stage'; item: StageItem };
 
@@ -11,7 +28,7 @@ const holds = (step: StepItem, stage: StageItem): boolean =>
     step.release.id === stage.release.id &&
     step.deadline === stage.deadline;
 
-export function agendaRows(items: readonly AgendaItemView[]): AgendaRowModel[] {
+export function agendaRows(items: readonly DeadlineItem[]): AgendaRowModel[] {
     const steps = items.filter((item): item is StepItem => item.kind === 'step');
     const stages = items.filter((item): item is StageItem => item.kind === 'stage');
     const gateOf = new Map<string, string>();
@@ -29,6 +46,6 @@ export function agendaRows(items: readonly AgendaItemView[]): AgendaRowModel[] {
     });
 }
 
-export function itemKey(item: AgendaItemView): string {
+export function itemKey(item: DeadlineItem): string {
     return `${item.kind}:${item.id}`;
 }

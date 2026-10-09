@@ -107,6 +107,8 @@ describe('Backups, export and restore', () => {
                 'tracks',
                 'plan_steps',
                 'file_links',
+                'promotion_marks',
+                'posts',
                 'preferences',
             ]);
             expect(document.tables['songs']?.map((row) => row['title'])).toEqual(['Break Me']);

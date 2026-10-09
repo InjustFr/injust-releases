@@ -8,7 +8,7 @@ import { NodeExportReader } from '../Backup/NodeExportReader';
 import { JsonPendingRestore } from './JsonPendingRestore';
 import { DatabaseDamaged } from './Sqlite/Exception/DatabaseDamaged';
 import { RestoreBrokeIntegrity } from './Sqlite/Exception/RestoreBrokeIntegrity';
-import { EXPORT_SHAPE, EXPORT_TABLES, ExportTables } from './Sqlite/ExportTables';
+import { EXPORT_SHAPE, ExportTables } from './Sqlite/ExportTables';
 import { Migrator } from './Sqlite/Migrator';
 import { SCHEMA_MIGRATIONS } from './Sqlite/SchemaMigrations';
 import { Snapshots } from './Sqlite/Snapshots';
@@ -153,7 +153,7 @@ export class SqliteRestorer {
         database.exec('BEGIN IMMEDIATE');
         try {
             database.exec('PRAGMA defer_foreign_keys = ON');
-            for (const table of EXPORT_TABLES) {
+            for (const table of ExportTables.at(document.schemaVersion())) {
                 const columns = new Set(ExportTables.columns(database, table));
                 database.exec(`DELETE FROM ${table}`);
                 for (const row of tables[table] ?? []) {

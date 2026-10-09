@@ -1,0 +1,11 @@
+import { SCHEMA_MIGRATIONS } from './SchemaMigrations';
+
+function versionOf(name: string): number {
+    const migration = SCHEMA_MIGRATIONS.find((candidate) => candidate.name === name);
+    if (migration === undefined) {
+        throw new Error(`No migration named ${name}`);
+    }
+    return migration.version;
+}
+
+export const PUBLISHING_SCHEMA_VERSION: number = versionOf('publishing');

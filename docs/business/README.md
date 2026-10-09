@@ -25,6 +25,10 @@ Injust Releases plans Louis's albums, EPs and singles from the first idea to the
 | Gate, needed by, single slot | `Gate`, `GateEvaluator`, `NeededBy` | [plan.md](plan.md) |
 | Plan tab: Friday weeks, today rule, release-day row | `src/renderer/vue/plan/{weeks,offsets}.ts`, `components/plan/*` | [plan.md](plan.md) |
 | What's next (agenda), overdue, due soon, catch up | `Application/Planning/ShowNext`, `AgendaWindow`, `Deadlines`, `Plan::catchUp()`, `src/renderer/vue/agenda/*` | [plan.md](plan.md) |
+| Publishing, post, record, kind of video, rhythm, release week, quiet days, missed | `Domain/Publishing/*`, `PublishingPlanner`, `PlannedPost`, `Post`, `PostKinds`, `RhythmGrid`, `ReleaseWeek` | [publishing.md](publishing.md) |
+| Campaign start, in rotation, promote, stop promoting, footage | `Campaigns`, `PromotionTimeline`, `SongPromotion`, `Footage` | [publishing.md](publishing.md) |
+| Posting step (a step that is also a post) | `StepPosts`, `PlanStepView.video` | [plan.md](plan.md) |
+| Publishing settings (every N days, release-week counts, platforms) | `PublishingSettings`, `PostPlatforms` | [preferences.md](preferences.md) |
 | File link, kind, missing, relink | `Domain/Library/FileLink`, `FileKindPolicy`, `CachedFileProbe` | [files.md](files.md) |
 | Files on a song page, attach, drops | `SongFiles`, `src/renderer/vue/songs/files.ts`, `files/kinds.ts`, `useDropTarget` | [files.md](files.md) |
 | Player, A/B, match levels | `usePlayer`, `AppTransport`, `src/renderer/vue/player/loudness.ts` | [files.md](files.md) |

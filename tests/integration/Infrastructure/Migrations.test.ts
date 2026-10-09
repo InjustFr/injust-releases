@@ -8,6 +8,7 @@ import { MIGRATION_FILE, type Migration } from '../../../src/main/Infrastructure
 import { Migrator } from '../../../src/main/Infrastructure/Persistence/Sqlite/Migrator';
 import { LATEST_SCHEMA_VERSION, SCHEMA_MIGRATIONS } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
 import { EXPORT_TABLES, ExportTables } from '../../../src/main/Infrastructure/Persistence/Sqlite/ExportTables';
+import { PUBLISHING_SCHEMA_VERSION } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaVersions';
 import { Snapshots } from '../../../src/main/Infrastructure/Persistence/Sqlite/Snapshots';
 import { SqliteDatabase } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase';
 import { exportFixture, loadExport } from '../../support/ExportFixtures';
@@ -115,6 +116,7 @@ describe('Migrator', () => {
         expect(database.all('SELECT version, name, applied_at FROM schema_migrations')).toEqual([
             { version: 1, name: 'initial schema', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 2, name: 'custom steps after new template steps', applied_at: '2026-10-08T07:00:00.000Z' },
+            { version: 3, name: 'publishing', applied_at: '2026-10-08T07:00:00.000Z' },
         ]);
         expect(database.get('SELECT language, appearance, backup_enabled FROM preferences WHERE id = 1')).toEqual({
             language: null,
@@ -261,8 +263,16 @@ interface StepRow {
 
 const cataloguePosition = (key: string | null): number | undefined => StepCatalogue.entries().find((entry) => entry.key === key)?.position;
 
-const tableRows = (database: SqliteDatabase): Record<string, Record<string, unknown>[]> =>
-    Object.fromEntries(EXPORT_TABLES.map((table) => [table, ExportTables.rows(database, table)]));
+const tableRows = (database: SqliteDatabase, version: number): Record<string, Record<string, unknown>[]> =>
+    Object.fromEntries(ExportTables.at(version).map((table) => [table, ExportTables.rows(database, table)]));
+
+const PUBLISHING_DEFAULTS = {
+    post_every_days: 2,
+    posts_day_before: 1,
+    posts_release_day: 3,
+    posts_day_after: 1,
+    post_platforms: 'instagram,tiktok,youtube_shorts',
+};
 
 const stepRows = (rows: Record<string, Record<string, unknown>[]>): StepRow[] => (rows['plan_steps'] ?? []) as unknown as StepRow[];
 
@@ -285,14 +295,18 @@ describe('Migrator on populated databases (B6, P10)', () => {
         dir.dispose();
     });
 
-    it.each([['v1.json', 9]])(
+    it.each([
+        ['v1.json', 9],
+        ['v2.json', 0],
+        ['v3.json', 0],
+    ])(
         'migrates %s to the latest version: every row kept, template steps at their catalogue positions, custom steps %i places up and still after them',
         (name, shift) => {
             const document = exportFixture(name);
             const migrator = new Migrator(clock, new Snapshots(dir.join('snapshots'), clock));
             migrator.migrate(database, SCHEMA_MIGRATIONS, document.schemaVersion);
             loadExport(database, document);
-            const before = tableRows(database);
+            const before = tableRows(database, document.schemaVersion);
             const stepsBefore = stepRows(before);
             expect(stepsBefore.filter((step) => step.template_key === null).length).toBeGreaterThanOrEqual(2);
 
@@ -300,16 +314,27 @@ describe('Migrator on populated databases (B6, P10)', () => {
                 migrator.migrate(database, SCHEMA_MIGRATIONS, migration.version);
                 expect(database.all('PRAGMA integrity_check'), migration.name).toEqual([{ integrity_check: 'ok' }]);
                 expect(database.all('PRAGMA foreign_key_check'), migration.name).toEqual([]);
-                for (const step of stepRows(tableRows(database)).filter((candidate) => candidate.template_key !== null)) {
+                for (const step of stepRows(tableRows(database, migration.version)).filter(
+                    (candidate) => candidate.template_key !== null,
+                )) {
                     expect(step.position, `${migration.name} ${step.template_key ?? ''}`).toBe(cataloguePosition(step.template_key));
                 }
             }
 
             expect(Migrator.currentVersion(database)).toBe(LATEST_SCHEMA_VERSION);
-            const after = tableRows(database);
-            for (const table of EXPORT_TABLES.filter((candidate) => candidate !== 'plan_steps')) {
+            const after = tableRows(database, LATEST_SCHEMA_VERSION);
+            const kept = ExportTables.at(document.schemaVersion);
+            for (const table of kept.filter((candidate) => candidate !== 'plan_steps' && candidate !== 'preferences')) {
                 expect(after[table], table).toEqual(before[table]);
             }
+            for (const table of EXPORT_TABLES.filter((candidate) => !kept.includes(candidate))) {
+                expect(after[table], table).toEqual([]);
+            }
+            expect(after['preferences']).toEqual(
+                (before['preferences'] ?? []).map((row) =>
+                    document.schemaVersion < PUBLISHING_SCHEMA_VERSION ? { ...row, ...PUBLISHING_DEFAULTS } : row,
+                ),
+            );
             const steps = stepRows(after);
             expect(steps).toHaveLength(stepsBefore.length);
             for (const step of steps) {

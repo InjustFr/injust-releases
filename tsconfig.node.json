@@ -33,6 +33,8 @@
         "src/renderer/vue/plan/weeks.ts",
         "src/renderer/vue/dates/days.ts",
         "src/renderer/vue/songs/traits.ts",
+        "src/renderer/vue/publishing/postKinds.ts",
+        "src/renderer/vue/publishing/settings.ts",
         "tests/**/*.ts",
         "electron.vite.config.ts",
         "vitest.config.ts"

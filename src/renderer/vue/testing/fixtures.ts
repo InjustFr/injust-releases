@@ -3,6 +3,7 @@ import type {
     FileLinkView,
     GateView,
     NextView,
+    PromotedSongView,
     ReleaseRefView,
     ReleaseSummaryView,
     SongDetailView,
@@ -70,6 +71,7 @@ export const stepItem = (over: Partial<StepItem> = {}): StepItem => ({
     status: 'todo',
     overdue: false,
     gate: null,
+    video: null,
     ...over,
 });
 
@@ -99,6 +101,7 @@ export const nextView = (over: Partial<NextView> = {}): NextView => ({
     beyondCount: 0,
     unscheduled: [],
     focusSongs: [],
+    videosToday: 0,
     ...over,
 });
 
@@ -142,6 +145,23 @@ export const stageView = (over: Partial<StageView> = {}): StageView => ({
     ...over,
 });
 
+export const promotedSong = (over: Partial<PromotedSongView> = {}): PromotedSongView => ({
+    song: { id: 'song', title: 'She Needs Help' },
+    state: 'none',
+    since: null,
+    stopsOn: null,
+    joinsOn: null,
+    joinsWith: null,
+    stoppedOn: null,
+    backOn: null,
+    backWith: null,
+    phase: null,
+    outSince: null,
+    lastPost: null,
+    nextPost: null,
+    ...over,
+});
+
 export const songDetail = (over: Partial<SongDetailView> = {}): SongDetailView => ({
     ...songSummary(),
     today: '2027-07-01',
@@ -156,5 +176,7 @@ export const songDetail = (over: Partial<SongDetailView> = {}): SongDetailView =
     masters: [],
     files: [],
     finalMasterId: null,
+    promotion: promotedSong(),
+    posts: [],
     ...over,
 });

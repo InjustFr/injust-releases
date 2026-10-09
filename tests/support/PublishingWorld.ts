@@ -1,0 +1,230 @@
+import { Release } from '../../src/main/Domain/Catalog/Release';
+import { ReleaseTone } from '../../src/main/Domain/Catalog/ReleaseTone';
+import type { ReleaseType } from '../../src/main/Domain/Catalog/ReleaseType';
+import { Plan } from '../../src/main/Domain/Planning/Plan';
+import { PlanTemplates } from '../../src/main/Domain/Planning/Template/PlanTemplates';
+import type { StepKey } from '../../src/main/Domain/Planning/Template/StepKey';
+import { PublishingSettings } from '../../src/main/Domain/Preferences/PublishingSettings';
+import { Post } from '../../src/main/Domain/Publishing/Post';
+import { PostKey, type WeekOffset } from '../../src/main/Domain/Publishing/PostKey';
+import type { PostKind } from '../../src/main/Domain/Publishing/PostKind';
+import { MarkType, type PromotionMark } from '../../src/main/Domain/Publishing/PromotionMark';
+import type { PlannerInput } from '../../src/main/Domain/Publishing/PublishingPlanner';
+import { SongPromotion } from '../../src/main/Domain/Publishing/SongPromotion';
+import { Day } from '../../src/main/Domain/Shared/Day';
+import { newId, type Id } from '../../src/main/Domain/Shared/Id';
+import { Instant } from '../../src/main/Domain/Shared/Instant';
+import { WorkStatus } from '../../src/main/Domain/Shared/WorkStatus';
+import { DefaultStageTemplate } from '../../src/main/Domain/Studio/DefaultStageTemplate';
+import { Song } from '../../src/main/Domain/Studio/Song';
+
+export const ZONE = 'UTC';
+export const SONG_NAMES = ['DM', 'LSFU', 'SNH', 'NGE', 'S4', 'S5', 'PS'] as const;
+export type SongName = (typeof SONG_NAMES)[number];
+export type ReleaseName = 'DMR' | 'EP' | 'LS' | 'PS';
+
+const at = (day: string): Instant => Instant.of(`${day}T12:00:00Z`);
+
+export interface StepState {
+    readonly status: WorkStatus;
+    readonly on?: string;
+    readonly pinnedOn?: string;
+}
+
+export interface RecordSpec {
+    readonly name: string;
+    readonly slot: { release: ReleaseName; offset: WeekOffset; n: number } | { rhythm: string } | null;
+    readonly day: string;
+    readonly moved?: boolean;
+    readonly song: SongName | null;
+    readonly kind: PostKind;
+    readonly status: WorkStatus;
+    readonly title?: string | null;
+    readonly notes?: string | null;
+    readonly createdAt?: string;
+}
+
+export interface WorldOptions {
+    readonly today?: string;
+    readonly until?: string;
+    readonly epD?: string | null;
+    readonly lsD?: string;
+    readonly settings?: PublishingSettings;
+    readonly marks?: readonly { song: SongName; day: string; mark: 'start' | 'stop' }[];
+    readonly steps?: Partial<Record<ReleaseName, Partial<Record<StepKey, StepState>>>>;
+    readonly shot?: boolean;
+    readonly records?: readonly RecordSpec[];
+    readonly epTracks?: readonly SongName[];
+    readonly shelved?: Partial<Record<SongName, string>>;
+    readonly extraSongs?: number;
+}
+
+export interface World {
+    readonly input: PlannerInput;
+    readonly songs: Readonly<Record<SongName, Song>>;
+    readonly releases: Readonly<Record<ReleaseName, Release>>;
+    readonly plans: Readonly<Record<ReleaseName, Plan>>;
+    readonly records: Readonly<Record<string, Post>>;
+    name(key: string): string;
+    songName(id: string | null): string;
+}
+
+const fixedId = (prefix: number, n: number): string => `01K${String(prefix).padStart(3, '0')}${String(n).padStart(20, '0')}`;
+
+export function buildWorld(options: WorldOptions = {}): World {
+    const songs = Object.fromEntries(
+        SONG_NAMES.map((name, index) => [
+            name,
+            Song.restore({
+                ...Song.create(
+                    fixedId(1, index) as Id<'Song'>,
+                    name,
+                    DefaultStageTemplate,
+                    Instant.ofEpochMs(1_700_000_000_000 + index * 1000),
+                ).toState(),
+                shelvedAt: options.shelved?.[name] === undefined ? null : at(options.shelved[name] ?? ''),
+            }),
+        ]),
+    ) as Record<SongName, Song>;
+    const shot = options.shot === true;
+    const defaults: Partial<Record<ReleaseName, Partial<Record<StepKey, StepState>>>> = {
+        EP: shot ? { video_shoot: { status: WorkStatus.Done, on: '2027-08-13' } } : {},
+        LS: {
+            video_shoot: { status: WorkStatus.Done, on: '2027-06-26' },
+            photo_shoot: { status: WorkStatus.Done, on: '2027-06-26' },
+            ...(shot ? { post_release_shoot: { status: WorkStatus.Done, on: '2027-08-13' } } : {}),
+        },
+        PS: shot ? { video_shoot: { status: WorkStatus.Done, on: '2027-07-23' } } : {},
+    };
+    const specs: [ReleaseName, string, ReleaseType, string | null, readonly SongName[], boolean][] = [
+        ['DMR', 'Darkest Memories', 'single', '2023-03-10', ['DM'], false],
+        [
+            'EP',
+            'Untitled EP',
+            'ep',
+            options.epD === undefined ? '2027-09-17' : options.epD,
+            options.epTracks ?? ['LSFU', 'SNH', 'NGE', 'S4', 'S5'],
+            true,
+        ],
+        ['LS', 'Life’s So Fucked Up', 'single', options.lsD ?? '2027-07-30', ['LSFU'], true],
+        ['PS', 'Paper Saints', 'single', '2027-08-27', ['PS'], true],
+    ];
+    const releases = {} as Record<ReleaseName, Release>;
+    const plans = {} as Record<ReleaseName, Plan>;
+    specs.forEach(([name, title, type, releaseOn, tracks, planned], index) => {
+        const created = Instant.ofEpochMs(1_700_000_000_000 + index * 1000);
+        const release = Release.create(
+            fixedId(2, index) as Id<'Release'>,
+            title,
+            type,
+            releaseOn === null ? null : Day.of(releaseOn),
+            ReleaseTone.Berry,
+            created,
+        );
+        for (const songName of tracks) {
+            release.addTrack(songs[songName], created);
+        }
+        releases[name] = release;
+        const generated = planned ? Plan.generate(release.id(), PlanTemplates.for(type), created) : Plan.empty(release.id());
+        const changes = { ...defaults[name], ...options.steps?.[name] };
+        const data = generated.toState();
+        plans[name] = Plan.restore({
+            ...data,
+            steps: data.steps.map((step, position) => {
+                const change = step.key === null ? undefined : changes[step.key];
+                return {
+                    ...step,
+                    id: fixedId(3 + index, position) as Id<'PlanStep'>,
+                    ...(change === undefined
+                        ? {}
+                        : {
+                              status: change.status,
+                              completedAt: change.on === undefined ? null : at(change.on),
+                              pinnedOn: change.pinnedOn === undefined ? step.pinnedOn : Day.of(change.pinnedOn),
+                          }),
+                };
+            }),
+        });
+    });
+    const promotions = new Map<string, SongPromotion>();
+    const marks = [{ song: 'DM' as SongName, day: '2027-06-07', mark: 'start' as const }, ...(options.marks ?? [])];
+    marks.forEach((mark, index) => {
+        const songId = songs[mark.song].id();
+        const list: PromotionMark[] = [
+            ...(promotions.get(songId)?.marks() ?? []),
+            {
+                id: fixedId(9, index) as Id<'PromotionMark'>,
+                day: Day.of(mark.day),
+                mark: mark.mark === 'start' ? MarkType.Start : MarkType.Stop,
+                createdAt: Instant.ofEpochMs(1_700_000_000_000 + index),
+            },
+        ];
+        promotions.set(songId, SongPromotion.of(songId, list));
+    });
+    const records: Record<string, Post> = {};
+    (options.records ?? []).forEach((spec, index) => {
+        const slot =
+            spec.slot === null
+                ? null
+                : 'rhythm' in spec.slot
+                  ? PostKey.rhythm(Day.of(spec.slot.rhythm))
+                  : PostKey.week(releases[spec.slot.release].id(), spec.slot.offset, spec.slot.n);
+        const created = spec.createdAt === undefined ? Instant.ofEpochMs(1_800_000_000_000 + index) : Instant.of(spec.createdAt);
+        records[spec.name] = Post.restore({
+            id: fixedId(8, index) as Id<'Post'>,
+            slot,
+            day: Day.of(spec.day),
+            moved: spec.moved ?? false,
+            songId: spec.song === null ? null : songs[spec.song].id(),
+            kind: spec.kind,
+            title: spec.title ?? null,
+            notes: spec.notes ?? null,
+            status: spec.status,
+            completedAt: spec.status === WorkStatus.Done || spec.status === WorkStatus.Skipped ? at(spec.day) : null,
+            createdAt: created,
+            updatedAt: created,
+        });
+    });
+    const extra = Array.from({ length: options.extraSongs ?? 0 }, (_, index) =>
+        Song.create(newId<'Song'>(), `Extra ${String(index)}`, DefaultStageTemplate, Instant.ofEpochMs(1_700_100_000_000 + index)),
+    );
+    const today = Day.of(options.today ?? '2027-07-01');
+    const input: PlannerInput = {
+        today,
+        until: Day.of(options.until ?? '2027-09-26'),
+        zone: ZONE,
+        settings: options.settings ?? PublishingSettings.defaults(),
+        releases: Object.values(releases),
+        plans: new Map(Object.values(plans).map((plan) => [plan.releaseId(), plan])),
+        songs: [...Object.values(songs), ...extra],
+        promotions,
+        records: Object.values(records),
+    };
+    const names = new Map<string, string>();
+    for (const name of SONG_NAMES) {
+        names.set(songs[name].id(), name);
+    }
+    for (const [name, release] of Object.entries(releases)) {
+        names.set(release.id(), name);
+    }
+    for (const [name, plan] of Object.entries(plans)) {
+        for (const step of plan.steps()) {
+            names.set(step.id(), `${name}-${step.key() ?? ''}`);
+        }
+    }
+    for (const [name, record] of Object.entries(records)) {
+        names.set(record.id(), name);
+    }
+    const name = (key: string): string => key.replace(/[0-9A-HJKMNP-TV-Z]{26}/g, (id) => names.get(id) ?? id);
+    return {
+        input,
+        songs,
+        releases,
+        plans,
+        records,
+        name,
+        songName: (id) => (id === null ? '' : (names.get(id) ?? id)),
+    };
+}
+
+export const newPostId = (): Id<'Post'> => newId<'Post'>();

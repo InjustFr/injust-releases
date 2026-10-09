@@ -23,7 +23,7 @@
   - migrations run with **foreign keys off**, so rebuilding a table never cascades into its children, and they must leave `foreign_key_check` empty, otherwise the batch is rolled back and the app refuses to start;
   - foreign keys are always switched back on afterwards.
   — `Migrator`, `Snapshots`, `DatabaseFromNewerApp`, `MigrationBrokeIntegrity`, `schema_migrations`
-- **B7** The export format is `{format: "injust-releases", schemaVersion, appVersion, exportedAt, tables}`, pretty-printed with 2 spaces so that Nextcloud diffs stay readable. `tables` holds, in this order, `library_roots`, `songs`, `stages`, `releases`, `tracks`, `plan_steps`, `file_links` and `preferences`, each a list of rows exactly as stored (column name → value, in column order). `schemaVersion` is the highest applied migration. A restore requires exactly these tables. — `SqliteDataDump`, `ExportTables`, `EXPORT_SHAPE`, `ExportDocument`
+- **B7** The export format is `{format: "injust-releases", schemaVersion, appVersion, exportedAt, tables}`, pretty-printed with 2 spaces so that Nextcloud diffs stay readable. `schemaVersion` is the highest applied migration, and the tables depend on it: `library_roots`, `songs`, `stages`, `releases`, `tracks`, `plan_steps`, `file_links` and `preferences` from version 1, with `promotion_marks` and `posts` (between `file_links` and `preferences`) from version 3 (`0003_publishing.sql`); each is a list of rows exactly as stored (column name → value, in column order). A restore requires exactly the tables of the export's own version, loads them into a database migrated to that version, then migrates it to the latest, so every export made before Publishing still restores (no marks, no posts, default publishing settings). — `SqliteDataDump`, `ExportTables`, `EXPORT_SHAPE`, `ExportDocument`, `SqliteRestorer`
 
 ## Backups and data on screen
 
@@ -35,7 +35,7 @@
 ```json
 {
   "format": "injust-releases",
-  "schemaVersion": 1,
+  "schemaVersion": 3,
   "appVersion": "0.1.0",
   "exportedAt": "2026-10-08T07:00:00.000Z",
   "tables": {
@@ -46,6 +46,8 @@
     "tracks": [],
     "plan_steps": [],
     "file_links": [],
+    "promotion_marks": [],
+    "posts": [],
     "preferences": []
   }
 }

@@ -1,0 +1,352 @@
+import type { Release } from '../Catalog/Release';
+import { ReleaseOrder } from '../Catalog/ReleaseOrder';
+import { Plan } from '../Planning/Plan';
+import type { PublishingSettings } from '../Preferences/PublishingSettings';
+import { Day } from '../Shared/Day';
+import type { Id } from '../Shared/Id';
+import type { Instant } from '../Shared/Instant';
+import { WorkStatus, WorkStatuses } from '../Shared/WorkStatus';
+import type { Song } from '../Studio/Song';
+import { Campaigns } from './Campaigns';
+import { Footage } from './Footage';
+import type { PlannedPost } from './PlannedPost';
+import type { Post } from './Post';
+import { PostKey } from './PostKey';
+import type { PostKind } from './PostKind';
+import { PostOrigin } from './PostOrigin';
+import type { PromotionPhase } from './PromotionPhase';
+import { PromotionPhases } from './PromotionPhases';
+import { PromotionTimeline } from './PromotionTimeline';
+import { PublishingPlan } from './PublishingPlan';
+import { ReleaseWeek, type WeekPost } from './ReleaseWeek';
+import { RhythmGrid, type Absorber } from './RhythmGrid';
+import { Rotation } from './Rotation';
+import type { SongPromotion } from './SongPromotion';
+import { StepPosts, type StepPost } from './StepPosts';
+import type { WeekMoment } from './WeekMoment';
+
+export interface PlannerInput {
+    readonly today: Day;
+    readonly until: Day;
+    readonly zone: string;
+    readonly settings: PublishingSettings;
+    readonly releases: readonly Release[];
+    readonly plans: ReadonlyMap<string, Plan>;
+    readonly songs: readonly Song[];
+    readonly promotions: ReadonlyMap<string, SongPromotion>;
+    readonly records: readonly Post[];
+}
+
+interface Event {
+    readonly key: PostKey;
+    readonly origin: PostOrigin;
+    readonly day: Day;
+    readonly moment: WeekMoment | null;
+    readonly songId: Id<'Song'> | null;
+    readonly kind: PostKind | null;
+    readonly release: Release | null;
+    readonly stepPost: StepPost | null;
+}
+
+const byRecord = (a: Post, b: Post): number =>
+    a.createdAt().epochMs() - b.createdAt().epochMs() || (a.id() < b.id() ? -1 : a.id() > b.id() ? 1 : 0);
+
+const push = <K, V>(map: Map<K, V[]>, key: K, value: V): void => {
+    const list = map.get(key);
+    if (list === undefined) {
+        map.set(key, [value]);
+    } else {
+        list.push(value);
+    }
+};
+
+const earliest = (days: readonly Day[]): Day | null =>
+    days.reduce<Day | null>((min, day) => (min === null || day.isBefore(min) ? day : min), null);
+
+export const PublishingPlanner = {
+    plan(input: PlannerInput): PublishingPlan {
+        const { settings, zone, until } = input;
+        const every = settings.everyDays;
+        const releases = [...input.releases].sort(ReleaseOrder.byDate);
+        const planOf = (release: Release): Plan => input.plans.get(release.id()) ?? Plan.empty(release.id());
+        const songReleases = new Map<string, Release[]>();
+        for (const release of releases) {
+            for (const songId of release.songIds()) {
+                push(songReleases, songId, release);
+            }
+        }
+        const releasesOf = (songId: Id<'Song'>): readonly Release[] => songReleases.get(songId) ?? [];
+        const timelines = new Map<string, PromotionTimeline>(
+            input.songs.map((song) => {
+                const shelvedAt = song.shelvedAt();
+                return [
+                    song.id(),
+                    PromotionTimeline.of(
+                        input.promotions.get(song.id())?.marks() ?? [],
+                        Campaigns.startsOf(releasesOf(song.id()), planOf, zone),
+                        shelvedAt === null ? null : Day.at(shelvedAt, zone),
+                    ),
+                ];
+            }),
+        );
+        const isActive = (songId: Id<'Song'>, day: Day): boolean => timelines.get(songId)?.isActive(day) === true;
+        const phaseCache = new Map<string, PromotionPhase>();
+        const phaseOf = (songId: Id<'Song'>, day: Day): PromotionPhase => {
+            const cacheKey = `${songId}:${String(day.epochDays())}`;
+            let phase = phaseCache.get(cacheKey);
+            if (phase === undefined) {
+                phase = PromotionPhases.phaseOf(releasesOf(songId), day);
+                phaseCache.set(cacheKey, phase);
+            }
+            return phase;
+        };
+        const newSongs = new Map<string, Id<'Song'>[]>(releases.map((release) => [release.id(), ReleaseWeek.newSongs(release, releases)]));
+        const focusOf = (release: Release): Id<'Song'> | null => newSongs.get(release.id())?.[0] ?? null;
+        const footage = new Footage(
+            (songId) => releasesOf(songId).map((release) => ({ release, plan: planOf(release) })),
+            input.today,
+            zone,
+        );
+
+        const weekReleases = releases.filter((release) => ReleaseWeek.hasWeek(release, planOf(release), settings));
+        const weekPosts = ReleaseWeek.kept(
+            weekReleases.flatMap((release) => ReleaseWeek.postsOf(release, newSongs.get(release.id()) ?? [], settings)),
+        );
+        const weekDays = new Map(weekPosts.map((post) => [post.key.toString(), post.day]));
+        const quiet = new Set(weekReleases.flatMap((release) => ReleaseWeek.quietDays(release).map((day) => day.epochDays())));
+        const stepPosts = releases.flatMap((release) => StepPosts.postsOf(release, planOf(release), zone)).sort(StepPosts.compare);
+
+        const records = [...input.records].sort(byRecord);
+        const recordBySlot = new Map<string, Post>();
+        for (const record of records) {
+            const slot = record.slot();
+            if (slot !== null) {
+                recordBySlot.set(slot.toString(), record);
+            }
+        }
+        const keptClosed = (record: Post): boolean => {
+            const slot = record.slot();
+            const slotDay = slot === null ? undefined : weekDays.get(slot.toString());
+            return record.staysOnItsDay() && slotDay !== undefined && !slotDay.equals(record.day());
+        };
+
+        const firstActive = earliest([...timelines.values()].flatMap((timeline) => timeline.firstStart() ?? []));
+        const start = earliest([
+            ...(firstActive === null ? [] : [firstActive]),
+            ...weekPosts.map((post) => post.day),
+            ...stepPosts.map((post) => post.day),
+            ...records.map((record) => record.day()),
+        ]);
+        if (start === null) {
+            return new PublishingPlan([], new Map(), { footage, timelines, releasesOf, phaseOf, focusOf, weekReleases });
+        }
+
+        const gridFrom = (earliest([start, ...stepPosts.map((post) => post.day)]) ?? start).plus(-every);
+        const grid = RhythmGrid.days(gridFrom, until, every, quiet);
+        const absorbers: Absorber[] = [
+            ...stepPosts.map((post) => ({ day: post.day, position: post.step.position(), id: post.step.id() })),
+            ...records.filter(keptClosed).map((record) => ({ day: record.day(), position: -1, id: record.id() })),
+        ];
+        const absorbed = RhythmGrid.absorbed(grid, absorbers, every, (day) => recordBySlot.has(PostKey.rhythm(day).toString()));
+        const songIds = input.songs.map((song) => song.id());
+        const rhythmDays = new Set(
+            grid
+                .filter((day) => !absorbed.has(day.epochDays()) && songIds.some((songId) => isActive(songId, day)))
+                .map((day) => day.epochDays()),
+        );
+
+        const generated = new Map<string, Day>(weekDays);
+        for (const day of grid) {
+            if (rhythmDays.has(day.epochDays())) {
+                generated.set(PostKey.rhythm(day).toString(), day);
+            }
+        }
+
+        const weekByDay = new Map<number, WeekPost[]>();
+        for (const post of weekPosts) {
+            push(weekByDay, post.day.epochDays(), post);
+        }
+        const stepsByDay = new Map<number, StepPost[]>();
+        for (const post of stepPosts) {
+            push(stepsByDay, post.day.epochDays(), post);
+        }
+        const recordsByDay = new Map<number, Post[]>();
+        for (const record of records) {
+            push(recordsByDay, record.day().epochDays(), record);
+        }
+
+        const inReleaseWeekOf = (post: StepPost): Release | null =>
+            weekReleases.find((other) => other.id() !== post.release.id() && ReleaseWeek.isQuietFor(other, post.day)) ?? null;
+
+        const rotation = new Rotation(
+            input.songs,
+            {
+                isActive,
+                activeSince: (songId, day) => timelines.get(songId)?.activeSince(day) ?? null,
+                phaseOf,
+                newest: (songId) =>
+                    releasesOf(songId).reduce<Day | null>((max, release) => {
+                        const releaseOn = release.releaseOn();
+                        return releaseOn !== null && (max === null || releaseOn.isAfter(max)) ? releaseOn : max;
+                    }, null),
+            },
+            footage,
+        );
+
+        const posts: PlannedPost[] = [];
+        const emit = (post: PlannedPost): void => {
+            if (post.songId !== null) {
+                rotation.record(post.day, post.songId, post.kind, post.key.origin === PostOrigin.Rhythm);
+            }
+            posts.push(post);
+        };
+
+        for (let day = start; !day.isAfter(until); day = day.plus(1)) {
+            const epoch = day.epochDays();
+            const events: Event[] = [
+                ...(weekByDay.get(epoch) ?? []).map((post): Event => ({
+                    key: post.key,
+                    origin: PostOrigin.Week,
+                    day,
+                    moment: post.moment,
+                    songId: post.songId,
+                    kind: post.kind,
+                    release: post.release,
+                    stepPost: null,
+                })),
+                ...(stepsByDay.get(epoch) ?? []).map((post): Event => ({
+                    key: PostKey.step(post.step.id()),
+                    origin: PostOrigin.Step,
+                    day,
+                    moment: null,
+                    songId: focusOf(post.release),
+                    kind: post.kind,
+                    release: post.release,
+                    stepPost: post,
+                })),
+                ...(rhythmDays.has(epoch)
+                    ? [
+                          {
+                              key: PostKey.rhythm(day),
+                              origin: PostOrigin.Rhythm,
+                              day,
+                              moment: null,
+                              songId: null,
+                              kind: null,
+                              release: null,
+                              stepPost: null,
+                          },
+                      ]
+                    : []),
+            ];
+            for (const event of events) {
+                const record = event.stepPost === null ? (recordBySlot.get(event.key.toString()) ?? null) : null;
+                if (record !== null && (record.isMoved() || (record.staysOnItsDay() && !record.day().equals(event.day)))) {
+                    continue;
+                }
+                if (record !== null) {
+                    emit(fromRecord(record, { origin: event.origin, day, moment: event.moment, release: event.release, plannedDay: null }));
+                    continue;
+                }
+                if (event.stepPost !== null) {
+                    const { step } = event.stepPost;
+                    emit({
+                        key: event.key,
+                        origin: PostOrigin.Step,
+                        day,
+                        moment: null,
+                        songId: event.songId,
+                        kind: event.stepPost.kind,
+                        title: step.title(),
+                        notes: step.notes(),
+                        release: event.release,
+                        step,
+                        status: step.status(),
+                        completedAt: step.completedAt(),
+                        record: null,
+                        moved: false,
+                        plannedDay: null,
+                        outOfPlan: false,
+                        inReleaseWeekOf: inReleaseWeekOf(event.stepPost),
+                    });
+                    continue;
+                }
+                const choice = event.kind === null ? rotation.choose(day) : { songId: event.songId, kind: event.kind };
+                if (choice === null) {
+                    continue;
+                }
+                emit({
+                    key: event.key,
+                    origin: event.origin,
+                    day,
+                    moment: event.moment,
+                    songId: choice.songId,
+                    kind: choice.kind,
+                    title: null,
+                    notes: null,
+                    release: event.release,
+                    step: null,
+                    status: WorkStatus.Todo,
+                    completedAt: null,
+                    record: null,
+                    moved: false,
+                    plannedDay: null,
+                    outOfPlan: false,
+                    inReleaseWeekOf: null,
+                });
+            }
+            for (const record of recordsByDay.get(epoch) ?? []) {
+                const slot = record.slot();
+                const slotKey = slot?.toString() ?? '';
+                if (slot !== null && !record.isMoved() && generated.has(slotKey) && !keptClosed(record)) {
+                    continue;
+                }
+                const outOfPlan = slot !== null && !generated.has(slotKey);
+                const weekRelease = slot?.releaseId() ?? null;
+                emit(
+                    fromRecord(record, {
+                        origin: slot === null ? PostOrigin.Added : slot.origin,
+                        day,
+                        moment: null,
+                        release: weekRelease === null ? null : (releases.find((release) => release.id() === weekRelease) ?? null),
+                        plannedDay: record.isMoved() ? (generated.get(slotKey) ?? null) : null,
+                        outOfPlan,
+                    }),
+                );
+            }
+        }
+        return new PublishingPlan(posts, generated, { footage, timelines, releasesOf, phaseOf, focusOf, weekReleases });
+    },
+};
+
+interface RecordPlace {
+    readonly origin: PostOrigin;
+    readonly day: Day;
+    readonly moment: WeekMoment | null;
+    readonly release: Release | null;
+    readonly plannedDay: Day | null;
+    readonly outOfPlan?: boolean;
+}
+
+function fromRecord(record: Post, place: RecordPlace): PlannedPost {
+    const completedAt: Instant | null = record.completedAt();
+    return {
+        key: record.key(),
+        origin: place.origin,
+        day: place.day,
+        moment: place.moment,
+        songId: record.songId(),
+        kind: record.kind(),
+        title: record.title(),
+        notes: record.notes(),
+        release: place.release,
+        step: null,
+        status: record.status(),
+        completedAt: WorkStatuses.isClosed(record.status()) ? completedAt : null,
+        record,
+        moved: record.isMoved(),
+        plannedDay: place.plannedDay,
+        outOfPlan: place.outOfPlan ?? false,
+        inReleaseWeekOf: null,
+    };
+}

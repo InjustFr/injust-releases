@@ -14,6 +14,13 @@ import { MODES as DOMAIN_MODES, TONICS as DOMAIN_TONICS } from '../../../src/mai
 import { SONG_NOTES_MAX, SONG_TITLE_MAX } from '../../../src/main/Domain/Studio/Song';
 import { BPM_MAX, BPM_MIN, DURATION_MAX, TUNING_MAX } from '../../../src/main/Domain/Studio/SongTraits';
 import { STAGE_TITLE_MAX } from '../../../src/main/Domain/Studio/Stage';
+import { PLATFORMS as DOMAIN_PLATFORMS } from '../../../src/main/Domain/Preferences/Platform';
+import * as domainSettings from '../../../src/main/Domain/Preferences/PublishingSettings';
+import { PostKinds } from '../../../src/main/Domain/Publishing/PostKinds';
+import { PROMOTION_PHASES as DOMAIN_PHASES } from '../../../src/main/Domain/Publishing/PromotionPhase';
+import { POST_NOTES_MAX, POST_TITLE_MAX } from '../../../src/main/Domain/Publishing/PublishingConstants';
+import { POST_KINDS, PROMOTION_PHASES } from '../../../src/renderer/vue/publishing/postKinds';
+import * as settings from '../../../src/renderer/vue/publishing/settings';
 import { COVER_KINDS, FILE_KINDS, isVersioned, kindAllowed } from '../../../src/renderer/vue/files/kinds';
 import * as limits from '../../../src/renderer/vue/forms/limits';
 import { PHASE_ORDER } from '../../../src/renderer/vue/plan/weeks';
@@ -45,7 +52,24 @@ describe('renderer mirrors of domain rules', () => {
             DURATION_MAX,
             DURATION_INPUT_MAX: limits.DURATION_INPUT_MAX,
             ISRC_LENGTH: Isrc.of('FR-X20-26-12345').toString().length,
+            POST_TITLE_MAX,
+            POST_NOTES_MAX,
         });
+    });
+
+    it('the kinds of video match PostKinds, with their footage sources and the by-hand flag (V7)', () => {
+        expect(POST_KINDS).toEqual(PostKinds.entries().map(({ key, sources, byHand }) => ({ key, sources, byHand })));
+        expect([...PROMOTION_PHASES]).toEqual([...DOMAIN_PHASES]);
+    });
+
+    it('the publishing settings ranges and platforms match the domain (A5)', () => {
+        expect([...settings.PLATFORMS]).toEqual([...DOMAIN_PLATFORMS]);
+        expect([settings.EVERY_DAYS_MIN, settings.EVERY_DAYS_MAX, settings.WEEK_POSTS_MIN, settings.WEEK_POSTS_MAX]).toEqual([
+            domainSettings.EVERY_DAYS_MIN,
+            domainSettings.EVERY_DAYS_MAX,
+            domainSettings.WEEK_POSTS_MIN,
+            domainSettings.WEEK_POSTS_MAX,
+        ]);
     });
 
     it('components take their field limits from forms/limits, never a literal', () => {

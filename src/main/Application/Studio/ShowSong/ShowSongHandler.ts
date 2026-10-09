@@ -1,6 +1,7 @@
 import type { SongDetailView } from '../../../../contract/views';
 import type { Id } from '../../../Domain/Shared/Id';
 import { CatalogIndex } from '../../Catalog/CatalogIndex';
+import { PublishingViews } from '../../Publishing/PublishingViews';
 import type { CatalogReader } from '../../CatalogReader';
 import type { LinkReader } from '../../Library/LinkReader';
 import type { Today } from '../../Today';
@@ -19,7 +20,9 @@ export class ShowSongHandler {
         const song = index.song(id);
         const links = index.songLinks(song);
         const readings = await this.links.read(links, index.rootMap());
-        return SongViews.detail(song, index.releasesOf(id), today, index.neededBy(id, today), {
+        const publishing = new PublishingViews(index, today);
+        const promotion = { promotion: publishing.song(song), posts: publishing.songPosts(id) };
+        return SongViews.detail(song, index.releasesOf(id), today, index.neededBy(id, today), promotion, {
             links,
             readings,
             home: this.links.home,

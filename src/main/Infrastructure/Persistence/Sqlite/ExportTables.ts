@@ -1,11 +1,34 @@
 import type { ExportShape } from '../../../Domain/Data/ExportDocument';
 import { LATEST_SCHEMA_VERSION } from './SchemaMigrations';
+import { PUBLISHING_SCHEMA_VERSION } from './SchemaVersions';
 import type { SqliteDatabase } from './SqliteDatabase';
 
-export const EXPORT_TABLES = ['library_roots', 'songs', 'stages', 'releases', 'tracks', 'plan_steps', 'file_links', 'preferences'] as const;
+export const EXPORT_TABLES = [
+    'library_roots',
+    'songs',
+    'stages',
+    'releases',
+    'tracks',
+    'plan_steps',
+    'file_links',
+    'promotion_marks',
+    'posts',
+    'preferences',
+] as const;
 export type ExportTable = (typeof EXPORT_TABLES)[number];
 
-export const EXPORT_SHAPE: ExportShape = { latestSchemaVersion: LATEST_SCHEMA_VERSION, tables: EXPORT_TABLES };
+export const EXPORT_TABLES_SINCE: Readonly<Record<ExportTable, number>> = {
+    library_roots: 1,
+    songs: 1,
+    stages: 1,
+    releases: 1,
+    tracks: 1,
+    plan_steps: 1,
+    file_links: 1,
+    promotion_marks: PUBLISHING_SCHEMA_VERSION,
+    posts: PUBLISHING_SCHEMA_VERSION,
+    preferences: 1,
+};
 
 const ORDER: Readonly<Record<ExportTable, string>> = {
     library_roots: 'position, id',
@@ -15,10 +38,16 @@ const ORDER: Readonly<Record<ExportTable, string>> = {
     tracks: 'release_id, position',
     plan_steps: 'release_id, position, id',
     file_links: 'added_at, id',
+    promotion_marks: 'song_id, day, id',
+    posts: 'day, created_at, id',
     preferences: 'id',
 };
 
 export const ExportTables = {
+    at(version: number): ExportTable[] {
+        return EXPORT_TABLES.filter((table) => EXPORT_TABLES_SINCE[table] <= version);
+    },
+
     isTable(name: string): name is ExportTable {
         return (EXPORT_TABLES as readonly string[]).includes(name);
     },
@@ -38,3 +67,5 @@ export const ExportTables = {
         });
     },
 };
+
+export const EXPORT_SHAPE: ExportShape = { latestSchemaVersion: LATEST_SCHEMA_VERSION, tablesAt: (version) => ExportTables.at(version) };

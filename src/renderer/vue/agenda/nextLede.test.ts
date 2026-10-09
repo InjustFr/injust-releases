@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { nextView, stageItem, stepItem } from '../testing/fixtures';
+import { nextView as fullView, stageItem, stepItem } from '../testing/fixtures';
 import { nextLede, nextState } from './nextLede';
+import { deadlinesOnly } from './rows';
+
+const nextView = (...args: Parameters<typeof fullView>) => deadlinesOnly(fullView(...args));
 
 describe('What’s next lede', () => {
     it('counts late and due deadlines', () => {

@@ -1,8 +1,9 @@
-import type { AgendaItemView, SongSummaryView } from '../../../contract/views';
+import type { AgendaItemView, PostKind, SongRefView, SongSummaryView } from '../../../contract/views';
 import type { Release } from '../../Domain/Catalog/Release';
 import { AgendaBucket, AgendaWindow } from '../../Domain/Planning/AgendaWindow';
 import type { GatedStage } from '../../Domain/Planning/Gate';
 import { NeededBy, type NeededByDay } from '../../Domain/Planning/NeededBy';
+import type { PlanStep } from '../../Domain/Planning/PlanStep';
 import type { Day } from '../../Domain/Shared/Day';
 import { WorkStatuses } from '../../Domain/Shared/WorkStatus';
 import type { Song } from '../../Domain/Studio/Song';
@@ -17,6 +18,8 @@ export const FOCUS_SONGS_MAX = 6;
 
 const STAGE_FIRST = 0;
 const STEP_SECOND = 1;
+const POST_LAST = 2;
+const AFTER_EVERY_RELEASE = Number.MAX_SAFE_INTEGER;
 const GATED_STAGES: readonly GatedStage[] = [StageKey.Mixing, StageKey.Mastering];
 
 interface AgendaEntry {
@@ -73,7 +76,7 @@ export class AgendaViews {
             later: [],
         };
         let beyondCount = 0;
-        for (const entry of [...this.stepEntries(), ...this.stageEntries()].sort(compareEntries)) {
+        for (const entry of [...this.stepEntries(), ...this.stageEntries(), ...this.postEntries()].sort(compareEntries)) {
             const bucket = AgendaWindow.bucket(entry.deadline, this.today);
             if (bucket === AgendaBucket.Beyond) {
                 beyondCount += 1;
@@ -120,6 +123,7 @@ export class AgendaViews {
                     status,
                     overdue: reading.overdue,
                     gate: reading.gate === null ? null : PlanViews.gate(reading.gate, this.today),
+                    video: this.videoOf(release, step),
                 };
                 return [
                     {
@@ -134,6 +138,28 @@ export class AgendaViews {
                 ];
             }),
         );
+    }
+
+    videosToday(): number {
+        return this.releases.publishing().videosToday();
+    }
+
+    private videoOf(release: Release, step: PlanStep): { kind: PostKind; song: SongRefView } | null {
+        const video = this.releases.publishing().video(release, step);
+        return video === null ? null : { kind: video.kind, song: video.song };
+    }
+
+    private postEntries(): AgendaEntry[] {
+        const publishing = this.releases.publishing();
+        return publishing.agendaPosts(AgendaWindow.nextWeekEnd(this.today)).map((planned, rank) => ({
+            view: { kind: 'post', post: publishing.post(planned) },
+            deadline: planned.day,
+            release: AFTER_EVERY_RELEASE,
+            kind: POST_LAST,
+            rank,
+            position: 0,
+            id: planned.key.toString(),
+        }));
     }
 
     private stageEntries(): AgendaEntry[] {

@@ -11,6 +11,9 @@ import { CachedFileProbe } from '../../../src/main/Infrastructure/Files/CachedFi
 import { NodeFileSystem } from '../../../src/main/Infrastructure/Files/NodeFileSystem';
 import { Migrator } from '../../../src/main/Infrastructure/Persistence/Sqlite/Migrator';
 import { SCHEMA_MIGRATIONS } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
+import { SqlitePostRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqlitePostRepository';
+import { SqlitePreferencesRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqlitePreferencesRepository';
+import { SqliteSongPromotionRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteSongPromotionRepository';
 import { SqliteCatalogReader } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteCatalogReader';
 import { SqliteDatabase } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase';
 import { SqliteFileLinkRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteFileLinkRepository';
@@ -226,6 +229,10 @@ describe('Catalog persistence', () => {
                 plans,
                 new SqliteFileLinkRepository(database),
                 new SqliteLibraryRootRepository(database),
+                new SqlitePostRepository(database),
+                new SqliteSongPromotionRepository(database),
+                new SqlitePreferencesRepository(database),
+                new FrozenClock(),
             ).snapshot();
             expect([snapshot.releases.length, snapshot.songs.map((candidate) => candidate.id()), snapshot.plans.length]).toEqual([
                 1,

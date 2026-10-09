@@ -104,3 +104,14 @@ export function list<const S extends v.GenericSchema>(item: S, max: number) {
 export function httpsUrl() {
     return v.pipe(v.string(ValidationKey.InvalidUrl), v.url(ValidationKey.InvalidUrl), v.startsWith('https://', ValidationKey.InvalidUrl));
 }
+
+export const POST_KEY_PATTERN = /^(r:\d{4}-\d{2}-\d{2}|w:[0-9A-HJKMNP-TV-Z]{26}:(-1|0|1):[0-2]|[0-9A-HJKMNP-TV-Z]{26})$/;
+export const SLOT_KEY_PATTERN = /^(r:\d{4}-\d{2}-\d{2}|w:[0-9A-HJKMNP-TV-Z]{26}:(-1|0|1):[0-2])$/;
+
+export function postKey() {
+    return v.pipe(v.string(ValidationKey.InvalidId), v.regex(POST_KEY_PATTERN, ValidationKey.InvalidId));
+}
+
+export function slotKey() {
+    return v.pipe(v.string(ValidationKey.InvalidId), v.regex(SLOT_KEY_PATTERN, ValidationKey.InvalidId));
+}

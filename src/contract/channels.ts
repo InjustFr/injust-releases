@@ -16,7 +16,10 @@ import type {
     LinkTargetType,
     LocateView,
     NextView,
+    Platform,
     PlanPhase,
+    PostKind,
+    PublishingView,
     ReleaseDetailView,
     ReleasesView,
     ReleaseType,
@@ -105,6 +108,20 @@ export const ROW_MENU_IDS = [
     'change-location',
     'remove-root',
     'unlink',
+    'edit-post',
+    'move-post',
+    'skip-post',
+    'reopen-post',
+    'post-in-progress',
+    'back-to-plan',
+    'delete-post',
+    'open-in-publishing',
+    'promote',
+    'promote-now',
+    'promote-again',
+    'stop-promoting',
+    'stop-promoting-on',
+    'keep-promoting',
 ] as const;
 
 export type RowMenuId = (typeof ROW_MENU_IDS)[number];
@@ -228,6 +245,33 @@ export interface ChannelMap {
     'restore-from-export': { request: Record<string, never>; response: RestoreRequestView };
     'show-context-menu': { request: { items: ContextMenuItemRequest[] }; response: { chosen: RowMenuId | null } };
     'set-page-context': { request: { linkFiles: boolean }; response: null };
+    'show-publishing': { request: Record<string, never>; response: PublishingView };
+    'start-promotion': { request: { songId: string; on: DayString }; response: PublishingView };
+    'stop-promotion': { request: { songId: string; on: DayString }; response: PublishingView };
+    'set-post-status': { request: { key: string; status: WorkStatus }; response: PublishingView };
+    'edit-post': {
+        request: {
+            key: string;
+            songId: string | null;
+            kind: PostKind;
+            title: string | null;
+            notes: string | null;
+            day?: DayString;
+            status?: WorkStatus;
+        };
+        response: PublishingView;
+    };
+    'move-post': { request: { key: string; day: DayString }; response: PublishingView };
+    'add-post': {
+        request: { day: DayString; songId: string | null; kind: PostKind; title: string | null; notes: string | null; status?: WorkStatus };
+        response: PublishingView;
+    };
+    'delete-post': { request: { key: string }; response: PublishingView };
+    'reset-post': { request: { key: string }; response: PublishingView };
+    'configure-publishing': {
+        request: { everyDays: number; dayBefore: number; releaseDay: number; dayAfter: number; platforms: Platform[] };
+        response: SettingsView;
+    };
 }
 
 export const CHANNELS = {
@@ -306,6 +350,16 @@ export const CHANNELS = {
     'restore-from-export': 'action',
     'show-context-menu': 'action',
     'set-page-context': 'action',
+    'show-publishing': 'query',
+    'start-promotion': 'command',
+    'stop-promotion': 'command',
+    'set-post-status': 'command',
+    'edit-post': 'command',
+    'move-post': 'command',
+    'add-post': 'command',
+    'delete-post': 'command',
+    'reset-post': 'command',
+    'configure-publishing': 'command',
 } as const satisfies Record<keyof ChannelMap, ChannelKind>;
 
 export type ChannelName = keyof ChannelMap;

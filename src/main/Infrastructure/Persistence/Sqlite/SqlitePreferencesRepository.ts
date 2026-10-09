@@ -1,7 +1,9 @@
 import { Appearance, isAppearance } from '../../../Domain/Preferences/Appearance';
 import { BackupPolicy } from '../../../Domain/Preferences/BackupPolicy';
 import { isLanguage } from '../../../Domain/Preferences/Language';
+import { PostPlatforms } from '../../../Domain/Preferences/PostPlatforms';
 import { Preferences } from '../../../Domain/Preferences/Preferences';
+import { PublishingSettings } from '../../../Domain/Preferences/PublishingSettings';
 import type { PreferencesRepository } from '../../../Domain/Preferences/PreferencesRepository';
 import { Instant } from '../../../Domain/Shared/Instant';
 import type { PreferencesRow } from './Rows';
@@ -14,7 +16,8 @@ export class SqlitePreferencesRepository implements PreferencesRepository {
 
     get(): Preferences {
         const row = this.database.get<PreferencesRow>(
-            'SELECT language, appearance, backup_enabled, backup_folder, last_backup_at, last_backup_error, onboarded_at FROM preferences WHERE id = 1',
+            `SELECT language, appearance, backup_enabled, backup_folder, last_backup_at, last_backup_error, onboarded_at,
+                post_every_days, posts_day_before, posts_release_day, posts_day_after, post_platforms FROM preferences WHERE id = 1`,
         );
         if (row === undefined) {
             throw new Error('The preferences row is missing.');
@@ -26,6 +29,13 @@ export class SqlitePreferencesRepository implements PreferencesRepository {
             lastBackupAt: instantOrNull(row.last_backup_at),
             lastBackupError: row.last_backup_error,
             onboardedAt: instantOrNull(row.onboarded_at),
+            publishing: PublishingSettings.of(
+                row.post_every_days,
+                row.posts_day_before,
+                row.posts_release_day,
+                row.posts_day_after,
+                PostPlatforms.of(row.post_platforms.split(',')),
+            ),
         });
     }
 
@@ -33,7 +43,9 @@ export class SqlitePreferencesRepository implements PreferencesRepository {
         const state = preferences.toState();
         this.database.run(
             `UPDATE preferences SET language = :language, appearance = :appearance, backup_enabled = :backupEnabled, backup_folder = :backupFolder,
-                last_backup_at = :lastBackupAt, last_backup_error = :lastBackupError, onboarded_at = :onboardedAt WHERE id = 1`,
+                last_backup_at = :lastBackupAt, last_backup_error = :lastBackupError, onboarded_at = :onboardedAt,
+                post_every_days = :everyDays, posts_day_before = :dayBefore, posts_release_day = :releaseDay, posts_day_after = :dayAfter,
+                post_platforms = :platforms WHERE id = 1`,
             {
                 language: state.language,
                 appearance: state.appearance,
@@ -42,6 +54,11 @@ export class SqlitePreferencesRepository implements PreferencesRepository {
                 lastBackupAt: state.lastBackupAt?.toString() ?? null,
                 lastBackupError: state.lastBackupError,
                 onboardedAt: state.onboardedAt?.toString() ?? null,
+                everyDays: state.publishing.everyDays,
+                dayBefore: state.publishing.dayBefore,
+                releaseDay: state.publishing.releaseDay,
+                dayAfter: state.publishing.dayAfter,
+                platforms: state.publishing.platforms.toString(),
             },
         );
     }

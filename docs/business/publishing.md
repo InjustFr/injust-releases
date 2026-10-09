@@ -1,0 +1,112 @@
+# Publishing
+
+> A **post** is one short vertical video (Instagram Reels first, then TikTok and YouTube Shorts) planned on a day. The **publishing plan** is computed from the data, like a deadline: only what Louis does to a post is stored. D is a release date; days are in the computer's time zone.
+
+## Promotion
+
+- **M1** A release's **campaign start** is the day of its `cover_reveal` step, or of its `presave_live` step when the cover reveal is skipped or missing, or D − 21 when both are. A step's day here is its deadline, or the day it was done when that is earlier (V5), so a cover already revealed keeps the campaign where it started when D moves later. Only a release with D and a plan that is not empty has one (a back-catalogue release has none, P1). — `Campaigns`, `StepPosts`
+- **M2** A song is **in rotation** on a day when it is not shelved and the latest of its **start events** and **stops** on or before that day is a start. Start events are the campaign starts of the releases that list it and the starts Louis set; stops are the ones he set. On one day, a campaign start comes first, then his start, then his stop. A song on no planned release (back catalogue, an idea) joins only by hand. There is no automatic end. — `PromotionTimeline`
+- **M3** **Promote** sets a start on a day Louis picks, today by default, up to a year ahead. A song already in rotation that day is unchanged. A song whose campaign starts later joins earlier. — `SongPromotion`, `StartPromotionHandler`, `PromotionDayOutOfRange`
+- **M4** **Stop promoting** sets a stop on a day Louis picks, **today** by default, up to a year ahead ("until a certain point"): from that day the song gets no rhythm post, and its untouched rhythm posts from that day go to other songs. A stop set ahead can be taken back (**Keep it in rotation**, a start on the same day, which removes it). A campaign start of a release that lists the song, **after** the stop day, brings it back that day. Stopping a song that is not in rotation on that day changes nothing. A start and a stop never share a day: setting one removes the other on that day, which makes every Undo exact (a song promoted today and stopped today has no mark left). — `SongPromotion`, `StopPromotionHandler`, `PromotionTimeline`, `PromotionDayOutOfRange`
+- **M5** A **shelved** song (S5) is never in rotation from its shelved day and cannot be promoted (`promotion.song_shelved`); unshelving it restores its marks' effect. Deleting a song deletes its marks and its post records (**never any file**). Release-week and posting-step posts belong to their release, so a stopped or waiting song still has them (V4, V5). — `PromotionTimeline`, `ShelvedSongNotPromotable`, FK `ON DELETE CASCADE`
+- **M6** A song's **promotion state** is **in rotation** since a day (with the day a stop set ahead takes effect), **waiting** (the day it joins, and the release whose cover reveal brings it in, or none for a start set ahead), **stopped** on a day (with the day and release of a later campaign that brings it back), or **not promoted**. The Publishing view lists the songs in rotation (by their next post), then the waiting ones (by join day), the stopped ones coming back (by return day), then the songs **recently out but not in rotation** (a release out in the last 84 days, newest first; display only, the plan is unchanged), and apart the stopped ones without a return. — `PromotionTimeline`, `PublishingViews`
+
+## The publishing plan
+
+- **V1** A post has a **kind** (below) and usually one song. It goes up first on the first platform of the settings (A5), then on the others the same day. A post is **rhythm**, **release week**, **posting step** or **added** by Louis. Its status is to do, in progress, done (published) or skipped. — `PlannedPost`, `Post`
+- **V2** The **publishing plan is computed**, never stored, from: the calendar, the settings, the releases (D, type, tracks, creation order), the plans (posting steps, shoots, pre-save), the songs (shelved), the promotion marks and the records. The same data always gives the same plan. **Marking a post (done, in progress, skipped, reopened) never changes another post**, with one exception: ticking a posting step done **before its deadline** puts its video on that day (V5). Only planning changes change other posts: songs joining or stopping, releases, tracklists, shoots and the pre-save step, the settings, and a post's song, kind or day. The plan reads today only for footage: it does not change when the day changes, except that a shoot that becomes late stops counting as planned footage (V7). — `PublishingPlanner`, `CatalogIndex`
+- **V3** **Rhythm**: one rhythm post on every day whose day number (days since 1970-01-01) is a multiple of the rhythm N (**2** by default: every even day), when at least one song is in rotation that day, outside every release week's quiet days (V4) and unless a posting step takes it (V5). The grid comes from the calendar, so adding a song, stopping one or moving a release never shifts another rhythm day. — `RhythmGrid`
+- **V4** **Release week**: every release with D, a plan that is not empty and at least one track has, when the settings ask for any, its own posts and no rhythm post from D−2 to D+2 (its **quiet days**).
+  - The **new songs** are its tracks, in tracklist order, whose song is on no other release with an earlier D (all its tracks when none is new); the **focus song** is the first of them.
+  - Day before (default 1): the focus song, Countdown; further posts take the next new songs, Teaser.
+  - Release day (default 3): morning, the focus song, Out now; midday, the focus song, Story of the song for a single, Track by track for an EP or album; evening, Performance, the focus song for a single, the next new song for an EP or album. With 2 posts: morning and evening; with 1: morning.
+  - Day after (default 1): Lyric clip, the focus song for a single, the new song after the evening's for an EP or album; further posts, the next new songs, Story of the song.
+  - A single uses its focus song everywhere. Songs repeat in tracklist order when there are fewer new songs than posts.
+  - When release weeks overlap, a day keeps at most **3** release-week posts: those of the release whose D is that day first, then the release with the later D, then the one created first.
+  — `ReleaseWeek`, `PublishingPlanner`
+- **V5** **Posting steps** (P15): each of Cover revealed, Tracklist revealed, Snippet posted and Clip or live video posted that has a deadline, on a plan whose release has at least one track, is also a post: Cover reveal, Track by track, Teaser or Performance, with the release's focus song (V4).
+  - Its **day** is the step's deadline; once the step is **done**, the day it was done when that is earlier. A video posted early counts on the day it went out, and when D moves later a video already out stays where it went out. A step done late, by catch-up (P12) or on its deadline keeps its deadline.
+  - It takes the place of the first rhythm day from its day within the rhythm (for every 2 days: that day or the next) that has no record, so the pace stays one video every N days.
+  - Posting steps are never capped and keep their step's status, deadline and lateness. One whose day falls in **another** release's quiet days is still planned there and names that release, so Louis can move the step and keep that release day to its own videos.
+  — `StepPosts`, `RhythmGrid`, `PublishingPlanner`, `PlanViews`
+- **V6** **Which song** gets a rhythm post: among the songs in rotation that day (M2), leaving out those already featured that day by another post unless that leaves none, the song with the highest **weight × days since its last post**. Every post of the song counts, whatever its status, and a song counts from the day before it joined (or joined again) when that is later. Weight by **phase**: no release of the song out yet **2**; up to 28 days after its latest release out **3**; 29 to 84 days **2**; later **1** (catalogue). Ties go to the higher weight, then the longer wait, then the song whose newest release has the later D, then the song created first, then the lower song id (songs imported together can share their creation time). A lead single is fresh again when its EP comes out. — `Rotation`, `PromotionPhases`
+- **V7** **Which kind**: the song walks the list of its phase (below), starting after the kind of its previous rhythm post in that phase (at the top when none). It skips kinds whose **footage** is not available that day, and avoids the kinds of its own last two posts and the kind of the post just before (any song) while another kind is available. By-hand kinds are never chosen. Studio, screen, photo, the artwork and the day itself are always available; a **video shoot** (or **post-release shoot**) source is available to a song when a planned release that lists it has that step **done** on or before that day, or **open, not late, and due at least 7 days before** that day (time to edit), or when no planned release that lists the song has that step at all (plans made before H1, back catalogue). The Pre-save call also needs a release of the song not yet out whose pre-save step is done or due by that day. — `Rotation`, `Footage`, `PostKinds`
+- **V8** **Records**: a post is stored only when Louis acts on it.
+  - Marking a generated post in progress, done or skipped stores it with its current day, song and kind; marking it to do stores nothing. A stored post changes status in place; done and skipped record `completedAt`, reopening clears it. Every write to an open, unmoved slot record first sets its day to its slot's current day.
+  - A **done or skipped release-week post stays on the day it was closed** when D moves, and takes the place of a rhythm day there, like a posting step. Its slot is not planned again at the new day. Reopening it puts it back on its slot's day. An open one follows D.
+  - **Edit** sets the song (any song, or none with a title), the kind (by-hand kinds included), a title (1–120 characters; empty shows the kind's name) and notes (≤ 2000).
+  - **Move** sets another day within a year of today. A rhythm or release-week post moved off its day is **moved**: its slot is not planned again elsewhere.
+  - **Add** creates a post on any day within a year of today, with a song or a title.
+  - **Delete** is allowed for added posts and for records whose post the plan no longer generates; a generated post is skipped instead (`post.generated_not_deletable`).
+  - **Back to the plan** deletes the record of a generated post: it becomes generated again.
+  - A closed record whose slot the plan no longer generates keeps its day, song, kind and status and still counts in the history; only an open one is shown as "No longer in the plan".
+  - A posting step's post is its step: its status, title, notes and day are the step's (P15), never a record.
+  — `Post`, `SetPostStatusHandler`, `EditPostHandler`, `MovePostHandler`, `AddPostHandler`, `DeletePostHandler`, `ResetPostHandler`, `EmptyPost`, `GeneratedPostNotDeletable`, `PostDayOutOfRange`
+- **V9** **Keys**: every post has a key that never changes: `r:<day>` for a rhythm post, `w:<release>:<offset>:<n>` for a release-week post (offset −1, 0, +1 from D; n its order on D−1 and D+1, and its moment on D: 0 morning, 1 midday, 2 evening), `s:<step>` for a posting step, the record's id for an added post. Commands address posts by key, so an edited release-week post follows a rescheduled D, and a note on the evening post stays on it when the release-day count changes. — `PostKey`, `ReleaseWeek`
+- **V10** A post is **missed** when it is open and its day has passed, except posting steps, which are late like any step (D2). Missed is not late: it is never counted in the late counts, leaves What's next after its day and can still be marked done, skipped or moved. The Publishing view lists the missed posts of the last 14 days. — `PlannedPosts`, `PublishingViews`, `AgendaViews`
+- **V11** **Range**: the Publishing view shows posts from today to today + 56 and the missed posts of the last 14 days; What's next lists the open posts (not posting steps, which are steps there) from today to next week's Friday, and counts the open posts due today. The plan itself is computed from the earliest day of its data (the first day a song joined, the first release-week or posting-step post, the first record), never from today, so the same data gives the same choices on any day. — `PublishingViews`, `AgendaViews`, `PublishingPlanner`
+- **V12** **Order** within a day: release-week posts (V4 order), posting steps (catalogue position), the rhythm post, then moved, added and out-of-plan records (by creation, then id). What's next lists a day's stages, then steps, then posts. — `PublishingPlanner`, `AgendaViews`
+- **V13** Release-day posts are labelled **morning**, **midday** and **evening**; no time of day is stored (E9). — `ReleaseWeek`, `WeekMoment`
+
+## Kinds of video
+
+Any one available source makes a kind available (V7). **By hand** kinds are never chosen by the plan. Keys are stored and used as catalogue keys (`postKinds.<key>.name`, `.how` in `src/contract/catalogues/<lang>/postKinds.json`): never renamed.
+
+| # | Key | Name | Sources | Length |
+|---|---|---|---|---|
+| 1 | `cover_reveal` | Cover reveal | art | 7–12 s |
+| 2 | `teaser_snippet` | Teaser | video shoot | 10–15 s |
+| 3 | `presave_push` | Pre-save call | video shoot | 10–20 s |
+| 4 | `countdown` | Countdown | video shoot | 7–15 s |
+| 5 | `song_story` | Story of the song | video shoot, post-release shoot | 20–45 s |
+| 6 | `studio_bts` | Behind the scenes in the studio | studio | 10–30 s |
+| 7 | `layer_breakdown` | The track, layer by layer | screen | 20–40 s |
+| 8 | `guitar_playthrough` | Guitar playthrough | video shoot, post-release shoot | 20–45 s |
+| 9 | `bass_playthrough` | Bass playthrough | video shoot, post-release shoot | 20–45 s |
+| 10 | `vocal_take` | Vocal take, clean and scream | video shoot, studio | 10–30 s |
+| 11 | `tone_clip` | Tone clip (Neural DSP) | screen | 15–30 s |
+| 12 | `gear_setup` | Setup and gear | photo | 7–15 s |
+| 13 | `audio_snippet` | Audio snippet | photo, art | 15–30 s |
+| 14 | `mood_broll` | Mood clip | video shoot | 7–15 s |
+| 15 | `lyric_clip` | Lyric clip | video shoot | 10–20 s |
+| 16 | `out_now` | Out now | video shoot | 10–20 s |
+| 17 | `tracklist_montage` | Track by track | video shoot | 20–40 s |
+| 18 | `performance` | Performance | video shoot, post-release shoot | 20–45 s |
+| 19 | `stripped_version` | Stripped version | post-release shoot | 30–60 s |
+| 20 | `how_to_play` | How to play the riff | post-release shoot | 30–60 s |
+| 21 | `blooper` | Blooper | studio | 7–20 s |
+| 22 | `reaction_stitch` | Reply, duet or stitch (by hand) | the day | 15–45 s |
+| 23 | `milestone` | Milestone (by hand) | the day | 7–15 s |
+
+The posting steps' kinds: Cover revealed → Cover reveal, Tracklist revealed → Track by track, Snippet posted → Teaser, Clip or live video posted → Performance.
+
+Kind lists per phase (the order is the walk, V7):
+
+| Phase | Ordered list |
+|---|---|
+| Before release (`pre`) | Behind the scenes, Story of the song, Mood clip, Vocal take, Pre-save call, Guitar playthrough, Audio snippet, Teaser |
+| Just out, D..D+28 (`fresh`) | Guitar playthrough, Lyric clip, Layer by layer, Vocal take, Performance, Bass playthrough, Behind the scenes, How to play the riff, Stripped version, Blooper |
+| Out for a while, D+29..D+84 (`settling`) | Performance, How to play the riff, Stripped version, Guitar playthrough, Lyric clip, Tone clip, Story of the song, Bass playthrough, Blooper, Layer by layer |
+| Catalogue (`catalogue`) | Audio snippet, Setup and gear, Tone clip, Guitar playthrough, How to play the riff, Performance, Blooper, Mood clip, Layer by layer |
+
+Every list holds a kind whose source is always available, so a list is never empty after filtering. Louis's older rotation (behind the scenes, audio snippet, setup and gear, blooper) runs through the lists, and any post can be switched to any kind.
+
+## Constants
+
+Horizon 56 days (as What's next); missed posts shown for 14 days; quiet days D−2..D+2; at most 3 release-week posts a day; weights 2, 3, 2, 1; fresh until D+28, settling until D+84; the last 2 kinds of a song avoided; planned footage counts 7 days after its shoot; campaign fallback D−21; promotion marks and posts within a year of today; recently out means within 84 days. — `PublishingConstants`
+
+## Every post
+
+Advice shown with each post, never enforced.
+
+| ID | Advice |
+|---|---|
+| E1 | Edit once, export a clean 9:16 file (1080 × 1920) and upload that file to each app. Never repost a file downloaded from Instagram or TikTok: watermarked videos are shown less. |
+| E2 | Post on {first} first, then on {others} the same day, each with its own caption (one platform: "Post it on {first}, with its own caption."). |
+| E3 | Before release, use original audio and name it "injust – title (out date)" on Instagram. Once the official sound is live, pick it in each app's audio picker. |
+| E4 | Put the hook in the first 2 seconds. Burn in captions for every spoken word and the lyrics of sung hooks, in the centre, clear of the buttons. |
+| E5 | 7 to 30 seconds; never more than 60. |
+| E6 | Caption: the song title and "link in bio". At most 5 hashtags on Instagram, 3 to 5 niche tags on TikTok, 2 or 3 on YouTube. |
+| E7 | Stay 30 minutes to answer every comment, and pin your own first comment with a question. |
+| E8 | Pin three posts: the latest announcement, its best clip and the best catalogue clip. On YouTube, set the song's Art Track as each Short's related video. When Instagram offers Trial Reels, post catalogue clips as Trial Reels first. |
+| E9 | Release day: morning, midday and evening, at least three hours apart. After four weeks, read "most active times" in Instagram's insights and post then. |

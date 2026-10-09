@@ -14,3 +14,5 @@ export const TUNING_MAX = 40;
 export const DURATION_MAX = 5999;
 export const DURATION_INPUT_MAX = 5;
 export const ISRC_LENGTH = 12;
+export const POST_TITLE_MAX = 120;
+export const POST_NOTES_MAX = 2000;

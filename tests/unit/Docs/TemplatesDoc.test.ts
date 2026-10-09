@@ -8,11 +8,11 @@ import { StepCatalogue } from '../../../src/main/Domain/Planning/Template/StepCa
 import { STEP_KEYS } from '../../../src/main/Domain/Planning/Template/StepKey';
 import { DefaultStageTemplate } from '../../../src/main/Domain/Studio/DefaultStageTemplate';
 import enPlan from '../../../src/renderer/vue/i18n/en/plan.json';
-import en from '../../../src/renderer/vue/i18n/en/stages.json';
-import enSteps from '../../../src/renderer/vue/i18n/en/steps.json';
+import en from '../../../src/contract/catalogues/en/stages.json';
+import enSteps from '../../../src/contract/catalogues/en/steps.json';
 import frPlan from '../../../src/renderer/vue/i18n/fr/plan.json';
-import fr from '../../../src/renderer/vue/i18n/fr/stages.json';
-import frSteps from '../../../src/renderer/vue/i18n/fr/steps.json';
+import fr from '../../../src/contract/catalogues/fr/stages.json';
+import frSteps from '../../../src/contract/catalogues/fr/steps.json';
 
 interface StageRow {
     number: number;

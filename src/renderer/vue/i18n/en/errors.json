@@ -6,7 +6,8 @@
             "stage": "This stage no longer exists.",
             "step": "This plan step no longer exists.",
             "file": "This file link no longer exists.",
-            "root": "This library folder no longer exists."
+            "root": "This library folder no longer exists.",
+            "post": "This post is no longer in the plan."
         },
         "invalid_day": "“{day}” is not a valid date.",
         "forbidden": "This request was blocked.",
@@ -79,5 +80,19 @@
         "backup_not_configured": "Choose a backup folder first.",
         "not_an_export": "“{name}” is not an Injust Releases export.",
         "newer_export": "This export comes from a newer version of the app (schema {version}). Update the app first."
+    },
+    "post": {
+        "empty": "Choose a song or write a title for this post.",
+        "generated_not_deletable": "This post comes from the plan: skip it instead.",
+        "day_out_of_range": "Choose a day within a year of today.",
+        "unknown_kind": "This kind of video doesn’t exist."
+    },
+    "promotion": {
+        "song_shelved": "{song} is shelved. Take it off the shelf to promote it.",
+        "day_out_of_range": "Choose today or a day within a year."
+    },
+    "preferences": {
+        "invalid_platforms": "Choose at least one platform, each once.",
+        "cadence_out_of_range": "Choose a rhythm between every day and every 7 days, and 0 to 3 videos per release-week day."
     }
 }

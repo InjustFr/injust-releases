@@ -1,0 +1,94 @@
+{
+    "cover_reveal": {
+        "name": "Cover reveal",
+        "how": "The artwork with a slow push-in, the date and “pre-save, link in bio” on screen. 7–12 s."
+    },
+    "teaser_snippet": {
+        "name": "Teaser",
+        "how": "The strongest 10–15 s of the master over performance or mood shots."
+    },
+    "presave_push": {
+        "name": "Pre-save call",
+        "how": "A hook clip with “pre-save, link in bio” on screen, and a story with the link sticker. 10–20 s."
+    },
+    "countdown": {
+        "name": "Countdown",
+        "how": "You on camera, or the hook, with “3 days” or “tomorrow”. 7–15 s."
+    },
+    "song_story": {
+        "name": "Story of the song",
+        "how": "Where the song comes from, told on camera with captions burned in. It is also your Spotify Clip. 20–45 s."
+    },
+    "studio_bts": {
+        "name": "Behind the scenes in the studio",
+        "how": "Takes, the Logic session and the room, filmed during a recording session. 10–30 s."
+    },
+    "layer_breakdown": {
+        "name": "The track, layer by layer",
+        "how": "Solo the drums, then bass, guitars and vocals in the Logic session, screen captured. 20–40 s."
+    },
+    "guitar_playthrough": {
+        "name": "Guitar playthrough",
+        "how": "A full take on the master: wide shot and hands. 20–45 s."
+    },
+    "bass_playthrough": {
+        "name": "Bass playthrough",
+        "how": "A full bass take on the master: wide shot and hands. 20–45 s."
+    },
+    "vocal_take": {
+        "name": "Vocal take, clean and scream",
+        "how": "The chorus or a scream part at the mic, synced to the master. 10–30 s."
+    },
+    "tone_clip": {
+        "name": "Tone clip (Neural DSP)",
+        "how": "The same riff dry, then through the Neural DSP preset, plugin on screen. 15–30 s."
+    },
+    "gear_setup": {
+        "name": "Setup and gear",
+        "how": "A slow pan or photos of the setup over a piece of the song. 7–15 s."
+    },
+    "audio_snippet": {
+        "name": "Audio snippet",
+        "how": "15–30 s of the master over a photo, the artwork or the setup."
+    },
+    "mood_broll": {
+        "name": "Mood clip",
+        "how": "Cinematic shots from the visual brief, cut to the heaviest moment. 7–15 s."
+    },
+    "lyric_clip": {
+        "name": "Lyric clip",
+        "how": "The chorus lyrics on screen over mood or performance shots. 10–20 s."
+    },
+    "out_now": {
+        "name": "Out now",
+        "how": "The strongest hook with “out now” on screen, with the official sound once it is live. 10–20 s."
+    },
+    "tracklist_montage": {
+        "name": "Track by track",
+        "how": "Three to five seconds of each track, with the titles on screen. 20–40 s."
+    },
+    "performance": {
+        "name": "Performance",
+        "how": "A live-style performance of the chorus, guitar and voice. 20–45 s."
+    },
+    "stripped_version": {
+        "name": "Stripped version",
+        "how": "The chorus with clean or acoustic guitar and voice. 30–60 s."
+    },
+    "how_to_play": {
+        "name": "How to play the riff",
+        "how": "Close-up on the fretboard, slow then full speed, tab on screen. 30–60 s."
+    },
+    "blooper": {
+        "name": "Blooper",
+        "how": "Failed takes kept from every shoot and session. 7–20 s."
+    },
+    "reaction_stitch": {
+        "name": "Reply, duet or stitch (by hand)",
+        "how": "A video reply to a comment, or a duet or stitch of a video that uses your sound. 15–45 s."
+    },
+    "milestone": {
+        "name": "Milestone (by hand)",
+        "how": "A playlist add or a Spotify Promo Card, with a short thank-you. 7–15 s."
+    }
+}

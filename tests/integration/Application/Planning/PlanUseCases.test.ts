@@ -12,7 +12,9 @@ const invalid = (path: string, key: string) => ({ ok: false, error: { type: 'val
 const label = (item: AgendaItemView): string =>
     item.kind === 'step'
         ? `${item.release.title} › ${item.templateKey ?? item.title ?? ''} ${item.deadline}`
-        : `${item.song.title} › ${item.stage} for ${item.release.title} ${item.deadline}`;
+        : item.kind === 'stage'
+          ? `${item.song.title} › ${item.stage} for ${item.release.title} ${item.deadline}`
+          : `post ${item.post.kind} ${item.post.day}`;
 
 const custom = (release: ReleaseDetailView, title: string): PlanStepView => {
     const step = release.plan.steps.find((candidate) => candidate.title === title);
@@ -58,6 +60,7 @@ describe('Plan use cases', () => {
                 later: [],
                 beyondCount: 0,
                 unscheduled: [],
+                videosToday: 0,
                 focusSongs: [],
             });
         });
@@ -109,7 +112,7 @@ describe('Plan use cases', () => {
                 `${single_} › video_shoot 2027-06-25`,
                 'Untitled EP › photo_shoot 2027-06-25',
             ]);
-            expect(next.overdue.every((item) => item.overdue)).toBe(true);
+            expect(next.overdue.every((item) => item.kind !== 'post' && item.overdue)).toBe(true);
             expect(next.thisWeek.map(label)).toEqual([
                 `${single_} › press_kit_updated 2027-07-02`,
                 `${single_} › spotify_pitch 2027-07-02`,
@@ -461,6 +464,8 @@ describe('Plan use cases', () => {
                 gate: null,
                 files: [],
                 shoot: null,
+                video: null,
+                videoMissing: null,
             });
             expect(release.plan.steps.findIndex((step) => step.title === 'Vinyl test pressing')).toBe(
                 release.plan.steps.findIndex((step) => step.templateKey === 'photo_shoot') - 1,

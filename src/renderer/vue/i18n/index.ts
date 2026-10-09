@@ -4,8 +4,9 @@ import { collectMessages, twoFormsCountingZeroAsOne, type MessageTree } from './
 import { tidyStops } from './stops';
 
 const files = import.meta.glob<MessageTree>('./*/*.json', { eager: true, import: 'default' });
+const catalogues = import.meta.glob<MessageTree>('../../../contract/catalogues/*/*.json', { eager: true, import: 'default' });
 
-export const MESSAGES = collectMessages(files);
+export const MESSAGES = collectMessages({ ...files, ...catalogues });
 
 const postTranslation: PostTranslationHandler<VueMessageType> = (translated) =>
     typeof translated === 'string' ? tidyStops(translated) : translated;

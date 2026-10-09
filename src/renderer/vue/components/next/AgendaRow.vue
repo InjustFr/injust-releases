@@ -2,13 +2,13 @@
 import { computed } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { I18nT, useI18n } from 'vue-i18n';
-import type { AgendaItemView, DayString, WorkStatus } from '../../../../contract/views';
+import type { DayString, WorkStatus } from '../../../../contract/views';
 import InkedTitle from '../ui/InkedTitle.vue';
 import RowMenu from '../ui/RowMenu.vue';
 import StatusCheck from '../ui/StatusCheck.vue';
 import ReleaseSleeve from '../releases/ReleaseSleeve.vue';
 import AgendaWhen from './AgendaWhen.vue';
-import { itemKey, type AgendaRowModel, type StageItem, type StepItem } from '../../agenda/rows';
+import { itemKey, type AgendaRowModel, type DeadlineItem, type StageItem, type StepItem } from '../../agenda/rows';
 import { daysBetween } from '../../dates/days';
 import { automaticNote, gateCount } from '../../plan/gateNote';
 import type { Ink } from '../../songs/ink';
@@ -25,9 +25,9 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    tick: [item: AgendaItemView];
-    untick: [item: AgendaItemView];
-    status: [item: AgendaItemView, status: WorkStatus];
+    tick: [item: DeadlineItem];
+    untick: [item: DeadlineItem];
+    status: [item: DeadlineItem, status: WorkStatus];
     link: [item: StepItem];
     focused: [key: string];
 }>();
@@ -36,12 +36,12 @@ const { t } = useI18n();
 const router = useRouter();
 const contextMenu = useContextMenu();
 
-const isTicked = (item: AgendaItemView): boolean => props.ticked.has(itemKey(item));
-const statusOf = (item: AgendaItemView): WorkStatus => (isTicked(item) ? 'done' : item.kind === 'step' ? item.status : item.stageStatus);
+const isTicked = (item: DeadlineItem): boolean => props.ticked.has(itemKey(item));
+const statusOf = (item: DeadlineItem): WorkStatus => (isTicked(item) ? 'done' : item.kind === 'step' ? item.status : item.stageStatus);
 const stepTitle = (item: StepItem): string => item.title ?? t(`steps.${item.templateKey ?? ''}.title`);
 const stageTitle = (item: StageItem): string => t(`stages.${item.stage}.title`);
 const inkOf = (item: StageItem): Ink => props.inks.get(item.song.id) ?? { ink: 0, final: false };
-const lateDescription = (item: AgendaItemView): string | null => {
+const lateDescription = (item: DeadlineItem): string | null => {
     if (!item.overdue || isTicked(item)) {
         return null;
     }
@@ -51,7 +51,7 @@ const lateDescription = (item: AgendaItemView): string | null => {
 
 const planLink = (item: StepItem) => ({ path: `/releases/${item.release.id}`, query: { tab: 'plan' }, hash: `#step-${item.id}` });
 
-function toggle(item: AgendaItemView): void {
+function toggle(item: DeadlineItem): void {
     if (isTicked(item)) {
         emit('untick', item);
     } else {

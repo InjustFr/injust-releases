@@ -1,0 +1,193 @@
+import type { Day } from '../Shared/Day';
+import type { Id } from '../Shared/Id';
+import type { Instant } from '../Shared/Instant';
+import { OptionalText } from '../Shared/OptionalText';
+import { Title } from '../Shared/Title';
+import { WorkStatus, WorkStatuses } from '../Shared/WorkStatus';
+import { EmptyPost } from './Exception/EmptyPost';
+import { PostDayOutOfRange } from './Exception/PostDayOutOfRange';
+import { PostKey } from './PostKey';
+import type { PostKind } from './PostKind';
+import { POST_DAY_RANGE, POST_NOTES_MAX, POST_TITLE_MAX } from './PublishingConstants';
+
+export interface PostData {
+    id: Id<'Post'>;
+    slot: PostKey | null;
+    day: Day;
+    moved: boolean;
+    songId: Id<'Song'> | null;
+    kind: PostKind;
+    title: string | null;
+    notes: string | null;
+    status: WorkStatus;
+    completedAt: Instant | null;
+    createdAt: Instant;
+    updatedAt: Instant;
+}
+
+export interface PostSource {
+    readonly day: Day;
+    readonly songId: Id<'Song'> | null;
+    readonly kind: PostKind;
+}
+
+export interface PostContent {
+    readonly songId: Id<'Song'> | null;
+    readonly kind: PostKind;
+    readonly title: string | null;
+    readonly notes: string | null;
+}
+
+function checkedDay(day: Day, today: Day): Day {
+    if (Math.abs(today.daysUntil(day)) > POST_DAY_RANGE) {
+        throw new PostDayOutOfRange();
+    }
+    return day;
+}
+
+function content(raw: PostContent): PostContent {
+    const title = raw.title === null ? '' : Title.normalize(raw.title, POST_TITLE_MAX);
+    if (raw.songId === null && title === '') {
+        throw new EmptyPost();
+    }
+    return { songId: raw.songId, kind: raw.kind, title: title === '' ? null : title, notes: OptionalText.of(raw.notes, POST_NOTES_MAX) };
+}
+
+export class Post {
+    private constructor(private readonly data: PostData) {}
+
+    static fromSlot(id: Id<'Post'>, slot: PostKey, planned: PostSource, now: Instant): Post {
+        if (!slot.isSlot()) {
+            throw new RangeError(`Not a slot: ${slot.toString()}`);
+        }
+        return new Post({
+            id,
+            slot,
+            day: planned.day,
+            moved: false,
+            songId: planned.songId,
+            kind: planned.kind,
+            title: null,
+            notes: null,
+            status: WorkStatus.Todo,
+            completedAt: null,
+            createdAt: now,
+            updatedAt: now,
+        });
+    }
+
+    static added(id: Id<'Post'>, day: Day, raw: PostContent, status: WorkStatus, today: Day, now: Instant): Post {
+        const fields = content(raw);
+        return new Post({
+            id,
+            slot: null,
+            day: checkedDay(day, today),
+            moved: false,
+            ...fields,
+            status,
+            completedAt: WorkStatuses.isClosed(status) ? now : null,
+            createdAt: now,
+            updatedAt: now,
+        });
+    }
+
+    static restore(data: PostData): Post {
+        return new Post({ ...data });
+    }
+
+    toState(): PostData {
+        return { ...this.data };
+    }
+
+    id(): Id<'Post'> {
+        return this.data.id;
+    }
+
+    slot(): PostKey | null {
+        return this.data.slot;
+    }
+
+    key(): PostKey {
+        return this.data.slot ?? PostKey.added(this.data.id);
+    }
+
+    day(): Day {
+        return this.data.day;
+    }
+
+    isMoved(): boolean {
+        return this.data.moved;
+    }
+
+    songId(): Id<'Song'> | null {
+        return this.data.songId;
+    }
+
+    kind(): PostKind {
+        return this.data.kind;
+    }
+
+    title(): string | null {
+        return this.data.title;
+    }
+
+    notes(): string | null {
+        return this.data.notes;
+    }
+
+    status(): WorkStatus {
+        return this.data.status;
+    }
+
+    completedAt(): Instant | null {
+        return this.data.completedAt;
+    }
+
+    createdAt(): Instant {
+        return this.data.createdAt;
+    }
+
+    updatedAt(): Instant {
+        return this.data.updatedAt;
+    }
+
+    isOpen(): boolean {
+        return WorkStatuses.isOpen(this.data.status);
+    }
+
+    isAdded(): boolean {
+        return this.data.slot === null;
+    }
+
+    staysOnItsDay(): boolean {
+        return this.data.slot?.isWeek() === true && !this.data.moved && WorkStatuses.isClosed(this.data.status);
+    }
+
+    withStatus(status: WorkStatus, now: Instant): Post {
+        if (status === this.data.status) {
+            return this;
+        }
+        return new Post({ ...this.data, status, completedAt: WorkStatuses.isClosed(status) ? now : null, updatedAt: now });
+    }
+
+    edited(raw: PostContent, now: Instant): Post {
+        return new Post({ ...this.data, ...content(raw), updatedAt: now });
+    }
+
+    movedTo(day: Day, slotDay: Day | null, today: Day, now: Instant): Post {
+        const checked = checkedDay(day, today);
+        return new Post({
+            ...this.data,
+            day: checked,
+            moved: this.data.slot !== null && (slotDay === null || !checked.equals(slotDay)),
+            updatedAt: now,
+        });
+    }
+
+    onSlotDay(slotDay: Day | null): Post {
+        if (slotDay === null || this.data.slot === null || this.data.moved || this.data.day.equals(slotDay)) {
+            return this;
+        }
+        return new Post({ ...this.data, day: slotDay });
+    }
+}

@@ -6,7 +6,11 @@ import { NotAnExport } from '../../../../src/main/Domain/Data/Exception/NotAnExp
 import { Day } from '../../../../src/main/Domain/Shared/Day';
 
 const TABLES = ['library_roots', 'songs', 'stages', 'releases', 'tracks', 'plan_steps', 'file_links', 'preferences'] as const;
-const shape = (latestSchemaVersion: number) => ({ latestSchemaVersion, tables: TABLES });
+const PUBLISHING = ['promotion_marks', 'posts'] as const;
+const shape = (latestSchemaVersion: number) => ({
+    latestSchemaVersion,
+    tablesAt: (version: number): readonly string[] => (version >= 3 ? [...TABLES, ...PUBLISHING] : TABLES),
+});
 const empty = Object.fromEntries(TABLES.map((table) => [table, []]));
 
 const valid = {
@@ -53,6 +57,14 @@ describe('ExportDocument (B5, B7)', () => {
         expect(() => ExportDocument.of({ ...valid, tables: without(table) }, shape(1), 'export.json')).toThrow(
             new NotAnExport('export.json'),
         );
+    });
+
+    it('B7 requires exactly the tables of the export’s own schema version', () => {
+        const v3 = { ...valid, schemaVersion: 3, tables: { ...empty, promotion_marks: [], posts: [] } };
+        expect(Object.keys(ExportDocument.of(valid, shape(3), 'export.json').tables())).toHaveLength(8);
+        expect(Object.keys(ExportDocument.of(v3, shape(3), 'export.json').tables())).toHaveLength(10);
+        expect(() => ExportDocument.of({ ...valid, schemaVersion: 3 }, shape(3), 'export.json')).toThrow(NotAnExport);
+        expect(() => ExportDocument.of({ ...v3, schemaVersion: 2 }, shape(3), 'export.json')).toThrow(NotAnExport);
     });
 
     it('refuses an export from a newer schema', () => {

@@ -34,6 +34,7 @@ export class ShowNextHandler {
             ...agenda.agenda(),
             unscheduled: releases.filter((release) => release.releaseOn() === null).map((release) => views.summary(release)),
             focusSongs: agenda.focusSongs(),
+            videosToday: agenda.videosToday(),
         };
     }
 }

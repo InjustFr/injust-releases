@@ -35,6 +35,8 @@ const step = (id: string, offsetDays: number, over: Partial<PlanStepView> = {}):
     gate: null,
     files: [],
     shoot: null,
+    video: null,
+    videoMissing: null,
     ...over,
 });
 

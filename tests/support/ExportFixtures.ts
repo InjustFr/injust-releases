@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EXPORT_TABLES } from '../../src/main/Infrastructure/Persistence/Sqlite/ExportTables';
+import { ExportTables } from '../../src/main/Infrastructure/Persistence/Sqlite/ExportTables';
 import { Migrator } from '../../src/main/Infrastructure/Persistence/Sqlite/Migrator';
 import { SCHEMA_MIGRATIONS } from '../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
 import { SqliteDatabase } from '../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase';
@@ -21,7 +21,7 @@ export function loadExport(database: SqliteDatabase, document: ExportFixture): v
     database.exec('BEGIN');
     database.exec('PRAGMA defer_foreign_keys = ON');
     database.exec('DELETE FROM preferences');
-    for (const table of EXPORT_TABLES) {
+    for (const table of ExportTables.at(document.schemaVersion)) {
         for (const row of document.tables[table] ?? []) {
             const columns = Object.keys(row);
             database.run(

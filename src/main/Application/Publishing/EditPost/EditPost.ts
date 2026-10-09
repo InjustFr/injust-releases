@@ -1,0 +1,15 @@
+import type { PostKey } from '../../../Domain/Publishing/PostKey';
+import type { PostKind } from '../../../Domain/Publishing/PostKind';
+import type { Day } from '../../../Domain/Shared/Day';
+import type { Id } from '../../../Domain/Shared/Id';
+import type { WorkStatus } from '../../../Domain/Shared/WorkStatus';
+
+export interface EditPost {
+    readonly key: PostKey;
+    readonly songId: Id<'Song'> | null;
+    readonly kind: PostKind;
+    readonly title: string | null;
+    readonly notes: string | null;
+    readonly day: Day | null;
+    readonly status: WorkStatus | null;
+}

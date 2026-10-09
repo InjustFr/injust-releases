@@ -7,6 +7,7 @@ export const NotFoundSubject = {
     Step: 'step',
     File: 'file',
     Root: 'root',
+    Post: 'post',
 } as const;
 export type NotFoundSubject = (typeof NotFoundSubject)[keyof typeof NotFoundSubject];
 

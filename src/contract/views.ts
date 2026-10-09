@@ -16,6 +16,37 @@ export type SongState = 'idea' | 'in_progress' | 'finished' | 'shelved';
 export type GatedStage = 'mixing' | 'mastering';
 export type StageLock = 'lyrics_before_melody' | 'lyrics_done_before_melody';
 export type PlanPhase = 'production' | 'visuals' | 'distribution' | 'pitching' | 'promotion' | 'release' | 'review';
+export type PostKind =
+    | 'cover_reveal'
+    | 'teaser_snippet'
+    | 'presave_push'
+    | 'countdown'
+    | 'song_story'
+    | 'studio_bts'
+    | 'layer_breakdown'
+    | 'guitar_playthrough'
+    | 'bass_playthrough'
+    | 'vocal_take'
+    | 'tone_clip'
+    | 'gear_setup'
+    | 'audio_snippet'
+    | 'mood_broll'
+    | 'lyric_clip'
+    | 'out_now'
+    | 'tracklist_montage'
+    | 'performance'
+    | 'stripped_version'
+    | 'how_to_play'
+    | 'blooper'
+    | 'reaction_stitch'
+    | 'milestone';
+export type Platform = 'instagram' | 'tiktok' | 'youtube_shorts';
+export type PostOrigin = 'rhythm' | 'week' | 'step' | 'added';
+export type PromotionPhase = 'pre' | 'fresh' | 'settling' | 'catalogue';
+export type PromotionState = 'none' | 'waiting' | 'active' | 'stopped';
+export type FootageSource = 'video_shoot' | 'post_release_shoot' | 'studio' | 'screen' | 'photo' | 'art' | 'day';
+export type WeekMoment = 'eve' | 'morning' | 'midday' | 'evening' | 'day_after';
+export type VideoMissing = 'no_tracks' | 'no_date';
 export type WarningCode =
     | 'not_friday'
     | 'type_mismatch'
@@ -66,8 +97,17 @@ export interface SettingsView extends SessionView {
         nextFileName: string;
     };
     database: { path: string; displayPath: string; sizeBytes: number; schemaVersion: number };
+    publishing: PublishingSettingsView;
     versions: { app: string; electron: string; chrome: string; node: string; sqlite: string };
     dataFolder: string;
+}
+
+export interface PublishingSettingsView {
+    everyDays: number;
+    dayBefore: number;
+    releaseDay: number;
+    dayAfter: number;
+    platforms: Platform[];
 }
 
 export interface ReleaseRefView {
@@ -199,6 +239,8 @@ export interface SongDetailView extends SongSummaryView {
     masters: FileLinkView[];
     files: FileLinkView[];
     finalMasterId: string | null;
+    promotion: PromotedSongView;
+    posts: PostView[];
 }
 
 export interface TrackView {
@@ -237,6 +279,14 @@ export interface PlanStepView {
     gate: GateView | null;
     files: FileLinkView[];
     shoot: ShootNoteView | null;
+    video: StepVideoView | null;
+    videoMissing: VideoMissing | null;
+}
+
+export interface StepVideoView {
+    kind: PostKind;
+    song: SongRefView;
+    inReleaseWeekOf: ReleaseRefView | null;
 }
 
 export interface SharedShootView {
@@ -307,6 +357,7 @@ export type AgendaItemView =
           status: WorkStatus;
           overdue: boolean;
           gate: GateView | null;
+          video: { kind: PostKind; song: SongRefView } | null;
       }
     | {
           kind: 'stage';
@@ -317,7 +368,8 @@ export type AgendaItemView =
           release: ReleaseRefView;
           deadline: DayString;
           overdue: boolean;
-      };
+      }
+    | { kind: 'post'; post: PostView };
 
 export interface NextView {
     today: DayString;
@@ -333,6 +385,69 @@ export interface NextView {
     beyondCount: number;
     unscheduled: ReleaseSummaryView[];
     focusSongs: SongSummaryView[];
+    videosToday: number;
+}
+
+export interface PostView {
+    key: string;
+    origin: PostOrigin;
+    day: DayString;
+    moment: WeekMoment | null;
+    kind: PostKind;
+    title: string | null;
+    notes: string | null;
+    song: SongRefView | null;
+    release: ReleaseRefView | null;
+    step: { id: string; templateKey: string; releaseId: string } | null;
+    status: WorkStatus;
+    completedAt: InstantString | null;
+    missed: boolean;
+    late: boolean;
+    moved: boolean;
+    plannedDay: DayString | null;
+    outOfPlan: boolean;
+    recorded: boolean;
+    footage: { source: FootageSource; from: DayString } | null;
+    inReleaseWeekOf: ReleaseRefView | null;
+    deletable: boolean;
+    resettable: boolean;
+}
+
+export interface PromotedSongView {
+    song: SongRefView;
+    state: PromotionState;
+    since: DayString | null;
+    stopsOn: DayString | null;
+    joinsOn: DayString | null;
+    joinsWith: ReleaseRefView | null;
+    stoppedOn: DayString | null;
+    backOn: DayString | null;
+    backWith: ReleaseRefView | null;
+    phase: PromotionPhase | null;
+    outSince: DayString | null;
+    lastPost: DayString | null;
+    nextPost: PostView | null;
+}
+
+export interface ShootView {
+    step: { id: string; templateKey: string; title: string | null; deadline: DayString | null; status: WorkStatus; late: boolean };
+    release: ReleaseRefView;
+    sharedWith: SharedShootView[];
+    toFilm: SongRefView[] | null;
+}
+
+export interface PublishingView {
+    today: DayString;
+    weekEnd: DayString;
+    nextWeekEnd: DayString;
+    horizon: DayString;
+    settings: PublishingSettingsView;
+    missed: PostView[];
+    posts: PostView[];
+    songs: PromotedSongView[];
+    stopped: PromotedSongView[];
+    shoots: ShootView[];
+    releaseDays: { day: DayString; releases: ReleaseRefView[] }[];
 }
 
 export interface LibraryRootView {

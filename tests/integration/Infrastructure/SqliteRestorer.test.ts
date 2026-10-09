@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { EXPORT_FIXTURES } from '../../support/ExportFixtures';
 import { Studio } from '../../support/Studio';
 import { TestKernel } from '../../support/TestKernel';
 import { createTempDir, type TempDir } from '../../support/TempDir';
@@ -237,5 +238,47 @@ describe('restore at the next start (B5)', () => {
 
         expect((await second.data('show-session', {})).bootNotice).toMatchObject({ type: 'restored', snapshot: null });
         expect((await second.data('list-songs', {})).songs).toHaveLength(1);
+    });
+
+    it('B7 restores an export made before Publishing into the latest schema, with default settings and no posts', async () => {
+        const first = boot();
+        await first.data('configure-publishing', { everyDays: 4, dayBefore: 0, releaseDay: 1, dayAfter: 0, platforms: ['tiktok'] });
+        first.close();
+        app = null;
+        pointTo(join(EXPORT_FIXTURES, 'v1.json'));
+
+        const second = boot();
+
+        expect((await second.data('show-session', {})).bootNotice).toMatchObject({ type: 'restored' });
+        expect((await second.data('show-settings', {})).publishing).toEqual({
+            everyDays: 2,
+            dayBefore: 1,
+            releaseDay: 3,
+            dayAfter: 1,
+            platforms: ['instagram', 'tiktok', 'youtube_shorts'],
+        });
+        expect(second.kernel.database.all('SELECT * FROM posts')).toEqual([]);
+        const custom = second.kernel.database.all<{ position: number }>('SELECT position FROM plan_steps WHERE template_key IS NULL');
+        expect(custom.every((row) => row.position >= 38)).toBe(true);
+    });
+
+    it('B7 round-trips an export with promotion marks, posts and publishing settings', async () => {
+        mkdirSync(userData, { recursive: true });
+        pointTo(join(EXPORT_FIXTURES, 'v3.json'));
+        const restored = boot();
+        expect((await restored.data('show-session', {})).bootNotice).toMatchObject({ type: 'restored' });
+        expect((await restored.data('show-settings', {})).publishing).toMatchObject({
+            everyDays: 3,
+            releaseDay: 2,
+            platforms: ['tiktok', 'instagram'],
+        });
+        const again = await exportNow(restored, 'again.json');
+        const tables = (path: string): Record<string, unknown> =>
+            (JSON.parse(readFileSync(path, 'utf8')) as { tables: Record<string, unknown> }).tables;
+        const original = tables(join(EXPORT_FIXTURES, 'v3.json'));
+        expect(Object.keys(tables(again))).toEqual(Object.keys(original));
+        expect(tables(again)['promotion_marks']).toEqual(original['promotion_marks']);
+        expect(tables(again)['posts']).toEqual(original['posts']);
+        expect(tables(again)['preferences']).toEqual(original['preferences']);
     });
 });

@@ -6,7 +6,8 @@
             "stage": "Cette étape n’existe plus.",
             "step": "Cette tâche du plan n’existe plus.",
             "file": "Ce lien de fichier n’existe plus.",
-            "root": "Ce dossier de bibliothèque n’existe plus."
+            "root": "Ce dossier de bibliothèque n’existe plus.",
+            "post": "Cette publication n’est plus dans le plan."
         },
         "invalid_day": "« {day} » n’est pas une date valide.",
         "forbidden": "Cette requête a été bloquée.",
@@ -79,5 +80,19 @@
         "backup_not_configured": "Choisis d’abord un dossier de sauvegarde.",
         "not_an_export": "« {name} » n’est pas un export d’Injust Releases.",
         "newer_export": "Cet export vient d’une version plus récente de l’app (schéma {version}). Mets l’app à jour d’abord."
+    },
+    "post": {
+        "empty": "Choisis un morceau ou écris un titre pour cette publication.",
+        "generated_not_deletable": "Cette publication vient du plan : ignore-la plutôt.",
+        "day_out_of_range": "Choisis un jour à moins d’un an d’aujourd’hui.",
+        "unknown_kind": "Ce type de vidéo n’existe pas."
+    },
+    "promotion": {
+        "song_shelved": "{song} est mis de côté. Ressors-le pour le promouvoir.",
+        "day_out_of_range": "Choisis aujourd’hui ou un jour dans l’année qui vient."
+    },
+    "preferences": {
+        "invalid_platforms": "Choisis au moins une plateforme, chacune une seule fois.",
+        "cadence_out_of_range": "Choisis un rythme entre tous les jours et tous les 7 jours, et 0 à 3 vidéos par jour de la semaine de sortie."
     }
 }
