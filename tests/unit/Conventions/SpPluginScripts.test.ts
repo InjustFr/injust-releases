@@ -61,6 +61,31 @@ describe('Super Productivity node scripts (§10.4, §10.9)', () => {
         expect(fs.readdirSync(path.join(home, ...bridge))).toEqual(['journal.json']);
     });
 
+    it('read nothing larger than 4 MB or through a symlink, and never write through a symlinked folder', async () => {
+        const home = dir.join('home');
+        const feed = ['Library', 'tasks.json'];
+        fs.mkdirSync(path.join(home, 'Library'), { recursive: true });
+        fs.writeFileSync(path.join(home, ...feed), 'x'.repeat(4 * 1024 * 1024 + 1));
+        expect(await runDirectly(READ_SCRIPT, [feed], home)).toBeNull();
+        fs.writeFileSync(dir.join('elsewhere.json'), '{"seq":1}');
+        fs.symlinkSync(dir.join('elsewhere.json'), path.join(home, 'Library', 'linked.json'));
+        expect(await runDirectly(READ_SCRIPT, [['Library', 'linked.json']], home)).toBeNull();
+        const target = dir.join('target');
+        fs.mkdirSync(target);
+        fs.symlinkSync(target, path.join(home, 'Library', 'bridge'));
+        expect(await runDirectly(WRITE_ATOMIC_SCRIPT, [['Library', 'bridge'], 'journal.json', '{}', 's1'], home)).toBe(false);
+        expect(fs.readdirSync(target)).toEqual([]);
+    });
+
+    it('leave no part file when the write fails', async () => {
+        const home = dir.join('home');
+        const bridge = ['bridge'];
+        fs.mkdirSync(path.join(home, 'bridge', 'journal.json'), { recursive: true });
+        fs.writeFileSync(path.join(home, 'bridge', 'journal.json', 'keep'), '');
+        expect(await runDirectly(WRITE_ATOMIC_SCRIPT, [bridge, 'journal.json', '{}', 's1'], home)).toBe(false);
+        expect(fs.readdirSync(path.join(home, 'bridge'))).toEqual(['journal.json']);
+    });
+
     it('refuse paths that climb out of the home folder', async () => {
         const home = dir.join('home');
         expect(await runDirectly(READ_SCRIPT, [['..', 'etc', 'passwd']], home)).toBeNull();

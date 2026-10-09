@@ -19,10 +19,21 @@ const parts = args[0];
 if (!Array.isArray(parts) || parts.some((part) => typeof part !== 'string' || part === '..' || part.includes('/'))) {
     return null;
 }
+let fd = null;
 try {
-    return fs.readFileSync(path.join(os.homedir(), ...parts), 'utf8');
+    fd = fs.openSync(path.join(os.homedir(), ...parts), fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+    const stats = fs.fstatSync(fd);
+    if (!stats.isFile() || stats.size > 4194304) {
+        return null;
+    }
+    const text = fs.readFileSync(fd, 'utf8');
+    return text.length > 4194304 ? null : text;
 } catch (error) {
     return null;
+} finally {
+    if (fd !== null) {
+        fs.closeSync(fd);
+    }
 }`;
 
 export const WRITE_ATOMIC_SCRIPT = `const fs = require('fs');
@@ -37,11 +48,27 @@ if (!Array.isArray(parts) || !parts.every(safe) || !safe(name) || !safe(suffix) 
     return false;
 }
 const dir = path.join(os.homedir(), ...parts);
-fs.mkdirSync(dir, { recursive: true });
 const part = path.join(dir, '.' + name + '.' + suffix + '.part');
-fs.writeFileSync(part, text, 'utf8');
-fs.renameSync(part, path.join(dir, name));
-return true;`;
+try {
+    fs.mkdirSync(dir, { recursive: true });
+    if (!fs.lstatSync(dir).isDirectory()) {
+        return false;
+    }
+} catch (error) {
+    return false;
+}
+try {
+    fs.writeFileSync(part, text, { encoding: 'utf8', flag: 'wx' });
+    fs.renameSync(part, path.join(dir, name));
+    return true;
+} catch (error) {
+    try {
+        fs.rmSync(part, { force: true });
+    } catch (ignored) {
+        return false;
+    }
+    return false;
+}`;
 
 export const NODE_SCRIPTS: readonly string[] = [STAT_SCRIPT, READ_SCRIPT, WRITE_ATOMIC_SCRIPT];
 
