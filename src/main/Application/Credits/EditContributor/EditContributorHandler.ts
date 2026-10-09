@@ -1,4 +1,5 @@
 import type { ContributorsView } from '../../../../contract/views';
+import { SelfFeatured } from '../../../Domain/Credits/Exception/SelfFeatured';
 import type { ContributorRepository } from '../../../Domain/Credits/ContributorRepository';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
@@ -20,6 +21,9 @@ export class EditContributorHandler {
             const contributor = this.contributors.get(command.id);
             contributor.edit(command, now);
             ContributorRules.ensureUnique(contributor, this.contributors);
+            if (contributor.isSelf() && this.contributors.featuredCount(contributor.id()) > 0) {
+                throw new SelfFeatured(contributor.creditedName());
+            }
             this.contributors.save(contributor);
         });
         return this.list.handle();

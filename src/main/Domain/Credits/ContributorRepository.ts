@@ -8,4 +8,5 @@ export interface ContributorRepository {
     save(contributor: Contributor): void;
     remove(contributor: Contributor): void;
     creditCount(id: Id<'Contributor'>): number;
+    featuredCount(id: Id<'Contributor'>): number;
 }

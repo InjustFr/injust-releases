@@ -136,6 +136,20 @@ describe('Credits use cases', () => {
                 error: { type: 'shared.not_found.contributor' },
             });
         });
+
+        it('U9 refuses making a featured contributor you, changing nothing', async () => {
+            const guest = await create({ creditedName: 'Guest', isSelf: false, legalName: null });
+            const song = await studio.createSong('First');
+            await app.data('set-song-credits', {
+                songId: song,
+                writers: [],
+                credits: [{ contributorId: guest, role: 'featured', instrument: null }],
+            });
+            expect(
+                await app.invoke('edit-contributor', { id: guest, ...fields({ creditedName: 'Guest', legalName: null, isSelf: true }) }),
+            ).toMatchObject({ ok: false, error: { type: 'credits.self_featured' } });
+            expect((await app.data('list-contributors', {})).contributors[0]).toMatchObject({ creditedName: 'Guest', isSelf: false });
+        });
     });
 
     describe('delete-contributor', () => {

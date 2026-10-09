@@ -86,4 +86,12 @@ export class SqliteContributorRepository implements ContributorRepository {
             )?.n ?? 0
         );
     }
+
+    featuredCount(id: Id<'Contributor'>): number {
+        return (
+            this.database.get<{ n: number }>(`SELECT count(*) AS n FROM song_credits WHERE contributor_id = :id AND role = 'featured'`, {
+                id,
+            })?.n ?? 0
+        );
+    }
 }
