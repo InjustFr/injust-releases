@@ -1,6 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { lstat } from 'node:fs/promises';
 import { UNREADABLE_VIDEO, type VideoFormat, type VideoHeader, type VideoHeaders } from '../../Application/Library/VideoHeaders';
+import { ReadFlags } from './ReadFlags';
 
 export const VIDEO_MAX_BOXES = 64;
 export const VIDEO_MAX_MOOV_BYTES = 16 * 1024 * 1024;
@@ -22,7 +23,7 @@ async function readRange(path: string, start: number, length: number): Promise<B
         return Buffer.alloc(0);
     }
     const chunks: Buffer[] = [];
-    for await (const chunk of createReadStream(path, { start, end: start + length - 1 })) {
+    for await (const chunk of createReadStream(path, { flags: ReadFlags.noFollow, start, end: start + length - 1 })) {
         chunks.push(chunk as Buffer);
     }
     return Buffer.concat(chunks);

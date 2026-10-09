@@ -9,6 +9,7 @@ import {
     type AudioHeader,
     type ImageHeader,
 } from '../../Domain/Library/MediaHeader';
+import { ReadFlags } from './ReadFlags';
 
 export const IMAGE_READ_MAX = 512 * 1024;
 export const AUDIO_READ_MAX = 64 * 1024;
@@ -37,7 +38,7 @@ class RangeReader {
         }
         this.left -= length;
         const chunks: Buffer[] = [];
-        for await (const chunk of createReadStream(this.path, { start: offset, end: offset + length - 1 })) {
+        for await (const chunk of createReadStream(this.path, { flags: ReadFlags.follow, start: offset, end: offset + length - 1 })) {
             chunks.push(chunk as Buffer);
         }
         const bytes = Buffer.concat(chunks);

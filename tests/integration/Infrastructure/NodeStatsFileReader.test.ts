@@ -1,5 +1,6 @@
 import { symlinkSync, writeFileSync } from 'node:fs';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { StatsFileContents } from '../../../src/main/Application/Stats/StatsFileReader';
 import { DomainException } from '../../../src/main/Domain/Shared/Exception/DomainException';
 import { NodeStatsFileReader } from '../../../src/main/Infrastructure/Files/NodeStatsFileReader';
 import { SAMPLE, sampleBytes, samplePath, samplesFingerprint, zipOf } from '../../support/StatsFixtures';
@@ -7,16 +8,18 @@ import { createTempDir, type TempDir } from '../../support/TempDir';
 
 const BEFORE = samplesFingerprint();
 
-const refusal = async (run: () => Promise<unknown>): Promise<string> => {
+const describeRefusal = (error: DomainException): string => `${error.key} ${JSON.stringify(error.params)}`;
+
+const refusal = async (run: () => Promise<StatsFileContents>): Promise<string> => {
     try {
-        await run();
+        const refused = (await run()).entries.flatMap((entry) => (entry.refusal === null ? [] : [describeRefusal(entry.refusal)]));
+        return refused.length === 0 ? 'read' : refused.join('; ');
     } catch (error) {
         if (error instanceof DomainException) {
-            return `${error.key} ${JSON.stringify(error.params)}`;
+            return describeRefusal(error);
         }
         throw error;
     }
-    return 'read';
 };
 
 describe('NodeStatsFileReader (N1, read only)', () => {
@@ -72,6 +75,29 @@ describe('NodeStatsFileReader (N1, read only)', () => {
         const path = dir.join(name);
         writeFileSync(path, bytes);
         expect(await refusal(() => reader.read(path))).toBe(`${key} {"name":"${name}"}`);
+    });
+
+    it('refuses a zip entry it cannot read alone, keeping the readable entries next to it', async () => {
+        const path = dir.join('TikTok.zip');
+        writeFileSync(
+            path,
+            zipOf([
+                { name: 'Content.csv', data: sampleBytes(SAMPLE.tiktokContent), method: 0 },
+                { name: 'Overview.csv', data: Buffer.from('date,streams\n'), method: 12 },
+                { name: 'Locked.csv', data: Buffer.from('date,streams\n'), flags: 1 },
+                { name: 'Broken.csv', data: Buffer.from('date,streams\n'), corrupt: true },
+                { name: `${'a'.repeat(252)}.csv`, data: Buffer.from('date,streams\n') },
+            ]),
+        );
+        const contents = await reader.read(path);
+        expect(contents.entries.map((entry) => [(entry.name ?? '').slice(0, 12), entry.refusal?.key ?? null])).toEqual([
+            ['Content.csv', null],
+            ['Overview.csv', 'stats.unreadable.compression'],
+            ['Locked.csv', 'stats.unreadable.encrypted_zip'],
+            ['Broken.csv', 'stats.unreadable.damaged_zip'],
+            ['aaaaaaaaaaaa', 'stats.unreadable.long_name'],
+        ]);
+        expect(contents.entries[0]?.text.includes('Video link')).toBe(true);
     });
 
     it('refuses TikTok’s XLSX, by name or by its workbook inside a zip', async () => {

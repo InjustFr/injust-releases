@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { readFile, realpath, stat } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { realpath, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 import type { StatsFileContents, StatsFileReader } from '../../Application/Stats/StatsFileReader';
 import { StatsFileNotImported } from '../../Domain/Stats/Exception/StatsFileNotImported';
@@ -8,9 +9,26 @@ import { UnreadableReason, UnreadableStatsFile } from '../../Domain/Stats/Except
 import { RefusedStatFile } from '../../Domain/Stats/StatFormat';
 import { STATS_FILE_BYTES_MAX } from '../../Domain/Stats/StatLimits';
 import { StatText } from '../../Domain/Stats/StatText';
+import { ReadFlags } from './ReadFlags';
 import { StatsZip } from './StatsZip';
 
 const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
+
+const TOO_LARGE = 'too_large';
+
+async function bounded(path: string): Promise<Buffer | typeof TOO_LARGE | null> {
+    const chunks: Buffer[] = [];
+    let length = 0;
+    try {
+        for await (const chunk of createReadStream(path, { flags: ReadFlags.noFollow, start: 0, end: STATS_FILE_BYTES_MAX })) {
+            chunks.push(chunk as Buffer);
+            length += (chunk as Buffer).length;
+        }
+    } catch {
+        return null;
+    }
+    return length > STATS_FILE_BYTES_MAX ? TOO_LARGE : Buffer.concat(chunks);
+}
 
 export class NodeStatsFileReader implements StatsFileReader {
     async read(path: string): Promise<StatsFileContents> {
@@ -31,7 +49,10 @@ export class NodeStatsFileReader implements StatsFileReader {
         if (/\.xlsx$/iu.test(name)) {
             throw new StatsFileNotImported(RefusedStatFile.Xlsx);
         }
-        const bytes = await readFile(real).catch(() => null);
+        const bytes = await bounded(real);
+        if (bytes === TOO_LARGE) {
+            throw new StatsFileTooLarge(name);
+        }
         if (bytes === null) {
             throw new UnreadableStatsFile(name, UnreadableReason.Missing);
         }
@@ -41,13 +62,13 @@ export class NodeStatsFileReader implements StatsFileReader {
         if (StatsZip.isZip(bytes)) {
             return {
                 name,
-                entries: StatsZip.entries(name, bytes).map((entry) => ({
-                    name: entry.name,
-                    sha256: sha256(entry.bytes),
-                    ...StatText.decode(entry.bytes),
-                })),
+                entries: StatsZip.entries(name, bytes).map((entry) =>
+                    entry.bytes === null
+                        ? { name: entry.name, sha256: '', text: '', encodingNote: null, refusal: entry.refusal }
+                        : { name: entry.name, sha256: sha256(entry.bytes), ...StatText.decode(entry.bytes), refusal: null },
+                ),
             };
         }
-        return { name, entries: [{ name: null, sha256: sha256(bytes), ...StatText.decode(bytes) }] };
+        return { name, entries: [{ name: null, sha256: sha256(bytes), ...StatText.decode(bytes), refusal: null }] };
     }
 }

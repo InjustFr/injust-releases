@@ -1,9 +1,10 @@
 import { crc32, inflateRawSync } from 'node:zlib';
+import type { DomainException } from '../../Domain/Shared/Exception/DomainException';
 import { StatsFileNotImported } from '../../Domain/Stats/Exception/StatsFileNotImported';
 import { StatsFileTooLarge } from '../../Domain/Stats/Exception/StatsFileTooLarge';
 import { UnreadableReason, UnreadableStatsFile } from '../../Domain/Stats/Exception/UnreadableStatsFile';
 import { RefusedStatFile } from '../../Domain/Stats/StatFormat';
-import { STATS_ZIP_BYTES_MAX, STATS_ZIP_ENTRIES_MAX } from '../../Domain/Stats/StatLimits';
+import { STATS_ENTRY_NAME_MAX, STATS_ZIP_BYTES_MAX, STATS_ZIP_ENTRIES_MAX } from '../../Domain/Stats/StatLimits';
 
 const END = 0x06054b50;
 const CENTRAL = 0x02014b50;
@@ -14,10 +15,9 @@ const STORED = 0;
 const DEFLATE = 8;
 const UTF8_NAMES = 0x0800;
 
-export interface ZipEntry {
-    readonly name: string;
-    readonly bytes: Buffer;
-}
+export type ZipEntry =
+    | { readonly name: string; readonly bytes: Buffer; readonly refusal: null }
+    | { readonly name: string; readonly bytes: null; readonly refusal: DomainException };
 
 interface CentralEntry {
     readonly name: string;
@@ -95,31 +95,46 @@ export const StatsZip = {
         if (tables.reduce((total, entry) => total + entry.size, 0) > STATS_ZIP_BYTES_MAX) {
             throw new StatsFileTooLarge(fileName);
         }
-        return tables.map((entry) => {
-            if ((entry.flags & 1) !== 0) {
-                throw new UnreadableStatsFile(fileName, UnreadableReason.EncryptedZip);
-            }
-            if (entry.method !== STORED && entry.method !== DEFLATE) {
-                throw new UnreadableStatsFile(fileName, UnreadableReason.Compression);
-            }
-            if (entry.offset + 30 > bytes.length || bytes.readUInt32LE(entry.offset) !== LOCAL) {
-                throw damaged();
-            }
-            const start = entry.offset + 30 + bytes.readUInt16LE(entry.offset + 26) + bytes.readUInt16LE(entry.offset + 28);
-            if (start + entry.compressed > bytes.length) {
-                throw damaged();
-            }
-            const packed = bytes.subarray(start, start + entry.compressed);
-            let data: Buffer;
+        return tables.map((entry): ZipEntry => {
             try {
-                data = entry.method === STORED ? Buffer.from(packed) : inflateRawSync(packed, { maxOutputLength: Math.max(1, entry.size) });
-            } catch {
-                throw damaged();
+                return { name: entry.name, bytes: StatsZip.unpack(fileName, entry, bytes), refusal: null };
+            } catch (error) {
+                if (error instanceof UnreadableStatsFile) {
+                    return { name: entry.name, bytes: null, refusal: error };
+                }
+                throw error;
             }
-            if (data.length !== entry.size || crc32(data) !== entry.crc) {
-                throw damaged();
-            }
-            return { name: entry.name, bytes: data };
         });
+    },
+
+    unpack(fileName: string, entry: CentralEntry, bytes: Buffer): Buffer {
+        const damaged = (): UnreadableStatsFile => new UnreadableStatsFile(fileName, UnreadableReason.DamagedZip);
+        if (Array.from(entry.name).length > STATS_ENTRY_NAME_MAX) {
+            throw new UnreadableStatsFile(fileName, UnreadableReason.LongName);
+        }
+        if ((entry.flags & 1) !== 0) {
+            throw new UnreadableStatsFile(fileName, UnreadableReason.EncryptedZip);
+        }
+        if (entry.method !== STORED && entry.method !== DEFLATE) {
+            throw new UnreadableStatsFile(fileName, UnreadableReason.Compression);
+        }
+        if (entry.offset + 30 > bytes.length || bytes.readUInt32LE(entry.offset) !== LOCAL) {
+            throw damaged();
+        }
+        const start = entry.offset + 30 + bytes.readUInt16LE(entry.offset + 26) + bytes.readUInt16LE(entry.offset + 28);
+        if (start + entry.compressed > bytes.length) {
+            throw damaged();
+        }
+        const packed = bytes.subarray(start, start + entry.compressed);
+        let data: Buffer;
+        try {
+            data = entry.method === STORED ? Buffer.from(packed) : inflateRawSync(packed, { maxOutputLength: Math.max(1, entry.size) });
+        } catch {
+            throw damaged();
+        }
+        if (data.length !== entry.size || crc32(data) !== entry.crc) {
+            throw damaged();
+        }
+        return data;
     },
 };

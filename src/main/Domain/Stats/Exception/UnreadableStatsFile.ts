@@ -6,6 +6,7 @@ export const UnreadableReason = {
     DamagedZip: 'damaged_zip',
     EncryptedZip: 'encrypted_zip',
     Compression: 'compression',
+    LongName: 'long_name',
     Missing: 'missing',
 } as const;
 export type UnreadableReason = (typeof UnreadableReason)[keyof typeof UnreadableReason];

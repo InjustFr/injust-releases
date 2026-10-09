@@ -43,6 +43,10 @@ export const StatsFiles = {
                         sha256: entry.sha256,
                         encodingNote: entry.encodingNote,
                     };
+                    if (entry.refusal !== null) {
+                        loaded.push({ ...base, file: null, refusal: entry.refusal });
+                        continue;
+                    }
                     try {
                         loaded.push({ ...base, file: StatFile.parse(name, entry.text, today), refusal: null });
                     } catch (error) {
