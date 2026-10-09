@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseModal from '../ui/BaseModal.vue';
 import { useShortcuts } from '../../composables/useShortcuts';
-import { SHORTCUT_GROUPS, SHORTCUTS } from '../../shell/shortcuts';
+import { groupTitle, SHORTCUT_GROUPS, SHORTCUTS } from '../../shell/shortcuts';
 
 const { t } = useI18n();
 const shortcuts = useShortcuts();
@@ -19,8 +19,8 @@ const open = computed({
 <template>
     <BaseModal v-model:open="open" width="large" :title="t('shortcuts.title')">
         <div class="shortcuts">
-            <section v-for="group in SHORTCUT_GROUPS" :key="group" class="shortcuts__group" :aria-label="t(`shortcuts.group.${group}`)">
-                <h3 class="shortcuts__title">{{ t(`shortcuts.group.${group}`) }}</h3>
+            <section v-for="group in SHORTCUT_GROUPS" :key="group" class="shortcuts__group" :aria-label="t(groupTitle(group))">
+                <h3 class="shortcuts__title">{{ t(groupTitle(group)) }}</h3>
                 <dl class="shortcuts__list">
                     <div v-for="shortcut in SHORTCUTS[group]" :key="shortcut.label" class="shortcuts__row">
                         <dt class="shortcuts__keys">

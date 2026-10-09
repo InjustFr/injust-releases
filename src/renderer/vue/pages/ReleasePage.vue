@@ -23,10 +23,12 @@ import ReleaseFiles from '../components/release/ReleaseFiles.vue';
 import ReleaseFlat from '../components/release/ReleaseFlat.vue';
 import ReleaseNotes from '../components/release/ReleaseNotes.vue';
 import WarningList from '../components/release/WarningList.vue';
+import ReleaseResults from '../components/stats/ReleaseResults.vue';
 import type { ApiError } from '../api/ApiError';
 import { folderOf } from '../releases/facts';
 import { releaseFiles } from '../releases/files';
 import { releaseLede, type LedeClause } from '../releases/lede';
+import { isOut } from '../stats/release';
 import { isTyping } from '../ui/roving';
 import { SEPARATOR, type MenuEntry } from '../ui/menu';
 import { useApi } from '../composables/useApi';
@@ -34,6 +36,7 @@ import { useDayFormat } from '../composables/useDayFormat';
 import { useDropTarget } from '../composables/useDropTarget';
 import { onMenuCommand } from '../composables/useEvents';
 import { useLocate } from '../composables/useLocate';
+import { usePromotionReview } from '../composables/usePromotionReview';
 import { useReleaseActions } from '../composables/useReleaseActions';
 import { useReleaseDialogs } from '../composables/useReleaseDialogs';
 import { provideReleasePage } from '../composables/useReleasePage';
@@ -54,6 +57,7 @@ const format = useDayFormat();
 const dialogs = useReleaseDialogs();
 const actions = useReleaseActions();
 const locate = useLocate();
+const review = usePromotionReview();
 
 const release = ref<ReleaseDetailView | null>(null);
 const songs = ref<SongsView | null>(null);
@@ -183,6 +187,15 @@ const menu = computed<MenuEntry[]>(() => {
     }
     if (current.parent !== null) {
         entries.push({ id: 'detach-single', label: t('release.detach', { parent: current.parent.title }), run: () => void page.detach() });
+    }
+    if (current.plan.steps.some((step) => step.review)) {
+        entries.push({
+            id: 'review-songs',
+            label: t('stats.review.open'),
+            run: () => {
+                review.open(current.id);
+            },
+        });
     }
     entries.push({ id: 'restore-template', label: t('release.restoreTemplate'), run: () => void page.restoreTemplate() });
     if (folder.value !== null) {
@@ -345,6 +358,11 @@ onBeforeUnmount(() => {
                         <PageSection v-if="release.warnings.length > 0" :title="t('release.checks')">
                             <WarningList :release="release" @plan="tab = 'plan'" @add-songs="compose" @tracklist="openTracklist" />
                         </PageSection>
+                        <ReleaseResults
+                            v-if="release.results !== null && isOut(release.releaseOn, release.today)"
+                            :results="release.results"
+                            :today="release.today"
+                        />
                         <ReleaseNotes :release="release" />
                     </div>
                 </TabsContent>

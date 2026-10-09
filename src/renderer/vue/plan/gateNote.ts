@@ -1,4 +1,5 @@
-import type { GateView, PlanStepView, PostKind, ReleaseDetailView, WorkStatus } from '../../../contract/views';
+import type { GateView, PlanStepView, PostKind, ReleaseDetailView, StatSource, WorkStatus } from '../../../contract/views';
+import { latestDay } from '../stats/release';
 import { isShootKey, type ShootKey } from './shoots';
 
 export interface StepNoteFormat {
@@ -17,7 +18,8 @@ export type StepNoteAction =
     | { kind: 'open_release'; id: string }
     | { kind: 'open_song'; id: string }
     | { kind: 'copy_isrc'; isrc: string }
-    | { kind: 'open_post'; key: string };
+    | { kind: 'open_post'; key: string }
+    | { kind: 'review_songs' };
 
 export interface StepNote {
     key: string;
@@ -178,4 +180,26 @@ export function automaticNote(gate: GateView | null): StepNote | null {
         return null;
     }
     return note(gate.kind === 'single' ? 'plan.gate.auto.single' : `plan.gate.auto.${gate.stage}`);
+}
+
+export interface ReviewNoteFormat {
+    list(names: readonly string[]): string;
+    day(day: string): string;
+    coverage(source: StatSource, day: string): string;
+}
+
+export function reviewNotes(
+    step: Pick<PlanStepView, 'review'>,
+    release: Pick<ReleaseDetailView, 'results'>,
+    format: ReviewNoteFormat,
+): StepNote[] {
+    if (!step.review) {
+        return [];
+    }
+    const days = latestDay(release.results);
+    if (days.length === 0) {
+        return [note('stats.plan.reviewNone', {}, null, { kind: 'review_songs' })];
+    }
+    const coverage = format.list(days.map((entry) => format.coverage(entry.source, format.day(entry.day))));
+    return [note('stats.plan.review', { coverage }, null, { kind: 'review_songs' })];
 }

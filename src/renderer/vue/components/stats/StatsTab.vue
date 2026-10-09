@@ -1,0 +1,420 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import type { SongsView, StatImportView, StatRowView, StatsView } from '../../../../contract/views';
+import BaseButton from '../ui/BaseButton.vue';
+import EmptyState from '../ui/EmptyState.vue';
+import RowMenu from '../ui/RowMenu.vue';
+import StatusCheck from '../ui/StatusCheck.vue';
+import KindTables from './KindTables.vue';
+import MatchPostDialog from './MatchPostDialog.vue';
+import MatchSongDialog from './MatchSongDialog.vue';
+import SpotifySongsTable from './SpotifySongsTable.vue';
+import StatRowItem from './StatRowItem.vue';
+import StatsHowTo from './StatsHowTo.vue';
+import { coverageOf } from '../../stats/figures';
+import { postedNotTicked } from '../../stats/posted';
+import { inkOf, type Ink } from '../../songs/ink';
+import { rovingTarget } from '../../ui/roving';
+import type { MenuEntry } from '../../ui/menu';
+import { useApi } from '../../composables/useApi';
+import { useContextMenu } from '../../composables/useContextMenu';
+import { useDayFormat } from '../../composables/useDayFormat';
+import { useDropTarget } from '../../composables/useDropTarget';
+import { usePostActions } from '../../composables/usePostActions';
+import { useStatActions } from '../../composables/useStatActions';
+import { useStatsImport } from '../../composables/useStatsImport';
+import { useStatText } from '../../composables/useStatText';
+import { useToast } from '../../composables/useToast';
+
+const { t } = useI18n();
+const api = useApi();
+const route = useRoute();
+const toast = useToast();
+const format = useDayFormat();
+const text = useStatText();
+const statsImport = useStatsImport();
+const actions = useStatActions();
+const postActions = usePostActions();
+const contextMenu = useContextMenu();
+
+const view = ref<StatsView | null>(null);
+const songs = ref<SongsView | null>(null);
+const matchingSong = ref<StatRowView | null>(null);
+const matchingPost = ref<StatRowView | null>(null);
+const howTo = ref(false);
+const focused = ref(0);
+const list = ref<HTMLElement | null>(null);
+const toMatch = ref<HTMLElement | null>(null);
+
+void api
+    .load('show-stats', {}, view, (error) => {
+        toast.failure(error, t('common.unexpected'));
+    })
+    .catch(() => undefined);
+void api.load('list-songs', {}, songs).catch(() => undefined);
+
+const today = computed(() => view.value?.today ?? '');
+const empty = computed(() => view.value !== null && view.value.imports.length === 0);
+const inks = computed<ReadonlyMap<string, Ink>>(() => new Map((songs.value?.songs ?? []).map((song) => [song.id, inkOf(song)])));
+const coverage = computed(() => coverageOf(view.value?.imports ?? []));
+const coverageLine = computed(() =>
+    coverage.value.known.length === 0 ? null : t('stats.coverageLine', { list: text.coverageText(coverage.value.known, today.value) }),
+);
+const missingLine = computed(() =>
+    coverage.value.missing.map((source) => t('stats.coverageNone', { source: text.sourceName(source) })).join(' '),
+);
+const coverageText = computed(() => [coverageLine.value ?? '', missingLine.value].filter((part) => part !== '').join(' '));
+const posted = computed(() => postedNotTicked(view.value?.postedNotTicked ?? []));
+
+watch(empty, (value) => {
+    howTo.value = value;
+});
+
+const drop = useDropTarget((paths) => {
+    statsImport.preview(paths);
+});
+
+function ignore(row: StatRowView): void {
+    void actions.ignore(row);
+}
+
+function fileLine(entry: StatImportView): string {
+    const params = { format: t(`stats.format.${entry.format}`), day: format.value.day(entry.asOf, today.value), n: entry.rows };
+    if (entry.song !== null) {
+        return t('stats.files.song', { ...params, song: entry.song.title }, entry.rows);
+    }
+    if (entry.period !== null) {
+        return t('stats.files.period', { ...params, period: text.periodName(entry.period) }, entry.rows);
+    }
+    return t('stats.files.line', params, entry.rows);
+}
+
+const fileName = (entry: StatImportView): string => (entry.entry === null ? entry.name : `${entry.name} › ${entry.entry}`);
+
+const fileMenu = (entry: StatImportView): MenuEntry[] => [
+    { id: 'remove-import', label: t('stats.remove'), danger: true, run: () => void actions.remove(entry) },
+];
+
+function rowElements(): HTMLElement[] {
+    return [...(list.value?.querySelectorAll<HTMLElement>('[data-stat-row]') ?? [])];
+}
+
+function onListKeydown(event: KeyboardEvent): void {
+    const rows = rowElements();
+    const current = rows.indexOf(event.target as HTMLElement);
+    if (current === -1) {
+        return;
+    }
+    const next = rovingTarget(event.key, current, rows.length, 'vertical');
+    if (next !== null) {
+        event.preventDefault();
+        focused.value = next;
+        rows[next]?.focus();
+    }
+}
+
+async function focusRow(): Promise<void> {
+    const hash = route.hash.startsWith('#row-') ? route.hash.slice(1) : null;
+    if (hash === null || view.value === null) {
+        return;
+    }
+    await nextTick();
+    const row = document.getElementById(hash);
+    if (row !== null) {
+        row.scrollIntoView({ block: 'center' });
+        row.focus({ preventScroll: true });
+    }
+}
+
+watch(
+    () => [route.hash, view.value !== null] as const,
+    () => {
+        void focusRow();
+    },
+    { immediate: true },
+);
+
+watch(
+    () => statsImport.state.imported,
+    async () => {
+        await nextTick();
+        toMatch.value?.scrollIntoView({ block: 'start' });
+    },
+);
+</script>
+
+<template>
+    <div :class="['stats', { 'stats--drop': drop.active.value }]" v-on="drop.on">
+        <p class="stats__lede">{{ t('stats.lede') }}</p>
+        <EmptyState v-if="empty" :text="t('stats.empty')">
+            <BaseButton variant="primary" @click="statsImport.choose()">{{ t('stats.import') }}</BaseButton>
+        </EmptyState>
+        <div v-if="view !== null" class="stats__head">
+            <div v-if="!empty" class="stats__import">
+                <BaseButton variant="primary" @click="statsImport.choose()">{{ t('stats.import') }}</BaseButton>
+            </div>
+            <StatsHowTo v-model:open="howTo" />
+            <p v-if="!empty && coverageText !== ''" class="stats__coverage tnum">{{ coverageText }}</p>
+        </div>
+
+        <template v-if="view !== null && !empty">
+            <section id="to-match" ref="toMatch" class="stats__section" aria-labelledby="stats-to-match">
+                <header class="stats__section-head">
+                    <h3 id="stats-to-match" class="stats__heading">{{ t('stats.toMatch.title') }}</h3>
+                    <BaseButton v-if="view.unmatchedCount > 0" size="compact" variant="ghost" @click="actions.rematch()">{{
+                        t('stats.matchAgain')
+                    }}</BaseButton>
+                </header>
+                <p class="stats__help">
+                    {{
+                        view.unmatchedCount === 0
+                            ? t('stats.toMatch.none')
+                            : t('stats.toMatch.lede', { n: format.number(view.unmatchedCount) }, view.unmatchedCount)
+                    }}
+                    <template v-if="view.unmatched.length < view.unmatchedCount">
+                        {{ t('stats.toMatch.more', { n: format.number(view.unmatched.length) }) }}</template
+                    >
+                </p>
+                <ul v-if="view.unmatched.length > 0" ref="list" class="stats__rows" role="list" @keydown="onListKeydown">
+                    <StatRowItem
+                        v-for="(row, index) in view.unmatched"
+                        :key="row.id"
+                        :row="row"
+                        :today="today"
+                        :focusable="index === focused"
+                        @focused="focused = index"
+                        @song="matchingSong = row"
+                        @post="matchingPost = row"
+                        @ignore="ignore(row)"
+                    />
+                </ul>
+                <p v-if="view.ignoredCount + view.notVideoCount > 0" class="stats__folded tnum">
+                    {{ t('stats.folded', { ignored: format.number(view.ignoredCount), photos: format.number(view.notVideoCount) }) }}
+                </p>
+            </section>
+
+            <section v-if="posted.length > 0" class="stats__section" aria-labelledby="stats-posted">
+                <h3 id="stats-posted" class="stats__heading">{{ t('stats.postedNotTicked.title') }}</h3>
+                <ul class="stats__posted" role="list">
+                    <li
+                        v-for="entry in posted"
+                        :key="entry.post.key"
+                        class="stats__posted-row"
+                        @contextmenu="
+                            contextMenu.open($event, [
+                                {
+                                    id: 'mark-done',
+                                    label: t('stats.postedNotTicked.mark'),
+                                    run: () => void postActions.setStatus(entry.post, 'done'),
+                                },
+                            ])
+                        "
+                    >
+                        <StatusCheck
+                            :status="entry.post.status"
+                            :label="text.postText(entry.post, today)"
+                            @toggle="postActions.setStatus(entry.post, 'done')"
+                        />
+                        <span class="stats__posted-text">{{
+                            t('stats.postedNotTicked.line', {
+                                post: text.postText(entry.post, today),
+                                platforms: format.list(entry.sources.map(text.sourceName)),
+                            })
+                        }}</span>
+                        <BaseButton size="compact" @click="postActions.setStatus(entry.post, 'done')">{{
+                            t('stats.postedNotTicked.mark')
+                        }}</BaseButton>
+                    </li>
+                </ul>
+            </section>
+
+            <section v-if="view.byKind.length > 0" class="stats__section" aria-labelledby="stats-by-kind">
+                <h3 id="stats-by-kind" class="stats__heading">{{ t('stats.byKind.title') }}</h3>
+                <KindTables :kinds="view.byKind" />
+                <p class="stats__help">{{ t('stats.byKind.help') }}</p>
+            </section>
+
+            <section v-if="view.spotifySongs.length > 0" class="stats__section" aria-labelledby="stats-spotify">
+                <h3 id="stats-spotify" class="stats__heading">{{ t('stats.spotifySongs.title') }}</h3>
+                <SpotifySongsTable :songs="view.spotifySongs" :inks="inks" />
+            </section>
+
+            <section class="stats__section" aria-labelledby="stats-files">
+                <h3 id="stats-files" class="stats__heading">{{ t('stats.files.title') }}</h3>
+                <ul class="stats__files" role="list">
+                    <li
+                        v-for="entry in view.imports"
+                        :key="entry.id"
+                        class="stats__file"
+                        @contextmenu="contextMenu.open($event, fileMenu(entry))"
+                    >
+                        <span class="stats__file-name">{{ fileName(entry) }}</span>
+                        <span class="stats__file-line tnum">{{ fileLine(entry) }}</span>
+                        <RowMenu :items="fileMenu(entry)" />
+                    </li>
+                </ul>
+            </section>
+        </template>
+
+        <p v-if="drop.active.value" class="stats__caption" aria-live="polite">
+            <span>{{ t('stats.drop.caption', { n: drop.count.value }, drop.count.value) }}</span>
+            <span class="stats__safe">{{ t('stats.drop.safe') }}</span>
+        </p>
+        <MatchSongDialog v-model:row="matchingSong" :songs="songs?.songs ?? []" :today="today" />
+        <MatchPostDialog v-model:row="matchingPost" :today="today" />
+    </div>
+</template>
+
+<style scoped>
+.stats {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-height: 100%;
+}
+
+.stats--drop::after {
+    position: absolute;
+    inset: 0 calc(-1 * var(--space-3));
+    border: var(--rule-friday) dashed var(--color-ink);
+    content: '';
+    pointer-events: none;
+}
+
+.stats__lede {
+    max-width: var(--measure);
+    font: 400 var(--notes) / 1.6 var(--font-notes);
+}
+
+.stats__head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.stats__import {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.stats__coverage {
+    max-width: var(--measure);
+    color: var(--color-muted);
+    font: 400 var(--text-meta) / 1.45 var(--font-sleeve);
+}
+
+.stats__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.stats__section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.stats__heading {
+    font: 600 var(--text-section) / 1.2 var(--font-sleeve);
+    letter-spacing: -0.01em;
+}
+
+.stats__help {
+    max-width: var(--measure);
+    font: 400 var(--notes-small) / 1.55 var(--font-notes);
+}
+
+.stats__rows {
+    display: flex;
+    flex-direction: column;
+    border-bottom: var(--rule) solid var(--color-rule);
+}
+
+.stats__folded {
+    color: var(--color-muted);
+    font: 400 var(--text-meta) / 1.4 var(--font-sleeve);
+}
+
+.stats__posted,
+.stats__files {
+    display: flex;
+    flex-direction: column;
+}
+
+.stats__posted-row {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    min-height: var(--row-min);
+    padding: var(--space-2) 0;
+    border-top: var(--rule) solid var(--color-rule);
+}
+
+.stats__posted-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font: 500 var(--text-ui) / 1.4 var(--font-sleeve);
+}
+
+.stats__file {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 2rem;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) 0;
+    border-top: var(--rule) solid var(--color-rule);
+}
+
+.stats__file-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font: 500 var(--text-ui) / 1.4 var(--font-sleeve);
+}
+
+.stats__file-line {
+    min-width: 0;
+    color: var(--color-muted);
+    font: 400 var(--text-meta) / 1.4 var(--font-sleeve);
+}
+
+@container main (max-width: 52rem) {
+    .stats__file {
+        grid-template-columns: minmax(0, 1fr) 2rem;
+    }
+
+    .stats__file-line {
+        grid-row: 2;
+    }
+}
+
+.stats__caption {
+    position: fixed;
+    bottom: var(--space-5);
+    left: 50%;
+    z-index: var(--z-banner);
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-overlay);
+    font: 500 var(--text-meta) / 1.35 var(--font-sleeve);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.stats__safe {
+    color: var(--color-muted);
+    font-weight: 400;
+}
+</style>

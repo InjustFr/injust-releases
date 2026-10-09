@@ -11,7 +11,7 @@ import StatusCheck from '../ui/StatusCheck.vue';
 import FileChip from '../files/FileChip.vue';
 import MarkSingleMenu from '../release/MarkSingleMenu.vue';
 import { addDays, daysBetween, localToday, relativeDay } from '../../dates/days';
-import { automaticNote, gateCount, stepNotes, type StepNote } from '../../plan/gateNote';
+import { automaticNote, gateCount, reviewNotes, stepNotes, type StepNote } from '../../plan/gateNote';
 import { isClosedStatus } from '../../plan/weeks';
 import { SEPARATOR, type MenuEntry } from '../../ui/menu';
 import { useContextMenu } from '../../composables/useContextMenu';
@@ -20,8 +20,10 @@ import { useDropTarget } from '../../composables/useDropTarget';
 import { useFileActions } from '../../composables/useFileActions';
 import { useLocate } from '../../composables/useLocate';
 import { usePlayer } from '../../composables/usePlayer';
+import { usePromotionReview } from '../../composables/usePromotionReview';
 import { useReleaseDialogs } from '../../composables/useReleaseDialogs';
 import { useReleasePage } from '../../composables/useReleasePage';
+import { useStatText } from '../../composables/useStatText';
 import { useToast } from '../../composables/useToast';
 
 const props = withDefaults(
@@ -45,6 +47,8 @@ const releaseDialogs = useReleaseDialogs();
 const fileActions = useFileActions();
 const player = usePlayer();
 const locate = useLocate();
+const review = usePromotionReview();
+const statText = useStatText();
 const drop = useDropTarget((paths) => page.linkToStep(props.step, paths));
 
 const release = computed(() => page.release.value);
@@ -58,15 +62,22 @@ const notes = computed<StepNote[]>(() => {
     const current = release.value;
     return current === null
         ? []
-        : stepNotes(props.step, current, {
-              list: format.value.list,
-              dayYear: format.value.dayYear,
-              day: (day) => format.value.day(day, today.value),
-              stepTitle: (entry) => page.stepTitle(entry),
-              shootName: (key) => t(`plan.shoot.name.${key}`),
-              localDay: (instant) => localToday(new Date(instant)),
-              kindName: (kind) => t(`postKinds.${kind}.name`),
-          });
+        : [
+              ...stepNotes(props.step, current, {
+                  list: format.value.list,
+                  dayYear: format.value.dayYear,
+                  day: (day) => format.value.day(day, today.value),
+                  stepTitle: (entry) => page.stepTitle(entry),
+                  shootName: (key) => t(`plan.shoot.name.${key}`),
+                  localDay: (instant) => localToday(new Date(instant)),
+                  kindName: (kind) => t(`postKinds.${kind}.name`),
+              }),
+              ...reviewNotes(props.step, current, {
+                  list: format.value.list,
+                  day: (day) => format.value.day(day, today.value),
+                  coverage: (source, day) => t('stats.coverage', { source: statText.sourceName(source), day }),
+              }),
+          ];
 });
 const count = computed(() => gateCount(props.step.gate));
 const automatic = computed(() => automaticNote(props.step.gate));
@@ -203,6 +214,8 @@ function noteAction(note: StepNote): void {
     }
     if (action.kind === 'change_release_date') {
         releaseDialogs.reschedule(current);
+    } else if (action.kind === 'review_songs') {
+        review.open(current.id);
     } else if (action.kind === 'copy_isrc') {
         navigator.clipboard.writeText(action.isrc).then(
             () => {
@@ -305,6 +318,9 @@ function pressChip(file: FileLinkView): void {
                     >{{ t('publishing.menu.openInPublishing') }}</RouterLink
                 >
                 <MarkSingleMenu v-else-if="note.action?.kind === 'mark_single'" />
+                <BaseButton v-else-if="note.action?.kind === 'review_songs'" size="compact" @click="noteAction(note)">{{
+                    t('stats.review.open')
+                }}</BaseButton>
             </p>
             <p v-if="notes.length === 0 && step.notes !== null" class="step-row__note step-row__note--own">{{ step.notes }}</p>
             <div v-if="step.files.length > 0" class="step-row__files">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { ConfigProvider, TooltipProvider } from 'reka-ui';
-import { RouterView, useRoute } from 'vue-router';
+import { RouterView, useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { ReleasesView, SongsView } from '../../../contract/views';
 import AppSidebar from '../components/shell/AppSidebar.vue';
@@ -15,6 +15,8 @@ import RootNameDialog from '../components/library/RootNameDialog.vue';
 import LocateDialog from '../components/files/LocateDialog.vue';
 import AppTransport from '../components/player/AppTransport.vue';
 import PublishingDialogs from '../components/publishing/PublishingDialogs.vue';
+import PromotionReviewDialog from '../components/stats/PromotionReviewDialog.vue';
+import StatsImportDialog from '../components/stats/StatsImportDialog.vue';
 import ReleaseDialogs from '../components/releases/ReleaseDialogs.vue';
 import SongDialogs from '../components/songs/SongDialogs.vue';
 import ConfirmHost from '../components/ui/ConfirmHost.vue';
@@ -31,6 +33,7 @@ import { useRail } from '../composables/useRail';
 import { useReleaseDialogs } from '../composables/useReleaseDialogs';
 import { useSession } from '../composables/useSession';
 import { useSongDialogs } from '../composables/useSongDialogs';
+import { useStatsImport } from '../composables/useStatsImport';
 import { useToast } from '../composables/useToast';
 import { rememberToday } from '../composables/useToday';
 import { intlLocaleOf } from '../i18n/locale';
@@ -43,12 +46,14 @@ const { t } = i18n;
 const translator = translatorOf({ t: (key, params) => t(key, params), te: (key) => i18n.te(key) });
 const api = useApi();
 const route = useRoute();
+const router = useRouter();
 const bare = computed(() => route.meta.bare === true);
 const session = useSession();
 const { rail, toggle } = useRail();
 const releaseDialogs = useReleaseDialogs();
 const songDialogs = useSongDialogs();
 const importWizard = useImportWizard();
+const statsImport = useStatsImport();
 const data = useDataActions();
 const shortcuts = useShortcuts();
 const toast = useToast();
@@ -136,6 +141,9 @@ const stops = [
     onMenuCommand('import-song-folders', () => {
         importWizard.open();
     }),
+    onMenuCommand('import-stats-files', () => {
+        void router.push({ path: '/publishing', query: { tab: 'stats' } }).then(() => statsImport.choose());
+    }),
     onMenuCommand('back-up-now', () => {
         void data.backUpNow();
     }),
@@ -188,6 +196,8 @@ onBeforeUnmount(() => {
             <ReleaseDialogs />
             <SongDialogs />
             <PublishingDialogs />
+            <StatsImportDialog />
+            <PromotionReviewDialog />
             <LocateDialog />
             <EditLinkDialog />
             <ImportWizard />

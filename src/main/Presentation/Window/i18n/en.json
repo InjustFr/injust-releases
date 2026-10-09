@@ -18,6 +18,7 @@
             "backUpNow": "Back Up Now",
             "exportData": "Export Data…",
             "restoreFromExport": "Restore From Export…",
+            "importStats": "Import Stats Files…",
             "closeWindow": "Close Window"
         },
         "edit": {

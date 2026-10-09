@@ -11,6 +11,7 @@ import AttachLinkDialog from '../components/song/AttachLinkDialog.vue';
 import SongFacts from '../components/song/SongFacts.vue';
 import SongFiles from '../components/song/SongFiles.vue';
 import SongNotes from '../components/song/SongNotes.vue';
+import SongResults from '../components/stats/SongResults.vue';
 import StageList from '../components/song/StageList.vue';
 import type { ApiError } from '../api/ApiError';
 import { inkOf } from '../songs/ink';
@@ -179,6 +180,7 @@ onBeforeUnmount(() => {
                 <div class="song-page__main">
                     <StageList :song="song" />
                     <SongNotes :song="song" />
+                    <SongResults v-if="song.results !== null" :results="song.results" :today="song.today" />
                 </div>
                 <SongFiles :song="song" :library="library" />
             </div>

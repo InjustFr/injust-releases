@@ -4,6 +4,7 @@ export type MenuCommand =
     | 'new-song'
     | 'new-release'
     | 'import-song-folders'
+    | 'import-stats-files'
     | 'link-files'
     | 'back-up-now'
     | 'export-data'

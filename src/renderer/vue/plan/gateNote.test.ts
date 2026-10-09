@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GateView, PlanStepView, ReleaseRefView } from '../../../contract/views';
 import { createI18nFor, MESSAGES } from '../i18n/index';
 import type { MessageTree } from '../i18n/messages';
-import { automaticNote, gateCount, stepNotes, type NoteSource, type StepNoteFormat } from './gateNote';
+import { automaticNote, gateCount, reviewNotes, stepNotes, type NoteSource, type ReviewNoteFormat, type StepNoteFormat } from './gateNote';
 
 const format: StepNoteFormat = {
     list: (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1) ?? ''}`),
@@ -335,6 +335,37 @@ describe('gateCount and automaticNote', () => {
     });
 });
 
+describe('promotion review note (N11)', () => {
+    const reviewFormat: ReviewNoteFormat = {
+        list: (names) => format.list(names),
+        day: (day) => `‹${day}›`,
+        coverage: (source, day) => `${source} as of ${day}`,
+    };
+
+    it('says which files the results come from, and offers the review', () => {
+        const results = {
+            spotify: [{ period: '28day' as const, metrics: { streams: 3412 }, asOf: '2027-10-20', sharedSongs: [] }],
+            window: null,
+            platforms: [{ source: 'instagram' as const, posts: 14, metrics: { views: 18420 }, asOf: '2027-10-17' }],
+        };
+        expect(reviewNotes(step({ review: true }), { results }, reviewFormat)).toEqual([
+            {
+                key: 'stats.plan.review',
+                params: { coverage: 'spotify as of ‹2027-10-20› and instagram as of ‹2027-10-17›' },
+                count: null,
+                action: { kind: 'review_songs' },
+            },
+        ]);
+    });
+
+    it('asks for files when none covers the release, and stays silent on other steps', () => {
+        expect(reviewNotes(step({ review: true }), { results: null }, reviewFormat)).toEqual([
+            { key: 'stats.plan.reviewNone', params: {}, count: null, action: { kind: 'review_songs' } },
+        ]);
+        expect(reviewNotes(step({ review: false }), { results: null }, reviewFormat)).toEqual([]);
+    });
+});
+
 describe('note keys', () => {
     it('exist in both languages, with the parameters the notes fill', () => {
         const keys: Record<string, string[]> = {
@@ -362,6 +393,8 @@ describe('note keys', () => {
             'plan.shoot.name.photo_shoot': [],
             'plan.shoot.name.video_shoot': [],
             'plan.shoot.name.post_release_shoot': [],
+            'stats.plan.review': ['coverage'],
+            'stats.plan.reviewNone': [],
         };
         for (const language of ['en', 'fr']) {
             for (const [key, params] of Object.entries(keys)) {

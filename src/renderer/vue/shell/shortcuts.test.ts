@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { MESSAGES } from '../i18n/index';
-import { isShortcutsKey, SHORTCUT_GROUPS, SHORTCUTS } from './shortcuts';
+import { groupTitle, isShortcutsKey, SHORTCUT_GROUPS, SHORTCUTS } from './shortcuts';
 
 const lookup = (language: string, key: string): unknown =>
     key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], MESSAGES[language]);
 
 describe('keyboard shortcuts sheet', () => {
     it('lists the groups of the design, each with a translated title', () => {
-        expect(SHORTCUT_GROUPS).toEqual(['everywhere', 'player', 'rows', 'tracklist', 'lists']);
+        expect(SHORTCUT_GROUPS).toEqual(['everywhere', 'player', 'rows', 'tracklist', 'lists', 'stats']);
         for (const language of ['en', 'fr']) {
             for (const group of SHORTCUT_GROUPS) {
-                expect(typeof lookup(language, `shortcuts.group.${group}`), `${language} ${group}`).toBe('string');
+                expect(typeof lookup(language, groupTitle(group)), `${language} ${group}`).toBe('string');
             }
         }
     });

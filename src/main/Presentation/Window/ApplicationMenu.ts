@@ -81,6 +81,7 @@ export class ApplicationMenu implements MenuControl {
                     command(labels.file.newRelease, 'new-release', 'Shift+CmdOrCtrl+N'),
                     command(labels.file.importSongFolders, 'import-song-folders', 'Shift+CmdOrCtrl+I'),
                     command(labels.file.linkFiles, 'link-files', 'CmdOrCtrl+L', this.linkFiles),
+                    command(labels.file.importStats, 'import-stats-files'),
                     { type: 'separator' },
                     command(labels.file.backUpNow, 'back-up-now', 'Shift+CmdOrCtrl+B'),
                     command(labels.file.exportData, 'export-data'),

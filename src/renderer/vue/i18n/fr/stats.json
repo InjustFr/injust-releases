@@ -1,0 +1,211 @@
+{
+    "tab": "Statistiques",
+    "tabCount": "{n} à rattacher",
+    "lede": "Les chiffres des fichiers que tu télécharges. Rien n’est récupéré ni envoyé.",
+    "import": "Importer des fichiers de stats…",
+    "howTo": {
+        "title": "Où les télécharger",
+        "spotify": "Spotify for Artists, sur le web : Audience, choisis une période, puis l’icône de téléchargement ; Musique, Titres, choisis une période, puis l’icône ; la page d’un titre pour sa courbe d’écoutes.",
+        "instagram": "Meta Business Suite, sur le web : Statistiques, Contenu, Exporter les données ; choisis le compte Instagram, Publications et jusqu’à 90 jours, puis Générer et télécharge.",
+        "tiktok": "TikTok, sur le web : Outils pour les créateurs, Voir les statistiques, Contenu, Télécharger les données, en CSV. Importe le zip tel quel.",
+        "youtube": "YouTube Studio : Statistiques, Mode avancé, filtre sur les Shorts, puis Exporter la vue actuelle, en CSV. Importe le zip tel quel."
+    },
+    "coverage": "{source} au {day}",
+    "coverageLine": "{list}.",
+    "coverageNone": "Pas encore de fichier {source}.",
+    "source": {
+        "spotify": "Spotify",
+        "instagram": "Instagram",
+        "tiktok": "TikTok",
+        "youtube_shorts": "YouTube Shorts"
+    },
+    "format": {
+        "s4a_audience": "Courbe d’audience Spotify",
+        "s4a_songs": "Tableau des titres Spotify",
+        "s4a_song_timeline": "Courbe d’un titre Spotify",
+        "ig_posts": "Publications Instagram",
+        "tt_content": "Contenu TikTok",
+        "tt_overview": "Vue d’ensemble TikTok",
+        "yt_table": "Tableau YouTube"
+    },
+    "period": {
+        "7day": "7 jours",
+        "28day": "28 jours",
+        "12months": "12 mois",
+        "all": "Depuis le début",
+        "unknown": "Période inconnue"
+    },
+    "periodInline": {
+        "7day": "7 jours",
+        "28day": "28 jours",
+        "12months": "12 mois",
+        "all": "depuis le début",
+        "unknown": "période inconnue"
+    },
+    "metric": {
+        "views": "{n} vue | {n} vues",
+        "reach": "{n} compte touché | {n} comptes touchés",
+        "likes": "{n} j’aime | {n} j’aime",
+        "comments": "{n} commentaire | {n} commentaires",
+        "shares": "{n} partage | {n} partages",
+        "saves": "{n} sauvegarde | {n} sauvegardes",
+        "follows": "{n} abonnement | {n} abonnements",
+        "streams": "{n} écoute | {n} écoutes",
+        "listeners": "{n} auditeur | {n} auditeurs",
+        "monthly_listeners": "{n} auditeur mensuel | {n} auditeurs mensuels",
+        "followers": "{n} abonné | {n} abonnés",
+        "playlist_adds": "{n} ajout en playlist | {n} ajouts en playlist",
+        "watch_hours": "{n} heure de visionnage | {n} heures de visionnage",
+        "subscribers": "{n} abonné | {n} abonnés",
+        "profile_views": "{n} vue du profil | {n} vues du profil"
+    },
+    "toMatch": {
+        "title": "À rattacher",
+        "lede": "{n} ligne pas encore rattachée. Rattache une ligne une fois ; les prochains imports s’en souviennent. | {n} lignes pas encore rattachées. Rattache une ligne une fois ; les prochains imports s’en souviennent.",
+        "none": "Toutes les lignes sont rattachées.",
+        "more": "Les {n} plus récentes sont listées.",
+        "row": "{source}, {day} : {label}"
+    },
+    "matchAgain": "Rattacher à nouveau",
+    "songButton": "Titre…",
+    "postButton": "Publication…",
+    "ignore": "Ignorer",
+    "unmatch": "Détacher",
+    "suggested": "Suggestion : {post}.",
+    "noLabel": "Sans légende",
+    "folded": "{ignored} ignorées, {photos} photos et carrousels.",
+    "postLine": "{kind}, {song}, {day}",
+    "postLineNoSong": "{kind}, {day}",
+    "postedNotTicked": {
+        "title": "Publiée, pas cochée",
+        "line": "{post} : sur {platforms}.",
+        "mark": "Marquer comme publiée"
+    },
+    "byKind": {
+        "title": "Par type de vidéo",
+        "help": "Médianes des derniers chiffres. Une médiane demande 3 vidéos."
+    },
+    "col": {
+        "kind": "Type",
+        "posts": "Publications",
+        "views": "Vues",
+        "shares": "Partages",
+        "saves": "Sauvegardes",
+        "song": "Titre",
+        "streams": "Écoutes",
+        "listeners": "Auditeurs"
+    },
+    "unknown": "Inconnu",
+    "spotifySongs": {
+        "title": "Spotify, titres",
+        "twice": "Compté sur deux lignes du tableau, additionnées."
+    },
+    "files": {
+        "title": "Fichiers",
+        "line": "{format}, au {day}, {n} ligne. | {format}, au {day}, {n} lignes.",
+        "period": "{format}, {period}, au {day}, {n} ligne. | {format}, {period}, au {day}, {n} lignes.",
+        "song": "{format} de {song}, au {day}, {n} ligne. | {format} de {song}, au {day}, {n} lignes."
+    },
+    "remove": "Retirer l’import…",
+    "confirm": {
+        "remove": {
+            "title": "Retirer cet import ?",
+            "body": "Ses {n} lignes sont retirées ; les fichiers précédents comptent à nouveau. Le fichier sur ton disque reste où il est.",
+            "confirm": "Retirer l’import"
+        }
+    },
+    "dialog": {
+        "title": "Importer des fichiers de stats",
+        "lede": "{n} fichier. Rien n’y est modifié. | {n} fichiers. Rien n’y est modifié.",
+        "reading": "Lecture des fichiers…",
+        "asOf": "Au",
+        "period": "Période",
+        "song": "Titre",
+        "chooseSong": "Choisis le titre",
+        "noSong": "Aucun titre de ce nom.",
+        "counts": "{rows} lignes : {new} nouvelles, {updated} mises à jour, {unmatched} à rattacher, {notVideo} photos et carrousels.",
+        "already": "Déjà importé le {date}.",
+        "western": "Lu comme texte occidental (Windows) : vérifie les accents des légendes.",
+        "dayFirst": "Dates lues en jour/mois.",
+        "unreadable": "{n} valeur illisible, comptée comme inconnue. | {n} valeurs illisibles, comptées comme inconnues.",
+        "submit": "Importer {n} fichier | Importer {n} fichiers",
+        "nothing": "Rien à importer"
+    },
+    "toast": {
+        "imported": "{files} fichiers importés : {rows} lignes, {unmatched} à rattacher.",
+        "matched": "Rattachée à {target}.",
+        "ignored": "Ignorée.",
+        "unmatched": "Détachée.",
+        "removed": "Import retiré.",
+        "rematched": "Rattachement relancé : {n} ligne reste à rattacher. | Rattachement relancé : {n} lignes restent à rattacher."
+    },
+    "empty": "Aucune stat importée pour l’instant. Télécharge tes fichiers depuis Spotify for Artists, Meta Business Suite, TikTok et YouTube Studio, puis importe-les ici.",
+    "drop": {
+        "caption": "Prévisualiser {n} fichier de stats | Prévisualiser {n} fichiers de stats",
+        "safe": "Rien n’est copié ni déplacé."
+    },
+    "release": {
+        "title": "Résultats",
+        "spotify": "Spotify, {period} au {day} : {figures}.",
+        "shared": "Inclut {n} titre aussi sur {release}. | Inclut {n} titres aussi sur {release}.",
+        "window": "Quatre premières semaines : {streams} écoutes et {followers} nouveaux abonnés.",
+        "windowPartial": "Quatre premières semaines, d’après les jours que contient le fichier d’audience : {streams} écoutes et {followers} nouveaux abonnés.",
+        "platform": "{source} au {day} : {figures}.",
+        "notCovered": "Aucun fichier {sources} ne couvre encore cette sortie.",
+        "open": "Ouvrir les statistiques"
+    },
+    "song": {
+        "title": "Résultats",
+        "spotify": "Spotify, {period} au {day} : {figures}.",
+        "twice": "Deux lignes du tableau des titres nomment ce titre : leurs chiffres sont additionnés.",
+        "platform": "{source} au {day} : {figures}.",
+        "songOnly": "{n} ligne est rattachée au titre sans publication. | {n} lignes sont rattachées au titre sans publication.",
+        "posts": "Dernières publications",
+        "postFigures": "{source} {figures}."
+    },
+    "review": {
+        "titleBare": "Bilan de promotion",
+        "title": "Bilan de promotion : {release}",
+        "lede": "Douze semaines après le {day}. Garde chaque titre en rotation ou arrête-le : rien ne s’arrête tout seul.",
+        "keep": "Garder en rotation",
+        "kept": "Reste en rotation.",
+        "stopped": "Arrêté le {day}.",
+        "since": "En rotation depuis le {day}.",
+        "notInRotation": "Pas en rotation.",
+        "stop": "Arrêter la promotion",
+        "tick": "Cocher « {step} »",
+        "notCovered": "Aucun fichier {source} ne couvre encore cette période.",
+        "open": "Faire le bilan des titres…",
+        "noFigures": "Aucun chiffre pour ce titre depuis le début de la campagne.",
+        "videos": "{source} : {figures}.",
+        "spotify": "28 jours : {figures}",
+        "spotifyLine": "Spotify, {figures}.",
+        "noSpotify": "Pas encore de tableau Spotify des titres sur 28 jours."
+    },
+    "plan": {
+        "review": "Résultats : {coverage}.",
+        "reviewNone": "Aucun fichier de stats ne couvre encore cette sortie : importe-les depuis Publications › Statistiques."
+    },
+    "matchSong": {
+        "suggested": "Suggéré",
+        "title": "Rattacher à un titre",
+        "lede": "« {label} », {source}, {day}.",
+        "ledeNoDay": "« {label} », {source}.",
+        "submit": "Rattacher",
+        "none": "Aucun titre de ce nom."
+    },
+    "matchPost": {
+        "title": "Rattacher à une publication",
+        "lede": "Publications {source} trois jours avant et après le {day}.",
+        "none": "Aucune publication {source} à trois jours près.",
+        "submit": "Rattacher"
+    },
+    "videos": "{n} vidéo | {n} vidéos",
+    "shortcuts": {
+        "group": "Statistiques",
+        "tabs": "Onglets de Publications",
+        "song": "Rattacher la ligne à un titre",
+        "post": "Rattacher la ligne à une publication",
+        "ignore": "Ignorer la ligne"
+    }
+}

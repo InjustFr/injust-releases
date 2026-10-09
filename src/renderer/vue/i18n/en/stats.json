@@ -1,0 +1,211 @@
+{
+    "tab": "Stats",
+    "tabCount": "{n} to match",
+    "lede": "Figures from the files you download. Nothing is fetched or sent.",
+    "import": "Import stats files…",
+    "howTo": {
+        "title": "Where to download them",
+        "spotify": "Spotify for Artists, on the web: Audience, choose a range, then the download icon; Music, Songs, choose a period, then the download icon; a song’s page for its stream timeline.",
+        "instagram": "Meta Business Suite, on the web: Insights, Content, Export data; choose the Instagram account, Posts and up to 90 days, then Generate and download.",
+        "tiktok": "TikTok, on the web: Creator tools, View analytics, Content, Download data, in CSV. Import the zip as it is.",
+        "youtube": "YouTube Studio: Analytics, Advanced mode, filter on Shorts, then Export current view, in CSV. Import the zip as it is."
+    },
+    "coverage": "{source} as of {day}",
+    "coverageLine": "{list}.",
+    "coverageNone": "No {source} file yet.",
+    "source": {
+        "spotify": "Spotify",
+        "instagram": "Instagram",
+        "tiktok": "TikTok",
+        "youtube_shorts": "YouTube Shorts"
+    },
+    "format": {
+        "s4a_audience": "Spotify audience timeline",
+        "s4a_songs": "Spotify songs table",
+        "s4a_song_timeline": "Spotify song timeline",
+        "ig_posts": "Instagram posts",
+        "tt_content": "TikTok content",
+        "tt_overview": "TikTok overview",
+        "yt_table": "YouTube table"
+    },
+    "period": {
+        "7day": "7 days",
+        "28day": "28 days",
+        "12months": "12 months",
+        "all": "All time",
+        "unknown": "Unknown period"
+    },
+    "periodInline": {
+        "7day": "7 days",
+        "28day": "28 days",
+        "12months": "12 months",
+        "all": "all time",
+        "unknown": "an unknown period"
+    },
+    "metric": {
+        "views": "{n} view | {n} views",
+        "reach": "{n} reached | {n} reached",
+        "likes": "{n} like | {n} likes",
+        "comments": "{n} comment | {n} comments",
+        "shares": "{n} share | {n} shares",
+        "saves": "{n} save | {n} saves",
+        "follows": "{n} follow | {n} follows",
+        "streams": "{n} stream | {n} streams",
+        "listeners": "{n} listener | {n} listeners",
+        "monthly_listeners": "{n} monthly listener | {n} monthly listeners",
+        "followers": "{n} follower | {n} followers",
+        "playlist_adds": "{n} playlist add | {n} playlist adds",
+        "watch_hours": "{n} watch hour | {n} watch hours",
+        "subscribers": "{n} subscriber | {n} subscribers",
+        "profile_views": "{n} profile view | {n} profile views"
+    },
+    "toMatch": {
+        "title": "To match",
+        "lede": "{n} row not matched yet. Match a row once; the next imports remember it. | {n} rows not matched yet. Match a row once; the next imports remember it.",
+        "none": "Every row is matched.",
+        "more": "The {n} newest are listed.",
+        "row": "{source}, {day}: {label}"
+    },
+    "matchAgain": "Match again",
+    "songButton": "Song…",
+    "postButton": "Post…",
+    "ignore": "Ignore",
+    "unmatch": "Unmatch",
+    "suggested": "Suggested: {post}.",
+    "noLabel": "No caption",
+    "folded": "{ignored} ignored, {photos} photos and carousels.",
+    "postLine": "{kind}, {song}, {day}",
+    "postLineNoSong": "{kind}, {day}",
+    "postedNotTicked": {
+        "title": "Posted, not ticked",
+        "line": "{post}: on {platforms}.",
+        "mark": "Mark as published"
+    },
+    "byKind": {
+        "title": "By kind of video",
+        "help": "Medians of the latest figures. A median needs 3 videos."
+    },
+    "col": {
+        "kind": "Kind",
+        "posts": "Posts",
+        "views": "Views",
+        "shares": "Shares",
+        "saves": "Saves",
+        "song": "Song",
+        "streams": "Streams",
+        "listeners": "Listeners"
+    },
+    "unknown": "Unknown",
+    "spotifySongs": {
+        "title": "Spotify, songs",
+        "twice": "Counted on two rows of the table, summed."
+    },
+    "files": {
+        "title": "Files",
+        "line": "{format}, as of {day}, {n} row. | {format}, as of {day}, {n} rows.",
+        "period": "{format}, {period}, as of {day}, {n} row. | {format}, {period}, as of {day}, {n} rows.",
+        "song": "{format} of {song}, as of {day}, {n} row. | {format} of {song}, as of {day}, {n} rows."
+    },
+    "remove": "Remove import…",
+    "confirm": {
+        "remove": {
+            "title": "Remove this import?",
+            "body": "Its {n} rows are removed; earlier files count again. The file on your disk stays where it is.",
+            "confirm": "Remove import"
+        }
+    },
+    "dialog": {
+        "title": "Import stats files",
+        "lede": "{n} file. Nothing in it is changed. | {n} files. Nothing in them is changed.",
+        "reading": "Reading the files…",
+        "asOf": "As of",
+        "period": "Period",
+        "song": "Song",
+        "chooseSong": "Choose the song",
+        "noSong": "No song with that title.",
+        "counts": "{rows} rows: {new} new, {updated} updated, {unmatched} to match, {notVideo} photos and carousels.",
+        "already": "Already imported on {date}.",
+        "western": "Read as Western (Windows) text: check accents in the captions.",
+        "dayFirst": "Dates read as day/month.",
+        "unreadable": "{n} unreadable value, counted as unknown. | {n} unreadable values, counted as unknown.",
+        "submit": "Import {n} file | Import {n} files",
+        "nothing": "Nothing to import"
+    },
+    "toast": {
+        "imported": "Imported {files} files: {rows} rows, {unmatched} to match.",
+        "matched": "Matched to {target}.",
+        "ignored": "Ignored.",
+        "unmatched": "Unmatched.",
+        "removed": "Removed the import.",
+        "rematched": "Matched again: {n} row left to match. | Matched again: {n} rows left to match."
+    },
+    "empty": "No stats imported yet. Download your files from Spotify for Artists, Meta Business Suite, TikTok and YouTube Studio, then import them here.",
+    "drop": {
+        "caption": "Preview {n} stats file | Preview {n} stats files",
+        "safe": "Nothing is copied or moved."
+    },
+    "release": {
+        "title": "Results",
+        "spotify": "Spotify, {period} as of {day}: {figures}.",
+        "shared": "Includes {n} song also on {release}. | Includes {n} songs also on {release}.",
+        "window": "First four weeks: {streams} streams and {followers} new followers.",
+        "windowPartial": "First four weeks, from the days the audience file holds: {streams} streams and {followers} new followers.",
+        "platform": "{source} as of {day}: {figures}.",
+        "notCovered": "No {sources} file covers this release yet.",
+        "open": "Open Stats"
+    },
+    "song": {
+        "title": "Results",
+        "spotify": "Spotify, {period} as of {day}: {figures}.",
+        "twice": "Two rows of the songs table name this song: their figures are summed.",
+        "platform": "{source} as of {day}: {figures}.",
+        "songOnly": "{n} row is matched to the song with no post. | {n} rows are matched to the song with no post.",
+        "posts": "Latest posts",
+        "postFigures": "{source} {figures}."
+    },
+    "review": {
+        "titleBare": "Promotion review",
+        "title": "Promotion review: {release}",
+        "lede": "Twelve weeks after {day}. Keep each song in rotation or stop it: nothing stops by itself.",
+        "keep": "Keep in rotation",
+        "kept": "Stays in rotation.",
+        "stopped": "Stopped on {day}.",
+        "since": "In rotation since {day}.",
+        "notInRotation": "Not in rotation.",
+        "stop": "Stop promoting",
+        "tick": "Tick “{step}”",
+        "notCovered": "No {source} file covers this period yet.",
+        "open": "Review the songs…",
+        "noFigures": "No figures for this song since the campaign started.",
+        "videos": "{source}: {figures}.",
+        "spotify": "28 days: {figures}",
+        "spotifyLine": "Spotify, {figures}.",
+        "noSpotify": "No 28-day Spotify songs table yet."
+    },
+    "plan": {
+        "review": "Results: {coverage}.",
+        "reviewNone": "No stats file covers this release yet: import them from Publishing › Stats."
+    },
+    "matchSong": {
+        "suggested": "Suggested",
+        "title": "Match to a song",
+        "lede": "“{label}”, {source}, {day}.",
+        "ledeNoDay": "“{label}”, {source}.",
+        "submit": "Match",
+        "none": "No song with that title."
+    },
+    "matchPost": {
+        "title": "Match to a post",
+        "lede": "{source} posts three days either side of {day}.",
+        "none": "No {source} post within three days.",
+        "submit": "Match"
+    },
+    "videos": "{n} video | {n} videos",
+    "shortcuts": {
+        "group": "Stats",
+        "tabs": "Publishing tabs",
+        "song": "Match the row to a song",
+        "post": "Match the row to a post",
+        "ignore": "Ignore the row"
+    }
+}

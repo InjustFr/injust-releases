@@ -18,6 +18,7 @@
             "backUpNow": "Sauvegarder maintenant",
             "exportData": "Exporter les données…",
             "restoreFromExport": "Restaurer depuis un export…",
+            "importStats": "Importer des fichiers de stats…",
             "closeWindow": "Fermer la fenêtre"
         },
         "edit": {

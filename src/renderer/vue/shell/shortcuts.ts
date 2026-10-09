@@ -1,4 +1,4 @@
-export type ShortcutGroup = 'everywhere' | 'player' | 'rows' | 'tracklist' | 'lists';
+export type ShortcutGroup = 'everywhere' | 'player' | 'rows' | 'tracklist' | 'lists' | 'stats';
 
 export interface Shortcut {
     keys: readonly (readonly string[])[];
@@ -79,7 +79,21 @@ export const SHORTCUTS: Readonly<Record<ShortcutGroup, readonly Shortcut[]>> = {
         { keys: [['↩']], label: 'shortcuts.open' },
         { keys: [['Space']], label: 'shortcuts.toggleCheck' },
     ],
+    stats: [
+        {
+            keys: [
+                ['⌘', '⌥', '1'],
+                ['⌘', '⌥', '2'],
+            ],
+            label: 'stats.shortcuts.tabs',
+        },
+        { keys: [['s']], label: 'stats.shortcuts.song' },
+        { keys: [['o']], label: 'stats.shortcuts.post' },
+        { keys: [['i']], label: 'stats.shortcuts.ignore' },
+    ],
 };
+
+export const groupTitle = (group: ShortcutGroup): string => (group === 'stats' ? 'stats.shortcuts.group' : `shortcuts.group.${group}`);
 
 export const SHORTCUT_GROUPS = Object.keys(SHORTCUTS) as ShortcutGroup[];
 
