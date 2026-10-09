@@ -8,6 +8,7 @@ import { LINK_LABEL_MAX } from '../../../src/main/Domain/Library/FileLink';
 import { ROOT_NAME_MAX } from '../../../src/main/Domain/Library/LibraryRoot';
 import { LINK_TARGET_TYPES } from '../../../src/main/Domain/Library/LinkTarget';
 import { PLAN_PHASES } from '../../../src/main/Domain/Planning/PlanPhase';
+import { SHOOT_KEYS as DOMAIN_SHOOT_KEYS } from '../../../src/main/Domain/Planning/Template/ShootKeys';
 import { STEP_NOTES_MAX, STEP_TITLE_MAX } from '../../../src/main/Domain/Planning/PlanStep';
 import { Isrc } from '../../../src/main/Domain/Studio/Isrc';
 import { MODES as DOMAIN_MODES, TONICS as DOMAIN_TONICS } from '../../../src/main/Domain/Studio/MusicalKey';
@@ -23,6 +24,7 @@ import { PHASE_KINDS, POST_KINDS, PROMOTION_PHASES } from '../../../src/renderer
 import * as settings from '../../../src/renderer/vue/publishing/settings';
 import { COVER_KINDS, FILE_KINDS, isVersioned, kindAllowed } from '../../../src/renderer/vue/files/kinds';
 import * as limits from '../../../src/renderer/vue/forms/limits';
+import { SHOOT_KEYS } from '../../../src/renderer/vue/plan/shoots';
 import { PHASE_ORDER } from '../../../src/renderer/vue/plan/weeks';
 import { MODES, TONICS, normaliseIsrc } from '../../../src/renderer/vue/songs/traits';
 
@@ -98,6 +100,7 @@ describe('renderer mirrors of domain rules', () => {
         expect([...TONICS]).toEqual([...DOMAIN_TONICS]);
         expect([...MODES]).toEqual([...DOMAIN_MODES]);
         expect([...PHASE_ORDER]).toEqual([...PLAN_PHASES]);
+        expect([...SHOOT_KEYS]).toEqual([...DOMAIN_SHOOT_KEYS]);
         for (const raw of ['FR-X20-26-12345', 'frx 20 2612345', ' gb-abc-26-00001 ']) {
             expect(normaliseIsrc(raw)).toBe(Isrc.of(raw).toString());
         }

@@ -1,10 +1,12 @@
 import type { GateView, PlanStepView, PostKind, ReleaseDetailView, WorkStatus } from '../../../contract/views';
+import { isShootKey, type ShootKey } from './shoots';
 
 export interface StepNoteFormat {
     list(names: readonly string[]): string;
     dayYear(day: string): string;
     day(day: string): string;
     stepTitle(step: { title: string | null; templateKey: string | null }): string;
+    shootName(templateKey: ShootKey): string;
     localDay(instant: string): string;
     kindName(kind: PostKind): string;
 }
@@ -91,13 +93,17 @@ function isrcNotes(release: NoteSource): StepNote[] {
     );
 }
 
+function shootName(other: { title: string | null; templateKey: string }, format: StepNoteFormat): string {
+    return other.title === null && isShootKey(other.templateKey) ? format.shootName(other.templateKey) : format.stepTitle(other);
+}
+
 export function shootNotes(step: Pick<PlanStepView, 'shoot' | 'notes'>, format: StepNoteFormat): StepNote[] {
     const shoot = step.shoot;
     if (shoot === null || step.notes !== null) {
         return [];
     }
     const shared = shoot.sharedWith.map((other) => {
-        const name = format.stepTitle(other);
+        const name = shootName(other, format);
         if (other.done) {
             const day = other.completedAt === null ? other.deadline : format.localDay(other.completedAt);
             return note('plan.shoot.sharedDone', { release: other.release.title, step: name, day: format.day(day) });

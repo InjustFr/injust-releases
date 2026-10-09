@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GateView, PlanStepView, ReleaseRefView } from '../../../contract/views';
-import { MESSAGES } from '../i18n/index';
+import { createI18nFor, MESSAGES } from '../i18n/index';
 import type { MessageTree } from '../i18n/messages';
 import { automaticNote, gateCount, stepNotes, type NoteSource, type StepNoteFormat } from './gateNote';
 
@@ -9,6 +9,7 @@ const format: StepNoteFormat = {
     dayYear: (day) => `«${day}»`,
     day: (day) => `‹${day}›`,
     stepTitle: (entry) => entry.title ?? `[${entry.templateKey ?? ''}]`,
+    shootName: (key) => `{${key}}`,
     localDay: (instant) => instant.slice(0, 10),
     kindName: (kind) => `{${kind}}`,
 };
@@ -194,8 +195,8 @@ describe('shoot notes (H2, H3)', () => {
             format,
         );
         expect(notes).toEqual([
-            { key: 'plan.shoot.sameDay', params: { release: 'Life’s So Fucked Up', step: '[video_shoot]' }, count: null, action: null },
-            { key: 'plan.shoot.shared', params: { release: 'Life’s So Fucked Up', step: '[video_shoot]', n: 2 }, count: 2, action: null },
+            { key: 'plan.shoot.sameDay', params: { release: 'Life’s So Fucked Up', step: '{video_shoot}' }, count: null, action: null },
+            { key: 'plan.shoot.shared', params: { release: 'Life’s So Fucked Up', step: '{video_shoot}', n: 2 }, count: 2, action: null },
         ]);
     });
 
@@ -206,6 +207,40 @@ describe('shoot notes (H2, H3)', () => {
             format,
         );
         expect(notes.map((entry) => [entry.key, entry.params['day']])).toEqual([['plan.shoot.sharedDone', '‹2027-06-26›']]);
+    });
+
+    it('names a renamed shoot by its own title', () => {
+        const renamed = { ...shared(0, false), title: 'Studio day' };
+        const notes = stepNotes(step({ templateKey: 'photo_shoot', shoot: { sharedWith: [renamed], toFilm: null } }), release, format);
+        expect(notes[0]?.params['step']).toBe('Studio day');
+    });
+
+    it('reads as a sentence about the other shoot in English and French', () => {
+        for (const [language, done, same] of [
+            ['en', 'Life’s So Fucked Up’s video shoot was done on Sat 26 Jun', 'Same day as Life’s So Fucked Up’s video shoot'],
+            [
+                'fr',
+                'La séance vidéo de Life’s So Fucked Up a eu lieu le sam. 26 juin',
+                'Même jour que la séance vidéo de Life’s So Fucked Up',
+            ],
+        ] as const) {
+            const { t } = createI18nFor(language).global;
+            const notes = stepNotes(
+                step({
+                    templateKey: 'photo_shoot',
+                    shoot: { sharedWith: [shared(0, true, '2027-06-26T08:00:00.000Z'), shared(0, false)], toFilm: null },
+                }),
+                release,
+                {
+                    ...format,
+                    day: () => (language === 'en' ? 'Sat 26 Jun' : 'sam. 26 juin'),
+                    shootName: (key) => t(`plan.shoot.name.${key}`),
+                },
+            ).map((note) => t(note.key, note.params));
+            expect(notes[0]).toContain(done);
+            expect(notes[0]).not.toContain('done was done');
+            expect(notes[1]).toContain(same);
+        }
     });
 
     it('lists the songs still to film on an EP or album video shoot, or says every song is filmed', () => {
@@ -322,6 +357,9 @@ describe('note keys', () => {
             'plan.shoot.sharedDone': ['day', 'release', 'step'],
             'plan.shoot.toFilm': ['songs'],
             'plan.shoot.allFilmed': [],
+            'plan.shoot.name.photo_shoot': [],
+            'plan.shoot.name.video_shoot': [],
+            'plan.shoot.name.post_release_shoot': [],
         };
         for (const language of ['en', 'fr']) {
             for (const [key, params] of Object.entries(keys)) {

@@ -132,11 +132,16 @@
         "toast": "{n} tâches ajoutées au plan, dont {todo} à faire."
     },
     "shoot": {
-        "sameDay": "Même jour que « {step} » de {release} : une seule séance peut couvrir les deux.",
-        "shared": "À un jour de « {step} » de {release} : une seule séance peut couvrir les deux. | À {n} jours de « {step} » de {release} : une seule séance peut couvrir les deux.",
-        "sharedDone": "« {step} » de {release} a été faite le {day} : si cette séance a couvert celle-ci, coche-la aussi.",
+        "sameDay": "Même jour que la séance {step} de {release} : une seule séance peut couvrir les deux.",
+        "shared": "À un jour de la séance {step} de {release} : une seule séance peut couvrir les deux. | À {n} jours de la séance {step} de {release} : une seule séance peut couvrir les deux.",
+        "sharedDone": "La séance {step} de {release} a eu lieu le {day} : si elle a couvert celle-ci, coche-la aussi.",
         "toFilm": "À filmer : {songs}.",
-        "allFilmed": "Chaque titre a déjà son tournage vidéo."
+        "allFilmed": "Chaque titre a déjà son tournage vidéo.",
+        "name": {
+            "photo_shoot": "photo",
+            "video_shoot": "vidéo",
+            "post_release_shoot": "d’après-sortie"
+        }
     },
     "video": {
         "planned": "Vidéo : {kind}, {song}. Elle est dans Publications.",

@@ -63,6 +63,7 @@ const notes = computed<StepNote[]>(() => {
               dayYear: format.value.dayYear,
               day: (day) => format.value.day(day, today.value),
               stepTitle: (entry) => page.stepTitle(entry),
+              shootName: (key) => t(`plan.shoot.name.${key}`),
               localDay: (instant) => localToday(new Date(instant)),
               kindName: (kind) => t(`postKinds.${kind}.name`),
           });

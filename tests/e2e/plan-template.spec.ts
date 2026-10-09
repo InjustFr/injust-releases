@@ -139,7 +139,7 @@ test('a plan made before the shoots gets the new steps release by release, the p
             await call(page, 'link-files', { target: { type: 'plan_step', id: shoot?.id ?? '' }, paths: [footage], kind: null });
             await openPlan(page, 'Untitled EP');
             const row = page.locator(`#step-${shoot?.id ?? ''}`);
-            await expect(row).toContainText('Same day as Life’s So Fucked Up’s Post-release shoot done: one session can cover both.');
+            await expect(row).toContainText('Same day as Life’s So Fucked Up’s post-release shoot: one session can cover both.');
             await expect(row).toContainText('To film: She Needs Help, Never Good Enough and Life’s So Fucked Up.');
             await dropFile(page, row, clip);
             await expect(row.getByRole('button', { name: /Playthrough take 3/u })).toBeVisible();

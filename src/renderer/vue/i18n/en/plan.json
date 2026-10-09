@@ -136,7 +136,12 @@
         "shared": "One day from {release}’s {step}: one session can cover both. | Within {n} days of {release}’s {step}: one session can cover both.",
         "sharedDone": "{release}’s {step} was done on {day}: if that session covered this one, tick it too.",
         "toFilm": "To film: {songs}.",
-        "allFilmed": "Every song already has its video shoot."
+        "allFilmed": "Every song already has its video shoot.",
+        "name": {
+            "photo_shoot": "photo shoot",
+            "video_shoot": "video shoot",
+            "post_release_shoot": "post-release shoot"
+        }
     },
     "video": {
         "planned": "Video: {kind}, {song}. It is in Publishing.",

@@ -28,6 +28,7 @@ const notesOf = (shoot: ShootView): string[] =>
             dayYear: format.value.dayYear,
             day: (day) => format.value.day(day, props.today),
             stepTitle: titleOf,
+            shootName: (key) => t(`plan.shoot.name.${key}`),
             localDay: (instant) => localToday(new Date(instant)),
             kindName: (kind) => t(`postKinds.${kind}.name`),
         },
