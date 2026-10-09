@@ -61,6 +61,9 @@
                 }
 
                 window.addEventListener('message', function (event) {
+                    if (event.source !== window.parent) {
+                        return;
+                    }
                     var data = event.data || {};
                     if ((data.type === 'PLUGIN_MESSAGE_RESPONSE' || data.type === 'PLUGIN_MESSAGE_ERROR') && pending[data.messageId]) {
                         var resolve = pending[data.messageId];
