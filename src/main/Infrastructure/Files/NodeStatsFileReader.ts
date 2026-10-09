@@ -31,7 +31,7 @@ async function bounded(path: string): Promise<Buffer | typeof TOO_LARGE | null> 
 }
 
 export class NodeStatsFileReader implements StatsFileReader {
-    async read(path: string): Promise<StatsFileContents> {
+    async read(path: string, bytesMax: number = STATS_FILE_BYTES_MAX): Promise<StatsFileContents> {
         const name = basename(path).normalize('NFC');
         let real: string;
         try {
@@ -60,15 +60,20 @@ export class NodeStatsFileReader implements StatsFileReader {
             throw new UnreadableStatsFile(name, UnreadableReason.Empty);
         }
         if (StatsZip.isZip(bytes)) {
+            const entries = StatsZip.entries(name, bytes, bytesMax);
             return {
                 name,
-                entries: StatsZip.entries(name, bytes).map((entry) =>
+                bytes: entries.reduce((total, entry) => total + (entry.bytes?.length ?? 0), 0),
+                entries: entries.map((entry) =>
                     entry.bytes === null
                         ? { name: entry.name, sha256: '', text: '', encodingNote: null, refusal: entry.refusal }
                         : { name: entry.name, sha256: sha256(entry.bytes), ...StatText.decode(entry.bytes), refusal: null },
                 ),
             };
         }
-        return { name, entries: [{ name: null, sha256: sha256(bytes), ...StatText.decode(bytes), refusal: null }] };
+        if (bytes.length > bytesMax) {
+            throw new StatsFileTooLarge(name);
+        }
+        return { name, bytes: bytes.length, entries: [{ name: null, sha256: sha256(bytes), ...StatText.decode(bytes), refusal: null }] };
     }
 }

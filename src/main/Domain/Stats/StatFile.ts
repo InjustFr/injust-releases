@@ -99,14 +99,15 @@ export class StatFile {
         readonly records: readonly StatRecord[],
         readonly asOf: Day,
         readonly period: StatPeriod | null,
+        readonly rowCount: number,
     ) {}
 
-    static parse(name: string, text: string, today: Day): StatFile {
+    static parse(name: string, text: string, today: Day, rowsMax: number = STATS_ROWS_MAX): StatFile {
         if (text.replace(/^\uFEFF/u, '').trim() === '') {
             throw new UnreadableStatsFile(name, UnreadableReason.Empty);
         }
         const delimiter = StatText.delimiter(text);
-        const table = StatText.rows(text.replace(/^\uFEFF/u, ''), delimiter, STATS_ROWS_MAX + 1);
+        const table = StatText.rows(text.replace(/^\uFEFF/u, ''), delimiter, rowsMax + 1);
         if (table.overflow) {
             throw new StatsFileTooLarge(name);
         }
@@ -129,6 +130,7 @@ export class StatFile {
             parsed.records,
             parsed.asOf,
             StatFormats.hasPeriod(detected.format) ? StatPeriods.fromFileName(name) : null,
+            rows.length,
         );
     }
 

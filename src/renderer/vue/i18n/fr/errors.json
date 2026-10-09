@@ -122,7 +122,7 @@
             "facebook": "C’est un export de Page Facebook. Choisis le compte Instagram dans Meta Business Suite.",
             "xlsx": "Choisis CSV quand tu télécharges depuis TikTok."
         },
-        "too_large": "{name} est trop gros (plus de 20 Mo, 50 000 lignes, ou un zip de plus de 100 fichiers ou 50 Mo décompressé). Exporte une période plus courte.",
+        "too_large": "{name} est trop gros (plus de 20 Mo, 50 000 lignes, ou un zip de plus de 100 fichiers ou 50 Mo décompressé), ou cette sélection l’est (plus de 50 Mo décompressés ou 100 000 lignes en tout). Exporte une période plus courte, ou importe moins de fichiers à la fois.",
         "too_many_files": "Choisis au plus {max} fichiers à la fois.",
         "unreadable": {
             "empty": "{name} est vide.",

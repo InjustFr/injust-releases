@@ -132,6 +132,19 @@ describe('NodeStatsFileReader (N1, read only)', () => {
         expect(await refusal(() => reader.read(path))).toBe('stats.too_large {"name":"big.csv"}');
     });
 
+    it('refuses a zip entry over 20 MB unpacked, and a file over the bytes left to the selection', async () => {
+        const zip = dir.join('big.zip');
+        writeFileSync(zip, zipOf([{ name: 'a.csv', data: Buffer.alloc(20 * 1024 * 1024 + 1, 0x41) }]));
+        expect(await refusal(() => reader.read(zip))).toBe('stats.too_large {"name":"big.zip"}');
+        const small = dir.join('small.zip');
+        writeFileSync(small, zipOf([{ name: 'a.csv', data: Buffer.from('date,streams\n') }]));
+        expect(await refusal(() => reader.read(small, 12))).toBe('stats.too_large {"name":"small.zip"}');
+        expect((await reader.read(small, 13)).bytes).toBe(13);
+        expect(await refusal(() => reader.read(samplePath(SAMPLE.songs28), 10))).toBe(
+            'stats.too_large {"name":"ExampleArtist-songs-28day.csv"}',
+        );
+    });
+
     it('follows a symlink to read the real file', async () => {
         const link = dir.join('link.csv');
         symlinkSync(samplePath(SAMPLE.songs28), link);

@@ -1,8 +1,9 @@
 import type { Day } from '../../Domain/Shared/Day';
 import { DomainException } from '../../Domain/Shared/Exception/DomainException';
+import { StatsFileTooLarge } from '../../Domain/Stats/Exception/StatsFileTooLarge';
 import { TooManyStatsFiles } from '../../Domain/Stats/Exception/TooManyStatsFiles';
 import { StatFile } from '../../Domain/Stats/StatFile';
-import { STATS_FILES_MAX } from '../../Domain/Stats/StatLimits';
+import { STATS_FILES_MAX, STATS_ROWS_MAX, STATS_SELECTION_BYTES_MAX, STATS_SELECTION_ROWS_MAX } from '../../Domain/Stats/StatLimits';
 import type { EncodingNote } from '../../Domain/Stats/StatText';
 import type { StatsFileReader } from './StatsFileReader';
 
@@ -22,6 +23,11 @@ const baseName = (path: string): string =>
         .filter((part) => part !== '')
         .at(-1) ?? path;
 
+const breathe = (): Promise<void> =>
+    new Promise((resolve) => {
+        setImmediate(resolve);
+    });
+
 export const StatsFiles = {
     baseName,
 
@@ -30,11 +36,18 @@ export const StatsFiles = {
             throw new TooManyStatsFiles(STATS_FILES_MAX);
         }
         const loaded: LoadedEntry[] = [];
+        let bytesLeft = STATS_SELECTION_BYTES_MAX;
+        let rowsLeft = STATS_SELECTION_ROWS_MAX;
         for (const path of paths) {
             const fileName = baseName(path);
             try {
-                const contents = await reader.read(path);
+                const contents = await reader.read(path, bytesLeft);
+                bytesLeft -= contents.bytes;
+                const fileRowsMax = Math.min(STATS_ROWS_MAX, rowsLeft);
+                let fileRows = 0;
+                const entries: LoadedEntry[] = [];
                 for (const entry of contents.entries) {
+                    await breathe();
                     const name = entry.name === null ? contents.name : baseName(entry.name);
                     const base = {
                         path,
@@ -44,18 +57,25 @@ export const StatsFiles = {
                         encodingNote: entry.encodingNote,
                     };
                     if (entry.refusal !== null) {
-                        loaded.push({ ...base, file: null, refusal: entry.refusal });
+                        entries.push({ ...base, file: null, refusal: entry.refusal });
                         continue;
                     }
                     try {
-                        loaded.push({ ...base, file: StatFile.parse(name, entry.text, today), refusal: null });
+                        const file = StatFile.parse(name, entry.text, today, fileRowsMax - fileRows);
+                        fileRows += file.rowCount;
+                        entries.push({ ...base, file, refusal: null });
                     } catch (error) {
+                        if (error instanceof StatsFileTooLarge) {
+                            throw new StatsFileTooLarge(contents.name);
+                        }
                         if (!(error instanceof DomainException)) {
                             throw error;
                         }
-                        loaded.push({ ...base, file: null, refusal: error });
+                        entries.push({ ...base, file: null, refusal: error });
                     }
                 }
+                rowsLeft -= fileRows;
+                loaded.push(...entries);
             } catch (error) {
                 if (!(error instanceof DomainException)) {
                     throw error;

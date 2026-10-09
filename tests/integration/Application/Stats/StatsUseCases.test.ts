@@ -134,6 +134,67 @@ describe('Stats use cases', () => {
             });
         });
 
+        it('counts the 50,000 rows of a zip across its entries and refuses the whole zip over them', async () => {
+            const zip = app.dir.join('rows.zip');
+            const table = Buffer.from(`date,streams\n${'2026-07-10,1\n'.repeat(30_000)}`);
+            writeFileSync(
+                zip,
+                zipOf([
+                    { name: 'a-timeline.csv', data: table },
+                    { name: 'b-timeline.csv', data: table },
+                ]),
+            );
+            const view = await preview(zip);
+            expect(view.files.map((file) => [file.name, file.entry, file.refusal?.type ?? null])).toEqual([
+                ['rows.zip', null, 'stats.too_large'],
+            ]);
+        });
+
+        it('refuses the files past 100,000 rows in one selection', async () => {
+            const paths = ['a', 'b', 'c'].map((name) => {
+                const path = app.dir.join(`${name}-timeline.csv`);
+                writeFileSync(path, `date,streams\n${'2026-07-10,1\n'.repeat(40_000)}`);
+                return path;
+            });
+            const view = await preview(...paths);
+            expect(view.files.map((file) => [file.name, file.refusal?.type ?? null])).toEqual([
+                ['a-timeline.csv', null],
+                ['b-timeline.csv', null],
+                ['c-timeline.csv', 'stats.too_large'],
+            ]);
+        });
+
+        it('refuses 20 zips of an entry over 20 MB unpacked before inflating them', async () => {
+            const bytes = zipOf([{ name: 'Posts.csv', data: Buffer.from(`date,streams\n${'x'.repeat(21 * 1024 * 1024)}`) }]);
+            const paths = Array.from({ length: 20 }, (_, index) => {
+                const path = app.dir.join(`posts-${String(index)}.zip`);
+                writeFileSync(path, bytes);
+                return path;
+            });
+            const started = performance.now();
+            const view = await preview(...paths);
+            expect(performance.now() - started).toBeLessThan(1_000);
+            expect(new Set(view.files.map((file) => file.refusal?.type))).toEqual(new Set(['stats.too_large']));
+            expect(view.files).toHaveLength(20);
+        });
+
+        it('refuses the files past 50 MB of unpacked text in one selection, before reading them', async () => {
+            const huge = (name: string): string => {
+                const path = app.dir.join(name);
+                writeFileSync(path, zipOf([{ name: 'a.csv', data: Buffer.from(`date,streams\n${'x'.repeat(20 * 1024 * 1024 - 13)}`) }]));
+                return path;
+            };
+            const blank = app.dir.join('blank-timeline.csv');
+            writeFileSync(blank, `date,streams\n2026-07-10,1\n${'\n'.repeat(11 * 1024 * 1024)}`);
+            const view = await preview(huge('one.zip'), huge('two.zip'), blank);
+            expect(view.files.map((file) => [file.name, file.refusal?.type ?? null])).toEqual([
+                ['one.zip', 'stats.too_large'],
+                ['two.zip', 'stats.too_large'],
+                ['blank-timeline.csv', 'stats.too_large'],
+            ]);
+            expect((await preview(blank)).files.map((file) => file.refusal)).toEqual([null]);
+        });
+
         it('says when a file was already imported, and reads Excel FR dates day-first', async () => {
             await importFiles(samplePath(SAMPLE.songs28));
             const excel = app.dir.join('Jul-01-2026_Sep-28-2026_1.csv');

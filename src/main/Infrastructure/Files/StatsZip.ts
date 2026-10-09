@@ -4,7 +4,7 @@ import { StatsFileNotImported } from '../../Domain/Stats/Exception/StatsFileNotI
 import { StatsFileTooLarge } from '../../Domain/Stats/Exception/StatsFileTooLarge';
 import { UnreadableReason, UnreadableStatsFile } from '../../Domain/Stats/Exception/UnreadableStatsFile';
 import { RefusedStatFile } from '../../Domain/Stats/StatFormat';
-import { STATS_ENTRY_NAME_MAX, STATS_ZIP_BYTES_MAX, STATS_ZIP_ENTRIES_MAX } from '../../Domain/Stats/StatLimits';
+import { STATS_ENTRY_NAME_MAX, STATS_FILE_BYTES_MAX, STATS_ZIP_BYTES_MAX, STATS_ZIP_ENTRIES_MAX } from '../../Domain/Stats/StatLimits';
 
 const END = 0x06054b50;
 const CENTRAL = 0x02014b50;
@@ -39,7 +39,7 @@ export const StatsZip = {
         return bytes.length >= 4 && (bytes.readUInt32LE(0) === LOCAL || bytes.readUInt32LE(0) === END);
     },
 
-    entries(fileName: string, bytes: Buffer): ZipEntry[] {
+    entries(fileName: string, bytes: Buffer, bytesMax: number = STATS_ZIP_BYTES_MAX): ZipEntry[] {
         const damaged = (): UnreadableStatsFile => new UnreadableStatsFile(fileName, UnreadableReason.DamagedZip);
         let end = -1;
         for (let at = bytes.length - END_SIZE; at >= Math.max(0, bytes.length - END_SIZE - COMMENT_MAX); at -= 1) {
@@ -92,7 +92,10 @@ export const StatsZip = {
             }
             throw new UnreadableStatsFile(fileName, UnreadableReason.Empty);
         }
-        if (tables.reduce((total, entry) => total + entry.size, 0) > STATS_ZIP_BYTES_MAX) {
+        if (
+            tables.some((entry) => entry.size > STATS_FILE_BYTES_MAX) ||
+            tables.reduce((total, entry) => total + entry.size, 0) > Math.min(STATS_ZIP_BYTES_MAX, bytesMax)
+        ) {
             throw new StatsFileTooLarge(fileName);
         }
         return tables.map((entry): ZipEntry => {

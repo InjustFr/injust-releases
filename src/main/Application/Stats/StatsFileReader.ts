@@ -11,9 +11,10 @@ export interface StatsFileEntry {
 
 export interface StatsFileContents {
     readonly name: string;
+    readonly bytes: number;
     readonly entries: readonly StatsFileEntry[];
 }
 
 export interface StatsFileReader {
-    read(path: string): Promise<StatsFileContents>;
+    read(path: string, bytesMax: number): Promise<StatsFileContents>;
 }

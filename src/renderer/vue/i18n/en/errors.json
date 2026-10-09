@@ -122,7 +122,7 @@
             "facebook": "This is a Facebook Page export. Choose the Instagram account in Meta Business Suite.",
             "xlsx": "Choose CSV when you download from TikTok."
         },
-        "too_large": "{name} is too large (over 20 MB, 50,000 rows, or a zip over 100 files or 50 MB unpacked). Export a shorter period.",
+        "too_large": "{name} is too large (over 20 MB, 50,000 rows, or a zip over 100 files or 50 MB unpacked), or this selection is (over 50 MB unpacked or 100,000 rows in all). Export a shorter period, or import fewer files at once.",
         "too_many_files": "Choose at most {max} files at once.",
         "unreadable": {
             "empty": "{name} is empty.",
