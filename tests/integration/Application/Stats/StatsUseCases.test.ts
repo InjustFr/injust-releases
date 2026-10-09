@@ -209,7 +209,7 @@ describe('Stats use cases', () => {
     });
 
     describe('show-stats, matching and removal', () => {
-        it('lists imports, unmatched rows with suggestions, posted-not-ticked posts, Spotify songs and coverage', async () => {
+        it('lists imports, unmatched rows with suggestions, posted-not-ticked posts, Spotify songs in creation order then unmatched titles, and coverage', async () => {
             await importFiles(samplePath(SAMPLE.songs28), samplePath(SAMPLE.instagram), samplePath(SAMPLE.youtubeTable));
             const view = await app.data('show-stats', {});
             expect(view.imports.map((entry) => [entry.format, entry.source, entry.rows])).toEqual([
@@ -221,11 +221,11 @@ describe('Stats use cases', () => {
             expect(unmatched(view, 'Quai').suggestions.songs).toEqual([]);
             expect(view.notVideoCount).toBe(1);
             expect(view.spotifySongs.map((entry) => [entry.label, entry.song === null, entry.periods[0]?.metrics.streams])).toEqual([
-                ['Cendres, encore', false, 2138],
-                ['Les Heures Creuses', false, 2462],
-                ['Quai "Nord"', true, 1317],
                 ['Rouge Néon', false, 1903],
+                ['Les Heures Creuses', false, 2462],
                 ['Sans Filet', false, 2217],
+                ['Cendres, encore', false, 2138],
+                ['Quai "Nord"', true, 1317],
             ]);
             expect(view.coverage).toEqual([
                 { source: 'spotify', from: null, to: null },

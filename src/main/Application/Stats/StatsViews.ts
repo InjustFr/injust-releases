@@ -25,6 +25,15 @@ const PERIODS = ['7day', '28day', '12months', 'all', 'unknown'];
 
 const compareDaysDesc = (a: Day | null, b: Day | null): number => (b?.epochDays() ?? -Infinity) - (a?.epochDays() ?? -Infinity);
 
+const byCreation = (a: { created: number; song: SongRefView | null }, b: { created: number; song: SongRefView | null }): number => {
+    if (a.created !== b.created) {
+        return a.created < b.created ? -1 : 1;
+    }
+    const left = a.song?.id ?? '';
+    const right = b.song?.id ?? '';
+    return left < right ? -1 : left > right ? 1 : 0;
+};
+
 export class StatsViews {
     constructor(
         private readonly index: CatalogIndex,
@@ -144,11 +153,16 @@ export class StatsViews {
     }
 
     private spotifySongs(figures: StatFigures): StatsView['spotifySongs'] {
-        const groups = new Map<string, { song: SongRefView | null; label: string; rows: StatSnapshot[] }>();
+        const groups = new Map<string, { song: SongRefView | null; label: string; created: number; rows: StatSnapshot[] }>();
         for (const row of figures.spotifyLabels()) {
             const song = MATCHED.includes(row.match) && row.songId !== null ? this.songRef(row.songId) : null;
             const key = song === null ? `label:${row.label ?? row.externalKey}` : `song:${song.id}`;
-            const group = groups.get(key) ?? { song, label: song?.title ?? row.label ?? row.externalKey, rows: [] };
+            const group = groups.get(key) ?? {
+                song,
+                label: song?.title ?? row.label ?? row.externalKey,
+                created: song === null || row.songId === null ? Number.POSITIVE_INFINITY : this.createdAt(row.songId),
+                rows: [],
+            };
             group.rows.push(row);
             groups.set(key, group);
         }
@@ -159,6 +173,7 @@ export class StatsViews {
                     periods.set(row.period ?? 'unknown', [...(periods.get(row.period ?? 'unknown') ?? []), row]);
                 }
                 return {
+                    created: group.created,
                     song: group.song,
                     label: group.label,
                     periods: [...periods]
@@ -173,7 +188,12 @@ export class StatsViews {
                         .sort((a, b) => PERIODS.indexOf(a.period) - PERIODS.indexOf(b.period)),
                 };
             })
-            .sort((a, b) => a.label.localeCompare(b.label, 'fr', { numeric: true }));
+            .sort((a, b) => byCreation(a, b) || a.label.localeCompare(b.label, 'fr', { numeric: true }))
+            .map((entry) => ({ song: entry.song, label: entry.label, periods: entry.periods }));
+    }
+
+    private createdAt(songId: Id<'Song'>): number {
+        return this.index.findSong(songId)?.createdAt().epochMs() ?? Number.POSITIVE_INFINITY;
     }
 
     private songRef(songId: Id<'Song'>): SongRefView | null {
