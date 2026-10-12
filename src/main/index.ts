@@ -8,6 +8,7 @@ import { EffectiveLanguage } from './Application/Preferences/EffectiveLanguage';
 import { Today } from './Application/Today';
 import { PLUGIN_ARCHIVE_FILE } from './Infrastructure/System/BundledPluginArchive';
 import { FileLogger } from './Infrastructure/System/FileLogger';
+import { JsonDialogFolderStore } from './Infrastructure/System/JsonDialogFolderStore';
 import { OffsetClock } from './Infrastructure/System/OffsetClock';
 import { SystemClock } from './Infrastructure/System/SystemClock';
 import { Kernel, type KernelConfig } from './Kernel';
@@ -127,7 +128,7 @@ function boot(): void {
         unpackaged,
     );
     const native = {
-        dialogs: new ElectronDialogs(currentWindow, () => language),
+        dialogs: new ElectronDialogs(currentWindow, () => language, new JsonDialogFolderStore(join(userDataDir, 'dialog-folders.json'))),
         shell,
         lifecycle: new ElectronAppLifecycle(env.e2e),
         appearance,

@@ -3,6 +3,7 @@ import { SP_JOURNAL_FILE } from '../../../src/contract/taskFeed';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FileLogger, LOG_FILES_KEPT } from '../../../src/main/Infrastructure/System/FileLogger';
 import { JOURNAL_MAX_BYTES, NodeJournalReader } from '../../../src/main/Infrastructure/System/NodeJournalReader';
+import { JsonDialogFolderStore } from '../../../src/main/Infrastructure/System/JsonDialogFolderStore';
 import { JsonWindowStateStore } from '../../../src/main/Infrastructure/System/JsonWindowStateStore';
 import { OffsetClock } from '../../../src/main/Infrastructure/System/OffsetClock';
 import { SystemClock } from '../../../src/main/Infrastructure/System/SystemClock';
@@ -57,6 +58,17 @@ describe('system adapters', () => {
         expect(store.load()).toEqual({ x: 10, y: 20, width: 1280, height: 820 });
         writeFileSync(dir.join('window-state.json'), '{"x": "left"}');
         expect(store.load()).toBeNull();
+    });
+
+    it('stores the last folder of each file dialog as JSON and ignores a broken file', () => {
+        const store = new JsonDialogFolderStore(dir.join('dialog-folders.json'));
+        expect(store.load()).toEqual({});
+        store.save({ 'link-files': '/Users/louis/Music/Injust' });
+        expect(store.load()).toEqual({ 'link-files': '/Users/louis/Music/Injust' });
+        writeFileSync(dir.join('dialog-folders.json'), '{"link-files": 3, "stats-files": "/tmp"}');
+        expect(store.load()).toEqual({ 'stats-files': '/tmp' });
+        writeFileSync(dir.join('dialog-folders.json'), '[');
+        expect(store.load()).toEqual({});
     });
 
     it('reads the system clock and an offset clock in the system zone', () => {

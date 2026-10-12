@@ -1,5 +1,6 @@
 import { app, dialog, type BrowserWindow, type OpenDialogOptions } from 'electron';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import type { DialogFolderStore } from '../../Application/DialogFolderStore';
 import type { Language } from '../../Domain/Preferences/Language';
 import { messagesFor } from '../Window/i18n/messages';
 import { OpenPurpose, SavePurpose, type Dialogs } from './Dialogs';
@@ -20,10 +21,15 @@ const PROPERTIES: Record<OpenPurpose, OpenProperties> = {
 };
 
 export class ElectronDialogs implements Dialogs {
+    private readonly lastFolders: Record<string, string>;
+
     constructor(
         private readonly window: () => BrowserWindow | null,
         private readonly language: () => Language,
-    ) {}
+        private readonly folders: DialogFolderStore,
+    ) {
+        this.lastFolders = folders.load();
+    }
 
     async openPaths(purpose: OpenPurpose): Promise<string[] | null> {
         const messages = messagesFor(this.language()).dialogs;
@@ -32,6 +38,10 @@ export class ElectronDialogs implements Dialogs {
             buttonLabel: messages[purpose].button,
             properties: PROPERTIES[purpose],
         };
+        const lastFolder = this.lastFolders[purpose];
+        if (lastFolder !== undefined) {
+            options.defaultPath = lastFolder;
+        }
         if (purpose === OpenPurpose.LogicProject) {
             options.filters = [{ name: messages.logicFilter, extensions: ['logicx'] }];
         }
@@ -43,7 +53,13 @@ export class ElectronDialogs implements Dialogs {
         }
         const owner = this.window();
         const result = owner === null ? await dialog.showOpenDialog(options) : await dialog.showOpenDialog(owner, options);
-        return result.canceled || result.filePaths.length === 0 ? null : result.filePaths;
+        const first = result.filePaths[0];
+        if (result.canceled || first === undefined) {
+            return null;
+        }
+        this.lastFolders[purpose] = dirname(first);
+        this.folders.save(this.lastFolders);
+        return result.filePaths;
     }
 
     async savePath(purpose: SavePurpose, defaultName: string): Promise<string | null> {
