@@ -25,6 +25,7 @@ import { MEDIA_SCHEME, MediaRequest } from './Presentation/Protocol/MediaRequest
 import { APP_ENTRY, APP_ORIGIN, APP_SCHEME } from './Presentation/Protocol/RendererPath';
 import { ApplicationMenu } from './Presentation/Window/ApplicationMenu';
 import { MainWindow } from './Presentation/Window/MainWindow';
+import { NavigationGuard } from './Presentation/Window/NavigationGuard';
 import { StartupDialog } from './Presentation/Window/StartupDialog';
 import { startupFailureOf } from './StartupFailures';
 
@@ -212,10 +213,12 @@ function boot(): void {
         origins.map((origin) => MediaRequest.originOf(origin)),
     );
 
-    session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => {
-        callback(false);
+    session.defaultSession.setPermissionRequestHandler((contents, permission, callback) => {
+        callback(NavigationGuard.grants(permission, contents.getURL(), origins));
     });
-    session.defaultSession.setPermissionCheckHandler(() => false);
+    session.defaultSession.setPermissionCheckHandler((contents, permission) =>
+        NavigationGuard.grants(permission, contents?.getURL() ?? null, origins),
+    );
     session.defaultSession.on('will-download', (event) => {
         event.preventDefault();
     });

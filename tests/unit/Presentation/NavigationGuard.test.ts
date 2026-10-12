@@ -48,6 +48,15 @@ describe('NavigationGuard (§5.7)', () => {
         }
     });
 
+    it('grants only clipboard writes, and only to the app origins', () => {
+        expect(NavigationGuard.grants('clipboard-sanitized-write', 'app://renderer/index.html#/releases', PRODUCTION)).toBe(true);
+        expect(NavigationGuard.grants('clipboard-sanitized-write', 'https://example.com/', PRODUCTION)).toBe(false);
+        expect(NavigationGuard.grants('clipboard-sanitized-write', null, PRODUCTION)).toBe(false);
+        for (const permission of ['clipboard-read', 'media', 'notifications', 'geolocation', 'fileSystem']) {
+            expect(NavigationGuard.grants(permission, 'app://renderer/index.html', PRODUCTION), permission).toBe(false);
+        }
+    });
+
     it('blocks navigation and redirects away from the app, and denies every new window', () => {
         const contents = new FakeContents();
         const opened: string[] = [];

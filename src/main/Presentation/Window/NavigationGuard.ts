@@ -15,6 +15,10 @@ export const NavigationGuard = {
         return origin !== null && origins.some((allowed) => originOf(allowed) === origin);
     },
 
+    grants(permission: string, url: string | null, origins: readonly string[]): boolean {
+        return permission === 'clipboard-sanitized-write' && url !== null && NavigationGuard.allows(url, origins);
+    },
+
     opensOutside(url: string): boolean {
         return originOf(url)?.startsWith('https://') === true;
     },
