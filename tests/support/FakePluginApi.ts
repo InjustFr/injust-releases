@@ -196,6 +196,11 @@ export class FakePluginApi implements SpApi {
     removeProject(id: string): void {
         const at = this.projects.findIndex((project) => project.id === id);
         this.projects.splice(at, 1);
+        for (const task of [...this.tasks.values()]) {
+            if (task.projectId === id) {
+                this.tasks.delete(task.id);
+            }
+        }
     }
 
     callsOf(method: string): unknown[][] {

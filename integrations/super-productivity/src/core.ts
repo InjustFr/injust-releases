@@ -175,6 +175,24 @@ export class Bridge {
         this.state.deletions.push({ item: entry[0], task: taskId, title: entry[1].title, since: now });
     }
 
+    async useProject(projectId: string | null): Promise<void> {
+        const previous = this.state.projectId;
+        if (projectId !== null && projectId === previous) {
+            return;
+        }
+        const byId = new Map((await this.sp.getTasks()).map((task) => [task.id, task]));
+        for (const [id, mapped] of Object.entries(this.state.items)) {
+            const task = byId.get(mapped.task) ?? null;
+            if (task === null || task.projectId === previous) {
+                await this.retire(id, mapped, task);
+            }
+        }
+        this.state.projectId = projectId;
+        this.state.paused = null;
+        this.state.dismissed = [];
+        this.state.deletions = [];
+    }
+
     async cycle(now: number): Promise<Status> {
         this.dirty = false;
         this.archived = null;
@@ -349,7 +367,7 @@ export class Bridge {
         if (wanted.size === 0) {
             return;
         }
-        const mappedTasks = new Set(Object.values(this.state.items).map((mapped) => mapped.task));
+        const mappedTasks = new Set([...Object.values(this.state.items), ...this.state.kept].map((mapped) => mapped.task));
         for (const task of tasks) {
             const match = /<!-- injust:(\S+) -->/u.exec(task.notes ?? '');
             const id = match?.[1];

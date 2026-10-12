@@ -43,6 +43,7 @@ Injust Release ◄─ GET <address>/integrations/injust/journal ◄─ MossyDew 
 - An item closed in Injust Release is ticked in SP (done) or retired (skipped). An item removed from Injust Release is retired: deleted when untouched (not done, no time tracked, no subtasks, no notes of Louis's, the plugin's own title), otherwise kept, no longer managed and listed in the panel.
 - Deleting a task in SP is never taken as done: after 10 s (SP's Undo), the plugin asks "Skip “{title}” in Injust Release too?" with **Skip in Injust Release** or **Only remove it here**.
 - A deleted Injust project pauses the plugin ("Create the project again" or "Stop syncing"); it is never recreated silently.
+- Picking another project in the panel, or Create the project again, moves the sync there: the tasks left in the old project are retired (deleted when untouched, otherwise kept and listed), the items removed with Only remove it here come back, and every open item is created in the new project. Tasks that vanish with a deleted project are never taken as deletions, so deleting the old project afterwards asks nothing.
 - The panel (menu entry "Injust Release") shows when Injust Release's file was last read, Sync now, the project, the horizon, studio stages, the changes Injust Release refused and the tasks Injust Release no longer tracks.
 
 ## Task file, format 1

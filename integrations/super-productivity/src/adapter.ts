@@ -142,12 +142,16 @@ async function start(): Promise<void> {
         }, PERSIST_DELAY_MS);
     };
 
-    const cycle = async (): Promise<Status> => {
-        if (running !== null) {
+    const cycle = async (before?: () => Promise<void>): Promise<Status> => {
+        if (running !== null && before === undefined) {
             return running;
         }
-        running = bridge
-            .cycle(Date.now())
+        while (running !== null) {
+            await running;
+        }
+        running = Promise.resolve()
+            .then(before)
+            .then(() => bridge.cycle(Date.now()))
             .catch(() => bridge.status)
             .finally(() => {
                 running = null;
@@ -211,16 +215,12 @@ async function start(): Promise<void> {
                 if (typeof request['studio'] === 'boolean') {
                     state.settings.studio = request['studio'];
                 }
-                if (typeof request['projectId'] === 'string') {
-                    state.projectId = request['projectId'];
-                }
-                await cycle();
+                const projectId = request['projectId'];
+                await cycle(typeof projectId === 'string' ? () => bridge.useProject(projectId) : undefined);
                 break;
             }
             case 'recreate':
-                state.projectId = null;
-                state.paused = null;
-                await cycle();
+                await cycle(() => bridge.useProject(null));
                 break;
             case 'stop':
                 state.paused = 'stopped';

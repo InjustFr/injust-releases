@@ -290,10 +290,38 @@ describe('the Super Productivity plugin core (§10.4, §10.6)', () => {
         api.removeProject(state.projectId ?? '');
         expect((await bridge.cycle(T0 + 1000)).state).toBe('project_deleted');
         expect(api.projects).toEqual([]);
-        state.projectId = null;
-        state.paused = null;
+        await bridge.useProject(null);
         expect((await bridge.cycle(T0 + 2000)).state).toBe('ok');
         expect(api.projects).toHaveLength(1);
+        await bridge.cycle(T0 + 2000 + DELETE_GRACE_MS);
+        expect(ui.asked).toEqual([]);
+        expect(taskOf(step.id).projectId).toBe(state.projectId);
+    });
+
+    it('moves to the project Louis picks: tasks left in the old one are retired and created again, so deleting the old project asks nothing', async () => {
+        const touched = feedItem('step:01J9WBAAAAAAAAAAAAAAAAAAAA');
+        const dismissed = feedItem('step:01J9WCAAAAAAAAAAAAAAAAAAAA');
+        files.setFeed(feedOf({ open: [step, touched, dismissed] }));
+        await bridge.cycle(T0);
+        const old = state.projectId ?? '';
+        taskOf(touched.id).notes = `Mine.\n\n${taskOf(touched.id).notes ?? ''}`;
+        api.remove(taskOf(dismissed.id).id);
+        await bridge.cycle(T0 + 1000);
+        await bridge.cycle(T0 + 1000 + DELETE_GRACE_MS);
+        expect(state.dismissed).toEqual([dismissed.id]);
+        const picked = await api.addProject({ title: 'Music' });
+        await bridge.useProject(picked);
+        await bridge.cycle(T0 + 30_000);
+        for (const item of [step, touched, dismissed]) {
+            expect(taskOf(item.id).projectId).toBe(picked);
+        }
+        expect(state.kept.map((kept) => kept.item)).toEqual([touched.id]);
+        api.removeProject(old);
+        await bridge.cycle(T0 + 40_000);
+        await bridge.cycle(T0 + 40_000 + DELETE_GRACE_MS);
+        expect(ui.asked).toEqual([dismissed.title]);
+        expect(state.kept).toEqual([]);
+        expect(Object.keys(state.items).sort()).toEqual([step.id, touched.id, dismissed.id].sort());
     });
 
     it('writes feedSeen as the heartbeat when it reads a new file', async () => {
