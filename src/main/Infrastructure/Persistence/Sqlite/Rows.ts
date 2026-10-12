@@ -164,6 +164,9 @@ export interface TaskSharingRow {
     last_applied_count: number;
     refusals: string;
     last_error: string | null;
+    target: string;
+    mossydew_url: string | null;
+    mossydew_token: string | null;
 }
 
 export interface ContributorRow {

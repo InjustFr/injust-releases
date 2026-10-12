@@ -63,13 +63,17 @@ export class ApplyTaskJournalHandler {
         return this.problem;
     }
 
-    handle(): JournalOutcome {
+    async handle(): Promise<JournalOutcome> {
         const sharing = this.sharing.find();
         if (sharing?.isEnabled() !== true) {
             return NOTHING;
         }
-        const read = this.journal.read();
+        const read = await this.journal.read();
         if (read.type === 'unchanged') {
+            return NOTHING;
+        }
+        if (read.type === 'failed') {
+            this.problem = read.issue;
             return NOTHING;
         }
         if (read.type === 'missing') {

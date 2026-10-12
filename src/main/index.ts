@@ -16,6 +16,7 @@ import { ElectronAppearance } from './Presentation/Native/ElectronAppearance';
 import { ElectronAppLifecycle } from './Presentation/Native/ElectronAppLifecycle';
 import { ElectronContextMenu } from './Presentation/Native/ElectronContextMenu';
 import { ElectronDialogs } from './Presentation/Native/ElectronDialogs';
+import { ElectronSecretBox } from './Presentation/Native/ElectronSecretBox';
 import { ElectronShell } from './Presentation/Native/ElectronShell';
 import { AppProtocol } from './Presentation/Protocol/AppProtocol';
 import { MediaProtocol } from './Presentation/Protocol/MediaProtocol';
@@ -131,6 +132,7 @@ function boot(): void {
         lifecycle: new ElectronAppLifecycle(env.e2e),
         appearance,
         contextMenu: new ElectronContextMenu(currentWindow),
+        secrets: new ElectronSecretBox(),
         menu: {
             rebuild: (next: typeof language) => {
                 language = next;
@@ -252,12 +254,12 @@ function scheduleBackups(booted: Kernel): void {
     timer.unref();
 }
 
-function runTaskWork(booted: Kernel, work: () => void): void {
+function runTaskWork(booted: Kernel, work: () => Promise<void>): void {
     if (taskWork !== null) {
         return;
     }
-    taskWork = booted.queue
-        .enqueue(work)
+    taskWork = Promise.resolve()
+        .then(work)
         .catch((error: unknown) => {
             booted.config.logger.error('Task sharing failed', error);
         })
@@ -267,9 +269,9 @@ function runTaskWork(booted: Kernel, work: () => void): void {
 }
 
 function readTaskJournal(booted: Kernel): void {
-    runTaskWork(booted, () => {
+    runTaskWork(booted, async () => {
         booted.taskScheduler.journalRead(booted.config.clock.now());
-        const outcome = booted.handlers.applyTaskJournal.handle();
+        const outcome = await booted.handlers.applyTaskJournal.handle();
         if (outcome.applied + outcome.refused > 0) {
             send({ type: 'tasks-applied', count: outcome.applied });
         }
@@ -287,8 +289,8 @@ function scheduleTaskSharing(booted: Kernel): void {
         const now = booted.config.clock.now();
         booted.taskScheduler.dayChanged(today.date());
         if (booted.taskScheduler.publishDue(now)) {
-            runTaskWork(booted, () => {
-                booted.handlers.publishTaskFeed.attempt();
+            runTaskWork(booted, async () => {
+                await booted.handlers.publishTaskFeed.attempt();
             });
         } else if (booted.taskScheduler.journalDue(now)) {
             readTaskJournal(booted);
@@ -303,10 +305,15 @@ function publishBeforeQuit(): void {
     }
     quitPublishTried = true;
     if (kernel.taskScheduler.pending()) {
-        const attempt = kernel.handlers.publishTaskFeed.attempt();
-        if (attempt !== null && attempt.error !== null) {
-            kernel.config.logger.error(`Quit task file failed: ${attempt.error}`, null);
-        }
+        const logger = kernel.config.logger;
+        void kernel.handlers.publishTaskFeed.attempt().then(
+            (attempt) => {
+                if (attempt !== null && attempt.error !== null) {
+                    logger.error(`Quit task file failed: ${attempt.error.key}`, null);
+                }
+            },
+            () => undefined,
+        );
     }
 }
 

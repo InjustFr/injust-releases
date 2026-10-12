@@ -16,6 +16,8 @@ const URL_PATTERNS = [/\bhttps?:\/\//u, /["'`(=]\s*\/\/[\w.-]/u];
 const ALLOWED_FETCH: Readonly<Record<string, string>> = {
     'src/renderer/vue/composables/usePlayer.ts': 'level matching reads linked files through injust-media://',
     'src/main/Presentation/Protocol/AppProtocol.ts': 'the app:// protocol serves the renderer bundle from disk',
+    'src/main/Infrastructure/Http/MossyDewRequest.ts':
+        'the MossyDew target (T14) talks only to the address Louis entered, only while it is on',
 };
 
 function sources(folder: string, pattern: RegExp): string[] {
@@ -25,7 +27,7 @@ function sources(folder: string, pattern: RegExp): string[] {
 }
 
 describe('no network (hard constraint 1, §10.9)', () => {
-    it('finds no network call in the app or the plugin, outside the two local protocol reads', () => {
+    it('finds no network call in the app or the plugin, outside the two local protocol reads and the MossyDew target', () => {
         const files = [...sources('src', /\.(ts|vue)$/u), ...sources('integrations', /\.(ts|html)$/u)];
         expect(files.length).toBeGreaterThan(100);
         const offenders = files.flatMap((file) => {

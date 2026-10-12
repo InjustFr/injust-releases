@@ -25,6 +25,8 @@ import { POST_NOTES_MAX, POST_TITLE_MAX } from '../../../src/main/Domain/Publish
 import { PHASE_KINDS, POST_KINDS, PROMOTION_PHASES } from '../../../src/renderer/vue/publishing/postKinds';
 import * as settings from '../../../src/renderer/vue/publishing/settings';
 import { COVER_KINDS, FILE_KINDS, isVersioned, kindAllowed } from '../../../src/renderer/vue/files/kinds';
+import { MOSSYDEW_URL_MAX } from '../../../src/main/Domain/Tasks/MossyDewUrl';
+import { MOSSYDEW_TOKEN_MAX } from '../../../src/main/Domain/Tasks/TaskSharing';
 import * as limits from '../../../src/renderer/vue/forms/limits';
 import { SHOOT_KEYS } from '../../../src/renderer/vue/plan/shoots';
 import { CLIP_STEP_KEYS } from '../../../src/renderer/vue/footage/steps';
@@ -88,6 +90,8 @@ describe('renderer mirrors of domain rules', () => {
             WRITERS_MAX,
             CREDITS_MAX,
             CODE_INPUT_MAX: limits.CODE_INPUT_MAX,
+            MOSSYDEW_URL_MAX,
+            MOSSYDEW_TOKEN_MAX,
         });
     });
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { SettingsView } from '../../../../contract/views';
+import type { SettingsView, TaskTargetName } from '../../../../contract/views';
 import { useApi } from '../../composables/useApi';
 import { useDayFormat } from '../../composables/useDayFormat';
 import { useSession } from '../../composables/useSession';
@@ -9,9 +9,13 @@ import { useToast } from '../../composables/useToast';
 import { useToday } from '../../composables/useToday';
 import { translatorOf } from '../../composables/useTranslator';
 import { localToday } from '../../dates/days';
+import { MOSSYDEW_TOKEN_MAX, MOSSYDEW_URL_MAX } from '../../forms/limits';
 import { taskStatusLines } from '../../settings/taskStatus';
 import BaseButton from '../ui/BaseButton.vue';
+import BaseRadioGroup from '../ui/BaseRadioGroup.vue';
 import BaseSwitch from '../ui/BaseSwitch.vue';
+import FormField from '../ui/FormField.vue';
+import TextInput from '../ui/TextInput.vue';
 
 const props = defineProps<{ settings: SettingsView }>();
 
@@ -52,6 +56,30 @@ const clock = {
 const sharing = computed(() => props.settings.taskSharing);
 const lines = computed(() => taskStatusLines(sharing.value, translator, clock));
 
+const target = ref<TaskTargetName>(sharing.value.target);
+const url = ref(sharing.value.mossydewUrl ?? '');
+const token = ref('');
+const onMossyDew = computed(() => target.value === 'mossydew');
+const targets = computed(() => [
+    { value: 'super_productivity' as const, label: t('taskSharing.superProductivity') },
+    { value: 'mossydew' as const, label: t('taskSharing.mossydew.name') },
+]);
+
+watch(
+    () => [sharing.value.target, sharing.value.mossydewUrl] as const,
+    ([next, address]) => {
+        target.value = next;
+        url.value = address ?? '';
+    },
+);
+
+const changed = computed(
+    () =>
+        sharing.value.enabled &&
+        (target.value !== sharing.value.target ||
+            (onMossyDew.value && (url.value !== (sharing.value.mossydewUrl ?? '') || token.value !== ''))),
+);
+
 const enabled = computed<boolean>({
     get: () => sharing.value.enabled,
     set: (value) => {
@@ -61,7 +89,15 @@ const enabled = computed<boolean>({
 
 async function configure(value: boolean): Promise<void> {
     try {
-        await api.change('configure-task-sharing', { enabled: value });
+        await api.change(
+            'configure-task-sharing',
+            !value
+                ? { enabled: false }
+                : onMossyDew.value
+                  ? { enabled: true, target: target.value, url: url.value, token: token.value }
+                  : { enabled: true, target: target.value },
+        );
+        token.value = '';
     } catch (error) {
         report(error);
     }
@@ -95,14 +131,38 @@ function showDataFolder(): void {
         <div class="task-sharing__control">
             <label class="task-sharing__switch">
                 <BaseSwitch id="settings-task-sharing-switch" v-model="enabled" />
-                <span>{{ t('taskSharing.switch') }}</span>
+                <span>{{ t(onMossyDew ? 'taskSharing.mossydew.switch' : 'taskSharing.switch') }}</span>
             </label>
-            <p class="task-sharing__notes">{{ t('taskSharing.policy') }}</p>
-            <BaseButton size="compact" :loading="saving" :disabled="!sharing.pluginAvailable" @click="savePlugin">{{
-                t('taskSharing.save')
-            }}</BaseButton>
-            <p v-if="!sharing.pluginAvailable" class="task-sharing__meta">{{ t('taskSharing.pluginMissing') }}</p>
-            <p class="task-sharing__notes">{{ t('taskSharing.install') }}</p>
+            <p class="task-sharing__notes">{{ t(onMossyDew ? 'taskSharing.mossydew.policy' : 'taskSharing.policy') }}</p>
+            <BaseRadioGroup v-model="target" :options="targets" :label="t('taskSharing.target')">
+                <template #option="{ value }">
+                    <template v-if="value === 'super_productivity'">
+                        <BaseButton size="compact" :loading="saving" :disabled="!sharing.pluginAvailable" @click="savePlugin">{{
+                            t('taskSharing.save')
+                        }}</BaseButton>
+                        <p v-if="!sharing.pluginAvailable" class="task-sharing__meta">{{ t('taskSharing.pluginMissing') }}</p>
+                        <p class="task-sharing__notes">{{ t('taskSharing.install') }}</p>
+                    </template>
+                    <template v-else>
+                        <FormField v-slot="{ id }" :label="t('taskSharing.mossydew.url')">
+                            <TextInput
+                                :id="id"
+                                v-model="url"
+                                :placeholder="t('taskSharing.mossydew.urlPlaceholder')"
+                                :maxlength="MOSSYDEW_URL_MAX"
+                            />
+                        </FormField>
+                        <FormField
+                            v-slot="{ id, describedBy }"
+                            :label="t('taskSharing.mossydew.token')"
+                            :hint="t(sharing.tokenStored ? 'taskSharing.mossydew.tokenStored' : 'taskSharing.mossydew.tokenHint')"
+                        >
+                            <TextInput :id="id" v-model="token" secret :maxlength="MOSSYDEW_TOKEN_MAX" :described-by="describedBy" />
+                        </FormField>
+                    </template>
+                </template>
+            </BaseRadioGroup>
+            <BaseButton v-if="changed" size="compact" @click="configure(true)">{{ t('taskSharing.mossydew.apply') }}</BaseButton>
             <div v-for="line in lines" :key="line.text" class="task-sharing__line">
                 <p
                     :class="['task-sharing__status', `task-sharing__status--${line.tone}`]"

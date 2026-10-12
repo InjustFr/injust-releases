@@ -77,11 +77,17 @@ import { ConfigureTaskSharingHandler } from './Application/Tasks/ConfigureTaskSh
 import { PublishTaskFeedHandler } from './Application/Tasks/PublishTaskFeed/PublishTaskFeedHandler';
 import { SaveSuperProductivityPluginHandler } from './Application/Tasks/SaveSuperProductivityPlugin/SaveSuperProductivityPluginHandler';
 import { TaskSharingScheduler } from './Application/Tasks/TaskSharingScheduler';
+import type { JournalReader } from './Application/Tasks/JournalReader';
+import type { TaskFeedStore } from './Application/Tasks/TaskFeedStore';
 import { TaskSharingViews } from './Application/Tasks/TaskSharingViews';
 import { LibraryPath } from './Domain/Library/LibraryPath';
 import type { Instant } from './Domain/Shared/Instant';
+import { TaskTarget } from './Domain/Tasks/TaskTarget';
 import { SqliteTaskSharingRepository } from './Infrastructure/Persistence/Sqlite/SqliteTaskSharingRepository';
 import { BundledPluginArchive } from './Infrastructure/System/BundledPluginArchive';
+import { HttpJournalReader } from './Infrastructure/Http/HttpJournalReader';
+import { HttpTaskFeedStore } from './Infrastructure/Http/HttpTaskFeedStore';
+import type { MossyDewEndpoint } from './Infrastructure/Http/MossyDewRequest';
 import { NodeJournalReader } from './Infrastructure/System/NodeJournalReader';
 import { NodeTaskFeedStore } from './Infrastructure/System/NodeTaskFeedStore';
 import { Sha256Digest } from './Infrastructure/System/Sha256Digest';
@@ -543,7 +549,21 @@ export class Kernel {
             taskScheduler.noteChange(now);
         };
         const titles = new MessageCatalogueTitles();
-        const feedStore = new NodeTaskFeedStore(config.userDataDir);
+        const mossydew = (): MossyDewEndpoint | null => {
+            const endpoint = sharing.find()?.mossydew() ?? null;
+            const token = endpoint === null ? null : native.secrets.open(endpoint.token);
+            return endpoint === null || token === null ? null : { url: endpoint.url, token };
+        };
+        const onMossyDew = (): boolean => sharing.find()?.target() === TaskTarget.MossyDew;
+        const fileStore = new NodeTaskFeedStore(config.userDataDir);
+        const httpStore = new HttpTaskFeedStore(mossydew);
+        const feedStore: TaskFeedStore = {
+            write: (json) => (onMossyDew() ? httpStore : fileStore).write(json),
+            path: () => (onMossyDew() ? httpStore : fileStore).path(),
+        };
+        const fileJournal = new NodeJournalReader(config.spBridgeDir);
+        const httpJournal = new HttpJournalReader(mossydew);
+        const journalReader: JournalReader = { read: () => (onMossyDew() ? httpJournal : fileJournal).read() };
         const pluginArchive = new BundledPluginArchive(config.pluginArchive);
         const publishTaskFeed = new PublishTaskFeedHandler(
             sharing,
@@ -560,7 +580,7 @@ export class Kernel {
         );
         const applyTaskJournal = new ApplyTaskJournalHandler(
             sharing,
-            new NodeJournalReader(config.spBridgeDir),
+            journalReader,
             catalog,
             plans,
             songs,
@@ -796,7 +816,7 @@ export class Kernel {
             deletePostChannel(handlers.deletePost),
             resetPostChannel(handlers.resetPost),
             configurePublishingChannel(handlers.configurePublishing),
-            configureTaskSharingChannel(handlers.configureTaskSharing),
+            configureTaskSharingChannel(handlers.configureTaskSharing, native.secrets),
             saveSpPluginChannel(handlers.saveSuperProductivityPlugin, native.dialogs),
             previewStatsImportChannel(handlers.previewStatsImport),
             importStatsChannel(handlers.importStats),

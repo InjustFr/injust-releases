@@ -1,6 +1,7 @@
 import { TASK_FEED_FORMAT, TASK_FEED_VERSION, type TaskFeed as TaskFeedDocument } from '../../../../contract/taskFeed';
 import type { PreferencesRepository } from '../../../Domain/Preferences/PreferencesRepository';
 import type { Instant } from '../../../Domain/Shared/Instant';
+import { InvalidTaskSharing } from '../../../Domain/Tasks/Exception/InvalidTaskSharing';
 import { TaskFeedUnwritable } from '../../../Domain/Tasks/Exception/TaskFeedUnwritable';
 import type { TaskSharing } from '../../../Domain/Tasks/TaskSharing';
 import type { TaskSharingRepository } from '../../../Domain/Tasks/TaskSharingRepository';
@@ -19,7 +20,7 @@ import type { TaskSharingScheduler } from '../TaskSharingScheduler';
 
 export interface PublishAttempt {
     readonly at: Instant;
-    readonly error: string | null;
+    readonly error: InvalidTaskSharing | null;
 }
 
 export class PublishTaskFeedHandler {
@@ -37,7 +38,7 @@ export class PublishTaskFeedHandler {
         private readonly logger: Logger,
     ) {}
 
-    attempt(): PublishAttempt | null {
+    async attempt(): Promise<PublishAttempt | null> {
         const sharing = this.sharing.find();
         const now = this.today.now();
         if (sharing === null) {
@@ -45,15 +46,15 @@ export class PublishTaskFeedHandler {
         }
         const seq = sharing.nextSeq();
         try {
-            this.store.write(`${JSON.stringify(this.document(sharing, seq, now), null, 2)}\n`);
+            await this.store.write(`${JSON.stringify(this.document(sharing, seq, now), null, 2)}\n`);
         } catch (error) {
             this.logger.error('The task file could not be written', error);
-            const key = new TaskFeedUnwritable().key;
+            const failure = error instanceof InvalidTaskSharing ? error : new TaskFeedUnwritable();
             this.record((current) => {
-                current.failed(key, now);
+                current.failed(failure.key, now);
             });
             this.scheduler.published(now);
-            return { at: now, error: key };
+            return { at: now, error: failure };
         }
         this.record((current) => {
             current.published(seq, now);

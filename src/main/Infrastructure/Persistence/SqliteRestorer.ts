@@ -14,7 +14,6 @@ import type { TaskSharingRow } from './Sqlite/Rows';
 import { SCHEMA_MIGRATIONS } from './Sqlite/SchemaMigrations';
 import { Snapshots } from './Sqlite/Snapshots';
 import { SqliteDatabase } from './Sqlite/SqliteDatabase';
-import { TASK_SHARING_COLUMNS } from './Sqlite/SqliteTaskSharingRepository';
 
 const SIDECARS = ['-wal', '-shm'] as const;
 
@@ -109,9 +108,7 @@ export class SqliteRestorer {
             const live = SqliteDatabase.open(this.databasePath);
             try {
                 const table = live.get<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'task_sharing'");
-                return table === undefined
-                    ? null
-                    : (live.get<TaskSharingRow>(`SELECT ${TASK_SHARING_COLUMNS} FROM task_sharing WHERE id = 1`) ?? null);
+                return table === undefined ? null : (live.get<TaskSharingRow>('SELECT * FROM task_sharing WHERE id = 1') ?? null);
             } finally {
                 live.close();
             }
@@ -175,11 +172,10 @@ export class SqliteRestorer {
         if (sharing === null) {
             return;
         }
-        database.run(
-            `INSERT INTO task_sharing (id, ${TASK_SHARING_COLUMNS}) VALUES (1, :enabled, :instance_id, :feed_seq, :journal_epoch,
-                :applied_through, :last_feed_at, :last_seen_at, :last_applied_at, :last_applied_count, :refusals, :last_error)`,
-            { ...sharing },
-        );
+        const columns = Object.keys(sharing);
+        database.run(`INSERT INTO task_sharing (${columns.join(', ')}) VALUES (${columns.map((column) => `:${column}`).join(', ')})`, {
+            ...sharing,
+        });
     }
 
     private load(database: SqliteDatabase, document: ExportDocument, fileName: string): void {

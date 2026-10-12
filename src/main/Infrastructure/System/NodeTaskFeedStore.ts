@@ -19,7 +19,16 @@ export class NodeTaskFeedStore implements TaskFeedStore {
         return join(this.folder, TASK_FEED_FILE);
     }
 
-    write(json: string): void {
+    write(json: string): Promise<void> {
+        try {
+            this.writeNow(json);
+            return Promise.resolve();
+        } catch (error) {
+            return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+        }
+    }
+
+    private writeNow(json: string): void {
         mkdirSync(this.folder, { recursive: true });
         if (!lstatSync(this.folder).isDirectory()) {
             throw new Error(`Not a folder: ${this.folder}`);

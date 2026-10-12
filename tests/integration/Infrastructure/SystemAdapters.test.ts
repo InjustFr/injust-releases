@@ -19,20 +19,20 @@ describe('system adapters', () => {
         dir.dispose();
     });
 
-    it('reads the journal once per change, and never through a symlink or past the cap', () => {
+    it('reads the journal once per change, and never through a symlink or past the cap', async () => {
         const reader = new NodeJournalReader(dir.path);
-        expect(reader.read()).toEqual({ type: 'missing' });
+        expect(await reader.read()).toEqual({ type: 'missing' });
         writeFileSync(dir.join(SP_JOURNAL_FILE), '{"v":1}');
-        expect(reader.read()).toEqual({ type: 'read', text: '{"v":1}' });
-        expect(reader.read()).toEqual({ type: 'unchanged' });
+        expect(await reader.read()).toEqual({ type: 'read', text: '{"v":1}' });
+        expect(await reader.read()).toEqual({ type: 'unchanged' });
         writeFileSync(dir.join(SP_JOURNAL_FILE), 'x'.repeat(JOURNAL_MAX_BYTES + 1));
-        expect(reader.read()).toEqual({ type: 'missing' });
+        expect(await reader.read()).toEqual({ type: 'missing' });
         const elsewhere = createTempDir();
         try {
             writeFileSync(elsewhere.join('big.json'), '{"v":2}');
             const linked = new NodeJournalReader(elsewhere.path);
             symlinkSync(elsewhere.join('big.json'), elsewhere.join(SP_JOURNAL_FILE));
-            expect(linked.read()).toEqual({ type: 'missing' });
+            expect(await linked.read()).toEqual({ type: 'missing' });
         } finally {
             elsewhere.dispose();
         }

@@ -1,8 +1,14 @@
 import type { Instant } from '../Shared/Instant';
+import { InvalidMossyDewUrl } from './Exception/InvalidMossyDewUrl';
+import { MossyDewTokenMissing } from './Exception/MossyDewTokenMissing';
+import type { MossyDewUrl } from './MossyDewUrl';
+import { TaskTarget } from './TaskTarget';
 
 export const REFUSALS_KEPT = 20;
 export const LAST_ERROR_MAX = 500;
 export const EPOCH_MAX = 64;
+export const SEALED_TOKEN_MAX = 4096;
+export const MOSSYDEW_TOKEN_MAX = 1000;
 
 export interface TaskRefusal {
     readonly epoch: string;
@@ -26,6 +32,9 @@ export interface TaskSharingData {
     readonly lastAppliedCount: number;
     readonly refusals: readonly TaskRefusal[];
     readonly lastError: string | null;
+    readonly target: TaskTarget;
+    readonly mossydewUrl: string | null;
+    readonly mossydewToken: string | null;
 }
 
 export class TaskSharing {
@@ -47,6 +56,9 @@ export class TaskSharing {
             lastAppliedCount: 0,
             refusals: [],
             lastError: null,
+            target: TaskTarget.SuperProductivity,
+            mossydewUrl: null,
+            mossydewToken: null,
         });
     }
 
@@ -84,6 +96,30 @@ export class TaskSharing {
 
     lastError(): string | null {
         return this.data.lastError;
+    }
+
+    target(): TaskTarget {
+        return this.data.target;
+    }
+
+    mossydew(): { readonly url: string; readonly token: string } | null {
+        const { mossydewUrl: url, mossydewToken: token } = this.data;
+        return url === null || token === null ? null : { url, token };
+    }
+
+    retarget(target: TaskTarget, url: MossyDewUrl | null, sealedToken: string | null): void {
+        const mossydewUrl = url?.toString() ?? this.data.mossydewUrl;
+        if (sealedToken !== null && (sealedToken.length === 0 || sealedToken.length > SEALED_TOKEN_MAX)) {
+            throw new RangeError('Not a sealed token.');
+        }
+        const mossydewToken = sealedToken ?? this.data.mossydewToken;
+        if (target === TaskTarget.MossyDew && mossydewUrl === null) {
+            throw new InvalidMossyDewUrl();
+        }
+        if (target === TaskTarget.MossyDew && mossydewToken === null) {
+            throw new MossyDewTokenMissing();
+        }
+        this.data = { ...this.data, target, mossydewUrl, mossydewToken };
     }
 
     enable(): void {

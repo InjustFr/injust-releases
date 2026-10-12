@@ -1,5 +1,5 @@
 {
-    "title": "Super Productivity",
+    "title": "Tasks",
     "switch": "Share tasks with Super Productivity",
     "policy": "Injust Release writes its open tasks to a file in its own data folder; the Injust Release plugin in Super Productivity reads it and tells Injust Release what you tick. Nothing is sent over the network.",
     "save": "Save the plugin…",
@@ -16,5 +16,30 @@
         "unknown_format": "The file in the plugin’s folder isn’t the Injust Release plugin’s. Reinstall the plugin.",
         "newer_version": "The Injust Release plugin is newer than this app. Update Injust Release.",
         "other_instance": "Super Productivity is reading the tasks of another copy of Injust Release."
+    },
+    "target": "Share with",
+    "superProductivity": "Super Productivity",
+    "mossydew": {
+        "name": "MossyDew",
+        "switch": "Share tasks with MossyDew",
+        "policy": "Injust Release sends its open tasks to MossyDew at this address only, with your token, and reads back what you tick there. Nothing else goes over the network.",
+        "url": "MossyDew address",
+        "urlPlaceholder": "https://mossydew.mossyleaf.studio",
+        "token": "Token",
+        "tokenHint": "Create it in MossyDew’s settings. It is stored encrypted on this Mac and sent only to this address.",
+        "tokenStored": "A token is saved. Paste a new one to replace it.",
+        "apply": "Apply",
+        "seen": "MossyDew read the tasks {when}.",
+        "never": "MossyDew hasn’t read the tasks yet.",
+        "applied": "{n} change from MossyDew applied {when}. | {n} changes from MossyDew applied {when}.",
+        "failed": "MossyDew couldn’t be updated on {day} at {time}: {reason}",
+        "journal": {
+            "unreadable": "MossyDew’s answer couldn’t be read. It is read again in 30 seconds.",
+            "unknown_format": "MossyDew answered with something Injust Release doesn’t know. Check the address.",
+            "newer_version": "MossyDew speaks a newer version. Update Injust Release.",
+            "other_instance": "MossyDew is reading the tasks of another copy of Injust Release.",
+            "token_refused": "MossyDew refused the token. Paste a new one.",
+            "unreachable": "MossyDew can’t be reached. It is tried again in 30 seconds."
+        }
     }
 }

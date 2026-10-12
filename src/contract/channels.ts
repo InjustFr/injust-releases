@@ -41,6 +41,7 @@ import type {
     StatsImportPreviewView,
     StatsImportReportView,
     StatsView,
+    TaskTargetName,
     Tone,
     WorkStatus,
 } from './views';
@@ -337,7 +338,10 @@ export interface ChannelMap {
         request: { everyDays: number; dayBefore: number; releaseDay: number; dayAfter: number; platforms: Platform[] };
         response: SettingsView;
     };
-    'configure-task-sharing': { request: { enabled: boolean }; response: SettingsView };
+    'configure-task-sharing': {
+        request: { enabled: boolean; target?: TaskTargetName; url?: string; token?: string };
+        response: SettingsView;
+    };
     'save-sp-plugin': { request: Record<string, never>; response: { canceled: true } | SavedPluginView };
     'preview-stats-import': { request: { paths: string[] }; response: StatsImportPreviewView };
     'import-stats': { request: { files: StatsImportFileRequest[] }; response: StatsImportReportView };

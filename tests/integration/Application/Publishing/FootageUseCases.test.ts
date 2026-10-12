@@ -427,7 +427,7 @@ describe('Footage use cases (J1–J12)', () => {
         it('J12 the Super Productivity task of a post or posting step ends with its clip line, and a tick there marks the clip used', async () => {
             await app.data('configure-task-sharing', { enabled: true });
             const feed = (): TaskFeed => {
-                app.kernel.handlers.publishTaskFeed.attempt();
+                void app.kernel.handlers.publishTaskFeed.attempt();
                 return JSON.parse(readFileSync(app.dir.join('userData', 'super-productivity', 'tasks.json'), 'utf8')) as TaskFeed;
             };
             const item = (id: string): { rev: string; block: string } | undefined => feed().open.find((candidate) => candidate.id === id);
@@ -457,7 +457,7 @@ describe('Footage use cases (J1–J12)', () => {
                     events: [{ seq: 1, item: 'post:r:2027-09-01', type: 'done', at: '2027-08-20T07:00:00.000Z', instance }],
                 }),
             );
-            expect(app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
+            expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
             expect(clip(await app.data('show-footage', {}), 'snh_gtr_take1.mov')).toMatchObject({ state: 'used', usedOn: '2027-09-01' });
         });
     });

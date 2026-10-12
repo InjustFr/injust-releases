@@ -17,16 +17,17 @@ const UNEXPECTED = 'errors.shared.unexpected';
 
 export function taskStatusLines(view: TaskSharingView, translator: Translator, clock: TaskStatusClock): TaskStatusLine[] {
     const lines: TaskStatusLine[] = [];
+    const copy = view.target === 'mossydew' ? 'taskSharing.mossydew' : 'taskSharing';
     if (view.lastError !== null && view.lastFeedAt !== null) {
         const key = `errors.${view.lastError}`;
         lines.push({
-            text: translator.t('taskSharing.failed', {
+            text: translator.t(`${copy}.failed`, {
                 day: clock.day(view.lastFeedAt),
                 time: clock.time(view.lastFeedAt),
                 reason: translator.te(key) ? translator.t(key) : translator.t(UNEXPECTED),
             }),
             tone: 'failed',
-            showFolder: true,
+            showFolder: view.target === 'super_productivity',
         });
     }
     if (!view.enabled) {
@@ -34,18 +35,16 @@ export function taskStatusLines(view: TaskSharingView, translator: Translator, c
     }
     lines.push({
         text:
-            view.lastSeenAt === null
-                ? translator.t('taskSharing.never')
-                : translator.t('taskSharing.seen', { when: clock.when(view.lastSeenAt) }),
+            view.lastSeenAt === null ? translator.t(`${copy}.never`) : translator.t(`${copy}.seen`, { when: clock.when(view.lastSeenAt) }),
         tone: 'meta',
         showFolder: false,
     });
     if (view.journalIssue !== null) {
-        lines.push({ text: translator.t(`taskSharing.journal.${view.journalIssue}`), tone: 'ink', showFolder: false });
+        lines.push({ text: translator.t(`${copy}.journal.${view.journalIssue}`), tone: 'ink', showFolder: false });
     }
     if (view.lastAppliedAt !== null && view.lastAppliedCount > 0) {
         lines.push({
-            text: translator.t('taskSharing.applied', {
+            text: translator.t(`${copy}.applied`, {
                 n: view.lastAppliedCount,
                 when: clock.when(view.lastAppliedAt),
                 count: view.lastAppliedCount,

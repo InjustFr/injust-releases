@@ -14,6 +14,9 @@ const clock = { when: (at: string) => `when(${at})`, day: (at: string) => `day($
 
 const view = (overrides: Partial<TaskSharingView> = {}): TaskSharingView => ({
     enabled: true,
+    target: 'super_productivity',
+    mossydewUrl: null,
+    tokenStored: false,
     pluginAvailable: true,
     feedFile: '~/Library/Application Support/Injust Release/super-productivity/tasks.json',
     lastFeedAt: '2027-07-01T07:00:00.000Z',
@@ -64,5 +67,26 @@ describe('task sharing status in Settings (T8, §11.8)', () => {
             ['taskSharing.refused{"task":"Lyrics: Song 5","reason":"errors.stage.lyrics_before_melody{}"}', 'ink'],
         ]);
         expect(taskStatusLines(view(), translator, clock)[0]?.text).toBe('taskSharing.never');
+    });
+
+    it('speaks of MossyDew on its target, without the data folder button', () => {
+        const lines = taskStatusLines(
+            view({
+                target: 'mossydew',
+                lastError: 'tasks.mossydew_token_refused',
+                lastSeenAt: '2027-07-01T07:05:00.000Z',
+                journalIssue: 'token_refused',
+            }),
+            { ...translator, te: () => true },
+            clock,
+        );
+        expect(lines.map((line) => [line.text, line.showFolder])).toEqual([
+            [
+                'taskSharing.mossydew.failed{"day":"day(2027-07-01T07:00:00.000Z)","time":"time(2027-07-01T07:00:00.000Z)","reason":"errors.tasks.mossydew_token_refused"}',
+                false,
+            ],
+            ['taskSharing.mossydew.seen{"when":"when(2027-07-01T07:05:00.000Z)"}', false],
+            ['taskSharing.mossydew.journal.token_refused', false],
+        ]);
     });
 });

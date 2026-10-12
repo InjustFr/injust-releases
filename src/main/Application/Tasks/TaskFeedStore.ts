@@ -1,4 +1,4 @@
 export interface TaskFeedStore {
-    write(json: string): void;
+    write(json: string): Promise<void>;
     path(): string;
 }

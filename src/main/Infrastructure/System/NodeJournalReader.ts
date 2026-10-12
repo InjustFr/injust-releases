@@ -14,7 +14,11 @@ export class NodeJournalReader implements JournalReader {
         return join(this.folder, SP_JOURNAL_FILE);
     }
 
-    read(): JournalRead {
+    read(): Promise<JournalRead> {
+        return Promise.resolve(this.readNow());
+    }
+
+    private readNow(): JournalRead {
         let fd: number;
         try {
             fd = openSync(this.path(), constants.O_RDONLY | constants.O_NOFOLLOW);

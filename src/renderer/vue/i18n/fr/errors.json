@@ -110,7 +110,11 @@
     "tasks": {
         "feed_unwritable": "Impossible d’écrire le fichier de tâches dans le dossier de données. Vérifie le disque, puis réactive le partage.",
         "plugin_unavailable": "Le fichier du plugin manque dans cette copie de l’app. Réinstalle Injust Release.",
-        "closed_later_in_injust": "Elle a été fermée dans Injust Release après que tu l’as rouverte."
+        "closed_later_in_injust": "Elle a été fermée dans Injust Release après que tu l’as rouverte.",
+        "invalid_mossydew_url": "Saisis l’adresse de MossyDew, qui commence par https://.",
+        "mossydew_token_missing": "Colle le jeton des réglages de MossyDew.",
+        "mossydew_token_refused": "MossyDew a refusé le jeton. Colles-en un nouveau depuis les réglages de MossyDew.",
+        "mossydew_unreachable": "MossyDew est injoignable. Vérifie l’adresse et la connexion."
     },
     "stats": {
         "unknown_file": "Ce n’est pas un fichier de stats connu de l’app. Colonnes trouvées : {columns}.",

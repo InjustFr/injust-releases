@@ -1,12 +1,13 @@
 import type { TaskRefusal } from '../../../Domain/Tasks/TaskSharing';
 import { TaskSharing } from '../../../Domain/Tasks/TaskSharing';
 import type { TaskSharingRepository } from '../../../Domain/Tasks/TaskSharingRepository';
+import { TASK_TARGETS, TaskTarget } from '../../../Domain/Tasks/TaskTarget';
 import type { TaskSharingRow } from './Rows';
 import { RowValues } from './RowValues';
 import type { SqliteDatabase } from './SqliteDatabase';
 
 export const TASK_SHARING_COLUMNS =
-    'enabled, instance_id, feed_seq, journal_epoch, applied_through, last_feed_at, last_seen_at, last_applied_at, last_applied_count, refusals, last_error';
+    'enabled, instance_id, feed_seq, journal_epoch, applied_through, last_feed_at, last_seen_at, last_applied_at, last_applied_count, refusals, last_error, target, mossydew_url, mossydew_token';
 
 function refusalsOf(raw: string): TaskRefusal[] {
     const parsed: unknown = JSON.parse(raw);
@@ -33,6 +34,9 @@ export class SqliteTaskSharingRepository implements TaskSharingRepository {
             lastAppliedCount: row.last_applied_count,
             refusals: refusalsOf(row.refusals),
             lastError: row.last_error,
+            target: TASK_TARGETS.find((target) => target === row.target) ?? TaskTarget.SuperProductivity,
+            mossydewUrl: row.mossydew_url,
+            mossydewToken: row.mossydew_token,
         });
     }
 
@@ -44,11 +48,12 @@ export class SqliteTaskSharingRepository implements TaskSharingRepository {
         this.database.run(
             `INSERT INTO task_sharing (id, ${TASK_SHARING_COLUMNS})
                 VALUES (1, :enabled, :instanceId, :feedSeq, :journalEpoch, :appliedThrough, :lastFeedAt, :lastSeenAt, :lastAppliedAt,
-                    :lastAppliedCount, :refusals, :lastError)
+                    :lastAppliedCount, :refusals, :lastError, :target, :mossydewUrl, :mossydewToken)
                 ON CONFLICT (id) DO UPDATE SET enabled = excluded.enabled, instance_id = excluded.instance_id, feed_seq = excluded.feed_seq,
                     journal_epoch = excluded.journal_epoch, applied_through = excluded.applied_through, last_feed_at = excluded.last_feed_at,
                     last_seen_at = excluded.last_seen_at, last_applied_at = excluded.last_applied_at,
-                    last_applied_count = excluded.last_applied_count, refusals = excluded.refusals, last_error = excluded.last_error`,
+                    last_applied_count = excluded.last_applied_count, refusals = excluded.refusals, last_error = excluded.last_error,
+                    target = excluded.target, mossydew_url = excluded.mossydew_url, mossydew_token = excluded.mossydew_token`,
             {
                 enabled: state.enabled ? 1 : 0,
                 instanceId: state.instanceId,
@@ -61,6 +66,9 @@ export class SqliteTaskSharingRepository implements TaskSharingRepository {
                 lastAppliedCount: state.lastAppliedCount,
                 refusals: JSON.stringify(state.refusals),
                 lastError: state.lastError,
+                target: state.target,
+                mossydewUrl: state.mossydewUrl,
+                mossydewToken: state.mossydewToken,
             },
         );
     }

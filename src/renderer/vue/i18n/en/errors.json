@@ -110,7 +110,11 @@
     "tasks": {
         "feed_unwritable": "Can’t write the task file in the data folder. Check the disk, then switch sharing on again.",
         "plugin_unavailable": "The plugin file is missing from this copy of the app. Reinstall Injust Release.",
-        "closed_later_in_injust": "It was closed in Injust Release after you reopened it."
+        "closed_later_in_injust": "It was closed in Injust Release after you reopened it.",
+        "invalid_mossydew_url": "Enter MossyDew’s address, starting with https://.",
+        "mossydew_token_missing": "Paste the token from MossyDew’s settings.",
+        "mossydew_token_refused": "MossyDew refused the token. Paste a new one from MossyDew’s settings.",
+        "mossydew_unreachable": "MossyDew can’t be reached. Check the address and the connection."
     },
     "stats": {
         "unknown_file": "Not a stats file the app knows. Columns found: {columns}.",

@@ -141,7 +141,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
         expect(scheduler.publishDue(app.clock.now())).toBe(false);
         app.clock.advance(2000);
         expect(scheduler.publishDue(app.clock.now())).toBe(true);
-        app.kernel.handlers.publishTaskFeed.attempt();
+        await app.kernel.handlers.publishTaskFeed.attempt();
         expect(feed().seq).toBe(2);
         expect(feed().open.some((item) => item.title === 'Vocal melody: Darkest Memories')).toBe(true);
         expect(scheduler.pending()).toBe(false);
@@ -182,7 +182,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
                 { seq: 4, item: `step:${mix.id}`, type: 'done', at: '2027-07-01T06:55:00.000Z' },
                 { seq: 5, item: 'step:01J00000000000000000000000', type: 'done', at: '2027-07-01T06:55:00.000Z' },
             ]);
-            expect(app.kernel.handlers.applyTaskJournal.handle()).toEqual({ applied: 2, refused: 2, acknowledged: 5 });
+            expect(await app.kernel.handlers.applyTaskJournal.handle()).toEqual({ applied: 2, refused: 2, acknowledged: 5 });
             expect(await studio.planStep(single, 'cover_reveal')).toMatchObject({
                 status: 'done',
                 completedAt: '2027-07-01T06:30:00.000Z',
@@ -203,8 +203,8 @@ describe('Super Productivity task sharing (T1–T12)', () => {
                 ['Final mixes approved', 'step.gated_automatic'],
                 ['Lyrics: Darkest Memories', 'stage.lyrics_before_melody'],
             ]);
-            expect(app.kernel.handlers.applyTaskJournal.handle()).toEqual({ applied: 0, refused: 0, acknowledged: 0 });
-            app.kernel.handlers.publishTaskFeed.attempt();
+            expect(await app.kernel.handlers.applyTaskJournal.handle()).toEqual({ applied: 0, refused: 0, acknowledged: 0 });
+            await app.kernel.handlers.publishTaskFeed.attempt();
             expect(feed().journal).toMatchObject({ epoch: EPOCH, appliedThrough: 5 });
             expect(feed().journal.refused.map((refusal) => refusal.event)).toEqual([3, 4]);
             expect(feed().closed.map((item) => item.id)).toEqual(
@@ -219,7 +219,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
                 { seq: 1, item: `step:${cover.id}`, type: 'done', at: '2027-07-01T06:30:00.000Z' },
                 { seq: 2, item: `step:${tracklist.id}`, type: 'done', at: '2027-07-01T06:31:00.000Z' },
             ]);
-            app.kernel.handlers.applyTaskJournal.handle();
+            await app.kernel.handlers.applyTaskJournal.handle();
             await studio.setStep(single, 'cover_reveal', 'todo');
             app.close();
             app = boot();
@@ -230,16 +230,16 @@ describe('Super Productivity task sharing (T1–T12)', () => {
                 { seq: 2, item: `step:${tracklist.id}`, type: 'done', at: '2027-07-01T06:31:00.000Z' },
                 { seq: 3, item: `step:${snippet.id}`, type: 'done', at: '2027-07-01T06:32:00.000Z' },
             ]);
-            expect(app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1, acknowledged: 1 });
+            expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1, acknowledged: 1 });
             expect((await studio.planStep(single, 'cover_reveal')).status).toBe('todo');
             writeJournal([{ seq: 1, item: `step:${cover.id}`, type: 'done', at: '2027-07-01T06:45:00.000Z' }], { epoch: 'newEpoch' });
-            expect(app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
+            expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
             expect((await studio.planStep(single, 'cover_reveal')).status).toBe('done');
             writeJournal([{ seq: 2, item: `step:${cover.id}`, type: 'reopened', at: '2027-07-01T06:50:00.000Z' }], {
                 epoch: 'newEpoch',
                 instance: '01JB0000000000000000000000',
             });
-            expect(app.kernel.handlers.applyTaskJournal.handle()).toEqual({ applied: 0, refused: 0, acknowledged: 0 });
+            expect(await app.kernel.handlers.applyTaskJournal.handle()).toEqual({ applied: 0, refused: 0, acknowledged: 0 });
             expect((await app.data('show-settings', {})).taskSharing.journalIssue).toBe('other_instance');
             expect((await studio.planStep(single, 'cover_reveal')).status).toBe('done');
         });
@@ -248,26 +248,26 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             const cover = await studio.planStep(single, 'cover_reveal');
             await studio.setStep(single, 'cover_reveal', 'done');
             writeJournal([{ seq: 1, item: `step:${cover.id}`, type: 'reopened', at: '2027-07-01T06:00:00.000Z' }]);
-            expect(app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 0, refused: 1 });
+            expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 0, refused: 1 });
             expect((await app.data('show-settings', {})).taskSharing.refusals[0]?.error.type).toBe('tasks.closed_later_in_injust');
             writeJournal([
                 { seq: 1, item: `step:${cover.id}`, type: 'reopened', at: '2027-07-01T06:00:00.000Z' },
                 { seq: 2, item: `step:${cover.id}`, type: 'reopened', at: '2027-07-01T07:30:00.000Z' },
             ]);
-            expect(app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
+            expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
             expect((await studio.planStep(single, 'cover_reveal')).status).toBe('todo');
         });
 
         it('skips an item, and reports a journal it can’t read', async () => {
             const lsfuMixing = await studio.stage(lsfu, 'mixing');
             writeJournal([{ seq: 1, item: `stage:${lsfuMixing.id}`, type: 'skipped', at: '2027-07-01T06:30:00.000Z' }]);
-            app.kernel.handlers.applyTaskJournal.handle();
+            await app.kernel.handlers.applyTaskJournal.handle();
             expect((await studio.stage(lsfu, 'mixing')).status).toBe('skipped');
             writeFileSync(dir.join('bridge', 'journal.json'), '{"format":"something-else","version":1,"events":[]}');
-            app.kernel.handlers.applyTaskJournal.handle();
+            await app.kernel.handlers.applyTaskJournal.handle();
             expect((await app.data('show-settings', {})).taskSharing.journalIssue).toBe('unknown_format');
             writeFileSync(dir.join('bridge', 'journal.json'), '{"format":"injust-releases/sp-journal","version":2,"events":[]}');
-            app.kernel.handlers.applyTaskJournal.handle();
+            await app.kernel.handlers.applyTaskJournal.handle();
             expect((await app.data('show-settings', {})).taskSharing.journalIssue).toBe('newer_version');
         });
 
@@ -275,7 +275,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             const cover = await studio.planStep(single, 'cover_reveal');
             await app.data('configure-task-sharing', { enabled: false });
             writeJournal([{ seq: 1, item: `step:${cover.id}`, type: 'done', at: '2027-07-01T06:30:00.000Z' }]);
-            expect(app.kernel.handlers.applyTaskJournal.handle()).toEqual({ applied: 0, refused: 0, acknowledged: 0 });
+            expect(await app.kernel.handlers.applyTaskJournal.handle()).toEqual({ applied: 0, refused: 0, acknowledged: 0 });
         });
     });
 
@@ -343,9 +343,9 @@ describe('Super Productivity task sharing (T1–T12)', () => {
         expect(api.task(state.items['post:r:2027-07-01']?.task ?? '').title).toBe('Behind the scenes in the studio: Darkest Memories');
         api.tick(mapped?.task ?? '', Date.parse('2027-07-01T06:58:00Z'));
         await bridge.cycle(now + 1000);
-        expect(app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
+        expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
         expect(await studio.planStep(single, 'cover_reveal')).toMatchObject({ status: 'done', completedAt: '2027-07-01T06:58:00.000Z' });
-        expect(app.kernel.handlers.publishTaskFeed.attempt()).toMatchObject({ error: null });
+        expect(await app.kernel.handlers.publishTaskFeed.attempt()).toMatchObject({ error: null });
         expect(feed().journal.appliedThrough).toBe(1);
         await bridge.cycle(now + 2000);
         expect(state.pending).toEqual([]);

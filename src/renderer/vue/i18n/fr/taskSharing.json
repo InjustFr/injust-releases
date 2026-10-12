@@ -1,5 +1,5 @@
 {
-    "title": "Super Productivity",
+    "title": "Tâches",
     "switch": "Partager les tâches avec Super Productivity",
     "policy": "Injust Release écrit ses tâches ouvertes dans un fichier de son propre dossier de données ; le plugin Injust Release de Super Productivity le lit et indique à Injust Release ce que tu coches. Rien ne passe par le réseau.",
     "save": "Enregistrer le plugin…",
@@ -16,5 +16,30 @@
         "unknown_format": "Le fichier du dossier du plugin n’est pas celui du plugin Injust Release. Réinstalle le plugin.",
         "newer_version": "Le plugin Injust Release est plus récent que cette app. Mets à jour Injust Release.",
         "other_instance": "Super Productivity lit les tâches d’une autre copie d’Injust Release."
+    },
+    "target": "Partager avec",
+    "superProductivity": "Super Productivity",
+    "mossydew": {
+        "name": "MossyDew",
+        "switch": "Partager les tâches avec MossyDew",
+        "policy": "Injust Release envoie ses tâches ouvertes à MossyDew, à cette adresse seulement, avec ton jeton, et relit ce que tu y coches. Rien d’autre ne passe par le réseau.",
+        "url": "Adresse de MossyDew",
+        "urlPlaceholder": "https://mossydew.mossyleaf.studio",
+        "token": "Jeton",
+        "tokenHint": "Crée-le dans les réglages de MossyDew. Il est enregistré chiffré sur ce Mac et envoyé seulement à cette adresse.",
+        "tokenStored": "Un jeton est enregistré. Colles-en un nouveau pour le remplacer.",
+        "apply": "Appliquer",
+        "seen": "MossyDew a lu les tâches {when}.",
+        "never": "MossyDew n’a pas encore lu les tâches.",
+        "applied": "{n} changement venu de MossyDew appliqué {when}. | {n} changements venus de MossyDew appliqués {when}.",
+        "failed": "MossyDew n’a pas pu être mis à jour le {day} à {time} : {reason}",
+        "journal": {
+            "unreadable": "La réponse de MossyDew n’a pas pu être lue. Elle est relue dans 30 secondes.",
+            "unknown_format": "MossyDew a répondu quelque chose qu’Injust Release ne connaît pas. Vérifie l’adresse.",
+            "newer_version": "MossyDew parle une version plus récente. Mets à jour Injust Release.",
+            "other_instance": "MossyDew lit les tâches d’une autre copie d’Injust Release.",
+            "token_refused": "MossyDew a refusé le jeton. Colles-en un nouveau.",
+            "unreachable": "MossyDew est injoignable. Nouvel essai dans 30 secondes."
+        }
     }
 }

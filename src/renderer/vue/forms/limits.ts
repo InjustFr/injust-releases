@@ -28,3 +28,5 @@ export const INSTRUMENT_MAX = 40;
 export const WRITERS_MAX = 20;
 export const CREDITS_MAX = 40;
 export const CODE_INPUT_MAX = 24;
+export const MOSSYDEW_URL_MAX = 500;
+export const MOSSYDEW_TOKEN_MAX = 1000;

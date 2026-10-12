@@ -10,6 +10,7 @@ withDefaults(
         describedBy?: string | undefined;
         label?: string | undefined;
         inputmode?: 'text' | 'numeric' | undefined;
+        secret?: boolean;
     }>(),
     {
         id: undefined,
@@ -19,6 +20,7 @@ withDefaults(
         describedBy: undefined,
         label: undefined,
         inputmode: undefined,
+        secret: false,
     },
 );
 
@@ -33,7 +35,7 @@ defineExpose({ focus: () => input.value?.focus() });
         :id="id"
         ref="input"
         v-model="model"
-        type="text"
+        :type="secret ? 'password' : 'text'"
         :class="['text-input', { 'text-input--invalid': invalid }]"
         :placeholder="placeholder"
         :maxlength="maxlength"

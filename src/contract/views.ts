@@ -104,10 +104,15 @@ export interface SettingsView extends SessionView {
     dataFolder: string;
 }
 
-export type JournalIssue = 'unreadable' | 'unknown_format' | 'newer_version' | 'other_instance';
+export type JournalIssue = 'unreadable' | 'unknown_format' | 'newer_version' | 'other_instance' | 'token_refused' | 'unreachable';
+
+export type TaskTargetName = 'super_productivity' | 'mossydew';
 
 export interface TaskSharingView {
     enabled: boolean;
+    target: TaskTargetName;
+    mossydewUrl: string | null;
+    tokenStored: boolean;
     pluginAvailable: boolean;
     feedFile: string;
     lastFeedAt: InstantString | null;

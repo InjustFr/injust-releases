@@ -7,6 +7,7 @@ import type { ContextMenu, ContextMenuItem } from '../../src/main/Presentation/N
 import type { Dialogs, OpenPurpose, SavePurpose } from '../../src/main/Presentation/Native/Dialogs';
 import type { MenuControl } from '../../src/main/Presentation/Native/MenuControl';
 import type { Native } from '../../src/main/Presentation/Native/Native';
+import type { SecretBox } from '../../src/main/Presentation/Native/SecretBox';
 import { OPENABLE_URL, type Shell } from '../../src/main/Presentation/Native/Shell';
 
 export class FakeDialogs implements Dialogs {
@@ -101,6 +102,16 @@ export class FakeContextMenu implements ContextMenu {
     }
 }
 
+export class FakeSecretBox implements SecretBox {
+    seal(secret: string): string {
+        return `sealed:${Buffer.from(secret).toString('base64')}`;
+    }
+
+    open(sealed: string): string | null {
+        return sealed.startsWith('sealed:') ? Buffer.from(sealed.slice('sealed:'.length), 'base64').toString() : null;
+    }
+}
+
 export class FakeNative implements Native {
     readonly dialogs = new FakeDialogs();
     readonly shell = new FakeShell();
@@ -108,4 +119,5 @@ export class FakeNative implements Native {
     readonly appearance = new FakeAppearance();
     readonly menu = new FakeMenu();
     readonly contextMenu = new FakeContextMenu();
+    readonly secrets = new FakeSecretBox();
 }
