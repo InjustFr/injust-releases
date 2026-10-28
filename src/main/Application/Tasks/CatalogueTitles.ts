@@ -11,6 +11,7 @@ export const TaskText = {
     TitleStage: 'title.stage',
     TitlePost: 'title.post',
     TitlePostAlone: 'title.postAlone',
+    NameVideo: 'name.video',
     BlockDue: 'block.due',
     BlockDueAlone: 'block.dueAlone',
     BlockNeededBy: 'block.neededBy',

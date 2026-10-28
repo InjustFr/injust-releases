@@ -19,7 +19,7 @@ const actions = usePostActions();
 const dialogs = usePublishingDialogs();
 const formId = useId();
 
-const kind = ref<PostKind>('reaction_stitch');
+const kind = ref<PostKind | null>(null);
 const songId = ref<string | null>(null);
 const title = ref('');
 const notes = ref('');

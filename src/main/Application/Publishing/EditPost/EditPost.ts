@@ -7,7 +7,7 @@ import type { WorkStatus } from '../../../Domain/Shared/WorkStatus';
 export interface EditPost {
     readonly key: PostKey;
     readonly songId: Id<'Song'> | null;
-    readonly kind: PostKind;
+    readonly kind: PostKind | null;
     readonly title: string | null;
     readonly notes: string | null;
     readonly day: Day | null;

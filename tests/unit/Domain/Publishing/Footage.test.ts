@@ -60,14 +60,8 @@ describe('Footage (V7)', () => {
         );
     });
 
-    it('a pre-save call needs a release not yet out whose pre-save is done or due', () => {
-        const done = withStep(planOf(release), StepKey.VideoShoot, {
-            status: WorkStatus.Done,
-            completedAt: Instant.of('2027-07-01T09:00:00Z'),
-        });
-        expect(footage(done).kindAvailable(PostKind.PresavePush, song.id(), day('2027-08-05'))).toBe(false);
-        expect(footage(done).kindAvailable(PostKind.PresavePush, song.id(), day('2027-08-06'))).toBe(true);
-        expect(footage(done).kindAvailable(PostKind.PresavePush, song.id(), day('2027-08-27'))).toBe(false);
+    it('a post without a kind relies on no footage', () => {
+        expect(footage(planOf(release)).reliesOn(null, song.id(), day('2027-07-30'))).toBeNull();
     });
 });
 

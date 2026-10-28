@@ -5,6 +5,7 @@ import { useApi } from './useApi';
 import { useConfirm } from './useConfirm';
 import { useDayFormat } from './useDayFormat';
 import { useToast } from './useToast';
+import { kindNameKey } from '../publishing/kinds';
 
 export interface PostEdit {
     songId: string | null;
@@ -20,7 +21,7 @@ export function usePostActions() {
     const format = useDayFormat();
     const { t } = useI18n();
 
-    const kindName = (post: Pick<PostView, 'kind' | 'title'>): string => post.title ?? t(`postKinds.${post.kind}.name`);
+    const kindName = (post: Pick<PostView, 'kind' | 'title'>): string => post.title ?? t(kindNameKey(post.kind));
     const fail = (error: unknown): void => {
         toast.failure(error, t('common.unexpected'));
     };

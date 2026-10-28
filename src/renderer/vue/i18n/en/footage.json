@@ -136,8 +136,8 @@
     },
     "post": {
         "clip": "Clip: {names}. | Clips: {names}.",
-        "pick": "{count} of {song} ready. | {count} of {song} ready.",
-        "noneLeft": "No {kind} of {song} left: import the next shoot’s clips or change the kind.",
+        "pick": "{n} clip of {song} ready. | {n} clips of {song} ready.",
+        "noneLeft": "No clip of {song} left: import the next shoot’s clips.",
         "which": "Which clip went out?",
         "pickAction": "Pick…",
         "menuPick": "Pick clips…",

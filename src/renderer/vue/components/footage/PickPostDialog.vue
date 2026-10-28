@@ -11,6 +11,7 @@ import { useApi } from '../../composables/useApi';
 import { useClipActions } from '../../composables/useClipActions';
 import { useDayFormat } from '../../composables/useDayFormat';
 import { useFootageDialogs } from '../../composables/useFootageDialogs';
+import { kindNameKey } from '../../publishing/kinds';
 
 const { t } = useI18n();
 const api = useApi();
@@ -53,7 +54,7 @@ watch(clip, async (current) => {
     }
 });
 
-const kindName = (post: PostView): string => post.title ?? t(`postKinds.${post.kind}.name`);
+const kindName = (post: PostView): string => post.title ?? t(kindNameKey(post.kind));
 
 const options = computed<ComboOption[]>(() =>
     (posts.value ?? []).map((post) => ({

@@ -16,7 +16,7 @@ export interface PostData {
     day: Day;
     moved: boolean;
     songId: Id<'Song'> | null;
-    kind: PostKind;
+    kind: PostKind | null;
     title: string | null;
     notes: string | null;
     status: WorkStatus;
@@ -28,12 +28,12 @@ export interface PostData {
 export interface PostSource {
     readonly day: Day;
     readonly songId: Id<'Song'> | null;
-    readonly kind: PostKind;
+    readonly kind: PostKind | null;
 }
 
 export interface PostContent {
     readonly songId: Id<'Song'> | null;
-    readonly kind: PostKind;
+    readonly kind: PostKind | null;
     readonly title: string | null;
     readonly notes: string | null;
 }
@@ -123,7 +123,7 @@ export class Post {
         return this.data.songId;
     }
 
-    kind(): PostKind {
+    kind(): PostKind | null {
         return this.data.kind;
     }
 

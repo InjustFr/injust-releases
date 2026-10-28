@@ -19,7 +19,7 @@ const postOf = (row: PostRow): Post =>
         day: Day.of(row.day),
         moved: row.moved === 1,
         songId: row.song_id as Id<'Song'> | null,
-        kind: RowValues.oneOf(row.kind, POST_KINDS, 'post kind'),
+        kind: row.kind === null ? null : RowValues.oneOf(row.kind, POST_KINDS, 'post kind'),
         title: row.title,
         notes: row.notes,
         status: RowValues.workStatus(row.status),

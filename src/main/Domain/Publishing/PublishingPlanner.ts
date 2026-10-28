@@ -14,7 +14,6 @@ import { FootageStock } from './FootageStock';
 import type { PlannedPost } from './PlannedPost';
 import type { Post } from './Post';
 import { PostKey } from './PostKey';
-import type { PostKind } from './PostKind';
 import { PostOrigin } from './PostOrigin';
 import type { PromotionPhase } from './PromotionPhase';
 import { PromotionPhases } from './PromotionPhases';
@@ -48,7 +47,6 @@ interface Event {
     readonly day: Day;
     readonly moment: WeekMoment | null;
     readonly songId: Id<'Song'> | null;
-    readonly kind: PostKind | null;
     readonly release: Release | null;
     readonly stepPost: StepPost | null;
 }
@@ -109,7 +107,7 @@ export const PublishingPlanner = {
         const focusOf = (release: Release): Id<'Song'> | null => newSongs.get(release.id())?.[0] ?? null;
         const songReleasePlans = (songId: Id<'Song'>): { release: Release; plan: Plan }[] =>
             releasesOf(songId).map((release) => ({ release, plan: planOf(release) }));
-        let footage = new Footage(songReleasePlans, input.today, zone);
+        const footage = new Footage(songReleasePlans, input.today, zone);
 
         const weekReleases = releases.filter((release) => ReleaseWeek.hasWeek(release, planOf(release), settings));
         const weekPosts = ReleaseWeek.kept(
@@ -178,7 +176,6 @@ export const PublishingPlanner = {
             }
         }
         const stock = FootageStock.of(input.clips, picked);
-        footage = new Footage(songReleasePlans, input.today, zone, stock);
 
         const weekByDay = new Map<number, WeekPost[]>();
         for (const post of weekPosts) {
@@ -208,20 +205,16 @@ export const PublishingPlanner = {
                         return releaseOn !== null && (max === null || releaseOn.isAfter(max)) ? releaseOn : max;
                     }, null),
             },
-            footage,
         );
 
         const posts: PlannedPost[] = [];
         const emit = (draft: PostDraft): void => {
             const clipIds = picks.get(draft.key.toString()) ?? [];
             const { songId } = draft;
-            const stockLeft =
-                songId !== null && stock.governs(songId, draft.kind, draft.day)
-                    ? Math.max(0, stock.left(songId, draft.kind, draft.day))
-                    : null;
+            const stockLeft = songId !== null && stock.governs(songId, draft.day) ? Math.max(0, stock.left(songId, draft.day)) : null;
             if (songId !== null) {
-                rotation.record(draft.day, songId, draft.kind, draft.key.origin === PostOrigin.Rhythm);
-                stock.record(draft.day, songId, draft.kind, clipIds.length > 0);
+                rotation.record(draft.day, songId);
+                stock.record(draft.day, songId, clipIds.length > 0);
             }
             posts.push({ ...draft, clipIds, stockLeft });
         };
@@ -235,7 +228,6 @@ export const PublishingPlanner = {
                     day,
                     moment: post.moment,
                     songId: post.songId,
-                    kind: post.kind,
                     release: post.release,
                     stepPost: null,
                 })),
@@ -245,7 +237,6 @@ export const PublishingPlanner = {
                     day,
                     moment: null,
                     songId: focusOf(post.release),
-                    kind: post.kind,
                     release: post.release,
                     stepPost: post,
                 })),
@@ -257,7 +248,6 @@ export const PublishingPlanner = {
                               day,
                               moment: null,
                               songId: null,
-                              kind: null,
                               release: null,
                               stepPost: null,
                           },
@@ -296,8 +286,8 @@ export const PublishingPlanner = {
                     });
                     continue;
                 }
-                const choice = event.kind === null ? rotation.choose(day) : { songId: event.songId, kind: event.kind };
-                if (choice === null) {
+                const songId = event.songId ?? rotation.choose(day);
+                if (songId === null) {
                     continue;
                 }
                 emit({
@@ -305,8 +295,8 @@ export const PublishingPlanner = {
                     origin: event.origin,
                     day,
                     moment: event.moment,
-                    songId: choice.songId,
-                    kind: choice.kind,
+                    songId,
+                    kind: null,
                     title: null,
                     notes: null,
                     release: event.release,

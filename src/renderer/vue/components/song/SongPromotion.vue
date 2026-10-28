@@ -13,6 +13,7 @@ import type { MenuEntry } from '../../ui/menu';
 import { useDayFormat } from '../../composables/useDayFormat';
 import { usePostActions } from '../../composables/usePostActions';
 import { usePublishingDialogs } from '../../composables/usePublishingDialogs';
+import { kindNameKey } from '../../publishing/kinds';
 
 const props = defineProps<{ song: SongDetailView }>();
 
@@ -36,7 +37,7 @@ function when(value: string): string {
 function lineText(line: PromotionLine): string {
     switch (line.key) {
         case 'song.promotion.nextPost':
-            return t(line.key, { when: when(line.day), kind: line.title ?? t(`postKinds.${line.kind}.name`) });
+            return t(line.key, { when: when(line.day), kind: line.title ?? t(kindNameKey(line.kind)) });
         case 'song.promotion.waitingCampaign':
         case 'song.promotion.backOn':
             return t(line.key, { day: day(line.day), release: line.release });

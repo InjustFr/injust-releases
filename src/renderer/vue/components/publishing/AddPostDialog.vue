@@ -20,7 +20,7 @@ const today = useToday();
 const formId = useId();
 
 const day = ref<DayString | null>(null);
-const kind = ref<PostKind>('reaction_stitch');
+const kind = ref<PostKind | null>(null);
 const songId = ref<string | null>(null);
 const title = ref('');
 const notes = ref('');
@@ -42,7 +42,7 @@ watch(open, (value) => {
     }
     error.value = null;
     day.value = today.value;
-    kind.value = 'reaction_stitch';
+    kind.value = null;
     songId.value = null;
     title.value = '';
     notes.value = '';

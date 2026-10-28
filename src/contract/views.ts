@@ -435,7 +435,7 @@ export interface PostView {
     origin: PostOrigin;
     day: DayString;
     moment: WeekMoment | null;
-    kind: PostKind;
+    kind: PostKind | null;
     title: string | null;
     notes: string | null;
     song: SongRefView | null;

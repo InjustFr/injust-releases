@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kindGroups } from './kinds';
+import { kindGroups, kindNameKey } from './kinds';
 import { POST_KINDS } from './postKinds';
 
 describe('kinds of video in the post editor', () => {
@@ -13,5 +13,10 @@ describe('kinds of video in the post editor', () => {
 
     it('has no usual group for a post without a song', () => {
         expect(kindGroups(null).map((group) => group.key)).toEqual(['other', 'byHand']);
+    });
+
+    it('names a post without a kind a video', () => {
+        expect(kindNameKey(null)).toBe('publishing.video');
+        expect(kindNameKey('performance')).toBe('postKinds.performance.name');
     });
 });

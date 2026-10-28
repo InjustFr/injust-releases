@@ -99,7 +99,7 @@ test('screens of the footage library, the clip import, the pick dialog and the p
             const footage = await call(page, 'show-footage', {});
             const byName = (name: string) => footage.clips.find((clip) => clip.link.name === name)?.link.id ?? '';
             const publishing = await call(page, 'show-publishing', {});
-            const next = publishing.posts.find((post) => post.song?.title === 'She Needs Help' && post.kind === 'guitar_playthrough');
+            const next = publishing.posts.find((post) => post.song?.title === 'She Needs Help' && post.origin === 'rhythm');
             const later = publishing.posts.find((post) => post.song?.title === 'She Needs Help' && post.kind === 'performance');
             await call(page, 'set-post-clips', { postKey: next?.key ?? '', linkIds: [byName('snh_gtr_take1.mov')] });
             await call(page, 'mark-clip-used', { linkId: byName('broll_rain.mov'), on: '2027-08-18' });

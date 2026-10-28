@@ -125,6 +125,7 @@ describe('Migrator', () => {
             { version: 6, name: 'release sheet', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 7, name: 'footage', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 8, name: 'task targets', applied_at: '2026-10-08T07:00:00.000Z' },
+            { version: 9, name: 'posts without kind', applied_at: '2026-10-08T07:00:00.000Z' },
         ]);
         expect(database.get('SELECT language, appearance, backup_enabled FROM preferences WHERE id = 1')).toEqual({
             language: null,
@@ -331,6 +332,7 @@ describe('Migrator on populated databases (B6, P10)', () => {
         ['v5.json', 0],
         ['v6.json', 0],
         ['v7.json', 0],
+        ['v8.json', 0],
     ])(
         'migrates %s to the latest version: every row kept, template steps at their catalogue positions, custom steps %i places up and still after them',
         (name, shift) => {

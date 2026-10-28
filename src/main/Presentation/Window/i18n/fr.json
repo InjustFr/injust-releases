@@ -159,16 +159,19 @@
             "inReleaseWeek": "Elle tombe dans la semaine de sortie de {release} : déplace-la pour garder cette semaine à {release}.",
             "clip": "Clip : {names}.",
             "clips": "Clips : {names}.",
-            "clipReady": "{n} × {kind} de {song} prêt.",
-            "clipsReady": "{n} × {kind} de {song} prêts.",
-            "noneLeft": "Plus de clip « {kind} » de {song}."
+            "clipReady": "{n} clip de {song} prêt.",
+            "clipsReady": "{n} clips de {song} prêts.",
+            "noneLeft": "Plus de clip de {song}."
         },
         "platform": {
             "instagram": "Instagram Reels",
             "tiktok": "TikTok",
             "youtube_shorts": "YouTube Shorts"
         },
-        "pluginFile": "Injust Release pour Super Productivity.zip"
+        "pluginFile": "Injust Release pour Super Productivity.zip",
+        "name": {
+            "video": "Vidéo"
+        }
     },
     "sheetText": {
         "title": "{title} : fiche de sortie",

@@ -3,7 +3,7 @@ import { addDays } from '../dates/days';
 
 export interface PickTarget {
     key: string;
-    kind: PostKind;
+    kind: PostKind | null;
     song: { id: string; title: string } | null;
 }
 
@@ -34,7 +34,7 @@ export function pickGroups(clips: readonly ClipView[], post: PickTarget): PickGr
             continue;
         }
         const sameSong = (clip.song?.id ?? null) === songId;
-        if (pickedHere(clip, post.key) || (sameSong && clip.kind === post.kind)) {
+        if (pickedHere(clip, post.key) || (sameSong && (post.kind === null || clip.kind === post.kind))) {
             groups.ready.push(clip);
         } else if (clip.kind === null) {
             groups.unsorted.push(clip);

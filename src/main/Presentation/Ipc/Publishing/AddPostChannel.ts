@@ -15,7 +15,7 @@ export const addPostChannel = (handler: AddPostHandler): Channel<'add-post'> =>
         schema: object({
             day: day(),
             songId: v.nullable(id()),
-            kind: choice(POST_KINDS),
+            kind: v.nullable(choice(POST_KINDS)),
             title: v.nullable(text(POST_TITLE_MAX)),
             notes: v.nullable(text(POST_NOTES_MAX)),
             status: v.optional(choice(WORK_STATUSES), WorkStatus.Todo),

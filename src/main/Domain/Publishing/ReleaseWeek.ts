@@ -5,7 +5,6 @@ import type { PublishingSettings } from '../Preferences/PublishingSettings';
 import type { Day } from '../Shared/Day';
 import type { Id } from '../Shared/Id';
 import { PostKey, type WeekOffset } from './PostKey';
-import { PostKind } from './PostKind';
 import { MAX_WEEK_POSTS_PER_DAY, QUIET_AFTER, QUIET_BEFORE } from './PublishingConstants';
 import { WeekMoment } from './WeekMoment';
 
@@ -17,7 +16,6 @@ export interface WeekPost {
     readonly n: number;
     readonly moment: WeekMoment;
     readonly songId: Id<'Song'>;
-    readonly kind: PostKind;
 }
 
 const MOMENT_N: Readonly<Record<string, number>> = { [WeekMoment.Morning]: 0, [WeekMoment.Midday]: 1, [WeekMoment.Evening]: 2 };
@@ -62,7 +60,7 @@ export const ReleaseWeek = {
         const single = release.type() === ReleaseType.Single;
         const next = (k: number): Id<'Song'> => (single ? focus : (newSongs[k % newSongs.length] ?? focus));
         const posts: WeekPost[] = [];
-        const add = (offset: WeekOffset, n: number, moment: WeekMoment, songId: Id<'Song'>, kind: PostKind): void => {
+        const add = (offset: WeekOffset, n: number, moment: WeekMoment, songId: Id<'Song'>): void => {
             posts.push({
                 key: PostKey.week(release.id(), offset, n),
                 release,
@@ -71,27 +69,25 @@ export const ReleaseWeek = {
                 n,
                 moment,
                 songId,
-                kind,
             });
         };
         for (let n = 0; n < settings.dayBefore; n += 1) {
-            add(-1, n, WeekMoment.Eve, n === 0 ? focus : next(n), n === 0 ? PostKind.Countdown : PostKind.TeaserSnippet);
+            add(-1, n, WeekMoment.Eve, n === 0 ? focus : next(n));
         }
-        const middle = single ? PostKind.SongStory : PostKind.TracklistMontage;
-        const day: [WeekMoment, Id<'Song'>, PostKind][] = [[WeekMoment.Morning, focus, PostKind.OutNow]];
+        const day: [WeekMoment, Id<'Song'>][] = [[WeekMoment.Morning, focus]];
         if (settings.releaseDay === 3) {
-            day.push([WeekMoment.Midday, focus, middle]);
+            day.push([WeekMoment.Midday, focus]);
         }
         if (settings.releaseDay >= 2) {
-            day.push([WeekMoment.Evening, next(1), PostKind.Performance]);
+            day.push([WeekMoment.Evening, next(1)]);
         }
         if (settings.releaseDay >= 1) {
-            for (const [moment, songId, kind] of day) {
-                add(0, MOMENT_N[moment] ?? 0, moment, songId, kind);
+            for (const [moment, songId] of day) {
+                add(0, MOMENT_N[moment] ?? 0, moment, songId);
             }
         }
         for (let n = 0; n < settings.dayAfter; n += 1) {
-            add(1, n, WeekMoment.DayAfter, next(2 + n), n === 0 ? PostKind.LyricClip : PostKind.SongStory);
+            add(1, n, WeekMoment.DayAfter, next(2 + n));
         }
         return posts;
     },

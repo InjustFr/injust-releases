@@ -136,8 +136,8 @@
     },
     "post": {
         "clip": "Clip : {names}. | Clips : {names}.",
-        "pick": "{count} de {song} prêt. | {count} de {song} prêts.",
-        "noneLeft": "Plus de clip « {kind} » de {song} : importe les clips du prochain tournage ou change le type.",
+        "pick": "{n} clip de {song} prêt. | {n} clips de {song} prêts.",
+        "noneLeft": "Plus de clip de {song} : importe les clips du prochain tournage.",
         "which": "Quel clip est sorti ?",
         "pickAction": "Choisir…",
         "menuPick": "Choisir des clips…",

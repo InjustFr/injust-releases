@@ -28,7 +28,7 @@ Injust Release plans Louis's albums, EPs and singles from the first idea to the 
 | Publishing, post, record, kind of video, rhythm, release week, quiet days, missed | `Domain/Publishing/*`, `PublishingPlanner`, `PlannedPost`, `Post`, `PostKinds`, `RhythmGrid`, `ReleaseWeek` | [publishing.md](publishing.md) |
 | Campaign start, in rotation, promote, stop promoting, footage | `Campaigns`, `PromotionTimeline`, `SongPromotion`, `Footage` | [publishing.md](publishing.md) |
 | Clip, footage library, not sorted, ready, picked for, used, source, guess | `Clip`, `ClipSources`, `ClipState`, `ClipGuess`, `FootageViews` | [publishing.md](publishing.md) |
-| Stock (clips left), catalogue day, shoot-only kind | `FootageStock`, `PostKinds.shootOnly()`, `PlannedPost.stockLeft` | [publishing.md](publishing.md) |
+| Stock (clips left per song), catalogue day | `FootageStock`, `PlannedPost.stockLeft` | [publishing.md](publishing.md) |
 | Import clips from a folder, video header | `ClipFolderScanner`, `ImportClipsHandler`, `VideoHeaders`, `NodeVideoHeaders` | [publishing.md](publishing.md) |
 | Posting step (a step that is also a post) | `StepPosts`, `PlanStepView.video` | [plan.md](plan.md) |
 | Publishing settings (every N days, release-week counts, platforms) | `PublishingSettings`, `PostPlatforms` | [preferences.md](preferences.md) |

@@ -7,7 +7,7 @@ import BaseSelect, { type SelectOption } from '../ui/BaseSelect.vue';
 import FormField from '../ui/FormField.vue';
 import NotesInput from '../ui/NotesInput.vue';
 import TextInput from '../ui/TextInput.vue';
-import { kindGroups } from '../../publishing/kinds';
+import { kindGroups, kindNameKey } from '../../publishing/kinds';
 import { POST_NOTES_MAX, POST_TITLE_MAX } from '../../forms/limits';
 
 const props = defineProps<{
@@ -17,32 +17,33 @@ const props = defineProps<{
     error: string | null;
 }>();
 
-const kind = defineModel<PostKind>('kind', { required: true });
+const kind = defineModel<PostKind | null>('kind', { required: true });
 const songId = defineModel<string | null>('songId', { required: true });
 const title = defineModel<string>('title', { required: true });
 const notes = defineModel<string>('notes', { required: true });
 
 const { t } = useI18n();
 
-const kindName = (key: PostKind): string => t(`postKinds.${key}.name`);
-const kindOptions = computed<SelectOption<PostKind>[]>(() =>
-    kindGroups(props.phase).flatMap((group) =>
+const kindName = (key: PostKind | null): string => t(kindNameKey(key));
+const kindOptions = computed<SelectOption<PostKind | null>[]>(() => [
+    { value: null, label: t('publishing.field.noKind') },
+    ...kindGroups(props.phase).flatMap((group) =>
         group.kinds.map((key) => ({ value: key, label: kindName(key), group: t(`publishing.kindGroup.${group.key}`) })),
     ),
-);
+]);
 const songOptions = computed<ComboOption[]>(() => [
     { value: null, label: t('publishing.field.noSong') },
     ...props.songs.map((song) => ({ value: song.id, label: song.title })),
 ]);
-const how = computed(() => t(`postKinds.${kind.value}.how`));
+const how = computed(() => (kind.value === null ? null : t(`postKinds.${kind.value}.how`)));
 </script>
 
 <template>
     <FormField v-slot="{ id, describedBy }" :label="t('publishing.field.kind')">
         <BaseSelect :id="id" v-model="kind" :options="kindOptions" :label="t('publishing.field.kind')" :aria-describedby="describedBy" />
     </FormField>
-    <div class="post-fields__how">
-        <p>{{ how }}</p>
+    <div v-if="how !== null || footage !== null" class="post-fields__how">
+        <p v-if="how !== null">{{ how }}</p>
         <p v-if="footage !== null" class="post-fields__footage">{{ footage }}</p>
     </div>
     <FormField v-slot="{ id, describedBy, invalid }" :label="t('publishing.field.song')">

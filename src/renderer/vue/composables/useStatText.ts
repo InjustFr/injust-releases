@@ -2,6 +2,7 @@ import { useI18n } from 'vue-i18n';
 import type { DayString, PostView, StatMetricKey, StatMetricsView, StatPeriod, StatSource } from '../../../contract/views';
 import { figuresOf } from '../stats/figures';
 import { useDayFormat } from './useDayFormat';
+import { kindNameKey } from '../publishing/kinds';
 
 export function useStatText() {
     const { t } = useI18n();
@@ -20,7 +21,7 @@ export function useStatText() {
     const cell = (value: number | null | undefined, key: StatMetricKey = 'views'): string =>
         value === null || value === undefined ? '—' : number(key, value);
 
-    const kindName = (post: Pick<PostView, 'kind' | 'title'>): string => post.title ?? t(`postKinds.${post.kind}.name`);
+    const kindName = (post: Pick<PostView, 'kind' | 'title'>): string => post.title ?? t(kindNameKey(post.kind));
 
     function postText(post: PostView, today: DayString, withSong = true): string {
         const day = format.value.day(post.day, today);

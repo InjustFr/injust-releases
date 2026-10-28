@@ -13,7 +13,6 @@ export const WEIGHTS: Readonly<Record<PromotionPhase, number>> = {
 };
 export const FRESH_UNTIL = 28;
 export const SETTLING_UNTIL = 84;
-export const RECENT_KINDS = 2;
 export const FOOTAGE_EDIT_DAYS = 7;
 export const CAMPAIGN_FALLBACK = -21;
 export const PROMOTE_AHEAD_DAYS = 365;

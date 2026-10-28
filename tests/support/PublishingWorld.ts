@@ -38,7 +38,7 @@ export interface RecordSpec {
     readonly day: string;
     readonly moved?: boolean;
     readonly song: SongName | null;
-    readonly kind: PostKind;
+    readonly kind: PostKind | null;
     readonly status: WorkStatus;
     readonly title?: string | null;
     readonly notes?: string | null;

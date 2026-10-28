@@ -3,7 +3,7 @@ import type { DayString, PostKind, PromotedSongView, PromotionPhase, ReleaseRefV
 export type RotationLine =
     | { key: 'publishing.rotation.active'; phase: PromotionPhase; day: DayString }
     | { key: 'publishing.rotation.until'; day: DayString }
-    | { key: 'publishing.rotation.next'; day: DayString; kind: PostKind }
+    | { key: 'publishing.rotation.next'; day: DayString; kind: PostKind | null }
     | { key: 'publishing.rotation.waitingOwn'; day: DayString }
     | { key: 'publishing.rotation.waitingCampaign'; day: DayString; release: string }
     | { key: 'publishing.rotation.waitingManual'; day: DayString }

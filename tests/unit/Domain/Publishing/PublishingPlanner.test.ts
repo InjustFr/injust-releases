@@ -25,7 +25,8 @@ const plan = (world: World, input: Partial<PlannerInput> = {}) => PublishingPlan
 
 const rows = (world: World, posts: readonly PlannedPost[]): string[] =>
     posts.map(
-        (post) => `${post.day.toString()} ${world.name(post.key.toString())} ${world.songName(post.songId)} ${post.kind} ${post.status}`,
+        (post) =>
+            `${post.day.toString()} ${world.name(post.key.toString())} ${world.songName(post.songId)} ${post.kind ?? '-'} ${post.status}`,
     );
 
 const rhythmDays = (posts: readonly PlannedPost[]): string[] =>
@@ -332,12 +333,14 @@ describe('PublishingPlanner edge cases (§7.4)', () => {
         expect(rhythmDays(posts)).not.toContain('2027-07-23');
     });
 
-    it('a late open shoot takes its kinds out of the plan until it is ticked (V7)', () => {
-        const world = buildWorld({ today: '2027-07-24', until: '2027-08-20', marks: [{ song: 'DM', day: '2027-07-22', mark: 'stop' }] });
-        const late = PublishingPlanner.plan({ ...world.input, today: day('2027-07-24') });
-        const ps = late.posts.filter((post) => post.songId === world.songs.PS.id() && post.origin === PostOrigin.Rhythm);
-        expect(ps.length).toBeGreaterThan(0);
-        expect(ps.every((post) => !['song_story', 'guitar_playthrough', 'mood_broll', 'teaser_snippet'].includes(post.kind))).toBe(true);
+    it('rhythm and release-week posts name only their song; posting steps keep their step’s kind (V7)', () => {
+        const posts = plan(buildWorld({ until: '2027-09-26' })).posts;
+        expect(
+            posts
+                .filter((post) => post.origin === PostOrigin.Rhythm || post.origin === PostOrigin.Week)
+                .every((post) => post.kind === null),
+        ).toBe(true);
+        expect(posts.filter((post) => post.origin === PostOrigin.Step).every((post) => post.kind !== null)).toBe(true);
     });
 
     it('a closed rhythm post whose day became quiet stays on its day, published, without the out-of-plan label', () => {

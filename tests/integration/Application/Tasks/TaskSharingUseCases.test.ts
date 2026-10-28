@@ -117,7 +117,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             kind: 'post',
             due: '2027-07-01',
             tags: ['Posts'],
-            title: 'Behind the scenes in the studio: Darkest Memories',
+            title: 'Video: Darkest Memories',
         });
         expect(today?.block.split('\n')[0]).toBe('Instagram Reels first, then TikTok and YouTube Shorts.');
         expect(file.open.every((item) => item.id.startsWith('step:') || item.id.startsWith('stage:') || item.id.startsWith('post:'))).toBe(
@@ -340,7 +340,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
         const cover = await studio.planStep(single, 'cover_reveal');
         const mapped = state.items[`step:${cover.id}`];
         expect(api.task(mapped?.task ?? '')).toMatchObject({ title: 'Cover revealed', dueDay: '2027-07-09', isDone: false });
-        expect(api.task(state.items['post:r:2027-07-01']?.task ?? '').title).toBe('Behind the scenes in the studio: Darkest Memories');
+        expect(api.task(state.items['post:r:2027-07-01']?.task ?? '').title).toBe('Video: Darkest Memories');
         api.tick(mapped?.task ?? '', Date.parse('2027-07-01T06:58:00Z'));
         await bridge.cycle(now + 1000);
         expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });

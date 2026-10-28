@@ -3,10 +3,8 @@ import { computed } from 'vue';
 import { I18nT, useI18n } from 'vue-i18n';
 import type { DayString, PostView } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
-import { lowerFirst } from '../../footage/groups';
 import { pickTargetOf } from '../../footage/pick';
 import { canPick, clipLine } from '../../footage/postLine';
-import { kindPhrase } from '../../footage/ready';
 import { useClipActions } from '../../composables/useClipActions';
 import { useDayFormat } from '../../composables/useDayFormat';
 import { useFootageDialogs } from '../../composables/useFootageDialogs';
@@ -22,19 +20,13 @@ const line = computed(() => clipLine(props.post));
 const names = computed(() => (line.value?.type === 'clips' ? line.value.clips : []));
 const parts = computed(() => format.value.listParts(names.value.map((clip) => clip.name)));
 
-const kindName = (kind: PostView['kind']): string => lowerFirst(t(`postKinds.${kind}.name`));
 const text = computed(() => {
     const value = line.value;
     switch (value?.type) {
-        case 'pick': {
-            const count = t('footage.kindCount', {
-                n: value.n,
-                kind: kindPhrase(value.n, value.kind, { name: kindName, plural: (kind) => t(`postKinds.${kind}.plural`) }),
-            });
-            return t('footage.post.pick', { count, song: value.song }, value.n);
-        }
+        case 'pick':
+            return t('footage.post.pick', { n: value.n, song: value.song }, value.n);
         case 'none_left':
-            return t('footage.post.noneLeft', { kind: kindName(value.kind), song: value.song });
+            return t('footage.post.noneLeft', { song: value.song });
         case 'which':
             return t('footage.post.which');
         default:

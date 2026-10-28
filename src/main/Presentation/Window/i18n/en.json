@@ -159,16 +159,19 @@
             "inReleaseWeek": "It falls in {release}’s release week: move it to keep that week for {release}.",
             "clip": "Clip: {names}.",
             "clips": "Clips: {names}.",
-            "clipReady": "{n} {kind} of {song} ready.",
-            "clipsReady": "{n} {kinds} of {song} ready.",
-            "noneLeft": "No {kind} of {song} left."
+            "clipReady": "{n} clip of {song} ready.",
+            "clipsReady": "{n} clips of {song} ready.",
+            "noneLeft": "No clip of {song} left."
         },
         "platform": {
             "instagram": "Instagram Reels",
             "tiktok": "TikTok",
             "youtube_shorts": "YouTube Shorts"
         },
-        "pluginFile": "Injust Release for Super Productivity.zip"
+        "pluginFile": "Injust Release for Super Productivity.zip",
+        "name": {
+            "video": "Video"
+        }
     },
     "sheetText": {
         "title": "{title}: release sheet",

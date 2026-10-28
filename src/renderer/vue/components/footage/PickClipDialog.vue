@@ -13,6 +13,7 @@ import { useClipActions } from '../../composables/useClipActions';
 import { useClipSource } from '../../composables/useClipSource';
 import { useDayFormat } from '../../composables/useDayFormat';
 import { useFootageDialogs } from '../../composables/useFootageDialogs';
+import { kindNameKey } from '../../publishing/kinds';
 
 type Fold = 'other' | 'any' | 'unsorted';
 
@@ -69,7 +70,7 @@ const title = computed(() => {
     if (current === null) {
         return '';
     }
-    const kind = t(`postKinds.${current.target.kind}.name`);
+    const kind = t(kindNameKey(current.target.kind));
     const day = format.value.dayYear(current.day);
     return current.target.song === null
         ? t('footage.pick.titleNoSong', { kind, day })

@@ -10,16 +10,14 @@ describe('clip line of a post (J12)', () => {
         expect(clipLine(postView({ clips, clipNote: 'pick', stockLeft: 2, song }))).toEqual({ type: 'clips', clips });
     });
 
-    it('says how many are left, or that none is, or asks which went out', () => {
-        expect(clipLine(postView({ kind: 'guitar_playthrough', clipNote: 'pick', stockLeft: 2, song }))).toEqual({
+    it('says how many clips of the song are left, or that none is, or asks which went out', () => {
+        expect(clipLine(postView({ kind: null, clipNote: 'pick', stockLeft: 2, song }))).toEqual({
             type: 'pick',
             n: 2,
-            kind: 'guitar_playthrough',
             song: 'She Needs Help',
         });
         expect(clipLine(postView({ kind: 'performance', clipNote: 'none_left', stockLeft: 0, song }))).toEqual({
             type: 'none_left',
-            kind: 'performance',
             song: 'She Needs Help',
         });
         expect(clipLine(postView({ clipNote: 'which', song }))).toEqual({ type: 'which' });
@@ -29,8 +27,8 @@ describe('clip line of a post (J12)', () => {
 
     it('offers to pick only when clips are left or one went out', () => {
         expect(canPick({ type: 'which' })).toBe(true);
-        expect(canPick({ type: 'pick', n: 1, kind: 'performance', song: 'x' })).toBe(true);
-        expect(canPick({ type: 'none_left', kind: 'performance', song: 'x' })).toBe(false);
+        expect(canPick({ type: 'pick', n: 1, song: 'x' })).toBe(true);
+        expect(canPick({ type: 'none_left', song: 'x' })).toBe(false);
         expect(canPick(null)).toBe(false);
     });
 });

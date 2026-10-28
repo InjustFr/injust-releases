@@ -121,7 +121,8 @@
         "notes": "Notes",
         "from": "From",
         "newDay": "New day",
-        "noSong": "No song"
+        "noSong": "No song",
+        "noKind": "None, just the song"
     },
     "kindGroup": {
         "usual": "Usual for this song now",
@@ -168,5 +169,6 @@
     },
     "rhythm": {
         "every": "Every day | Every {n} days"
-    }
+    },
+    "video": "Video"
 }

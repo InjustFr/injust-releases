@@ -121,7 +121,8 @@
         "notes": "Notes",
         "from": "À partir du",
         "newDay": "Nouveau jour",
-        "noSong": "Aucun morceau"
+        "noSong": "Aucun morceau",
+        "noKind": "Aucun, juste le morceau"
     },
     "kindGroup": {
         "usual": "Habituel pour ce morceau en ce moment",
@@ -168,5 +169,6 @@
     },
     "rhythm": {
         "every": "Tous les jours | Tous les {n} jours"
-    }
+    },
+    "video": "Vidéo"
 }

@@ -16,7 +16,7 @@ export interface PlannedPost {
     readonly day: Day;
     readonly moment: WeekMoment | null;
     readonly songId: Id<'Song'> | null;
-    readonly kind: PostKind;
+    readonly kind: PostKind | null;
     readonly title: string | null;
     readonly notes: string | null;
     readonly release: Release | null;

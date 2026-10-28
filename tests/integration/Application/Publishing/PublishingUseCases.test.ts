@@ -55,7 +55,7 @@ describe('Publishing use cases', () => {
             expect([today.origin, today.song?.title, today.kind, today.status, today.recorded, today.deletable, today.resettable]).toEqual([
                 'rhythm',
                 'Darkest Memories',
-                'studio_bts',
+                null,
                 'todo',
                 false,
                 false,
@@ -136,9 +136,9 @@ describe('Publishing use cases', () => {
     describe('set-post-status (V8)', () => {
         it('records a generated post with its planned day, song and kind, and changes it in place', async () => {
             const done = await app.data('set-post-status', { key: 'r:2027-07-01', status: 'done' });
-            expect(post(done, 'r:2027-07-01')).toMatchObject({ status: 'done', recorded: true, song: { id: dm }, kind: 'studio_bts' });
+            expect(post(done, 'r:2027-07-01')).toMatchObject({ status: 'done', recorded: true, song: { id: dm }, kind: null });
             expect(app.kernel.database.all('SELECT slot, day, song_id, kind, status FROM posts')).toEqual([
-                { slot: 'r:2027-07-01', day: '2027-07-01', song_id: dm, kind: 'studio_bts', status: 'done' },
+                { slot: 'r:2027-07-01', day: '2027-07-01', song_id: dm, kind: null, status: 'done' },
             ]);
             const reopened = await app.data('set-post-status', { key: 'r:2027-07-01', status: 'todo' });
             expect(post(reopened, 'r:2027-07-01')).toMatchObject({ status: 'todo', completedAt: null, resettable: true });

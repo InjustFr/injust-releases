@@ -29,7 +29,7 @@ export interface PostRow {
     day: string;
     moved: number;
     song_id: string | null;
-    kind: string;
+    kind: string | null;
     title: string | null;
     notes: string | null;
     status: string;

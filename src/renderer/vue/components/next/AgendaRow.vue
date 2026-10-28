@@ -18,6 +18,7 @@ import { SEPARATOR, type MenuEntry } from '../../ui/menu';
 import { useContextMenu } from '../../composables/useContextMenu';
 import { useFootageDialogs } from '../../composables/useFootageDialogs';
 import { usePublishingDialogs } from '../../composables/usePublishingDialogs';
+import { kindNameKey } from '../../publishing/kinds';
 
 const props = defineProps<{
     row: AgendaRowModel;
@@ -46,7 +47,7 @@ const isTicked = (item: AgendaItemView): boolean => props.ticked.has(itemKey(ite
 const statusOf = (item: AgendaItemView): WorkStatus =>
     isTicked(item) ? 'done' : item.kind === 'step' ? item.status : item.kind === 'post' ? item.post.status : item.stageStatus;
 const overdueOf = (item: AgendaItemView): boolean => item.kind !== 'post' && item.overdue && !isTicked(item);
-const postTitle = (item: PostItem): string => item.post.title ?? t(`postKinds.${item.post.kind}.name`);
+const postTitle = (item: PostItem): string => item.post.title ?? t(kindNameKey(item.post.kind));
 const postInk = (item: PostItem): Ink =>
     item.post.song === null ? { ink: 0, final: false } : (props.inks.get(item.post.song.id) ?? { ink: 0, final: false });
 const postLink = (item: PostItem) => ({ path: '/publishing', hash: `#post-${encodeURIComponent(item.post.key)}` });

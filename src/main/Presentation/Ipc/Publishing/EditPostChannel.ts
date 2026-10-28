@@ -16,7 +16,7 @@ export const editPostChannel = (handler: EditPostHandler): Channel<'edit-post'> 
         schema: object({
             key: postKey(),
             songId: v.nullable(id()),
-            kind: choice(POST_KINDS),
+            kind: v.nullable(choice(POST_KINDS)),
             title: v.nullable(text(POST_TITLE_MAX)),
             notes: v.nullable(text(POST_NOTES_MAX)),
             day: v.optional(day()),

@@ -22,6 +22,7 @@ import { useLinkFiles } from '../composables/useLinkFiles';
 import { useReleaseDialogs } from '../composables/useReleaseDialogs';
 import { useSongDialogs } from '../composables/useSongDialogs';
 import { useToast } from '../composables/useToast';
+import { kindNameKey } from '../publishing/kinds';
 import { undoPostChange } from '../publishing/undo';
 
 type Bucket = 'overdue' | 'thisWeek' | 'nextWeek' | 'later';
@@ -90,7 +91,7 @@ const titleOf = (item: AgendaItemView): string =>
     item.kind === 'step'
         ? (item.title ?? t(`steps.${item.templateKey ?? ''}.title`))
         : item.kind === 'post'
-          ? (item.post.title ?? t(`postKinds.${item.post.kind}.name`))
+          ? (item.post.title ?? t(kindNameKey(item.post.kind)))
           : t('next.stageOf', { stage: t(`stages.${item.stage}.title`), song: item.song.title });
 
 const ledeText = (part: NextLedePart): string => {

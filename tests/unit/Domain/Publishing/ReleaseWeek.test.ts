@@ -28,28 +28,28 @@ function release(type: 'single' | 'ep', on: string | null, tracks: readonly Song
 
 const table = (target: Release, count: PublishingSettings, others: readonly Release[] = []): string[] =>
     ReleaseWeek.postsOf(target, ReleaseWeek.newSongs(target, [target, ...others]), count).map(
-        (post) => `${String(post.offset)}:${String(post.n)} ${post.moment} ${name.get(post.songId) ?? ''} ${post.kind}`,
+        (post) => `${String(post.offset)}:${String(post.n)} ${post.moment} ${name.get(post.songId) ?? ''}`,
     );
 
 describe('ReleaseWeek (V4)', () => {
     it('plans a single with its focus song everywhere', () => {
         const target = release('single', '2027-07-30', [songA]);
         expect(table(target, settings(1, 3, 1))).toEqual([
-            '-1:0 eve A countdown',
-            '0:0 morning A out_now',
-            '0:1 midday A song_story',
-            '0:2 evening A performance',
-            '1:0 day_after A lyric_clip',
+            '-1:0 eve A',
+            '0:0 morning A',
+            '0:1 midday A',
+            '0:2 evening A',
+            '1:0 day_after A',
         ]);
         expect(table(target, settings(2, 2, 2))).toEqual([
-            '-1:0 eve A countdown',
-            '-1:1 eve A teaser_snippet',
-            '0:0 morning A out_now',
-            '0:2 evening A performance',
-            '1:0 day_after A lyric_clip',
-            '1:1 day_after A song_story',
+            '-1:0 eve A',
+            '-1:1 eve A',
+            '0:0 morning A',
+            '0:2 evening A',
+            '1:0 day_after A',
+            '1:1 day_after A',
         ]);
-        expect(table(target, settings(0, 1, 0))).toEqual(['0:0 morning A out_now']);
+        expect(table(target, settings(0, 1, 0))).toEqual(['0:0 morning A']);
         expect(table(target, settings(0, 0, 0))).toEqual([]);
     });
 
@@ -58,15 +58,15 @@ describe('ReleaseWeek (V4)', () => {
         const target = release('ep', '2027-09-17', songs);
         expect(ReleaseWeek.newSongs(target, [lead, target]).map((id) => name.get(id))).toEqual(['B', 'C', 'D']);
         expect(table(target, settings(3, 3, 3), [lead])).toEqual([
-            '-1:0 eve B countdown',
-            '-1:1 eve C teaser_snippet',
-            '-1:2 eve D teaser_snippet',
-            '0:0 morning B out_now',
-            '0:1 midday B tracklist_montage',
-            '0:2 evening C performance',
-            '1:0 day_after D lyric_clip',
-            '1:1 day_after B song_story',
-            '1:2 day_after C song_story',
+            '-1:0 eve B',
+            '-1:1 eve C',
+            '-1:2 eve D',
+            '0:0 morning B',
+            '0:1 midday B',
+            '0:2 evening C',
+            '1:0 day_after D',
+            '1:1 day_after B',
+            '1:2 day_after C',
         ]);
     });
 

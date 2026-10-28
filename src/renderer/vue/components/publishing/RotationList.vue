@@ -14,6 +14,7 @@ import { useContextMenu } from '../../composables/useContextMenu';
 import { useDayFormat } from '../../composables/useDayFormat';
 import { usePostActions } from '../../composables/usePostActions';
 import { usePublishingDialogs } from '../../composables/usePublishingDialogs';
+import { kindNameKey } from '../../publishing/kinds';
 
 const props = defineProps<{ view: PublishingView; inks: ReadonlyMap<string, Ink> }>();
 
@@ -49,7 +50,7 @@ function lineText(line: RotationLine): string {
         case 'publishing.rotation.active':
             return t(line.key, { phase: t(`publishing.phase.${line.phase}`), day: day(line.day) });
         case 'publishing.rotation.next':
-            return t(line.key, { when: whenText(line.day), kind: t(`postKinds.${line.kind}.name`) });
+            return t(line.key, { when: whenText(line.day), kind: t(kindNameKey(line.kind)) });
         case 'publishing.rotation.waitingCampaign':
         case 'publishing.rotation.backOn':
             return t(line.key, { day: day(line.day), release: line.release });

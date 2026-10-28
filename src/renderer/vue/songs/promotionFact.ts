@@ -3,7 +3,7 @@ import type { DayString, PostKind, PromotedSongView } from '../../../contract/vi
 export type PromotionLine =
     | { key: 'song.promotion.active'; day: DayString }
     | { key: 'song.promotion.until'; day: DayString }
-    | { key: 'song.promotion.nextPost'; day: DayString; kind: PostKind; title: string | null }
+    | { key: 'song.promotion.nextPost'; day: DayString; kind: PostKind | null; title: string | null }
     | { key: 'song.promotion.waitingOwn'; day: DayString }
     | { key: 'song.promotion.waitingCampaign'; day: DayString; release: string }
     | { key: 'song.promotion.waitingManual'; day: DayString }

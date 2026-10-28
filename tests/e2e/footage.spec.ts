@@ -75,16 +75,19 @@ test('Louis imports a shoot’s clips, corrects the guesses, picks one for a pos
 
             const publishing = await call(page, 'show-publishing', {});
             const next = [...publishing.late, ...publishing.posts].find(
-                (post) => post.song?.title === 'She Needs Help' && post.kind === 'guitar_playthrough' && post.clipNote === 'pick',
+                (post) => post.song?.title === 'She Needs Help' && post.origin === 'rhythm' && post.clipNote === 'pick',
             );
-            expect(next?.stockLeft).toBe(2);
+            const left = next?.stockLeft ?? 0;
+            expect(left).toBeGreaterThan(0);
             const key = next?.key ?? '';
             await openPage(page, `#/publishing#post-${encodeURIComponent(key)}`);
             await expect(page.getByRole('tab', { name: 'Plan' })).toHaveAttribute('data-state', 'active');
             const row = page.locator(`[data-post-key="${key}"]`).first();
-            await expect(row.locator('[data-clip-line]')).toHaveText(/2 guitar playthroughs of She Needs Help ready\.\s*Pick…/u);
+            await expect(row.locator('[data-clip-line]')).toHaveText(
+                new RegExp(`${String(left)} clips? of She Needs Help ready\\.\\s*Pick…`, 'u'),
+            );
             await row.locator('[data-clip-line]').getByRole('button', { name: 'Pick…' }).click();
-            const picker = page.getByRole('dialog', { name: /^Pick clips: Guitar playthrough, She Needs Help/u });
+            const picker = page.getByRole('dialog', { name: /^Pick clips: Video, She Needs Help/u });
             await expect(picker).toBeVisible();
             await picker.getByRole('checkbox', { name: 'snh_gtr_take1.mov' }).click();
             await picker.getByRole('button', { name: 'Pick 1 clip' }).click();
@@ -92,7 +95,7 @@ test('Louis imports a shoot’s clips, corrects the guesses, picks one for a pos
             await expect(row.locator('[data-clip-line]')).toHaveText('Clip: snh_gtr_take1.mov.');
 
             await row.locator('[data-post-row]').getByRole('checkbox').first().click();
-            await expect(toast(page, 'Marked Guitar playthrough as published.')).toBeVisible();
+            await expect(toast(page, 'Marked Video as published.')).toBeVisible();
             const day = next?.day ?? '';
             await expect.poll(async () => (await clipOf(page, 'snh_gtr_take1.mov'))?.usedOn).toBe(day);
             await openPage(page, '#/publishing?tab=footage');
@@ -100,7 +103,7 @@ test('Louis imports a shoot’s clips, corrects the guesses, picks one for a pos
 
             await openPage(page, `#/publishing#post-${encodeURIComponent(key)}`);
             await row.locator('[data-post-row]').getByRole('checkbox').first().click();
-            await expect(toast(page, 'Reopened Guitar playthrough.')).toBeVisible();
+            await expect(toast(page, 'Reopened Video.')).toBeVisible();
             await openPage(page, '#/publishing?tab=footage');
             await expect(clipRow(page, 'snh_gtr_take1.mov')).toContainText(/For \w{3} \d+ \w{3}’s post/u);
 

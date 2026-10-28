@@ -27,7 +27,6 @@ import type { Digest } from './Digest';
 
 export const CLOSED_SHOWN_DAYS = 30;
 
-const lowerFirst = (text: string): string => text.charAt(0).toLocaleLowerCase() + text.slice(1);
 const DAY_MS = 86_400_000;
 const KIND_ORDER: Readonly<Record<WireKind, number>> = { stage: 0, step: 1, post: 2 };
 
@@ -138,9 +137,13 @@ export class TaskFeed {
     }
 
     postTitle(planned: PlannedPost): string {
-        const kind = planned.title ?? this.titles.postKind(this.context.language, planned.kind).name;
+        const kind = planned.title ?? this.kindName(planned);
         const song = planned.songId === null ? null : this.context.index.findSong(planned.songId);
         return song === null ? this.text(TaskText.TitlePostAlone, { kind }) : this.text(TaskText.TitlePost, { kind, song: song.title() });
+    }
+
+    private kindName(planned: PlannedPost): string {
+        return planned.kind === null ? this.text(TaskText.NameVideo) : this.titles.postKind(this.context.language, planned.kind).name;
     }
 
     private platformsLine(): string {
@@ -261,7 +264,7 @@ export class TaskFeed {
                 tags: [this.text(TaskText.TagPosts)],
                 lines: [
                     this.platformsLine(),
-                    this.titles.postKind(this.context.language, planned.kind).how,
+                    planned.kind === null ? '' : this.titles.postKind(this.context.language, planned.kind).how,
                     planned.notes ?? '',
                     this.clipLine(planned),
                 ],
@@ -278,8 +281,7 @@ export class TaskFeed {
         if (planned.stockLeft === null || song === null) {
             return '';
         }
-        const kind = this.titles.postKind(language, planned.kind);
-        const params = { n: planned.stockLeft, kind: lowerFirst(kind.name), kinds: kind.plural, song: song.title() };
+        const params = { n: planned.stockLeft, song: song.title() };
         if (planned.stockLeft === 0) {
             return this.text(TaskText.BlockNoneLeft, params);
         }

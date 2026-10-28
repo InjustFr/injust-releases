@@ -276,7 +276,9 @@ export class ApplyTaskJournalHandler {
         const songId = resolved.planned?.songId ?? resolved.record?.songId() ?? null;
         const song = songId === null ? null : index.findSong(songId);
         const kind =
-            resolved.planned?.title ?? resolved.record?.title() ?? (kindOf === null ? '' : this.titles.postKind(language, kindOf).name);
+            resolved.planned?.title ??
+            resolved.record?.title() ??
+            (kindOf === null ? this.titles.text(language, TaskText.NameVideo) : this.titles.postKind(language, kindOf).name);
         return {
             state: { status, completedAt: resolved.planned?.completedAt ?? resolved.record?.completedAt() ?? null },
             title:

@@ -14,7 +14,7 @@ const label = (item: AgendaItemView): string =>
         ? `${item.release.title} › ${item.templateKey ?? item.title ?? ''} ${item.deadline}`
         : item.kind === 'stage'
           ? `${item.song.title} › ${item.stage} for ${item.release.title} ${item.deadline}`
-          : `post ${item.post.kind} ${item.post.day}`;
+          : `post ${item.post.kind ?? '-'} ${item.post.day}`;
 
 const custom = (release: ReleaseDetailView, title: string): PlanStepView => {
     const step = release.plan.steps.find((candidate) => candidate.title === title);

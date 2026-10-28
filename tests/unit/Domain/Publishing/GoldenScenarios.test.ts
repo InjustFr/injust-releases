@@ -5,7 +5,7 @@ import { PublishingPlanner } from '../../../../src/main/Domain/Publishing/Publis
 import { WorkStatus } from '../../../../src/main/Domain/Shared/WorkStatus';
 import { buildWorld, type WorldOptions } from '../../../support/PublishingWorld';
 
-type Row = [string, string, string, string];
+type Row = [string, string, string, string | null];
 
 const GOLDEN = JSON.parse(readFileSync(join(import.meta.dirname, 'golden', 'scenarios.json'), 'utf8')) as Record<string, Row[]>;
 

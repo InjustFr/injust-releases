@@ -18,3 +18,5 @@ export function kindGroups(phase: PromotionPhase | null): KindGroup[] {
         { key: 'byHand' as const, kinds: byHand },
     ].filter((group) => group.kinds.length > 0);
 }
+
+export const kindNameKey = (kind: PostKind | null): string => (kind === null ? 'publishing.video' : `postKinds.${kind}.name`);

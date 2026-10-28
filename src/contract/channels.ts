@@ -311,7 +311,7 @@ export interface ChannelMap {
         request: {
             key: string;
             songId: string | null;
-            kind: PostKind;
+            kind: PostKind | null;
             title: string | null;
             notes: string | null;
             day?: DayString;
@@ -324,7 +324,7 @@ export interface ChannelMap {
         request: {
             day: DayString;
             songId: string | null;
-            kind: PostKind;
+            kind: PostKind | null;
             title: string | null;
             notes: string | null;
             status?: WorkStatus;
