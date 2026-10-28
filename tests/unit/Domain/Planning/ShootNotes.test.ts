@@ -5,16 +5,16 @@ import { ShootNotes, type PlannedRelease } from '../../../../src/main/Domain/Pla
 import type { StepKey } from '../../../../src/main/Domain/Planning/Template/StepKey';
 import type { Id } from '../../../../src/main/Domain/Shared/Id';
 import { NOW, newSong } from '../../../support/SongFixtures';
-import { day, newRelease, planOf, singleOf, stepOf } from '../../../support/ReleaseFixtures';
+import { day, legacyPlanOf, newRelease, singleOf, stepOf } from '../../../support/ReleaseFixtures';
 
-const planned = (release: Release, plan: Plan = planOf(release)): PlannedRelease => ({ release, plan });
+const planned = (release: Release, plan: Plan = legacyPlanOf(release)): PlannedRelease => ({ release, plan });
 
 const note = (subject: PlannedRelease, key: StepKey, family: readonly PlannedRelease[], all: readonly PlannedRelease[] = []) =>
     ShootNotes.of(stepOf(subject.plan, key), subject, family, (songId: Id<'Song'>) =>
         all.filter((candidate) => candidate.release.hasSong(songId)),
     );
 
-describe('Shoot notes (H2, H3)', () => {
+describe('Shoot notes (H2, H3) on plans made with the video steps', () => {
     it('H2 names the shoots of the family within 3 days: the EP and the lead single share their days by default', () => {
         const ep = planned(newRelease('Untitled EP', 'ep', '2027-09-17'));
         const lead = planned(singleOf(ep.release, 'Life’s So Fucked Up', '2027-07-30'));

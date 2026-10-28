@@ -250,7 +250,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
 
         it('applies exactly once across a restart, restarts the count with a new epoch and ignores another instance', async () => {
             const cover = await studio.planStep(single, 'cover_reveal');
-            const tracklist = await studio.planStep(single, 'teasers_ready');
+            const tracklist = await studio.planStep(single, 'presave_live');
             writeJournal([
                 { seq: 1, item: `step:${cover.id}`, type: 'done', at: '2027-07-01T06:30:00.000Z' },
                 { seq: 2, item: `step:${tracklist.id}`, type: 'done', at: '2027-07-01T06:31:00.000Z' },

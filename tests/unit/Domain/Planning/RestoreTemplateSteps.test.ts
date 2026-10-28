@@ -30,7 +30,7 @@ function oldPlan(type: 'single' | 'ep' | 'album'): Plan {
 describe('Restore template steps (P7)', () => {
     it('generates the whole template on an empty plan', () => {
         const plan = Plan.empty(newId<'Release'>());
-        expect(plan.restoreTemplateSteps(PlanTemplates.for('album'), NONE, LATER)).toBe(38);
+        expect(plan.restoreTemplateSteps(PlanTemplates.for('album'), NONE, LATER)).toBe(33);
         expect(plan.steps().map((step) => step.key())).toEqual(
             PlanTemplates.for('album')
                 .steps()
@@ -48,22 +48,22 @@ describe('Restore template steps (P7)', () => {
         const custom = plan.addStep(newId<'PlanStep'>(), 'Vinyl test pressing', 'production', -90, NOW).id();
         plan.setStepStatus(stepOf(plan, 'spotify_pitch').id(), 'done', NOW);
         expect(plan.restoreTemplateSteps(PlanTemplates.for('ep'), NONE, LATER)).toBe(2);
-        expect(plan.steps()).toHaveLength(38);
+        expect(plan.steps()).toHaveLength(33);
         expect([stepOf(plan, 'photo_shoot').createdAt(), stepOf(plan, 'photo_shoot').offsetDays()]).toEqual([LATER, -84]);
         expect(stepOf(plan, 'spotify_pitch').status()).toBe('done');
         expect(plan.stepById(custom).title()).toBe('Vinyl test pressing');
         expect(plan.restoreTemplateSteps(PlanTemplates.for('ep'), NONE, LATER)).toBe(0);
-        expect(plan.steps()).toHaveLength(38);
+        expect(plan.steps()).toHaveLength(33);
     });
 
     it('adds the keys of its skip list skipped, with their completion time, and ignores skipped keys already there', () => {
         const plan = oldPlan('single');
         plan.setStepStatus(stepOf(plan, 'cover_reveal').id(), 'in_progress', NOW);
         const skip = new Set<StepKey>([StepKey.PhotoShoot, StepKey.ShotListReady, StepKey.CoverReveal]);
-        expect(plan.restoreTemplateSteps(PlanTemplates.for('single'), skip, LATER)).toBe(10);
+        expect(plan.restoreTemplateSteps(PlanTemplates.for('single'), skip, LATER)).toBe(6);
         expect([stepOf(plan, 'photo_shoot').status(), stepOf(plan, 'photo_shoot').completedAt()]).toEqual(['skipped', LATER]);
-        expect(stepOf(plan, 'shot_list_ready').status()).toBe('skipped');
-        expect([stepOf(plan, 'video_shoot').status(), stepOf(plan, 'video_shoot').completedAt()]).toEqual(['todo', null]);
+        expect(plan.step('shot_list_ready')).toBeNull();
+        expect([stepOf(plan, 'release_week_ready').status(), stepOf(plan, 'release_week_ready').completedAt()]).toEqual(['todo', null]);
         expect(stepOf(plan, 'cover_reveal').status()).toBe('in_progress');
     });
 
@@ -102,14 +102,21 @@ describe('New template steps (P14)', () => {
         expect(planOf(newRelease('New', 'album', '2027-07-30')).newTemplateSteps(PlanTemplates.for('album'))).toEqual([]);
     });
 
-    it('lists 10 keys for a plan of a single made before the shoots, 9 for an EP or album', () => {
+    it('lists 6 keys for a plan of a single made before the shoots, 5 for an EP or album, never the video steps', () => {
         expect(
             oldPlan('single')
                 .newTemplateSteps(PlanTemplates.for('single'))
                 .map((step) => step.key),
-        ).toEqual([StepKey.PhotoShoot, ...NEW_KEYS]);
-        expect(oldPlan('ep').newTemplateSteps(PlanTemplates.for('ep'))).toHaveLength(9);
-        expect(oldPlan('album').newTemplateSteps(PlanTemplates.for('album'))).toHaveLength(9);
+        ).toEqual([
+            StepKey.PhotoShoot,
+            StepKey.SpotifyClipsAdded,
+            StepKey.ReleaseWeekReady,
+            StepKey.OfficialSoundLive,
+            StepKey.LyricsSynced,
+            StepKey.PromoCheckpoint,
+        ]);
+        expect(oldPlan('ep').newTemplateSteps(PlanTemplates.for('ep'))).toHaveLength(5);
+        expect(oldPlan('album').newTemplateSteps(PlanTemplates.for('album'))).toHaveLength(5);
     });
 
     it('lists nothing once restored', () => {

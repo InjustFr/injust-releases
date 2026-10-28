@@ -110,7 +110,7 @@ test('a release date can be set later from What’s next', async ({ app, page })
     await reschedule.getByRole('button', { name: 'Use Fri 16 Oct' }).click();
     await reschedule.getByRole('button', { name: 'Set release date' }).click();
     await expect(
-        page.getByTestId('toast').filter({ hasText: 'Release date set to Fri 16 Oct 2026. The plan has 38 steps.' }),
+        page.getByTestId('toast').filter({ hasText: 'Release date set to Fri 16 Oct 2026. The plan has 33 steps.' }),
     ).toBeVisible();
     await expect(page.getByRole('heading', { level: 3, name: 'Late' })).toBeVisible();
     await expect(page.getByText('Untitled album has no release date yet.')).toBeHidden();

@@ -61,6 +61,7 @@ describe('Footage use cases (J1–J12)', () => {
         studio = new Studio(app);
         ep = await studio.createRelease('Untitled EP', 'ep', '2027-09-17');
         [snh = '', nge = ''] = await studio.addSongs(ep, ['She Needs Help', 'Never Good Enough']);
+        await studio.legacyVideoSteps(ep);
         await studio.setStep(ep, 'video_shoot', 'done');
         shoot = (await studio.planStep(ep, 'video_shoot')).id;
         app.clock.set('2027-08-20T09:00:00+02:00');

@@ -2,7 +2,7 @@ import { Release } from '../../src/main/Domain/Catalog/Release';
 import { ReleaseTone } from '../../src/main/Domain/Catalog/ReleaseTone';
 import type { ReleaseType } from '../../src/main/Domain/Catalog/ReleaseType';
 import { Plan } from '../../src/main/Domain/Planning/Plan';
-import { PlanTemplates } from '../../src/main/Domain/Planning/Template/PlanTemplates';
+import { legacyTemplate } from './ReleaseFixtures';
 import type { StepKey } from '../../src/main/Domain/Planning/Template/StepKey';
 import { PublishingSettings } from '../../src/main/Domain/Preferences/PublishingSettings';
 import { ClipSource, type ClipFacts } from '../../src/main/Domain/Publishing/ClipSources';
@@ -138,7 +138,7 @@ export function buildWorld(options: WorldOptions = {}): World {
             release.addTrack(songs[songName], created);
         }
         releases[name] = release;
-        const generated = planned ? Plan.generate(release.id(), PlanTemplates.for(type), created) : Plan.empty(release.id());
+        const generated = planned ? Plan.generate(release.id(), legacyTemplate(type), created) : Plan.empty(release.id());
         const changes = { ...defaults[name], ...options.steps?.[name] };
         const data = generated.toState();
         plans[name] = Plan.restore({

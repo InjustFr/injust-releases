@@ -27,11 +27,11 @@
 
 ## Shoots
 
-- **H1** Each template plans **three shoots**: the photo shoot (single D−35, EP D−84, album D−98) and the video shoot (D−35, D−35, D−49) before release, and the post-release shoot (D+14); the shot list is due a week before the video shoot (D−42, D−42, D−56). They are ordinary steps: dated, moved, fixed on a day, skipped, reopened, annotated and late like any other (P4, P6, P8, P11). A shoot step takes the footage folder and the video files (F3, F4). — `StepCatalogue`, `TemplateOffsets`, `SHOOT_KEYS`
+- **H1** Each template plans **one shoot**: the photo shoot (single D−35, EP D−84, album D−98), for the press and profile photos. Videos are not shot per release: they are shot in batches, cut and posted from Publishing (V14), so the shot list, the video shoot, "Teaser clips ready", the post-release shoot and "Post-release clips edited" are in **no template**. They stay in the catalogue: a plan made before keeps them as ordinary steps (P5 removes them on a type change only while untouched, P14 never offers them). A shoot step is dated, moved, fixed on a day, skipped, reopened, annotated and late like any other (P4, P6, P8, P11), and takes the footage folder and the video files (F3, F4). — `StepCatalogue`, `TemplateOffsets`, `SHOOT_KEYS`
 - **H2** An open, dated shoot row (`photo_shoot`, `video_shoot`, `post_release_shoot`) names the other shoot steps of its **family** whose deadline is within **3 days** of its own: an open one can share the session ("one session can cover both"); a done one may already have covered it ("if that session covered this one, tick it too"). The family of a single is its parent and the parent's other singles; of an EP or album, its singles. Skipped shoots are ignored. — `ShootNotes`, `PlanViews` (`PlanStepView.shoot`), `plan/gateNote.ts`
 - **H3** An open EP or album **video shoot** row lists its tracks whose song has no done `video_shoot` on any release: the songs still to film ("Every song already has its video shoot." when none). — `ShootNotes`
 
-The defaults make shoot days fall together: a standalone single shoots photo and video on D−35, in one session; an EP's lead single (EP D−49) shoots at its own D−35 = EP D−84 (the EP's photo shoot), and its post-release shoot (single D+14) = EP D−35 (the EP's video shoot). The video shoot comes after the master, so playthroughs match the final audio, and before the cover reveal.
+The defaults make photo shoots fall together: an EP's lead single (EP D−49) shoots at its own D−35 = EP D−84 (the EP's photo shoot).
 
 ## Dates
 
@@ -148,7 +148,7 @@ Position = row order. A step's phase and gate come from this catalogue; its offs
 | 19 | `tracklist_reveal` | promotion | — | Tracklist revealed | Tracklist dévoilée | Titles and running order. Its video is in Publishing: ticking the step or the video is the same. | Titres et ordre des morceaux. Sa vidéo est dans Publications : cocher la tâche ou la vidéo revient au même. |
 | 20 | `snippet_posted` | promotion | — | Snippet posted | Extrait publié | Fifteen to thirty seconds of the strongest moment. Its video is in Publishing: ticking the step or the video is the same. | Quinze à trente secondes du moment le plus fort. Sa vidéo est dans Publications : cocher la tâche ou la vidéo revient au même. |
 | 21 | `countdown_posted` | promotion | — | Countdown posted | Compte à rebours publié | Story countdown with the pre-save link. | Compte à rebours en story avec le lien de pré-sauvegarde. |
-| 22 | `canvas_uploaded` | release | — | Spotify Canvas uploaded | Canvas Spotify envoyé | In Spotify for Artists, Music, Upcoming: a 3 to 8 second vertical loop (9:16, at least 720 px tall, MP4, no sound, no promotional text) on the song you pitched. It goes live with the release. Cut it from the video shoot. | Dans Spotify for Artists, Music, Upcoming : une boucle verticale de 3 à 8 secondes (9:16, 720 px de haut minimum, MP4, sans son, sans texte promotionnel) sur le titre pitché. Elle passe en ligne avec la sortie. Tire-la du tournage vidéo. |
+| 22 | `canvas_uploaded` | release | — | Spotify Canvas uploaded | Canvas Spotify envoyé | In Spotify for Artists, Music, Upcoming: a 3 to 8 second vertical loop (9:16, at least 720 px tall, MP4, no sound, no promotional text) on the song you pitched. It goes live with the release. Cut it from a video you shot of the song. | Dans Spotify for Artists, Music, Upcoming : une boucle verticale de 3 à 8 secondes (9:16, 720 px de haut minimum, MP4, sans son, sans texte promotionnel) sur le titre pitché. Elle passe en ligne avec la sortie. Tire-la d’une vidéo tournée sur le titre. |
 | 23 | `profiles_updated` | release | — | Links and bios updated | Liens et bios à jour | Linktree, Spotify (Artist Pick), Apple Music for Artists, Instagram, TikTok and YouTube. Pin the out-now video in place of the cover. | Linktree, Spotify (Artist Pick), Apple Music for Artists, Instagram, TikTok et YouTube. Épingle la vidéo « c’est sorti » à la place de la pochette. |
 | 24 | `release_day_posts` | release | — | Release day posts | Posts du jour de sortie | Stories through the day with the link sticker, a reshare of every mention, a photo carousel and a thank-you to everyone who pre-saved. The three videos are in Publishing. | Des stories toute la journée avec le sticker lien, un repartage de chaque mention, un carrousel photo et un merci à celles et ceux qui ont pré-sauvegardé. Les trois vidéos sont dans Publications. |
 | 25 | `replies_48h` | release | — | Every comment answered | Réponse à chaque commentaire | Answer comments and shares within 48 hours: the algorithms watch the first days. | Réponds aux commentaires et partages sous 48 heures : les algorithmes regardent les premiers jours. |
@@ -188,7 +188,7 @@ Days from D; — means the step is not in that template.
 | `media_outreach` | −28 | −28 | −35 |
 | `curators_contacted` | −21 | −21 | −21 |
 | `presave_live` | −21 | −28 | −28 |
-| `teasers_ready` | −21 | −21 | −21 |
+| `teasers_ready` | — | — | — |
 | `cover_reveal` | −21 | −28 | −28 |
 | `tracklist_reveal` | — | −14 | −14 |
 | `snippet_posted` | −7 | −7 | −7 |
@@ -201,20 +201,20 @@ Days from D; — means the step is not in that template.
 | `video_posted` | 7 | 7 | 7 |
 | `second_wave` | 7 | 7 | 7 |
 | `stats_reviewed` | 28 | 28 | 28 |
-| `shot_list_ready` | −42 | −42 | −56 |
-| `video_shoot` | −35 | −35 | −49 |
+| `shot_list_ready` | — | — | — |
+| `video_shoot` | — | — | — |
 | `spotify_clips_added` | −7 | −7 | −7 |
 | `release_week_ready` | −2 | −2 | −2 |
 | `official_sound_live` | 0 | 0 | 0 |
 | `lyrics_synced` | 1 | 1 | 1 |
-| `post_release_shoot` | 14 | 14 | 14 |
-| `second_batch_edited` | 21 | 21 | 21 |
+| `post_release_shoot` | — | — | — |
+| `second_batch_edited` | — | — | — |
 | `promo_checkpoint` | 84 | 84 | 84 |
-| **Steps** | **35** | **37** | **38** |
+| **Steps** | **30** | **32** | **33** |
 
 - D is a Friday, so −56, −42, −35, −28, −21, −7, 0, 14, 21 and 84 are Fridays; −44 and −37 are Wednesdays, which keeps two days of slack before each upload; −2 (release-week videos ready) is the Wednesday before and +1 (synced lyrics) the Saturday after. The plan runs to week 12 (+84, the promotion checkpoint). No offset is outside −730..365.
 - Rows 30–38 were **appended** (positions 29–37) so that no stored position changes; a plan made before them gets them through P14.
-- **Single**, in time order: mix and instrumentals −56, brief −49, master, SACEM, artwork and shot list −42, metadata −37, upload, photo shoot and video shoot −35, press kit, pitch and outreach −28. The artwork comes after the mix; only the brief is earlier. The photo shoot follows the artwork so it lines up with a parent's shoots; its hint says to shoot before the artwork when the cover is a photo.
+- **Single**, in time order: mix and instrumentals −56, brief −49, master, SACEM and artwork −42, metadata −37, upload and photo shoot −35, press kit, pitch and outreach −28. The artwork comes after the mix; only the brief is earlier. The photo shoot follows the artwork so it lines up with a parent's shoots; its hint says to shoot before the artwork when the cover is a photo.
 - **EP**: brief −98 (the lead single's brief day, so one brief serves both), shoot −84, mix −70, master and SACEM −56, artwork and lead single −49, metadata −44, upload −42, pitch −28. The EP pitch comes 21 days after the lead single is live, so the one-pitch queue is free.
 - **Album**: brief −112, shoot −98, mix −84, master and SACEM −70, artwork and lead single −63, metadata −51, upload −49, second single −35, pitch −28. The second single's pitch window opens at −63 and the album's at −35, each with a week of slack, and W5 (42 days) still holds.
 

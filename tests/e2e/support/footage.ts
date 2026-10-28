@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { insertLegacyVideoSteps } from '../../support/LegacyVideoSteps';
 import { writeMp4 } from '../../support/VideoFixtures';
 import { launch, mainWindow, type Sandbox } from './app';
 import { call } from './helpers';
@@ -34,6 +35,7 @@ async function videoShootOf(page: Page, releaseId: string): Promise<string> {
 
 export async function seedFootage(sandbox: Sandbox): Promise<FootageWorld> {
     const ids = await seedDemo(sandbox);
+    insertLegacyVideoSteps(join(sandbox.userData, 'injust-releases.sqlite'), [[ids.ep, 'ep']], new Date(SHOOT_DONE).toISOString());
     const app = await launch(sandbox, { now: SHOOT_DONE });
     try {
         const page = await mainWindow(app);

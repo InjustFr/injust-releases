@@ -85,7 +85,7 @@
     },
     "canvas_uploaded": {
         "title": "Canvas Spotify envoyé",
-        "hint": "Dans Spotify for Artists, Music, Upcoming : une boucle verticale de 3 à 8 secondes (9:16, 720 px de haut minimum, MP4, sans son, sans texte promotionnel) sur le titre pitché. Elle passe en ligne avec la sortie. Tire-la du tournage vidéo."
+        "hint": "Dans Spotify for Artists, Music, Upcoming : une boucle verticale de 3 à 8 secondes (9:16, 720 px de haut minimum, MP4, sans son, sans texte promotionnel) sur le titre pitché. Elle passe en ligne avec la sortie. Tire-la d’une vidéo tournée sur le titre."
     },
     "profiles_updated": {
         "title": "Liens et bios à jour",

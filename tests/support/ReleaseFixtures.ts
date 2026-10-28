@@ -2,12 +2,15 @@ import { Release } from '../../src/main/Domain/Catalog/Release';
 import { ReleaseTone } from '../../src/main/Domain/Catalog/ReleaseTone';
 import type { ReleaseType } from '../../src/main/Domain/Catalog/ReleaseType';
 import { Plan } from '../../src/main/Domain/Planning/Plan';
+import type { PlanTemplate, TemplateStep } from '../../src/main/Domain/Planning/Template/PlanTemplate';
 import { PlanTemplates } from '../../src/main/Domain/Planning/Template/PlanTemplates';
+import { StepCatalogue } from '../../src/main/Domain/Planning/Template/StepCatalogue';
 import type { StepKey } from '../../src/main/Domain/Planning/Template/StepKey';
 import type { PlanStep, PlanStepData } from '../../src/main/Domain/Planning/PlanStep';
 import { Day } from '../../src/main/Domain/Shared/Day';
 import { newId } from '../../src/main/Domain/Shared/Id';
 import type { Instant } from '../../src/main/Domain/Shared/Instant';
+import { LEGACY_VIDEO_STEPS } from './LegacyVideoSteps';
 import { NOW } from './SongFixtures';
 
 export const TODAY = Day.of('2026-10-08');
@@ -26,6 +29,25 @@ export function singleOf(parent: Release, title: string, releaseOn: string | nul
 
 export function planOf(release: Release): Plan {
     return Plan.generate(release.id(), PlanTemplates.for(release.type()), NOW);
+}
+
+export function legacyTemplate(type: ReleaseType): PlanTemplate {
+    const current = PlanTemplates.for(type);
+    const steps = StepCatalogue.entries().flatMap((entry): TemplateStep[] => {
+        const legacy = LEGACY_VIDEO_STEPS.find((candidate) => candidate.key === entry.key)?.offsets[type];
+        const step = current.step(entry.key);
+        if (step !== null) {
+            return [step];
+        }
+        return legacy === undefined
+            ? []
+            : [{ key: entry.key, phase: entry.phase, offsetDays: legacy, position: entry.position, gate: entry.gate }];
+    });
+    return { type, steps: () => [...steps], step: (key) => steps.find((step) => step.key === key) ?? null };
+}
+
+export function legacyPlanOf(release: Release): Plan {
+    return Plan.generate(release.id(), legacyTemplate(release.type()), NOW);
 }
 
 export function stepOf(plan: Plan, key: StepKey): PlanStep {

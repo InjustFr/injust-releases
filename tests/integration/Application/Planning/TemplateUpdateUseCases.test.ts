@@ -51,22 +51,18 @@ describe('new template steps on a plan made before them (P14, P7, H2, H3)', () =
         expect(step(single, 'visual_brief')?.files.map((file) => file.name)).toEqual(['brief.md']);
     });
 
-    it('lists the 10 new steps of an old single in deadline order, the past ones flagged, and 9 for the EP and the album', async () => {
+    it('lists the 6 new steps of an old single in deadline order, the past ones flagged, and 5 for the EP and the album, never the video steps', async () => {
         const single = await studio.release(SINGLE);
         expect(single.plan.templateUpdate?.steps).toEqual([
-            { templateKey: 'shot_list_ready', phase: 'visuals', offsetDays: -42, deadline: '2027-06-18', past: true },
             { templateKey: 'photo_shoot', phase: 'visuals', offsetDays: -35, deadline: '2027-06-25', past: true },
-            { templateKey: 'video_shoot', phase: 'visuals', offsetDays: -35, deadline: '2027-06-25', past: true },
             { templateKey: 'spotify_clips_added', phase: 'release', offsetDays: -7, deadline: '2027-07-23', past: false },
             { templateKey: 'release_week_ready', phase: 'release', offsetDays: -2, deadline: '2027-07-28', past: false },
             { templateKey: 'official_sound_live', phase: 'release', offsetDays: 0, deadline: '2027-07-30', past: false },
             { templateKey: 'lyrics_synced', phase: 'release', offsetDays: 1, deadline: '2027-07-31', past: false },
-            { templateKey: 'post_release_shoot', phase: 'visuals', offsetDays: 14, deadline: '2027-08-13', past: false },
-            { templateKey: 'second_batch_edited', phase: 'promotion', offsetDays: 21, deadline: '2027-08-20', past: false },
             { templateKey: 'promo_checkpoint', phase: 'review', offsetDays: 84, deadline: '2027-10-22', past: false },
         ]);
-        expect(keys(await studio.release(EP))).toHaveLength(9);
-        expect(keys(await studio.release(ALBUM))).toHaveLength(9);
+        expect(keys(await studio.release(EP))).toHaveLength(5);
+        expect(keys(await studio.release(ALBUM))).toHaveLength(5);
         expect((await studio.release(BACK)).plan.templateUpdate).toBeNull();
     });
 
@@ -74,18 +70,14 @@ describe('new template steps on a plan made before them (P14, P7, H2, H3)', () =
         const before = await studio.release(SINGLE);
         const restored = await app.data('restore-template-steps', {
             releaseId: SINGLE,
-            skip: ['shot_list_ready', 'photo_shoot', 'video_shoot', 'stats_reviewed'],
+            skip: ['photo_shoot', 'video_shoot', 'stats_reviewed'],
         });
         expect(restored.plan.templateUpdate).toBeNull();
-        expect(restored.plan.steps).toHaveLength(before.plan.steps.length + 10);
+        expect(restored.plan.steps).toHaveLength(before.plan.steps.length + 6);
         for (const kept of before.plan.steps) {
             expect(restored.plan.steps.find((entry) => entry.id === kept.id)).toEqual(kept);
         }
-        expect(['shot_list_ready', 'photo_shoot', 'video_shoot'].map((key) => step(restored, key)?.status)).toEqual([
-            'skipped',
-            'skipped',
-            'skipped',
-        ]);
+        expect(['photo_shoot', 'video_shoot'].map((key) => step(restored, key)?.status)).toEqual(['skipped', undefined]);
         expect(step(restored, 'photo_shoot')?.completedAt).toBe('2027-07-01T07:00:00.000Z');
         expect(step(restored, 'spotify_clips_added')).toMatchObject({ status: 'todo', deadline: '2027-07-23', overdue: false });
         expect(restored.plan.overdueCount).toBe(before.plan.overdueCount);
@@ -94,8 +86,8 @@ describe('new template steps on a plan made before them (P14, P7, H2, H3)', () =
     });
 
     it('adds a ticked past shoot to do, so it is late, and accepts the plain request of the menu', async () => {
-        const restored = await app.data('restore-template-steps', { releaseId: SINGLE, skip: ['shot_list_ready', 'photo_shoot'] });
-        expect(step(restored, 'video_shoot')).toMatchObject({ status: 'todo', overdue: true });
+        const restored = await app.data('restore-template-steps', { releaseId: SINGLE, skip: ['spotify_clips_added'] });
+        expect(step(restored, 'photo_shoot')).toMatchObject({ status: 'todo', overdue: true });
         const ep = await app.data('restore-template-steps', { releaseId: EP });
         expect(ep.plan.templateUpdate).toBeNull();
         expect(await app.invoke('restore-template-steps', { releaseId: EP, skip: ['not_a_step'] })).toMatchObject({
@@ -104,9 +96,11 @@ describe('new template steps on a plan made before them (P14, P7, H2, H3)', () =
         });
     });
 
-    it('notes the shoots of the family on open shoot rows and the songs still to film on the EP video shoot', async () => {
+    it('notes the shoots of the family on open shoot rows and the songs still to film on a video shoot left from an old template', async () => {
         await app.data('restore-template-steps', { releaseId: SINGLE, skip: [] });
-        const ep = await app.data('restore-template-steps', { releaseId: EP, skip: [] });
+        await app.data('restore-template-steps', { releaseId: EP, skip: [] });
+        await studio.legacyVideoSteps(SINGLE);
+        const ep = await studio.legacyVideoSteps(EP);
         expect(
             step(ep, 'photo_shoot')?.shoot?.sharedWith.map((shared) => [shared.release.title, shared.templateKey, shared.daysApart]),
         ).toEqual([

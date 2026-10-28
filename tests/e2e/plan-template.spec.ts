@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { createSandbox, expect, launch, mainWindow, PROJECT_ROOT, test } from './support/app';
 import { answerDialogs, call, toast } from './support/helpers';
+import { insertLegacyVideoSteps } from '../support/LegacyVideoSteps';
 
 const NOW = '2027-07-01T09:00:00+02:00';
 const FIXTURE = join(PROJECT_ROOT, 'tests', 'support', 'exports', 'v1.json');
@@ -66,71 +67,65 @@ test('a plan made before the shoots gets the new steps release by release, the p
         try {
             const page = await mainWindow(app);
             const single = await openPlan(page, 'Life’s So Fucked Up');
-            const banner = page.getByRole('status').filter({ hasText: 'The plan template has 10 new steps' });
-            await expect(banner).toContainText('The plan template has 10 new steps: shoots, clips and release-week checks.');
+            const banner = page.getByRole('status').filter({ hasText: 'The plan template has 6 new steps' });
+            await expect(banner).toContainText('The plan template has 6 new steps: shoots, clips and release-week checks.');
             await banner.getByRole('button', { name: 'Review the new steps…' }).click();
 
             const dialog = page.getByRole('dialog', { name: 'Add the new steps' });
             await expect(dialog).toContainText('Life’s So Fucked Up gets these steps from the current template.');
             const boxes = dialog.getByRole('checkbox');
-            await expect(boxes).toHaveCount(10);
-            await expect(dialog.getByRole('checkbox', { name: 'Shot list and hooks written' })).toHaveAttribute('aria-checked', 'false');
+            await expect(boxes).toHaveCount(6);
+            await expect(dialog.getByRole('checkbox', { name: 'Video shoot done' })).toHaveCount(0);
             await expect(dialog.getByRole('checkbox', { name: 'Photo shoot done' })).toHaveAttribute('aria-checked', 'false');
-            await expect(dialog.getByRole('checkbox', { name: 'Video shoot done' })).toHaveAttribute('aria-checked', 'false');
             await expect(dialog.getByRole('checkbox', { name: 'Spotify Clips added' })).toHaveAttribute('aria-checked', 'true');
             await expect(dialog.getByTestId('template-step-photo_shoot')).toContainText('already past');
-            await expect(dialog).toContainText('7 to do, 3 skipped.');
-            await dialog.getByRole('button', { name: 'Video shoot done' }).click();
-            await expect(dialog).toContainText('Vertical 9:16, with the master playing loud for sync.');
-            await dialog.getByRole('checkbox', { name: 'Video shoot done' }).click();
-            await expect(dialog).toContainText('8 to do, 2 skipped.');
+            await expect(dialog).toContainText('5 to do, 1 skipped.');
+            await dialog.getByRole('button', { name: 'Photo shoot done' }).click();
+            await expect(dialog).toContainText('Press, profile and social photos, from the visual brief');
+            await dialog.getByRole('checkbox', { name: 'Photo shoot done' }).click();
+            await expect(dialog).toContainText('6 to do, 0 skipped.');
             await dialog.getByRole('button', { name: 'Add steps' }).click();
-            await expect(toast(page, 'Added 10 steps to the plan, 8 of them to do.')).toBeVisible();
+            await expect(toast(page, 'Added 6 steps to the plan, 6 of them to do.')).toBeVisible();
             await expect(dialog).toBeHidden();
             await expect(banner).toBeHidden();
 
             const plan = await call(page, 'show-release', { id: single });
             const status = (key: string) =>
                 plan.plan.steps.filter((step) => step.templateKey === key).map((step) => [step.status, step.overdue]);
-            expect(status('shot_list_ready')).toEqual([['skipped', false]]);
-            expect(status('photo_shoot')).toEqual([['skipped', false]]);
-            expect(status('video_shoot')).toEqual([['todo', true]]);
+            expect(status('photo_shoot')).toEqual([['todo', true]]);
+            expect(status('video_shoot')).toEqual([]);
             expect(status('promo_checkpoint')).toEqual([['todo', false]]);
             expect(plan.plan.templateUpdate).toBeNull();
 
             const ep = await openPlan(page, 'Untitled EP');
-            const epBanner = page.getByRole('status').filter({ hasText: 'The plan template has 9 new steps' });
+            const epBanner = page.getByRole('status').filter({ hasText: 'The plan template has 5 new steps' });
             await epBanner.getByRole('button', { name: 'Review the new steps…' }).click();
             const epDialog = page.getByRole('dialog', { name: 'Add the new steps' });
-            await expect(epDialog.getByRole('checkbox')).toHaveCount(9);
+            await expect(epDialog.getByRole('checkbox')).toHaveCount(5);
             const ticked = epDialog.getByRole('checkbox', { checked: true });
             for (let left = await ticked.count(); left > 0; left -= 1) {
                 await ticked.first().click();
                 await expect(ticked).toHaveCount(left - 1);
             }
-            await expect(epDialog).toContainText('0 to do, 9 skipped.');
+            await expect(epDialog).toContainText('0 to do, 5 skipped.');
             await epDialog.getByRole('button', { name: 'Add steps' }).click();
-            await expect(toast(page, 'Added 9 steps to the plan, 0 of them to do.')).toBeVisible();
+            await expect(toast(page, 'Added 5 steps to the plan, 0 of them to do.')).toBeVisible();
             const epPlan = await call(page, 'show-release', { id: ep });
             const added = epPlan.plan.steps.filter((step) =>
-                [
-                    'shot_list_ready',
-                    'video_shoot',
-                    'spotify_clips_added',
-                    'release_week_ready',
-                    'official_sound_live',
-                    'lyrics_synced',
-                    'post_release_shoot',
-                    'second_batch_edited',
-                    'promo_checkpoint',
-                ].includes(step.templateKey ?? ''),
+                ['spotify_clips_added', 'release_week_ready', 'official_sound_live', 'lyrics_synced', 'promo_checkpoint'].includes(
+                    step.templateKey ?? '',
+                ),
             );
-            expect(added.map((step) => step.status)).toEqual(Array.from({ length: 9 }, () => 'skipped'));
+            expect(added.map((step) => step.status)).toEqual(Array.from({ length: 5 }, () => 'skipped'));
 
-            await call(page, 'set-step-status', {
-                stepId: added.find((step) => step.templateKey === 'video_shoot')?.id ?? '',
-                status: 'todo',
-            });
+            insertLegacyVideoSteps(
+                join(sandbox.userData, 'injust-releases.sqlite'),
+                [
+                    [single, 'single'],
+                    [ep, 'ep'],
+                ],
+                '2027-07-01T07:00:00.000Z',
+            );
             const shoot = (await call(page, 'show-release', { id: ep })).plan.steps.find((step) => step.templateKey === 'video_shoot');
             const footage = join(sandbox.home, 'Nextcloud', 'Injust', 'Rushes EP');
             mkdirSync(footage, { recursive: true });

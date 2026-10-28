@@ -1,4 +1,5 @@
 import type { PlanStepView, ReleaseDetailView, ReleaseType, SongDetailView, StageView, WorkStatus } from '../../src/contract/views';
+import { insertLegacyVideoSteps } from './LegacyVideoSteps';
 import type { TestKernel } from './TestKernel';
 
 export class Studio {
@@ -64,5 +65,11 @@ export class Studio {
 
     async setStep(releaseId: string, key: string, status: WorkStatus): Promise<ReleaseDetailView> {
         return this.app.data('set-step-status', { stepId: (await this.planStep(releaseId, key)).id, status });
+    }
+
+    async legacyVideoSteps(releaseId: string): Promise<ReleaseDetailView> {
+        const { type } = await this.release(releaseId);
+        insertLegacyVideoSteps(this.app.kernel.database.path, [[releaseId, type]], this.app.clock.now().toString());
+        return this.release(releaseId);
     }
 }

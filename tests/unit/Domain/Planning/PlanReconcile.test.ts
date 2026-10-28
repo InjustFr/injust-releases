@@ -27,7 +27,7 @@ describe('Plan reconcile (P5)', () => {
     it('EP → album adds the second single slot', () => {
         const plan = planOf(newRelease('Untitled EP', 'ep'));
         plan.reconcile(PlanTemplates.for('album'), LATER);
-        expect(plan.steps()).toHaveLength(38);
+        expect(plan.steps()).toHaveLength(33);
         expect(stepOf(plan, 'second_single_out').offsetDays()).toBe(-35);
     });
 

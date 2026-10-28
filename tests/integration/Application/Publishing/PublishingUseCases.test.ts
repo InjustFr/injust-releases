@@ -86,12 +86,9 @@ describe('Publishing use cases', () => {
             expect(view.songs[0]?.nextPost?.key).toBe('r:2027-07-01');
             expect(view.stopped).toEqual([]);
             expect(view.shoots.map((shoot) => [shoot.step.templateKey, shoot.step.deadline, shoot.step.late])).toEqual([
-                ['shot_list_ready', '2027-06-18', true],
                 ['photo_shoot', '2027-06-25', true],
-                ['video_shoot', '2027-06-25', true],
-                ['post_release_shoot', '2027-08-13', false],
             ]);
-            expect(view.shoots[1]?.sharedWith).toEqual([]);
+            expect(view.shoots[0]?.sharedWith).toEqual([]);
             expect(view.releaseDays).toEqual([{ day: '2027-07-30', releases: [expect.objectContaining({ id: single }) as unknown] }]);
         });
     });

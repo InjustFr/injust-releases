@@ -66,7 +66,7 @@ describe('Plan step rules', () => {
             createdAt: NOW,
         });
         expect(plan.addStep(newId<'PlanStep'>(), 'Listening party', 'release', 0, NOW).position()).toBe(39);
-        expect(plan.steps()).toHaveLength(39);
+        expect(plan.steps()).toHaveLength(34);
         expect(Plan.empty(newId<'Release'>()).addStep(newId<'PlanStep'>(), 'Archive the stems', 'review', 30, NOW).position()).toBe(38);
     });
 
@@ -129,7 +129,7 @@ describe('Plan step rules', () => {
         const plan = epPlan();
         const id = plan.addStep(newId<'PlanStep'>(), 'Vinyl test pressing', 'production', -90, NOW).id();
         plan.deleteStep(id);
-        expect(plan.steps()).toHaveLength(37);
+        expect(plan.steps()).toHaveLength(32);
         expect(() => {
             plan.deleteStep(stepOf(plan, 'stats_reviewed').id());
         }).toThrow(TemplateStepNotDeletable);

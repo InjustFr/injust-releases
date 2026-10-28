@@ -6,7 +6,7 @@ import { FileLink } from '../../../../src/main/Domain/Library/FileLink';
 import { LinkLocation } from '../../../../src/main/Domain/Library/LinkLocation';
 import { LinkTargetType, type LinkTarget } from '../../../../src/main/Domain/Library/LinkTarget';
 import { Plan } from '../../../../src/main/Domain/Planning/Plan';
-import { PlanTemplates } from '../../../../src/main/Domain/Planning/Template/PlanTemplates';
+import { legacyTemplate } from '../../../support/ReleaseFixtures';
 import { StepKey } from '../../../../src/main/Domain/Planning/Template/StepKey';
 import { Clip } from '../../../../src/main/Domain/Publishing/Clip';
 import { ClipSource, ClipSources, type ClipFacts, type ClipStep } from '../../../../src/main/Domain/Publishing/ClipSources';
@@ -112,7 +112,7 @@ describe('ClipState (J8)', () => {
 describe('ClipSources (J1, J2)', () => {
     const created = Instant.of('2027-08-16T09:00:00Z');
     const release = Release.create(newId<'Release'>(), 'Untitled EP', 'ep', Day.of('2027-09-17'), ReleaseTone.Berry, created);
-    const generated = Plan.generate(release.id(), PlanTemplates.for('ep'), created);
+    const generated = Plan.generate(release.id(), legacyTemplate('ep'), created);
     const plan = Plan.restore({
         ...generated.toState(),
         steps: generated

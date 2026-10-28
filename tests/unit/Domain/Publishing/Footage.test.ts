@@ -9,7 +9,7 @@ import { StepPosts } from '../../../../src/main/Domain/Publishing/StepPosts';
 import { Day } from '../../../../src/main/Domain/Shared/Day';
 import { Instant } from '../../../../src/main/Domain/Shared/Instant';
 import { WorkStatus } from '../../../../src/main/Domain/Shared/WorkStatus';
-import { newRelease, planOf, stepOf, withStep } from '../../../support/ReleaseFixtures';
+import { legacyPlanOf, newRelease, planOf, stepOf, withStep } from '../../../support/ReleaseFixtures';
 import { newSong } from '../../../support/SongFixtures';
 
 const day = (iso: string): Day => Day.of(iso);
@@ -22,14 +22,14 @@ const footage = (plan: Plan, today = '2027-07-01', releases: Release[] = [releas
 
 describe('Footage (V7)', () => {
     it('studio, screen, photo, the artwork and the day are always available', () => {
-        const none = footage(planOf(release));
+        const none = footage(legacyPlanOf(release));
         for (const source of [FootageSource.Studio, FootageSource.Screen, FootageSource.Photo, FootageSource.Art, FootageSource.Day]) {
             expect(none.available(source, song.id(), day('2027-01-01'))).toBe(true);
         }
     });
 
     it('a planned video shoot counts a week after its deadline while it is not late', () => {
-        const plan = planOf(release);
+        const plan = legacyPlanOf(release);
         expect(footage(plan).available(FootageSource.VideoShoot, song.id(), day('2027-07-29'))).toBe(false);
         expect(footage(plan).available(FootageSource.VideoShoot, song.id(), day('2027-07-30'))).toBe(true);
         expect(footage(plan).reliesOn(PostKind.MoodBroll, song.id(), day('2027-07-30'))).toEqual({
@@ -40,14 +40,14 @@ describe('Footage (V7)', () => {
     });
 
     it('a done shoot counts from the day it was done; a skipped one never does', () => {
-        const done = withStep(planOf(release), StepKey.VideoShoot, {
+        const done = withStep(legacyPlanOf(release), StepKey.VideoShoot, {
             status: WorkStatus.Done,
             completedAt: Instant.of('2027-07-10T09:00:00Z'),
         });
         expect(footage(done).available(FootageSource.VideoShoot, song.id(), day('2027-07-09'))).toBe(false);
         expect(footage(done).available(FootageSource.VideoShoot, song.id(), day('2027-07-10'))).toBe(true);
         expect(footage(done).reliesOn(PostKind.MoodBroll, song.id(), day('2027-07-10'))).toBeNull();
-        const skipped = withStep(planOf(release), StepKey.VideoShoot, {
+        const skipped = withStep(legacyPlanOf(release), StepKey.VideoShoot, {
             status: WorkStatus.Skipped,
             completedAt: Instant.of('2027-07-10T09:00:00Z'),
         });
@@ -55,13 +55,13 @@ describe('Footage (V7)', () => {
     });
 
     it('counts as available when no planned release of the song has that step', () => {
-        expect(footage(planOf(release), '2027-07-01', []).available(FootageSource.PostReleaseShoot, song.id(), day('2027-07-01'))).toBe(
-            true,
-        );
+        expect(
+            footage(legacyPlanOf(release), '2027-07-01', []).available(FootageSource.PostReleaseShoot, song.id(), day('2027-07-01')),
+        ).toBe(true);
     });
 
     it('a post without a kind relies on no footage', () => {
-        expect(footage(planOf(release)).reliesOn(null, song.id(), day('2027-07-30'))).toBeNull();
+        expect(footage(legacyPlanOf(release)).reliesOn(null, song.id(), day('2027-07-30'))).toBeNull();
     });
 });
 
@@ -88,12 +88,12 @@ describe('StepPosts (V5, P15)', () => {
     });
 
     it('a step done before its deadline counts on the day it was done; done late or on time, on its deadline', () => {
-        const early = withStep(planOf(release), StepKey.SnippetPosted, {
+        const early = withStep(legacyPlanOf(release), StepKey.SnippetPosted, {
             status: WorkStatus.Done,
             completedAt: Instant.of('2027-08-15T22:30:00Z'),
         });
         expect(StepPosts.dayOf(stepOf(early, StepKey.SnippetPosted), release.releaseOn(), 'Europe/Paris')?.toString()).toBe('2027-08-16');
-        const late = withStep(planOf(release), StepKey.SnippetPosted, {
+        const late = withStep(legacyPlanOf(release), StepKey.SnippetPosted, {
             status: WorkStatus.Done,
             completedAt: Instant.of('2027-08-25T10:00:00Z'),
         });
