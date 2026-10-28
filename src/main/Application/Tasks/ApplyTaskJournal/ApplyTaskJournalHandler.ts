@@ -2,11 +2,15 @@ import { SP_JOURNAL_FORMAT, SP_JOURNAL_VERSION } from '../../../../contract/task
 import type { JournalIssue } from '../../../../contract/views';
 import type { PlanRepository } from '../../../Domain/Planning/PlanRepository';
 import type { Language } from '../../../Domain/Preferences/Language';
+import type { PostKey } from '../../../Domain/Publishing/PostKey';
 import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
+import { ShootBatch } from '../../../Domain/Publishing/ShootBatch';
+import { VideoProgress } from '../../../Domain/Publishing/VideoProgress';
 import { DomainException } from '../../../Domain/Shared/Exception/DomainException';
 import { NotFound } from '../../../Domain/Shared/Exception/NotFound';
 import { newId } from '../../../Domain/Shared/Id';
 import { Instant } from '../../../Domain/Shared/Instant';
+import { WorkStatus } from '../../../Domain/Shared/WorkStatus';
 import type { SongRepository } from '../../../Domain/Studio/SongRepository';
 import { EventResolution, type Resolution, type SharedItemState } from '../../../Domain/Tasks/EventResolution';
 import { JournalEvents, type JournalEvent } from '../../../Domain/Tasks/JournalEvent';
@@ -17,7 +21,7 @@ import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { Logger } from '../../Logger';
 import type { ShowSessionHandler } from '../../Preferences/ShowSession/ShowSessionHandler';
-import { PostRecords } from '../../Publishing/PostRecords';
+import { PostRecords, type ResolvedPost } from '../../Publishing/PostRecords';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
 import { TaskText, type CatalogueTitles } from '../CatalogueTitles';
@@ -220,6 +224,10 @@ export class ApplyTaskJournalHandler {
                     return this.stageTarget(item.ref.id, language);
                 case TaskItemKind.Post:
                     return this.postTarget(item.ref.key, language, now);
+                case TaskItemKind.Cut:
+                    return this.cutTarget(item.ref.key, language, now);
+                case TaskItemKind.Shoot:
+                    return this.shootTarget(item.ref.key, language, now);
             }
         } catch (error) {
             if (error instanceof NotFound) {
@@ -294,5 +302,69 @@ export class ApplyTaskJournalHandler {
                 );
             },
         };
+    }
+
+    private cutTarget(key: PostKey, language: Language, now: Instant): Target {
+        const index = new CatalogIndex(this.reader.snapshot());
+        const resolved = PostRecords.resolve(key, index.publishing(this.today.date()), this.posts);
+        const cutAt = resolved.record?.cutAt() ?? null;
+        const songId = resolved.planned?.songId ?? resolved.record?.songId() ?? null;
+        const video =
+            resolved.planned?.title ??
+            resolved.record?.title() ??
+            (songId === null ? null : index.findSong(songId)?.title()) ??
+            this.titles.text(language, TaskText.NameVideo);
+        return {
+            state: cutAt === null ? { status: WorkStatus.Todo, completedAt: null } : { status: WorkStatus.Done, completedAt: cutAt },
+            title: this.titles.text(language, TaskText.TitleCut, { video }),
+            apply: (resolution) => {
+                if (resolution.status !== WorkStatus.Skipped) {
+                    this.progress(
+                        resolved,
+                        resolution.status === WorkStatus.Done ? VideoProgress.Cut : VideoProgress.Shot,
+                        resolution.at,
+                        now,
+                    );
+                }
+            },
+        };
+    }
+
+    private shootTarget(key: PostKey, language: Language, now: Instant): Target {
+        const today = this.today.date();
+        const index = new CatalogIndex(this.reader.snapshot());
+        const plan = index.publishing(today);
+        const resolved = PostRecords.resolve(key, plan, this.posts);
+        const shotAt = resolved.record?.shotAt() ?? null;
+        const batch = ShootBatch.next(plan.posts, today, index.publishingSettings.shootBatch);
+        const shotWith = resolved.planned === null ? [] : ShootBatch.shotWith(plan.posts, resolved.planned);
+        const keys =
+            shotAt !== null
+                ? shotWith.filter((planned) => planned.progress === VideoProgress.Shot).map((planned) => planned.key)
+                : batch.some((planned) => planned.key.toString() === key.toString())
+                  ? batch.map((planned) => planned.key)
+                  : [key];
+        const count = shotAt === null ? keys.length : Math.max(1, shotWith.length);
+        return {
+            state: shotAt === null ? { status: WorkStatus.Todo, completedAt: null } : { status: WorkStatus.Done, completedAt: shotAt },
+            title:
+                count === 1
+                    ? this.titles.text(language, TaskText.TitleShootOne)
+                    : this.titles.text(language, TaskText.TitleShoot, { n: count }),
+            apply: (resolution) => {
+                if (resolution.status === WorkStatus.Skipped) {
+                    return;
+                }
+                const progress = resolution.status === WorkStatus.Done ? VideoProgress.Shot : VideoProgress.Unshot;
+                for (const each of keys) {
+                    this.progress(PostRecords.resolve(each, plan, this.posts), progress, resolution.at, now);
+                }
+            },
+        };
+    }
+
+    private progress(resolved: ResolvedPost, progress: VideoProgress, at: Instant, now: Instant): void {
+        const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
+        PostRecords.store(this.posts, PostRecords.settled(post.withProgress(progress, at), resolved.slotDay), isNew);
     }
 }

@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { PostOrigin } from '../../../../src/main/Domain/Publishing/PostOrigin';
+import { PublishingPlanner } from '../../../../src/main/Domain/Publishing/PublishingPlanner';
+import { ShootBatch } from '../../../../src/main/Domain/Publishing/ShootBatch';
+import { VideoProgress } from '../../../../src/main/Domain/Publishing/VideoProgress';
+import { Day } from '../../../../src/main/Domain/Shared/Day';
+import { WorkStatus } from '../../../../src/main/Domain/Shared/WorkStatus';
+import { buildWorld } from '../../../support/PublishingWorld';
+
+const world = buildWorld({ until: '2027-09-26' });
+const posts = PublishingPlanner.plan(world.input).posts;
+const TODAY = Day.of('2027-07-10');
+
+describe('ShootBatch (V14)', () => {
+    it('takes the next open videos not shot yet, from today, in plan order, never a posting step', () => {
+        const batch = ShootBatch.next(posts, TODAY, 5);
+        expect(batch).toHaveLength(5);
+        expect(batch.every((post) => post.origin !== PostOrigin.Step && !post.day.isBefore(TODAY))).toBe(true);
+        const expected = posts.filter((post) => post.origin !== PostOrigin.Step && !post.day.isBefore(TODAY)).slice(0, 5);
+        expect(batch.map((post) => post.key.toString())).toEqual(expected.map((post) => post.key.toString()));
+    });
+
+    it('skips videos already shot or closed', () => {
+        const [first, second] = ShootBatch.next(posts, TODAY, 2);
+        const marked = posts.map((post) =>
+            post === first ? { ...post, progress: VideoProgress.Shot } : post === second ? { ...post, status: WorkStatus.Skipped } : post,
+        );
+        const keys = ShootBatch.next(marked, TODAY, 3).map((post) => post.key.toString());
+        expect(keys).not.toContain(first?.key.toString());
+        expect(keys).not.toContain(second?.key.toString());
+        expect(keys).toHaveLength(3);
+    });
+
+    it('counts the videos of the batch by song, in the order they first go out', () => {
+        const batch = ShootBatch.next(posts, TODAY, 8);
+        const groups = ShootBatch.bySong(batch);
+        expect(groups.reduce((sum, group) => sum + group.count, 0)).toBe(8);
+        expect(groups.map((group) => group.songId)).toEqual([...new Set(batch.map((post) => post.songId))]);
+    });
+});

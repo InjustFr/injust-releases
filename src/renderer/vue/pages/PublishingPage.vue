@@ -8,6 +8,7 @@ import FootageTab from '../components/footage/FootageTab.vue';
 import PostChecklist from '../components/publishing/PostChecklist.vue';
 import PostList from '../components/publishing/PostList.vue';
 import PublishingTabs from '../components/publishing/PublishingTabs.vue';
+import NextShoot from '../components/publishing/NextShoot.vue';
 import RotationList from '../components/publishing/RotationList.vue';
 import ShootList from '../components/publishing/ShootList.vue';
 import StatsTab from '../components/stats/StatsTab.vue';
@@ -208,6 +209,10 @@ onBeforeUnmount(() => {
                         <section aria-labelledby="publishing-rotation">
                             <h2 id="publishing-rotation" class="publishing-page__heading">{{ t('publishing.rotation.title') }}</h2>
                             <RotationList :view="view" :inks="inks" />
+                        </section>
+                        <section v-if="view.nextShoot !== null" aria-labelledby="publishing-next-shoot">
+                            <h2 id="publishing-next-shoot" class="publishing-page__heading">{{ t('publishing.shoot.title') }}</h2>
+                            <NextShoot :shoot="view.nextShoot" :today="today" />
                         </section>
                         <section v-if="view.shoots.length > 0" aria-labelledby="publishing-shoots">
                             <h2 id="publishing-shoots" class="publishing-page__heading">{{ t('publishing.shoots') }}</h2>

@@ -6,13 +6,21 @@ export const TaskItemKind = {
     Step: 'step',
     Stage: 'stage',
     Post: 'post',
+    Cut: 'cut',
+    Shoot: 'shoot',
 } as const;
 export type TaskItemKind = (typeof TaskItemKind)[keyof typeof TaskItemKind];
+
+type VideoKind = typeof TaskItemKind.Post | typeof TaskItemKind.Cut | typeof TaskItemKind.Shoot;
 
 export type TaskItemRef =
     | { readonly kind: typeof TaskItemKind.Step; readonly id: Id<'PlanStep'> }
     | { readonly kind: typeof TaskItemKind.Stage; readonly id: Id<'Stage'> }
-    | { readonly kind: typeof TaskItemKind.Post; readonly key: PostKey };
+    | { readonly kind: VideoKind; readonly key: PostKey };
+
+const VIDEO_KINDS: readonly string[] = [TaskItemKind.Post, TaskItemKind.Cut, TaskItemKind.Shoot];
+
+const isVideoKind = (kind: string): kind is VideoKind => VIDEO_KINDS.includes(kind);
 
 export class TaskItemId {
     private constructor(
@@ -29,10 +37,22 @@ export class TaskItemId {
     }
 
     static post(key: PostKey): TaskItemId {
+        return TaskItemId.video(TaskItemKind.Post, key);
+    }
+
+    static cut(key: PostKey): TaskItemId {
+        return TaskItemId.video(TaskItemKind.Cut, key);
+    }
+
+    static shoot(key: PostKey): TaskItemId {
+        return TaskItemId.video(TaskItemKind.Shoot, key);
+    }
+
+    private static video(kind: VideoKind, key: PostKey): TaskItemId {
         if (key.origin === PostOrigin.Step) {
             throw new RangeError(`A posting step is shared as its step: ${key.toString()}`);
         }
-        return new TaskItemId({ kind: TaskItemKind.Post, key }, `post:${key.toString()}`);
+        return new TaskItemId({ kind, key }, `${kind}:${key.toString()}`);
     }
 
     static parse(raw: string): TaskItemId | null {
@@ -48,10 +68,10 @@ export class TaskItemId {
         if (kind === TaskItemKind.Stage && isId(rest)) {
             return TaskItemId.stage(idOf<'Stage'>(rest));
         }
-        if (kind === TaskItemKind.Post) {
+        if (isVideoKind(kind)) {
             try {
                 const key = PostKey.parse(rest);
-                return key.origin === PostOrigin.Step ? null : TaskItemId.post(key);
+                return key.origin === PostOrigin.Step ? null : TaskItemId.video(kind, key);
             } catch {
                 return null;
             }
@@ -61,6 +81,10 @@ export class TaskItemId {
 
     kind(): TaskItemKind {
         return this.ref.kind;
+    }
+
+    wireKind(): typeof TaskItemKind.Step | typeof TaskItemKind.Stage | typeof TaskItemKind.Post {
+        return this.ref.kind === TaskItemKind.Cut || this.ref.kind === TaskItemKind.Shoot ? TaskItemKind.Post : this.ref.kind;
     }
 
     toString(): string {

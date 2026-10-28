@@ -45,8 +45,9 @@ export class FootageStock {
     }
 
     pool(songId: Id<'Song'>, day: Day): number {
-        return (this.ready.get(songId) ?? []).filter((clip) => !clip.readyOn.isAfter(day) && (clip.usedOn === null || clip.usedOn.isAfter(day)))
-            .length;
+        return (this.ready.get(songId) ?? []).filter(
+            (clip) => !clip.readyOn.isAfter(day) && (clip.usedOn === null || clip.usedOn.isAfter(day)),
+        ).length;
     }
 
     left(songId: Id<'Song'>, day: Day): number {

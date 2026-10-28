@@ -1,6 +1,24 @@
 import { useI18n } from 'vue-i18n';
-import type { DayString, PostView, PromotedSongView, PublishingView, WorkStatus } from '../../../contract/views';
-import { addedKey, undoAdd, undoDelete, undoPostChange, undoStart, undoStepTick, undoStop, type UndoCommand } from '../publishing/undo';
+import type {
+    DayString,
+    NextShootView,
+    PostView,
+    PromotedSongView,
+    PublishingView,
+    VideoProgress,
+    WorkStatus,
+} from '../../../contract/views';
+import {
+    addedKey,
+    undoAdd,
+    undoDelete,
+    undoPostChange,
+    undoProgress,
+    undoStart,
+    undoStepTick,
+    undoStop,
+    type UndoCommand,
+} from '../publishing/undo';
 import { useApi } from './useApi';
 import { useConfirm } from './useConfirm';
 import { useDayFormat } from './useDayFormat';
@@ -67,6 +85,28 @@ export function usePostActions() {
         } catch (error) {
             fail(error);
             return false;
+        }
+    }
+
+    async function setProgress(post: PostView, progress: VideoProgress): Promise<void> {
+        try {
+            await api.change('set-video-progress', { keys: [post.key], progress });
+            toast.success(
+                t(`publishing.toast.progress.${progress}`, { kind: kindName(post) }),
+                undoAction(undoProgress([post.key], post.progress)),
+            );
+        } catch (error) {
+            fail(error);
+        }
+    }
+
+    async function shoot(next: NextShootView): Promise<void> {
+        const n = next.keys.length;
+        try {
+            await api.change('set-video-progress', { keys: next.keys, progress: 'shot' });
+            toast.success(t('publishing.toast.shootDone', { n }, n), undoAction(undoProgress(next.keys, 'unshot')));
+        } catch (error) {
+            fail(error);
         }
     }
 
@@ -159,5 +199,5 @@ export function usePostActions() {
         }
     }
 
-    return { kindName, setStatus, save, moveTo, add, reset, remove, promote, stop, keep, fail };
+    return { kindName, setStatus, setProgress, shoot, save, moveTo, add, reset, remove, promote, stop, keep, fail };
 }

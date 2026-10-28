@@ -145,6 +145,25 @@ const clipEntries = computed<MenuEntry[]>(() => {
     return entries;
 });
 
+const VIDEO_STEPS = {
+    unshot: [{ id: 'mark-shot', label: 'publishing.menu.markShot', progress: 'shot' }],
+    shot: [
+        { id: 'mark-cut', label: 'publishing.menu.markCut', progress: 'cut' },
+        { id: 'mark-unshot', label: 'publishing.menu.markUnshot', progress: 'unshot' },
+    ],
+    cut: [{ id: 'mark-uncut', label: 'publishing.menu.markUncut', progress: 'shot' }],
+} as const;
+
+const videoEntries = computed<MenuEntry[]>(() =>
+    closed.value
+        ? []
+        : VIDEO_STEPS[props.post.progress].map((entry) => ({
+              id: entry.id,
+              label: t(entry.label),
+              run: () => void actions.setProgress(props.post, entry.progress),
+          })),
+);
+
 const menu = computed<MenuEntry[]>(() => {
     const post = props.post;
     const songEntries: MenuEntry[] = post.song === null ? [] : [SEPARATOR, { id: 'open-song', label: t('next.openSong'), run: openSong }];
@@ -189,6 +208,7 @@ const menu = computed<MenuEntry[]>(() => {
     const entries: MenuEntry[] = [
         { id: 'edit-post', label: t('publishing.menu.edit'), keys: '↩', run: edit },
         ...progress,
+        ...videoEntries.value,
         closed.value
             ? {
                   id: 'reopen-post',
@@ -313,6 +333,9 @@ function onKeydown(event: KeyboardEvent): void {
                 <p v-if="footage !== null" class="post-row__footage">{{ t(footage.key, { day: format.day(footage.day, today) }) }}</p>
                 <p v-if="post.inReleaseWeekOf !== null && !closed" class="post-row__footage">
                     {{ t('publishing.row.inReleaseWeek', { release: post.inReleaseWeekOf.title }) }}
+                </p>
+                <p v-if="post.step === null && !closed && post.progress !== 'unshot'" class="post-row__footage" data-video-progress>
+                    {{ t(`publishing.row.progress.${post.progress}`) }}
                 </p>
                 <PostClipLine :post="post" />
             </div>

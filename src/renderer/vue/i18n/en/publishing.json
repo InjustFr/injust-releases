@@ -28,7 +28,11 @@
         "published": "Published {day}",
         "footageVideo": "From the video shoot, {day}.",
         "footagePost": "From the post-release shoot, {day}.",
-        "inReleaseWeek": "It falls in {release}’s release week: move it to keep that week for {release}."
+        "inReleaseWeek": "It falls in {release}’s release week: move it to keep that week for {release}.",
+        "progress": {
+            "shot": "Shot, to cut.",
+            "cut": "Cut, ready to post."
+        }
     },
     "rotation": {
         "title": "In rotation",
@@ -93,7 +97,11 @@
         "reset": "Back to the plan",
         "delete": "Delete post…",
         "openInPlan": "Open in the plan",
-        "openInPublishing": "Open in Publishing"
+        "openInPublishing": "Open in Publishing",
+        "markShot": "Mark as shot",
+        "markCut": "Mark as cut",
+        "markUnshot": "Not shot yet",
+        "markUncut": "Not cut yet"
     },
     "edit": {
         "title": "Edit post",
@@ -147,7 +155,13 @@
         "stopped": "{song} is out of rotation.",
         "stoppedBack": "{song} is out of rotation. It comes back on {day} with {release}.",
         "stopsOn": "{song} leaves the rotation on {day}.",
-        "kept": "{song} stays in rotation."
+        "kept": "{song} stays in rotation.",
+        "progress": {
+            "unshot": "Marked {kind} as not shot.",
+            "shot": "Marked {kind} as shot.",
+            "cut": "Marked {kind} as cut."
+        },
+        "shootDone": "Marked 1 video as shot. | Marked {n} videos as shot."
     },
     "platform": {
         "instagram": "Instagram Reels",
@@ -170,5 +184,12 @@
     "rhythm": {
         "every": "Every day | Every {n} days"
     },
-    "video": "Video"
+    "video": "Video",
+    "shoot": {
+        "title": "Next shoot",
+        "lede": "The next video to shoot. | The next {n} videos to shoot.",
+        "first": "The first one goes out {day}.",
+        "mark": "Mark as shot",
+        "count": "{n} × {video}"
+    }
 }

@@ -244,7 +244,14 @@ describe('restore at the next start (B5)', () => {
 
     it('B7 restores an export made before Publishing into the latest schema, with default settings and no posts', async () => {
         const first = boot();
-        await first.data('configure-publishing', { everyDays: 4, dayBefore: 0, releaseDay: 1, dayAfter: 0, platforms: ['tiktok'] });
+        await first.data('configure-publishing', {
+            everyDays: 4,
+            dayBefore: 0,
+            releaseDay: 1,
+            dayAfter: 0,
+            platforms: ['tiktok'],
+            shootBatch: 20,
+        });
         first.close();
         app = null;
         pointTo(join(EXPORT_FIXTURES, 'v1.json'));
@@ -258,6 +265,7 @@ describe('restore at the next start (B5)', () => {
             releaseDay: 3,
             dayAfter: 1,
             platforms: ['instagram', 'tiktok', 'youtube_shorts'],
+            shootBatch: 20,
         });
         expect(second.kernel.database.all('SELECT * FROM posts')).toEqual([]);
         const custom = second.kernel.database.all<{ position: number }>('SELECT position FROM plan_steps WHERE template_key IS NULL');
@@ -282,12 +290,19 @@ describe('restore at the next start (B5)', () => {
         expect(tables(again)['stat_imports']).toEqual([]);
         expect(tables(again)['clips']).toEqual([]);
         expect(tables(again)['promotion_marks']).toEqual(original['promotion_marks']);
-        expect(tables(again)['posts']).toEqual(original['posts']);
+        expect(tables(again)['posts']).toEqual(
+            (original['posts'] as Record<string, unknown>[]).map((row) => ({ ...row, shot_at: null, cut_at: null })),
+        );
         for (const table of ['contributors', 'song_writers', 'song_credits']) {
             expect(tables(again)[table], table).toEqual([]);
         }
         expect(tables(again)['preferences']).toEqual(
-            (original['preferences'] as Record<string, unknown>[]).map((row) => ({ ...row, artist_name: null, label_name: null })),
+            (original['preferences'] as Record<string, unknown>[]).map((row) => ({
+                ...row,
+                artist_name: null,
+                label_name: null,
+                shoot_batch: 20,
+            })),
         );
     });
 

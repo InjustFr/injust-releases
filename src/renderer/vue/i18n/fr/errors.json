@@ -105,7 +105,7 @@
     },
     "preferences": {
         "invalid_platforms": "Choisis au moins une plateforme, chacune une seule fois.",
-        "cadence_out_of_range": "Choisis un rythme entre tous les jours et tous les 7 jours, et 0 à 3 vidéos par jour de la semaine de sortie."
+        "cadence_out_of_range": "Choisis un rythme entre tous les jours et tous les 7 jours, 0 à 3 vidéos par jour de la semaine de sortie, et 1 à 60 vidéos par tournage."
     },
     "tasks": {
         "feed_unwritable": "Impossible d’écrire le fichier de tâches dans le dossier de données. Vérifie le disque, puis réactive le partage.",

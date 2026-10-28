@@ -194,6 +194,8 @@ export function buildWorld(options: WorldOptions = {}): World {
             notes: spec.notes ?? null,
             status: spec.status,
             completedAt: spec.status === WorkStatus.Done || spec.status === WorkStatus.Skipped ? at(spec.day) : null,
+            shotAt: null,
+            cutAt: null,
             createdAt: created,
             updatedAt: created,
         });

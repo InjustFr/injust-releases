@@ -15,6 +15,7 @@ const SHIPPED: Readonly<Record<string, string>> = {
     '0007_footage.sql': 'c486e3dfbdda47d3f10a5a43576233299dcc52190c041641f13eaa52f67c4938',
     '0008_task_targets.sql': '7a01150e1a0ace963e93700defb02c474dff7f7ab479a8560712bada16d6ebac',
     '0009_posts_without_kind.sql': '628ca952de548f0d5e16670eb139bfbd1baece5a7414790416cfa492039502a7',
+    '0010_video_steps.sql': '7c0cee991a7a52984fd3c2fd50e42b70c84b2410d1f9cf47bef67fdf030a0f79',
 };
 
 describe('shipped migrations', () => {

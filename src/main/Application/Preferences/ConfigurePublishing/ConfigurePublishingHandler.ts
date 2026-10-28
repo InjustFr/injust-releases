@@ -23,6 +23,7 @@ export class ConfigurePublishingHandler {
                     command.releaseDay,
                     command.dayAfter,
                     PostPlatforms.of(command.platforms),
+                    command.shootBatch,
                 ),
             );
             this.preferences.save(preferences);

@@ -1,7 +1,15 @@
 import type { RequestOf } from '../../../contract/channels';
-import type { DayString, PostView, WorkStatus } from '../../../contract/views';
+import type { DayString, PostView, VideoProgress, WorkStatus } from '../../../contract/views';
 
-type UndoChannel = 'reset-post' | 'edit-post' | 'delete-post' | 'add-post' | 'start-promotion' | 'stop-promotion' | 'set-step-status';
+type UndoChannel =
+    | 'reset-post'
+    | 'edit-post'
+    | 'delete-post'
+    | 'add-post'
+    | 'start-promotion'
+    | 'stop-promotion'
+    | 'set-step-status'
+    | 'set-video-progress';
 
 export type UndoCommand = { [C in UndoChannel]: { channel: C; request: RequestOf<C> } }[UndoChannel];
 
@@ -52,6 +60,10 @@ export function undoStart(songId: string, on: DayString): UndoCommand {
 
 export function undoStepTick(stepId: string, previous: WorkStatus): UndoCommand {
     return { channel: 'set-step-status', request: { stepId, status: previous } };
+}
+
+export function undoProgress(keys: readonly string[], previous: VideoProgress): UndoCommand {
+    return { channel: 'set-video-progress', request: { keys: [...keys], progress: previous } };
 }
 
 export function addedKey(before: readonly PostView[], after: readonly PostView[]): string | null {

@@ -139,12 +139,17 @@
     "tasks": {
         "tag": {
             "studio": "Studio",
-            "posts": "Publications"
+            "posts": "Publications",
+            "shoot": "Tournage",
+            "cut": "Montage"
         },
         "title": {
             "stage": "{stage} : {song}",
             "post": "{kind} : {song}",
-            "postAlone": "{kind}"
+            "postAlone": "{kind}",
+            "shoot": "Tourner {n} vidéos",
+            "shootOne": "Tourner 1 vidéo",
+            "cut": "Monter : {video}"
         },
         "block": {
             "due": "{release}, pour le {day} ({offset}).",
@@ -161,7 +166,10 @@
             "clips": "Clips : {names}.",
             "clipReady": "{n} clip de {song} prêt.",
             "clipsReady": "{n} clips de {song} prêts.",
-            "noneLeft": "Plus de clip de {song}."
+            "noneLeft": "Plus de clip de {song}.",
+            "shootSong": "{n} × {video}",
+            "shootFirst": "La première sort le {day}.",
+            "cut": "Elle sort le {day}."
         },
         "platform": {
             "instagram": "Instagram Reels",

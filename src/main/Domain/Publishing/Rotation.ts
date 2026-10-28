@@ -50,7 +50,12 @@ export class Rotation {
         const active = this.songs.filter((song) => this.facts.isActive(song.id(), day));
         const rest = active.filter((song) => !this.songsToday.has(song.id()));
         const pool = rest.length > 0 ? rest : active;
-        return pool.map((song) => this.candidate(song, day)).sort(compareCandidates)[0]?.song.id() ?? null;
+        return (
+            pool
+                .map((song) => this.candidate(song, day))
+                .sort(compareCandidates)[0]
+                ?.song.id() ?? null
+        );
     }
 
     private enter(day: Day): void {

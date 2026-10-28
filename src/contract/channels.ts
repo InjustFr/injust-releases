@@ -43,6 +43,7 @@ import type {
     StatsView,
     TaskTargetName,
     Tone,
+    VideoProgress,
     WorkStatus,
 } from './views';
 
@@ -149,6 +150,10 @@ export const ROW_MENU_IDS = [
     'skip-post',
     'reopen-post',
     'post-in-progress',
+    'mark-shot',
+    'mark-cut',
+    'mark-unshot',
+    'mark-uncut',
     'back-to-plan',
     'delete-post',
     'open-in-publishing',
@@ -307,6 +312,7 @@ export interface ChannelMap {
     'start-promotion': { request: { songId: string; on: DayString }; response: PublishingView };
     'stop-promotion': { request: { songId: string; on: DayString }; response: PublishingView };
     'set-post-status': { request: { key: string; status: WorkStatus }; response: PublishingView };
+    'set-video-progress': { request: { keys: string[]; progress: VideoProgress }; response: PublishingView };
     'edit-post': {
         request: {
             key: string;
@@ -335,7 +341,7 @@ export interface ChannelMap {
     'delete-post': { request: { key: string }; response: PublishingView };
     'reset-post': { request: { key: string }; response: PublishingView };
     'configure-publishing': {
-        request: { everyDays: number; dayBefore: number; releaseDay: number; dayAfter: number; platforms: Platform[] };
+        request: { everyDays: number; dayBefore: number; releaseDay: number; dayAfter: number; platforms: Platform[]; shootBatch: number };
         response: SettingsView;
     };
     'configure-task-sharing': {
@@ -486,6 +492,7 @@ export const CHANNELS = {
     'start-promotion': 'command',
     'stop-promotion': 'command',
     'set-post-status': 'command',
+    'set-video-progress': 'command',
     'edit-post': 'command',
     'move-post': 'command',
     'add-post': 'command',

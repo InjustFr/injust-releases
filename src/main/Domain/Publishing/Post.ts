@@ -9,6 +9,7 @@ import { PostDayOutOfRange } from './Exception/PostDayOutOfRange';
 import { PostKey } from './PostKey';
 import type { PostKind } from './PostKind';
 import { POST_DAY_RANGE, POST_NOTES_MAX, POST_TITLE_MAX } from './PublishingConstants';
+import { VideoProgress } from './VideoProgress';
 
 export interface PostData {
     id: Id<'Post'>;
@@ -21,6 +22,8 @@ export interface PostData {
     notes: string | null;
     status: WorkStatus;
     completedAt: Instant | null;
+    shotAt: Instant | null;
+    cutAt: Instant | null;
     createdAt: Instant;
     updatedAt: Instant;
 }
@@ -71,6 +74,8 @@ export class Post {
             notes: null,
             status: WorkStatus.Todo,
             completedAt: null,
+            shotAt: null,
+            cutAt: null,
             createdAt: now,
             updatedAt: now,
         });
@@ -86,6 +91,8 @@ export class Post {
             ...fields,
             status,
             completedAt: WorkStatuses.isClosed(status) ? now : null,
+            shotAt: null,
+            cutAt: null,
             createdAt: now,
             updatedAt: now,
         });
@@ -143,6 +150,21 @@ export class Post {
         return this.data.completedAt;
     }
 
+    shotAt(): Instant | null {
+        return this.data.shotAt;
+    }
+
+    cutAt(): Instant | null {
+        return this.data.cutAt;
+    }
+
+    progress(): VideoProgress {
+        if (this.data.cutAt !== null) {
+            return VideoProgress.Cut;
+        }
+        return this.data.shotAt === null ? VideoProgress.Unshot : VideoProgress.Shot;
+    }
+
     createdAt(): Instant {
         return this.data.createdAt;
     }
@@ -168,6 +190,15 @@ export class Post {
             return this;
         }
         return new Post({ ...this.data, status, completedAt: WorkStatuses.isClosed(status) ? now : null, updatedAt: now });
+    }
+
+    withProgress(progress: VideoProgress, now: Instant): Post {
+        if (progress === this.progress()) {
+            return this;
+        }
+        const shotAt = progress === VideoProgress.Unshot ? null : (this.data.shotAt ?? now);
+        const cutAt = progress === VideoProgress.Cut ? (this.data.cutAt ?? now) : null;
+        return new Post({ ...this.data, shotAt, cutAt, updatedAt: now });
     }
 
     edited(raw: PostContent, now: Instant): Post {

@@ -10,6 +10,7 @@ import {
     lastTicked,
     PLATFORMS,
     postFirstOn,
+    shootBatchChoices,
     togglePlatform,
     WEEK_POSTS_CHOICES,
     withChange,
@@ -44,6 +45,13 @@ const everyOptions = computed<SelectOption<string>[]>(() =>
 const countOptions = computed<SelectOption<string>[]>(() =>
     WEEK_POSTS_CHOICES.map((n) => ({ value: String(n), label: t('settings.publishing.count', { n }, n) })),
 );
+const shootOptions = computed<SelectOption<string>[]>(() =>
+    shootBatchChoices(current.value.shootBatch).map((n) => ({ value: String(n), label: t('settings.publishing.shootCount', { n }, n) })),
+);
+const shoot = computed({
+    get: () => String(current.value.shootBatch),
+    set: (value: string) => void save(withChange(current.value, 'shootBatch', Number(value))),
+});
 const firstOptions = computed<SelectOption<string>[]>(() =>
     current.value.platforms.map((platform) => ({ value: platform, label: t(`publishing.platform.${platform}`) })),
 );
@@ -122,6 +130,10 @@ onMounted(() => {
             <div class="settings-publishing__field">
                 <span class="settings-publishing__term">{{ t('settings.publishing.first') }}</span>
                 <BaseSelect v-model="first" :options="firstOptions" :label="t('settings.publishing.first')" data-test="first" />
+            </div>
+            <div class="settings-publishing__field">
+                <span class="settings-publishing__term">{{ t('settings.publishing.shoot') }}</span>
+                <BaseSelect v-model="shoot" :options="shootOptions" :label="t('settings.publishing.shoot')" data-test="shoot" />
             </div>
             <p class="settings-publishing__notes">{{ t('settings.publishing.help') }}</p>
         </div>

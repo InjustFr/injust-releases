@@ -120,9 +120,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             title: 'Video: Darkest Memories',
         });
         expect(today?.block.split('\n')[0]).toBe('Instagram Reels first, then TikTok and YouTube Shorts.');
-        expect(file.open.every((item) => item.id.startsWith('step:') || item.id.startsWith('stage:') || item.id.startsWith('post:'))).toBe(
-            true,
-        );
+        expect(file.open.every((item) => /^(step|stage|post|shoot|cut):/u.test(item.id))).toBe(true);
         expect(file.open.some((item) => item.id.startsWith('post:s:'))).toBe(false);
         expect(
             file.open
@@ -210,6 +208,44 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             expect(feed().closed.map((item) => item.id)).toEqual(
                 expect.arrayContaining([`step:${cover.id}`, 'post:r:2027-07-03']) as unknown,
             );
+        });
+
+        it('V14 shares the next shoot and the cut of each shot video, and applies their ticks and unticks', async () => {
+            await app.kernel.handlers.publishTaskFeed.attempt();
+            const shoot = feed().open.find((item) => item.id.startsWith('shoot:'));
+            expect(shoot).toMatchObject({ id: 'shoot:r:2027-07-01', kind: 'post', due: '2027-07-01', tags: ['Shoot'] });
+            const size = Number(/^Shoot (\d+) videos$/u.exec(shoot?.title ?? '')?.[1] ?? 0);
+            expect(size).toBeGreaterThan(1);
+            expect(shoot?.block.split('\n')).toEqual(expect.arrayContaining(['The first one goes out Thu 1 Jul.']) as unknown);
+            expect(feed().open.some((item) => item.id.startsWith('cut:'))).toBe(false);
+
+            writeJournal([{ seq: 1, item: 'shoot:r:2027-07-01', type: 'done', at: '2027-07-01T06:30:00.000Z' }]);
+            expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
+            const shotAt = (at: string): unknown => app.kernel.database.get('SELECT count(*) AS n FROM posts WHERE shot_at = :at', { at });
+            expect(shotAt('2027-07-01T06:30:00.000Z')).toEqual({ n: size });
+            await app.kernel.handlers.publishTaskFeed.attempt();
+            expect(feed().open.find((item) => item.id === 'cut:r:2027-07-01')).toMatchObject({
+                kind: 'post',
+                due: '2027-07-01',
+                tags: ['Cut'],
+                title: 'Cut: Darkest Memories',
+            });
+            expect(feed().open.some((item) => item.id === 'shoot:r:2027-07-01')).toBe(false);
+            expect(feed().closed).toContainEqual({ id: 'shoot:r:2027-07-01', status: 'done', at: '2027-07-01T06:30:00.000Z' });
+
+            writeJournal([{ seq: 2, item: 'cut:r:2027-07-01', type: 'done', at: '2027-07-01T06:45:00.000Z' }]);
+            expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
+            await app.kernel.handlers.publishTaskFeed.attempt();
+            expect(feed().open.some((item) => item.id === 'cut:r:2027-07-01')).toBe(false);
+            expect(feed().closed).toContainEqual({ id: 'cut:r:2027-07-01', status: 'done', at: '2027-07-01T06:45:00.000Z' });
+
+            writeJournal([{ seq: 3, item: 'shoot:r:2027-07-01', type: 'reopened', at: '2027-07-01T06:50:00.000Z' }]);
+            expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
+            expect(shotAt('2027-07-01T06:30:00.000Z')).toEqual({ n: 1 });
+            expect(app.kernel.database.get('SELECT slot, cut_at FROM posts WHERE shot_at IS NOT NULL')).toEqual({
+                slot: 'r:2027-07-01',
+                cut_at: '2027-07-01T06:45:00.000Z',
+            });
         });
 
         it('applies exactly once across a restart, restarts the count with a new epoch and ignores another instance', async () => {

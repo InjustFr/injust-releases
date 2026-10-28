@@ -12,7 +12,7 @@ import { newRelease, planOf } from '../../../support/ReleaseFixtures';
 import { newSong } from '../../../support/SongFixtures';
 
 const settings = (before: number, day: number, after: number): PublishingSettings =>
-    PublishingSettings.of(2, before, day, after, PostPlatforms.defaults());
+    PublishingSettings.of(2, before, day, after, PostPlatforms.defaults(), 20);
 
 const [songA, songB, songC, songD] = [newSong('A'), newSong('B'), newSong('C'), newSong('D')] as const;
 const songs: readonly Song[] = [songA, songB, songC, songD];

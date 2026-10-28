@@ -105,7 +105,7 @@
     },
     "preferences": {
         "invalid_platforms": "Choose at least one platform, each once.",
-        "cadence_out_of_range": "Choose a rhythm between every day and every 7 days, and 0 to 3 videos per release-week day."
+        "cadence_out_of_range": "Choose a rhythm between every day and every 7 days, 0 to 3 videos per release-week day, and 1 to 60 videos per shoot."
     },
     "tasks": {
         "feed_unwritable": "Can’t write the task file in the data folder. Check the disk, then switch sharing on again.",

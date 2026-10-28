@@ -38,6 +38,19 @@ describe('TaskItemId (T3)', () => {
         }
         expect(() => TaskItemId.post(PostKey.step(idOf<'PlanStep'>(STEP)))).toThrow(RangeError);
     });
+
+    it('shares the shoot and the cut of a video as their own items, sent as posts', () => {
+        const cut = TaskItemId.parse('cut:r:2027-07-03');
+        expect([cut?.toString(), cut?.kind(), cut?.wireKind()]).toEqual(['cut:r:2027-07-03', TaskItemKind.Cut, TaskItemKind.Post]);
+        const shoot = TaskItemId.shoot(PostKey.rhythm(Day.of('2027-07-03')));
+        expect([shoot.toString(), TaskItemId.parse(shoot.toString())?.kind(), shoot.wireKind()]).toEqual([
+            'shoot:r:2027-07-03',
+            TaskItemKind.Shoot,
+            TaskItemKind.Post,
+        ]);
+        expect(TaskItemId.parse(`cut:s:${STEP}`)).toBeNull();
+        expect(() => TaskItemId.cut(PostKey.step(idOf<'PlanStep'>(STEP)))).toThrow(RangeError);
+    });
 });
 
 describe('journal events (T5, T6)', () => {

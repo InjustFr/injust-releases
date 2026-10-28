@@ -10,7 +10,8 @@ import type { PostRow } from './Rows';
 import { RowValues } from './RowValues';
 import type { SqliteDatabase } from './SqliteDatabase';
 
-const POST_SELECT = 'SELECT id, slot, day, moved, song_id, kind, title, notes, status, completed_at, created_at, updated_at FROM posts';
+const POST_SELECT =
+    'SELECT id, slot, day, moved, song_id, kind, title, notes, status, completed_at, shot_at, cut_at, created_at, updated_at FROM posts';
 
 const postOf = (row: PostRow): Post =>
     Post.restore({
@@ -24,6 +25,8 @@ const postOf = (row: PostRow): Post =>
         notes: row.notes,
         status: RowValues.workStatus(row.status),
         completedAt: RowValues.instantOrNull(row.completed_at),
+        shotAt: RowValues.instantOrNull(row.shot_at),
+        cutAt: RowValues.instantOrNull(row.cut_at),
         createdAt: Instant.of(row.created_at),
         updatedAt: Instant.of(row.updated_at),
     });
@@ -46,8 +49,8 @@ export class SqlitePostRepository implements PostRepository {
 
     add(post: Post): void {
         this.database.run(
-            `INSERT INTO posts (id, slot, day, moved, song_id, kind, title, notes, status, completed_at, created_at, updated_at)
-                VALUES (:id, :slot, :day, :moved, :songId, :kind, :title, :notes, :status, :completedAt, :createdAt, :updatedAt)`,
+            `INSERT INTO posts (id, slot, day, moved, song_id, kind, title, notes, status, completed_at, shot_at, cut_at, created_at, updated_at)
+                VALUES (:id, :slot, :day, :moved, :songId, :kind, :title, :notes, :status, :completedAt, :shotAt, :cutAt, :createdAt, :updatedAt)`,
             this.params(post),
         );
     }
@@ -55,7 +58,8 @@ export class SqlitePostRepository implements PostRepository {
     save(post: Post): void {
         this.database.run(
             `UPDATE posts SET slot = :slot, day = :day, moved = :moved, song_id = :songId, kind = :kind, title = :title, notes = :notes,
-                status = :status, completed_at = :completedAt, created_at = :createdAt, updated_at = :updatedAt WHERE id = :id`,
+                status = :status, completed_at = :completedAt, shot_at = :shotAt, cut_at = :cutAt, created_at = :createdAt, updated_at = :updatedAt
+                WHERE id = :id`,
             this.params(post),
         );
     }
@@ -81,6 +85,8 @@ export class SqlitePostRepository implements PostRepository {
             notes: data.notes,
             status: data.status,
             completedAt: data.completedAt?.toString() ?? null,
+            shotAt: data.shotAt?.toString() ?? null,
+            cutAt: data.cutAt?.toString() ?? null,
             createdAt: data.createdAt.toString(),
             updatedAt: data.updatedAt.toString(),
         };

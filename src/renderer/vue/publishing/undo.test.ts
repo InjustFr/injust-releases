@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { postView } from '../testing/fixtures';
-import { addedKey, undoAdd, undoDelete, undoPostChange, undoStart, undoStepTick, undoStop } from './undo';
+import { addedKey, undoAdd, undoDelete, undoPostChange, undoProgress, undoStart, undoStepTick, undoStop } from './undo';
 
 describe('undo of publishing actions (§9.1)', () => {
     it('resets a generated post that had no record, and restores an existing record field by field', () => {
@@ -41,5 +41,12 @@ describe('undo of publishing actions (§9.1)', () => {
         const added = postView({ key: '01J0000000000000000000000B', origin: 'added' });
         expect(addedKey([postView()], [postView(), added])).toBe('01J0000000000000000000000B');
         expect(addedKey([postView()], [postView()])).toBeNull();
+    });
+
+    it('puts videos back to their previous shoot or cut step in one command', () => {
+        expect(undoProgress(['r:2027-07-01', 'r:2027-07-03'], 'unshot')).toEqual({
+            channel: 'set-video-progress',
+            request: { keys: ['r:2027-07-01', 'r:2027-07-03'], progress: 'unshot' },
+        });
     });
 });

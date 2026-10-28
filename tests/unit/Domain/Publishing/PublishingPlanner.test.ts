@@ -19,7 +19,7 @@ import { buildWorld, type World, type WorldOptions } from '../../../support/Publ
 
 const day = (iso: string): Day => Day.of(iso);
 const settings = (every: number, before = 1, on = 3, after = 1): PublishingSettings =>
-    PublishingSettings.of(every, before, on, after, PostPlatforms.defaults());
+    PublishingSettings.of(every, before, on, after, PostPlatforms.defaults(), 20);
 
 const plan = (world: World, input: Partial<PlannerInput> = {}) => PublishingPlanner.plan({ ...world.input, ...input });
 

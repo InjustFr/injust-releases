@@ -4,6 +4,7 @@ import { PostDayOutOfRange } from '../../../../src/main/Domain/Publishing/Except
 import { Post } from '../../../../src/main/Domain/Publishing/Post';
 import { PostKey } from '../../../../src/main/Domain/Publishing/PostKey';
 import { PostKind } from '../../../../src/main/Domain/Publishing/PostKind';
+import { VideoProgress } from '../../../../src/main/Domain/Publishing/VideoProgress';
 import { Day } from '../../../../src/main/Domain/Shared/Day';
 import type { Id } from '../../../../src/main/Domain/Shared/Id';
 import { Instant } from '../../../../src/main/Domain/Shared/Instant';
@@ -19,6 +20,26 @@ const day = (iso: string): Day => Day.of(iso);
 
 const countdown = (): Post =>
     Post.fromSlot(id(1), PostKey.week(RELEASE, -1, 0), { day: day('2027-07-29'), songId: SONG, kind: PostKind.Countdown }, NOW);
+
+describe('Post shot and cut (V14)', () => {
+    it('is shot, then cut; cutting shoots it too, and going back clears only what follows', () => {
+        const post = countdown();
+        expect(post.progress()).toBe(VideoProgress.Unshot);
+        const shot = post.withProgress(VideoProgress.Shot, NOW);
+        expect([shot.progress(), shot.shotAt()?.toString(), shot.cutAt()]).toEqual([VideoProgress.Shot, NOW.toString(), null]);
+        const cut = shot.withProgress(VideoProgress.Cut, LATER);
+        expect([cut.progress(), cut.shotAt()?.toString(), cut.cutAt()?.toString()]).toEqual([
+            VideoProgress.Cut,
+            NOW.toString(),
+            LATER.toString(),
+        ]);
+        expect(cut.withProgress(VideoProgress.Shot, LATER).shotAt()?.toString()).toBe(NOW.toString());
+        expect(cut.withProgress(VideoProgress.Unshot, LATER).progress()).toBe(VideoProgress.Unshot);
+        const cutAtOnce = post.withProgress(VideoProgress.Cut, LATER);
+        expect([cutAtOnce.shotAt()?.toString(), cutAtOnce.cutAt()?.toString()]).toEqual([LATER.toString(), LATER.toString()]);
+        expect(cut.withProgress(VideoProgress.Cut, NOW)).toBe(cut);
+    });
+});
 
 describe('Post (V8)', () => {
     it('records a generated post with its planned day, song and kind, then changes status in place', () => {

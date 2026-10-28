@@ -7,6 +7,7 @@ import { WorkStatuses, type WorkStatus } from '../Shared/WorkStatus';
 import type { Post } from './Post';
 import type { PostKey } from './PostKey';
 import type { PostKind } from './PostKind';
+import type { VideoProgress } from './VideoProgress';
 import { PostOrigin } from './PostOrigin';
 import type { WeekMoment } from './WeekMoment';
 
@@ -23,6 +24,7 @@ export interface PlannedPost {
     readonly step: PlanStep | null;
     readonly status: WorkStatus;
     readonly completedAt: Instant | null;
+    readonly progress: VideoProgress;
     readonly record: Post | null;
     readonly moved: boolean;
     readonly plannedDay: Day | null;

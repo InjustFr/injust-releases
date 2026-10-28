@@ -28,7 +28,11 @@
         "published": "Publiée le {day}",
         "footageVideo": "Du tournage vidéo, le {day}.",
         "footagePost": "Du tournage d’après-sortie, le {day}.",
-        "inReleaseWeek": "Elle tombe dans la semaine de sortie de {release} : déplace-la pour garder cette semaine à {release}."
+        "inReleaseWeek": "Elle tombe dans la semaine de sortie de {release} : déplace-la pour garder cette semaine à {release}.",
+        "progress": {
+            "shot": "Tournée, à monter.",
+            "cut": "Montée, prête à publier."
+        }
     },
     "rotation": {
         "title": "En rotation",
@@ -93,7 +97,11 @@
         "reset": "Revenir au plan",
         "delete": "Supprimer la publication…",
         "openInPlan": "Ouvrir dans le plan",
-        "openInPublishing": "Ouvrir dans Publications"
+        "openInPublishing": "Ouvrir dans Publications",
+        "markShot": "Marquer comme tournée",
+        "markCut": "Marquer comme montée",
+        "markUnshot": "Pas encore tournée",
+        "markUncut": "Pas encore montée"
     },
     "edit": {
         "title": "Modifier la publication",
@@ -147,7 +155,13 @@
         "stopped": "{song} n’est plus en rotation.",
         "stoppedBack": "{song} n’est plus en rotation. Il revient le {day} avec {release}.",
         "stopsOn": "{song} quitte la rotation le {day}.",
-        "kept": "{song} reste en rotation."
+        "kept": "{song} reste en rotation.",
+        "progress": {
+            "unshot": "{kind} marquée comme pas tournée.",
+            "shot": "{kind} marquée comme tournée.",
+            "cut": "{kind} marquée comme montée."
+        },
+        "shootDone": "1 vidéo marquée comme tournée. | {n} vidéos marquées comme tournées."
     },
     "platform": {
         "instagram": "Instagram Reels",
@@ -170,5 +184,12 @@
     "rhythm": {
         "every": "Tous les jours | Tous les {n} jours"
     },
-    "video": "Vidéo"
+    "video": "Vidéo",
+    "shoot": {
+        "title": "Prochain tournage",
+        "lede": "La prochaine vidéo à tourner. | Les {n} prochaines vidéos à tourner.",
+        "first": "La première sort le {day}.",
+        "mark": "Marquer comme tourné",
+        "count": "{n} × {video}"
+    }
 }

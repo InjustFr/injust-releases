@@ -6,7 +6,7 @@ test('Settings › Publishing saves each control at once and never empties the p
     const section = page.getByRole('region', { name: 'Publishing' });
     await expect(section).toBeVisible();
 
-    await section.getByRole('combobox', { name: 'Videos' }).click();
+    await section.getByRole('combobox', { name: 'Videos', exact: true }).click();
     await page.getByRole('option', { name: 'Every 3 days' }).click();
     await expect(toast(page, 'Publishing settings saved.')).toBeVisible();
     expect((await call(page, 'show-settings', {})).publishing.everyDays).toBe(3);

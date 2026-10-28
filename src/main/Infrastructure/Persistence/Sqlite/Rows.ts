@@ -11,6 +11,7 @@ export interface PreferencesRow {
     posts_release_day: number;
     posts_day_after: number;
     post_platforms: string;
+    shoot_batch: number;
     artist_name: string | null;
     label_name: string | null;
 }
@@ -34,6 +35,8 @@ export interface PostRow {
     notes: string | null;
     status: string;
     completed_at: string | null;
+    shot_at: string | null;
+    cut_at: string | null;
     created_at: string;
     updated_at: string;
 }

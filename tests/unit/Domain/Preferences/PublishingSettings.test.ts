@@ -23,7 +23,7 @@ describe('PublishingSettings (A5)', () => {
         [2, 1, -1, 1],
         [2, 1, 3, 1.5],
     ])('refuses every %i days with %i, %i, %i posts', (every, before, on, after) => {
-        expect(() => PublishingSettings.of(every, before, on, after, PostPlatforms.defaults())).toThrow(CadenceOutOfRange);
+        expect(() => PublishingSettings.of(every, before, on, after, PostPlatforms.defaults(), 20)).toThrow(CadenceOutOfRange);
     });
 
     it('keeps the platforms in order, the first being where a video goes first', () => {

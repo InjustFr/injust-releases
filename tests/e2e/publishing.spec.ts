@@ -168,7 +168,7 @@ test('rescheduling the single moves its release week and its posting steps, and 
 
         await openPage(page, '#/settings');
         const section = page.getByRole('region', { name: 'Publishing' });
-        await section.getByRole('combobox', { name: 'Videos' }).click();
+        await section.getByRole('combobox', { name: 'Videos', exact: true }).click();
         await page.getByRole('option', { name: 'Every 3 days' }).click();
         await expect(toast(page, 'Publishing settings saved.')).toBeVisible();
         const rhythm = (await call(page, 'show-publishing', {})).posts
@@ -196,5 +196,29 @@ test('a posting step past its deadline stays on Publishing, in red with its days
         await line(page, key).getByRole('checkbox').click();
         await expect(toast(page, 'Marked Cover reveal as published.')).toBeVisible();
         await expect(row(page, key)).toHaveCount(0);
+    });
+});
+
+test('the next shoot is marked shot in one go, then a video is cut, each with Undo (V14)', async () => {
+    test.setTimeout(90_000);
+    await journey(async (page) => {
+        await openPage(page, '#/publishing');
+        const shoot = page.locator('[data-next-shoot]');
+        await expect(shoot).toContainText(/^The next \d+ videos to shoot\. The first one goes out Thu 1 Jul\./u);
+        const keys = (await call(page, 'show-publishing', {})).nextShoot?.keys ?? [];
+        expect(keys.length).toBeGreaterThan(1);
+        const shot = `Marked ${String(keys.length)} videos as shot.`;
+        await shoot.getByRole('button', { name: 'Mark as shot' }).click();
+        await toast(page, shot).getByRole('button', { name: 'Undo' }).click();
+        await expect.poll(async () => (await call(page, 'show-publishing', {})).nextShoot?.keys).toEqual(keys);
+
+        await shoot.getByRole('button', { name: 'Mark as shot' }).click();
+        await expect(toast(page, shot)).toBeVisible();
+        await expect(row(page, 'r:2027-07-01').locator('[data-video-progress]')).toHaveText('Shot, to cut.');
+        await row(page, 'r:2027-07-01').getByRole('button', { name: 'More actions' }).click();
+        await page.getByRole('menuitem', { name: 'Mark as cut' }).click();
+        await expect(row(page, 'r:2027-07-01').locator('[data-video-progress]')).toHaveText('Cut, ready to post.');
+        await toast(page, 'Marked Video as cut.').getByRole('button', { name: 'Undo' }).click();
+        await expect.poll(async () => (await post(page, 'r:2027-07-01'))?.progress).toBe('shot');
     });
 });

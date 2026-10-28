@@ -1,4 +1,5 @@
 import type {
+    NextShootView,
     PostView,
     PromotedSongView,
     PublishingSettingsView,
@@ -19,6 +20,7 @@ import { PostKey } from '../../Domain/Publishing/PostKey';
 import { PostOrigin } from '../../Domain/Publishing/PostOrigin';
 import { PromotionPhases } from '../../Domain/Publishing/PromotionPhases';
 import { PromotionState, type PromotionStatus } from '../../Domain/Publishing/PromotionTimeline';
+import { ShootBatch } from '../../Domain/Publishing/ShootBatch';
 import { HORIZON_DAYS, MISSED_SHOWN_DAYS, RECENTLY_OUT_DAYS } from '../../Domain/Publishing/PublishingConstants';
 import type { PublishingPlan } from '../../Domain/Publishing/PublishingPlan';
 import { StepPosts } from '../../Domain/Publishing/StepPosts';
@@ -63,6 +65,7 @@ export function settingsView(settings: PublishingSettings): PublishingSettingsVi
         releaseDay: settings.releaseDay,
         dayAfter: settings.dayAfter,
         platforms: [...settings.platforms.all()],
+        shootBatch: settings.shootBatch,
     };
 }
 
@@ -99,6 +102,7 @@ export class PublishingViews {
             step: step === null || release === null ? null : { id: step.id(), templateKey: step.key() ?? '', releaseId: release.id() },
             status: planned.status,
             completedAt: planned.completedAt?.toString() ?? null,
+            progress: planned.progress,
             missed: PlannedPosts.isMissed(planned, this.today),
             late: PlannedPosts.isLate(planned, this.today),
             moved: planned.moved,
@@ -215,7 +219,24 @@ export class PublishingViews {
                 .filter((view) => view.state === PromotionState.Stopped && view.backOn === null)
                 .sort((a, b) => compareRaw(dayOrNull(b.stoppedOn), dayOrNull(a.stoppedOn)) || byTitle(a, b)),
             shoots: this.shoots(horizon, releases),
+            nextShoot: this.nextShoot(),
             releaseDays: this.releaseDays(horizon),
+        };
+    }
+
+    private nextShoot(): NextShootView | null {
+        const batch = ShootBatch.next(this.plan.posts, this.today, this.index.publishingSettings.shootBatch);
+        const first = batch[0];
+        if (first === undefined) {
+            return null;
+        }
+        return {
+            keys: batch.map((planned) => planned.key.toString()),
+            day: first.day.toString(),
+            videos: ShootBatch.bySong(batch).map((group) => {
+                const song = group.songId === null ? null : this.songOrNull(group.songId);
+                return { song: song === null ? null : songRef(song), title: group.title, count: group.count };
+            }),
         };
     }
 

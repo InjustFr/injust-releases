@@ -4,4 +4,5 @@ export interface ConfigurePublishing {
     readonly releaseDay: number;
     readonly dayAfter: number;
     readonly platforms: readonly string[];
+    readonly shootBatch: number;
 }

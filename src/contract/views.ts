@@ -7,6 +7,7 @@ export type Appearance = 'system' | 'light' | 'dark';
 export type ReleaseType = 'single' | 'ep' | 'album';
 export type Tone = 'berry' | 'honey' | 'moss' | 'fjord' | 'heather' | 'blossom' | 'lichen' | 'rust';
 export type WorkStatus = 'todo' | 'in_progress' | 'done' | 'skipped';
+export type VideoProgress = 'unshot' | 'shot' | 'cut';
 export type FileKind =
     'folder' | 'logic_project' | 'voice_memo' | 'demo' | 'mix' | 'master' | 'stems' | 'artwork' | 'visual' | 'lyrics' | 'notes' | 'other';
 export type FileType =
@@ -135,6 +136,7 @@ export interface PublishingSettingsView {
     releaseDay: number;
     dayAfter: number;
     platforms: Platform[];
+    shootBatch: number;
 }
 
 export interface ReleaseRefView {
@@ -443,6 +445,7 @@ export interface PostView {
     step: { id: string; templateKey: string; releaseId: string } | null;
     status: WorkStatus;
     completedAt: InstantString | null;
+    progress: VideoProgress;
     missed: boolean;
     late: boolean;
     moved: boolean;
@@ -494,7 +497,14 @@ export interface PublishingView {
     songs: PromotedSongView[];
     stopped: PromotedSongView[];
     shoots: ShootView[];
+    nextShoot: NextShootView | null;
     releaseDays: { day: DayString; releases: ReleaseRefView[] }[];
+}
+
+export interface NextShootView {
+    keys: string[];
+    day: DayString;
+    videos: { song: SongRefView | null; title: string | null; count: number }[];
 }
 
 export interface LibraryRootView {

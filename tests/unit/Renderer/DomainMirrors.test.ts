@@ -134,11 +134,20 @@ describe('renderer mirrors of domain rules', () => {
 
     it('the publishing settings ranges and platforms match the domain (A5)', () => {
         expect([...settings.PLATFORMS]).toEqual([...DOMAIN_PLATFORMS]);
-        expect([settings.EVERY_DAYS_MIN, settings.EVERY_DAYS_MAX, settings.WEEK_POSTS_MIN, settings.WEEK_POSTS_MAX]).toEqual([
+        expect([
+            settings.EVERY_DAYS_MIN,
+            settings.EVERY_DAYS_MAX,
+            settings.WEEK_POSTS_MIN,
+            settings.WEEK_POSTS_MAX,
+            settings.SHOOT_BATCH_MIN,
+            settings.SHOOT_BATCH_MAX,
+        ]).toEqual([
             domainSettings.EVERY_DAYS_MIN,
             domainSettings.EVERY_DAYS_MAX,
             domainSettings.WEEK_POSTS_MIN,
             domainSettings.WEEK_POSTS_MAX,
+            domainSettings.SHOOT_BATCH_MIN,
+            domainSettings.SHOOT_BATCH_MAX,
         ]);
     });
 

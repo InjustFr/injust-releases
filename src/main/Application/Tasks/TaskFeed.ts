@@ -11,6 +11,8 @@ import { PostKey } from '../../Domain/Publishing/PostKey';
 import { PostOrigin } from '../../Domain/Publishing/PostOrigin';
 import { HORIZON_DAYS } from '../../Domain/Publishing/PublishingConstants';
 import type { PublishingPlan } from '../../Domain/Publishing/PublishingPlan';
+import { ShootBatch } from '../../Domain/Publishing/ShootBatch';
+import { VideoProgress } from '../../Domain/Publishing/VideoProgress';
 import type { Day } from '../../Domain/Shared/Day';
 import type { Instant } from '../../Domain/Shared/Instant';
 import { WorkStatus, WorkStatuses } from '../../Domain/Shared/WorkStatus';
@@ -87,9 +89,21 @@ export class TaskFeed {
                 push(TaskItemId.stage(stage.id()), stage.status(), stage.completedAt());
             }
         }
+        const shoots = new Set<number>();
         for (const planned of this.plan().posts) {
-            if (planned.origin !== PostOrigin.Step) {
-                push(TaskItemId.post(planned.key), planned.status, planned.completedAt);
+            if (planned.origin === PostOrigin.Step) {
+                continue;
+            }
+            push(TaskItemId.post(planned.key), planned.status, planned.completedAt);
+            const shotAt = planned.record?.shotAt() ?? null;
+            if (shotAt === null) {
+                continue;
+            }
+            const cutAt = planned.record?.cutAt() ?? null;
+            push(TaskItemId.cut(planned.key), cutAt === null ? planned.status : WorkStatus.Done, cutAt ?? planned.completedAt);
+            if (!shoots.has(shotAt.epochMs())) {
+                shoots.add(shotAt.epochMs());
+                push(TaskItemId.shoot(planned.key), WorkStatus.Done, shotAt);
             }
         }
         return closed.sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
@@ -116,7 +130,7 @@ export class TaskFeed {
         const tags = [...draft.tags];
         return {
             id: draft.id.toString(),
-            kind: draft.id.kind(),
+            kind: draft.id.wireKind(),
             rev: this.digest.short(JSON.stringify([draft.title, due, tags, block])),
             title: draft.title,
             due,
@@ -140,6 +154,14 @@ export class TaskFeed {
         const kind = planned.title ?? this.kindName(planned);
         const song = planned.songId === null ? null : this.context.index.findSong(planned.songId);
         return song === null ? this.text(TaskText.TitlePostAlone, { kind }) : this.text(TaskText.TitlePost, { kind, song: song.title() });
+    }
+
+    videoName(planned: PlannedPost): string {
+        const song = planned.songId === null ? null : this.context.index.findSong(planned.songId);
+        if (planned.title !== null || song === null) {
+            return planned.title ?? this.kindName(planned);
+        }
+        return planned.kind === null ? song.title() : `${this.kindName(planned)}, ${song.title()}`;
     }
 
     private kindName(planned: PlannedPost): string {
@@ -254,21 +276,58 @@ export class TaskFeed {
 
     private posts(): Draft[] {
         const { today } = this.context;
-        return this.plan()
+        const drafts = this.plan()
             .between(today, today.plus(HORIZON_DAYS))
             .filter((planned) => planned.origin !== PostOrigin.Step && WorkStatuses.isOpen(planned.status))
-            .map((planned) => ({
-                id: TaskItemId.post(planned.key),
-                title: this.postTitle(planned),
-                due: planned.day,
-                tags: [this.text(TaskText.TagPosts)],
-                lines: [
-                    this.platformsLine(),
-                    planned.kind === null ? '' : this.titles.postKind(this.context.language, planned.kind).how,
-                    planned.notes ?? '',
-                    this.clipLine(planned),
-                ],
-            }));
+            .flatMap((planned): Draft[] => {
+                const post: Draft = {
+                    id: TaskItemId.post(planned.key),
+                    title: this.postTitle(planned),
+                    due: planned.day,
+                    tags: [this.text(TaskText.TagPosts)],
+                    lines: [
+                        this.platformsLine(),
+                        planned.kind === null ? '' : this.titles.postKind(this.context.language, planned.kind).how,
+                        planned.notes ?? '',
+                        this.clipLine(planned),
+                    ],
+                };
+                if (planned.progress !== VideoProgress.Shot) {
+                    return [post];
+                }
+                const cut: Draft = {
+                    id: TaskItemId.cut(planned.key),
+                    title: this.text(TaskText.TitleCut, { video: this.videoName(planned) }),
+                    due: planned.day,
+                    tags: [this.text(TaskText.TagCut)],
+                    lines: [this.text(TaskText.BlockCut, { day: this.day(planned.day) }), planned.notes ?? '', this.clipLine(planned)],
+                };
+                return [cut, post];
+            });
+        const shoot = this.shoot();
+        return shoot === null ? drafts : [shoot, ...drafts];
+    }
+
+    private shoot(): Draft | null {
+        const { index, today } = this.context;
+        const batch = ShootBatch.next(this.plan().posts, today, index.publishingSettings.shootBatch);
+        const first = batch[0];
+        if (first === undefined) {
+            return null;
+        }
+        return {
+            id: TaskItemId.shoot(first.key),
+            title: batch.length === 1 ? this.text(TaskText.TitleShootOne) : this.text(TaskText.TitleShoot, { n: batch.length }),
+            due: first.day,
+            tags: [this.text(TaskText.TagShoot)],
+            lines: [
+                ...ShootBatch.bySong(batch).map((group) => {
+                    const song = group.songId === null ? null : index.findSong(group.songId);
+                    return this.text(TaskText.BlockShootSong, { n: group.count, video: song?.title() ?? group.title ?? '' });
+                }),
+                this.text(TaskText.BlockShootFirst, { day: this.day(first.day) }),
+            ],
+        };
     }
 
     private clipLine(planned: PlannedPost): string {

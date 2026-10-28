@@ -24,6 +24,7 @@ import { RhythmGrid, type Absorber } from './RhythmGrid';
 import { Rotation } from './Rotation';
 import type { SongPromotion } from './SongPromotion';
 import { StepPosts, type StepPost } from './StepPosts';
+import { VideoProgress } from './VideoProgress';
 import type { WeekMoment } from './WeekMoment';
 
 export interface PlannerInput {
@@ -193,19 +194,16 @@ export const PublishingPlanner = {
         const inReleaseWeekOf = (post: StepPost): Release | null =>
             weekReleases.find((other) => other.id() !== post.release.id() && ReleaseWeek.isQuietFor(other, post.day)) ?? null;
 
-        const rotation = new Rotation(
-            input.songs,
-            {
-                isActive,
-                activeSince: (songId, day) => timelines.get(songId)?.activeSince(day) ?? null,
-                phaseOf,
-                newest: (songId) =>
-                    releasesOf(songId).reduce<Day | null>((max, release) => {
-                        const releaseOn = release.releaseOn();
-                        return releaseOn !== null && (max === null || releaseOn.isAfter(max)) ? releaseOn : max;
-                    }, null),
-            },
-        );
+        const rotation = new Rotation(input.songs, {
+            isActive,
+            activeSince: (songId, day) => timelines.get(songId)?.activeSince(day) ?? null,
+            phaseOf,
+            newest: (songId) =>
+                releasesOf(songId).reduce<Day | null>((max, release) => {
+                    const releaseOn = release.releaseOn();
+                    return releaseOn !== null && (max === null || releaseOn.isAfter(max)) ? releaseOn : max;
+                }, null),
+        });
 
         const posts: PlannedPost[] = [];
         const emit = (draft: PostDraft): void => {
@@ -278,6 +276,7 @@ export const PublishingPlanner = {
                         step,
                         status: step.status(),
                         completedAt: step.completedAt(),
+                        progress: VideoProgress.Unshot,
                         record: null,
                         moved: false,
                         plannedDay: null,
@@ -303,6 +302,7 @@ export const PublishingPlanner = {
                     step: null,
                     status: WorkStatus.Todo,
                     completedAt: null,
+                    progress: VideoProgress.Unshot,
                     record: null,
                     moved: false,
                     plannedDay: null,
@@ -358,6 +358,7 @@ function fromRecord(record: Post, place: RecordPlace): PostDraft {
         step: null,
         status: record.status(),
         completedAt: WorkStatuses.isClosed(record.status()) ? completedAt : null,
+        progress: record.progress(),
         record,
         moved: record.isMoved(),
         plannedDay: place.plannedDay,

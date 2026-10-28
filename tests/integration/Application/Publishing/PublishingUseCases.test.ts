@@ -49,6 +49,7 @@ describe('Publishing use cases', () => {
                 releaseDay: 3,
                 dayAfter: 1,
                 platforms: ['instagram', 'tiktok', 'youtube_shorts'],
+                shootBatch: 20,
             });
             expect(view.missed).toEqual([]);
             const today = post(view, 'r:2027-07-01');
@@ -170,6 +171,35 @@ describe('Publishing use cases', () => {
         });
     });
 
+    describe('set-video-progress (V14)', () => {
+        it('marks the next shoot shot in one command, cuts a video, and goes back', async () => {
+            const before = await app.data('show-publishing', {});
+            const shoot = before.nextShoot;
+            const keys = shoot?.keys ?? [];
+            expect([keys.length, keys[0], shoot?.day]).toEqual([20, 'r:2027-07-01', '2027-07-01']);
+            expect(shoot?.videos.reduce((sum, video) => sum + video.count, 0)).toBe(20);
+            const shot = await app.data('set-video-progress', { keys, progress: 'shot' });
+            expect(post(shot, 'r:2027-07-01')).toMatchObject({ progress: 'shot', recorded: true, song: { id: dm }, kind: null });
+            expect(shot.nextShoot?.keys.some((key) => keys.includes(key))).toBe(false);
+            expect(
+                app.kernel.database.all('SELECT count(DISTINCT shot_at) AS at, count(*) AS n FROM posts WHERE shot_at IS NOT NULL'),
+            ).toEqual([{ at: 1, n: 20 }]);
+            const cut = await app.data('set-video-progress', { keys: ['r:2027-07-01'], progress: 'cut' });
+            expect(post(cut, 'r:2027-07-01').progress).toBe('cut');
+            const back = await app.data('set-video-progress', { keys, progress: 'unshot' });
+            expect(post(back, 'r:2027-07-01').progress).toBe('unshot');
+            expect(back.nextShoot?.keys).toEqual(keys);
+        });
+
+        it('refuses a posting-step key and a post the plan does not generate', async () => {
+            const step = (await studio.planStep(single, 'cover_reveal')).id;
+            expect((await app.invoke('set-video-progress', { keys: [`s:${step}`], progress: 'shot' })).ok).toBe(false);
+            expect(await app.invoke('set-video-progress', { keys: ['r:2027-07-02'], progress: 'shot' })).toEqual(
+                failure('shared.not_found.post', { id: 'r:2027-07-02' }),
+            );
+        });
+    });
+
     describe('edit-post, move-post, reset-post (V8)', () => {
         it('edits a generated post into a record, then sends it back to the plan', async () => {
             const edited = await app.data('edit-post', {
@@ -255,7 +285,14 @@ describe('Publishing use cases', () => {
 
         it('deletes a record the plan no longer generates', async () => {
             await app.data('set-post-status', { key: 'r:2027-07-03', status: 'in_progress' });
-            await app.data('configure-publishing', { everyDays: 3, dayBefore: 1, releaseDay: 3, dayAfter: 1, platforms: ['instagram'] });
+            await app.data('configure-publishing', {
+                everyDays: 3,
+                dayBefore: 1,
+                releaseDay: 3,
+                dayAfter: 1,
+                platforms: ['instagram'],
+                shootBatch: 20,
+            });
             const view = await app.data('show-publishing', {});
             expect(post(view, 'r:2027-07-03')).toMatchObject({ outOfPlan: true, deletable: true, resettable: false });
             const deleted = await app.data('delete-post', { key: 'r:2027-07-03' });
@@ -271,6 +308,7 @@ describe('Publishing use cases', () => {
                 releaseDay: 2,
                 dayAfter: 0,
                 platforms: ['tiktok', 'instagram'],
+                shootBatch: 12,
             });
             expect(settings.publishing).toEqual({
                 everyDays: 3,
@@ -278,6 +316,7 @@ describe('Publishing use cases', () => {
                 releaseDay: 2,
                 dayAfter: 0,
                 platforms: ['tiktok', 'instagram'],
+                shootBatch: 12,
             });
             const view = await app.data('show-publishing', {});
             expect(view.posts.filter((candidate) => candidate.origin === 'week').map((candidate) => candidate.moment)).toEqual([
@@ -285,11 +324,19 @@ describe('Publishing use cases', () => {
                 'evening',
             ]);
             expect((await app.data('show-settings', {})).publishing.everyDays).toBe(3);
+            expect(view.nextShoot?.keys).toHaveLength(12);
         });
 
         it('refuses duplicate or missing platforms and counts out of range', async () => {
             expect(
-                await app.invoke('configure-publishing', { everyDays: 2, dayBefore: 1, releaseDay: 3, dayAfter: 1, platforms: [] }),
+                await app.invoke('configure-publishing', {
+                    everyDays: 2,
+                    dayBefore: 1,
+                    releaseDay: 3,
+                    dayAfter: 1,
+                    platforms: [],
+                    shootBatch: 20,
+                }),
             ).toEqual(failure('preferences.invalid_platforms'));
             expect(
                 await app.invoke('configure-publishing', {
@@ -298,6 +345,7 @@ describe('Publishing use cases', () => {
                     releaseDay: 3,
                     dayAfter: 1,
                     platforms: ['tiktok', 'tiktok'],
+                    shootBatch: 20,
                 }),
             ).toEqual(failure('preferences.invalid_platforms'));
             expect(
@@ -308,6 +356,19 @@ describe('Publishing use cases', () => {
                         releaseDay: 3,
                         dayAfter: 1,
                         platforms: ['tiktok'],
+                        shootBatch: 20,
+                    })
+                ).ok,
+            ).toBe(false);
+            expect(
+                (
+                    await app.invoke('configure-publishing', {
+                        everyDays: 2,
+                        dayBefore: 1,
+                        releaseDay: 3,
+                        dayAfter: 1,
+                        platforms: ['tiktok'],
+                        shootBatch: 61,
                     })
                 ).ok,
             ).toBe(false);

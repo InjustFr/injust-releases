@@ -8,10 +8,15 @@ import type { StageKey } from '../../Domain/Studio/StageKey';
 export const TaskText = {
     TagStudio: 'tag.studio',
     TagPosts: 'tag.posts',
+    TagShoot: 'tag.shoot',
+    TagCut: 'tag.cut',
     TitleStage: 'title.stage',
     TitlePost: 'title.post',
     TitlePostAlone: 'title.postAlone',
     NameVideo: 'name.video',
+    TitleShoot: 'title.shoot',
+    TitleShootOne: 'title.shootOne',
+    TitleCut: 'title.cut',
     BlockDue: 'block.due',
     BlockDueAlone: 'block.dueAlone',
     BlockNeededBy: 'block.neededBy',
@@ -27,6 +32,9 @@ export const TaskText = {
     BlockClipReady: 'block.clipReady',
     BlockClipsReady: 'block.clipsReady',
     BlockNoneLeft: 'block.noneLeft',
+    BlockShootSong: 'block.shootSong',
+    BlockShootFirst: 'block.shootFirst',
+    BlockCut: 'block.cut',
     PluginFile: 'pluginFile',
 } as const;
 export type TaskText = (typeof TaskText)[keyof typeof TaskText];

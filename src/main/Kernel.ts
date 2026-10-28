@@ -57,6 +57,7 @@ import { EditPostHandler } from './Application/Publishing/EditPost/EditPostHandl
 import { MovePostHandler } from './Application/Publishing/MovePost/MovePostHandler';
 import { ResetPostHandler } from './Application/Publishing/ResetPost/ResetPostHandler';
 import { SetPostStatusHandler } from './Application/Publishing/SetPostStatus/SetPostStatusHandler';
+import { SetVideoProgressHandler } from './Application/Publishing/SetVideoProgress/SetVideoProgressHandler';
 import { ShowPublishingHandler } from './Application/Publishing/ShowPublishing/ShowPublishingHandler';
 import { StartPromotionHandler } from './Application/Publishing/StartPromotion/StartPromotionHandler';
 import { StopPromotionHandler } from './Application/Publishing/StopPromotion/StopPromotionHandler';
@@ -69,6 +70,7 @@ import { editPostChannel } from './Presentation/Ipc/Publishing/EditPostChannel';
 import { movePostChannel } from './Presentation/Ipc/Publishing/MovePostChannel';
 import { resetPostChannel } from './Presentation/Ipc/Publishing/ResetPostChannel';
 import { setPostStatusChannel } from './Presentation/Ipc/Publishing/SetPostStatusChannel';
+import { setVideoProgressChannel } from './Presentation/Ipc/Publishing/SetVideoProgressChannel';
 import { showPublishingChannel } from './Presentation/Ipc/Publishing/ShowPublishingChannel';
 import { startPromotionChannel } from './Presentation/Ipc/Publishing/StartPromotionChannel';
 import { stopPromotionChannel } from './Presentation/Ipc/Publishing/StopPromotionChannel';
@@ -401,6 +403,7 @@ export interface KernelHandlers {
     startPromotion: StartPromotionHandler;
     stopPromotion: StopPromotionHandler;
     setPostStatus: SetPostStatusHandler;
+    setVideoProgress: SetVideoProgressHandler;
     editPost: EditPostHandler;
     movePost: MovePostHandler;
     addPost: AddPostHandler;
@@ -689,6 +692,7 @@ export class Kernel {
             startPromotion: new StartPromotionHandler(catalog, promotions, transaction, today, showPublishing),
             stopPromotion: new StopPromotionHandler(catalog, promotions, transaction, today, showPublishing),
             setPostStatus: new SetPostStatusHandler(catalog, posts, transaction, today, showPublishing),
+            setVideoProgress: new SetVideoProgressHandler(catalog, posts, transaction, today, showPublishing),
             editPost: new EditPostHandler(catalog, posts, transaction, today, showPublishing),
             movePost: new MovePostHandler(catalog, posts, transaction, today, showPublishing),
             addPost: new AddPostHandler(songs, posts, transaction, today, showPublishing, catalog, clips),
@@ -810,6 +814,7 @@ export class Kernel {
             startPromotionChannel(handlers.startPromotion),
             stopPromotionChannel(handlers.stopPromotion),
             setPostStatusChannel(handlers.setPostStatus),
+            setVideoProgressChannel(handlers.setVideoProgress),
             editPostChannel(handlers.editPost),
             movePostChannel(handlers.movePost),
             addPostChannel(handlers.addPost),

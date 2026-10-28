@@ -18,7 +18,8 @@ export class SqlitePreferencesRepository implements PreferencesRepository {
     get(): Preferences {
         const row = this.database.get<PreferencesRow>(
             `SELECT language, appearance, backup_enabled, backup_folder, last_backup_at, last_backup_error, onboarded_at,
-                post_every_days, posts_day_before, posts_release_day, posts_day_after, post_platforms, artist_name, label_name FROM preferences WHERE id = 1`,
+                post_every_days, posts_day_before, posts_release_day, posts_day_after, post_platforms, shoot_batch, artist_name, label_name
+                FROM preferences WHERE id = 1`,
         );
         if (row === undefined) {
             throw new Error('The preferences row is missing.');
@@ -36,6 +37,7 @@ export class SqlitePreferencesRepository implements PreferencesRepository {
                 row.posts_release_day,
                 row.posts_day_after,
                 PostPlatforms.of(row.post_platforms.split(',')),
+                row.shoot_batch,
             ),
             artist: ArtistIdentity.of(row.artist_name, row.label_name),
         });
@@ -47,7 +49,7 @@ export class SqlitePreferencesRepository implements PreferencesRepository {
             `UPDATE preferences SET language = :language, appearance = :appearance, backup_enabled = :backupEnabled, backup_folder = :backupFolder,
                 last_backup_at = :lastBackupAt, last_backup_error = :lastBackupError, onboarded_at = :onboardedAt,
                 post_every_days = :everyDays, posts_day_before = :dayBefore, posts_release_day = :releaseDay, posts_day_after = :dayAfter,
-                post_platforms = :platforms, artist_name = :artistName, label_name = :labelName WHERE id = 1`,
+                post_platforms = :platforms, shoot_batch = :shootBatch, artist_name = :artistName, label_name = :labelName WHERE id = 1`,
             {
                 language: state.language,
                 appearance: state.appearance,
@@ -61,6 +63,7 @@ export class SqlitePreferencesRepository implements PreferencesRepository {
                 releaseDay: state.publishing.releaseDay,
                 dayAfter: state.publishing.dayAfter,
                 platforms: state.publishing.platforms.toString(),
+                shootBatch: state.publishing.shootBatch,
                 artistName: state.artist.name,
                 labelName: state.artist.label,
             },
