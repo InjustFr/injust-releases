@@ -43,6 +43,10 @@ export function useClipActions() {
         api.act('reveal-linked-file', { linkId }).catch(fail);
     }
 
+    function quickLook(linkId: string): void {
+        api.act('quick-look-linked-file', { linkId }).catch(fail);
+    }
+
     async function tag(clip: ClipView, songId: string | null, kind: PostKind | null): Promise<void> {
         await api.change('tag-clip', { linkId: clip.link.id, songId, kind });
         toast.success(t('footage.toast.tagged', { name: nameOf(clip) }), undoAction(undoTag(clip)));
@@ -93,5 +97,5 @@ export function useClipActions() {
         }
     }
 
-    return { nameOf, open, reveal, tag, pick, unpick, unpickLink, setPostClips, markUsed, markUnused, run, undoAction, fail };
+    return { nameOf, open, reveal, quickLook, tag, pick, unpick, unpickLink, setPostClips, markUsed, markUnused, run, undoAction, fail };
 }

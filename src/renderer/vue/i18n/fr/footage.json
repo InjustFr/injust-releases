@@ -53,7 +53,8 @@
         "unpickNamed": "Retirer {name}",
         "markUsed": "Marquer comme utilisé…",
         "markUnused": "Marquer comme inutilisé",
-        "importClips": "Importer des clips…"
+        "importClips": "Importer des clips…",
+        "quickLook": "Coup d’œil"
     },
     "tag": {
         "title": "Étiqueter {name}",
@@ -172,7 +173,8 @@
         "group": "Rushs",
         "open": "Ouvrir le clip dans son app",
         "tag": "Étiqueter le clip",
-        "pick": "Le choisir pour une publication"
+        "pick": "Le choisir pour une publication",
+        "quickLook": "Jeter un coup d’œil au clip"
     },
     "batch": {
         "videos": "1 vidéo. Publiées : {posted}, montées : {cut}, à monter : {toCut}. | {n} vidéos. Publiées : {posted}, montées : {cut}, à monter : {toCut}.",

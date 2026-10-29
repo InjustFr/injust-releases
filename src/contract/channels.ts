@@ -175,6 +175,7 @@ export const ROW_MENU_IDS = [
     'pick-clip',
     'unpick-clip',
     'open-clip',
+    'quick-look',
     'tag-clip',
     'mark-clip-used',
     'mark-clip-unused',
@@ -297,6 +298,7 @@ export interface ChannelMap {
     'accept-link-suggestions': { request: { items: AcceptedSuggestionRequest[] }; response: LinkReportView };
     'open-linked-file': { request: { linkId: string }; response: null };
     'reveal-linked-file': { request: { linkId: string }; response: null };
+    'quick-look-linked-file': { request: { linkId: string }; response: null };
     'show-library-root': { request: { id: string }; response: null };
     'choose-paths': { request: { purpose: ChoosePathsPurpose }; response: DialogResultView };
     'open-external': { request: { url: string }; response: null };
@@ -479,6 +481,7 @@ export const CHANNELS = {
     'accept-link-suggestions': 'command',
     'open-linked-file': 'action',
     'reveal-linked-file': 'action',
+    'quick-look-linked-file': 'action',
     'show-library-root': 'action',
     'choose-paths': 'action',
     'open-external': 'action',

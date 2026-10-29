@@ -38,6 +38,7 @@ export class FakeDialogs implements Dialogs {
 export class FakeShell implements Shell {
     readonly opened: string[] = [];
     readonly revealed: string[] = [];
+    readonly looked: string[] = [];
     readonly urls: string[] = [];
     openError = '';
 
@@ -48,6 +49,10 @@ export class FakeShell implements Shell {
 
     reveal(path: string): void {
         this.revealed.push(path);
+    }
+
+    quickLook(path: string): void {
+        this.looked.push(path);
     }
 
     openUrl(url: string): Promise<void> {

@@ -89,6 +89,14 @@ const menu = computed<MenuEntry[]>(() => {
         entries.push(
             { id: 'open-clip', label: t('common.openDefault'), keys: '↩', run: openClip },
             {
+                id: 'quick-look',
+                label: t('footage.menu.quickLook'),
+                keys: '␣',
+                run: () => {
+                    actions.quickLook(clip.link.id);
+                },
+            },
+            {
                 id: 'show-in-finder',
                 label: t('common.showInFinder'),
                 run: () => {
@@ -149,6 +157,11 @@ function onKeydown(event: KeyboardEvent): void {
     if (key === 'Enter') {
         event.preventDefault();
         openClip();
+    } else if (key === ' ') {
+        event.preventDefault();
+        if (!props.clip.link.missing) {
+            actions.quickLook(props.clip.link.id);
+        }
     } else if (key === 't') {
         event.preventDefault();
         dialogs.tag(props.clip);

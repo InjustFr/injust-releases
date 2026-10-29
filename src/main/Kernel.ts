@@ -301,6 +301,7 @@ import { setPageContextChannel } from './Presentation/Ipc/Shell/SetPageContextCh
 import { openLicencesChannel } from './Presentation/Ipc/Shell/OpenLicencesChannel';
 import { openLinkedFileChannel } from './Presentation/Ipc/Shell/OpenLinkedFileChannel';
 import { revealLinkedFileChannel } from './Presentation/Ipc/Shell/RevealLinkedFileChannel';
+import { quickLookLinkedFileChannel } from './Presentation/Ipc/Shell/QuickLookLinkedFileChannel';
 import { addStageChannel } from './Presentation/Ipc/Studio/AddStageChannel';
 import { chooseFinalMasterChannel } from './Presentation/Ipc/Studio/ChooseFinalMasterChannel';
 import { completeSongStagesChannel } from './Presentation/Ipc/Studio/CompleteSongStagesChannel';
@@ -810,6 +811,7 @@ export class Kernel {
             acceptLinkSuggestionsChannel(handlers.acceptLinkSuggestions),
             openLinkedFileChannel(handlers.resolveLinkedFile, native.shell),
             revealLinkedFileChannel(handlers.resolveLinkedFile, native.shell),
+            quickLookLinkedFileChannel(handlers.resolveLinkedFile, native.shell),
             choosePathsChannel(native.dialogs),
             openExternalChannel(native.shell),
             openDataFolderChannel(native.shell, config.userDataDir),

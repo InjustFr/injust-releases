@@ -38,7 +38,7 @@ describe('keyboard shortcuts sheet', () => {
     });
 
     it('lists the footage keys in their own group and the three Publishing tabs', () => {
-        expect(SHORTCUTS.footage.map((shortcut) => shortcut.keys.map((keys) => keys.join('')).join(' '))).toEqual(['↩', 't', 'p']);
+        expect(SHORTCUTS.footage.map((shortcut) => shortcut.keys.map((keys) => keys.join('')).join(' '))).toEqual(['↩', 'Space', 't', 'p']);
         expect(SHORTCUTS.stats[0]?.keys.map((keys) => keys.join(''))).toEqual(['⌘⌥1', '⌘⌥2', '⌘⌥3']);
     });
 

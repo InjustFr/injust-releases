@@ -82,6 +82,7 @@ export const SHORTCUTS: Readonly<Record<ShortcutGroup, readonly Shortcut[]>> = {
     ],
     footage: [
         { keys: [['↩']], label: 'footage.shortcuts.open' },
+        { keys: [['Space']], label: 'footage.shortcuts.quickLook' },
         { keys: [['t']], label: 'footage.shortcuts.tag' },
         { keys: [['p']], label: 'footage.shortcuts.pick' },
     ],

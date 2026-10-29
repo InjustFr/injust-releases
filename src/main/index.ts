@@ -112,7 +112,7 @@ if (!app.requestSingleInstanceLock()) {
 function boot(): void {
     const logger = new FileLogger(join(userDataDir, 'logs'));
     const clock = env.now === null ? new SystemClock() : new OffsetClock(env.now);
-    const shell = new ElectronShell();
+    const shell = new ElectronShell(currentWindow);
     const appearance = new ElectronAppearance(currentWindow);
     const systemLanguages = (): readonly string[] => env.systemLanguages ?? app.getPreferredSystemLanguages();
     let language = EffectiveLanguage.of(null, systemLanguages());

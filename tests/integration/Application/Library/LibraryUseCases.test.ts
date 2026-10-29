@@ -605,7 +605,7 @@ describe('Library use cases', () => {
         });
     });
 
-    describe('open-linked-file and reveal-linked-file', () => {
+    describe('open-linked-file, reveal-linked-file and quick-look-linked-file', () => {
         it('opens allowlisted types with the default app or Logic, and only shows the others in Finder (F10)', async () => {
             const song = await studio.createSong('Break Me');
             const release = await studio.createRelease('Darkest Memories', 'single');
@@ -636,6 +636,8 @@ describe('Library use cases', () => {
             }
             expect(app.native.shell.opened).toHaveLength(3);
             expect(app.native.shell.revealed).toEqual([tool.absolutePath, command.absolutePath]);
+            expect(await app.invoke('quick-look-linked-file', { linkId: tool.id })).toEqual({ ok: true, data: null });
+            expect(app.native.shell.looked).toEqual([tool.absolutePath]);
         });
 
         it('opens Markdown inside a vault in Obsidian only when Obsidian is installed', async () => {
@@ -711,6 +713,8 @@ describe('Library use cases', () => {
             const missing = { ok: false, error: { type: 'file.not_found_on_disk', params: { name: 'Gone.wav' }, violations: [] } };
             expect(await app.invoke('open-linked-file', { linkId: lost.id })).toEqual(missing);
             expect(await app.invoke('reveal-linked-file', { linkId: lost.id })).toEqual(missing);
+            expect(await app.invoke('quick-look-linked-file', { linkId: lost.id })).toEqual(missing);
+            expect(app.native.shell.looked).toEqual([]);
             app.native.shell.openError = 'No application knows how to open this file.';
             expect(await app.invoke('open-linked-file', { linkId: wav.id })).toEqual({
                 ok: false,

@@ -53,7 +53,8 @@
         "unpickNamed": "Unpick {name}",
         "markUsed": "Mark as used…",
         "markUnused": "Mark as unused",
-        "importClips": "Import clips…"
+        "importClips": "Import clips…",
+        "quickLook": "Quick Look"
     },
     "tag": {
         "title": "Tag {name}",
@@ -172,7 +173,8 @@
         "group": "Footage",
         "open": "Open the clip in its app",
         "tag": "Tag the clip",
-        "pick": "Pick it for a post"
+        "pick": "Pick it for a post",
+        "quickLook": "Quick Look at the clip"
     },
     "batch": {
         "videos": "1 video: {posted} posted, {cut} cut, {toCut} to cut. | {n} videos: {posted} posted, {cut} cut, {toCut} to cut.",
