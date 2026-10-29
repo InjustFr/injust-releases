@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ClipImportRowView } from '../../../contract/views';
-import { fileName, importFiles, initialChoice, libraryRows, newRows } from './importRows';
+import { fileName, importFiles, initialChoice, libraryRows, newRows, tagTicked } from './importRows';
 
 const row = (path: string, over: Partial<ClipImportRowView> = {}): ClipImportRowView => ({
     path,
@@ -29,6 +29,18 @@ describe('clip import sheet (J4, J5)', () => {
         choice.selected.delete('a.mov');
         choice.tags.set('day 2/b.mov', { songId: 'nge', kind: 'vocal_take' });
         expect(importFiles(rows, choice)).toEqual([{ path: 'day 2/b.mov', songId: 'nge', kind: 'vocal_take' }]);
+    });
+
+    it('sets a song or a kind on every ticked file at once, and leaves the others', () => {
+        const choice = initialChoice(rows);
+        choice.selected.delete('a.mov');
+        const sung = tagTicked(choice, 'songId', 'nge');
+        expect([sung.tags.get('a.mov'), sung.tags.get('day 2/b.mov')]).toEqual([
+            { songId: 'snh', kind: 'guitar_playthrough' },
+            { songId: 'nge', kind: null },
+        ]);
+        expect(tagTicked(sung, 'kind', 'performance').tags.get('day 2/b.mov')).toEqual({ songId: 'nge', kind: 'performance' });
+        expect(choice.tags.get('day 2/b.mov')).toEqual({ songId: null, kind: null });
     });
 
     it('names a file by its last segment', () => {

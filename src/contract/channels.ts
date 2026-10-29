@@ -401,11 +401,11 @@ export interface ChannelMap {
         response: ClipImportReportView;
     };
     'undo-clip-import': { request: { linkIds: string[] }; response: null };
-    'tag-clip': { request: { linkId: string; songId: string | null; kind: PostKind | null }; response: FootageView };
+    'tag-clips': { request: { clips: { linkId: string; songId: string | null; kind: PostKind | null }[] }; response: FootageView };
     'pick-clip': { request: { linkId: string; postKey: string }; response: FootageView };
     'unpick-clip': { request: { linkId: string }; response: FootageView };
     'set-post-clips': { request: { postKey: string; linkIds: string[] }; response: FootageView };
-    'mark-clip-used': { request: { linkId: string; on: DayString | null }; response: FootageView };
+    'mark-clips-used': { request: { clips: { linkId: string; on: DayString | null }[] }; response: FootageView };
 }
 
 export interface ContributorRequest {
@@ -533,11 +533,11 @@ export const CHANNELS = {
     'preview-clip-import': 'scan',
     'import-clips': 'command',
     'undo-clip-import': 'command',
-    'tag-clip': 'command',
+    'tag-clips': 'command',
     'pick-clip': 'command',
     'unpick-clip': 'command',
     'set-post-clips': 'command',
-    'mark-clip-used': 'command',
+    'mark-clips-used': 'command',
 } as const satisfies Record<keyof ChannelMap, ChannelKind>;
 
 export type ChannelName = keyof ChannelMap;

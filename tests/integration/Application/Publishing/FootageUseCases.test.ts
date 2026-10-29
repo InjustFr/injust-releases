@@ -310,19 +310,48 @@ describe('Footage use cases (J1–J12)', () => {
         });
 
         it('J3 tags a clip, and refuses a link that is not a video, an unknown link and an unknown song', async () => {
-            const view = await app.data('tag-clip', { linkId: unsorted, songId: nge, kind: 'performance' });
+            const view = await app.data('tag-clips', { clips: [{ linkId: unsorted, songId: nge, kind: 'performance' }] });
             expect(clip(view, 'IMG_4411.MOV')).toMatchObject({ song: { id: nge }, kind: 'performance', state: 'ready' });
-            await app.data('tag-clip', { linkId: unsorted, songId: null, kind: null });
+            await app.data('tag-clips', { clips: [{ linkId: unsorted, songId: null, kind: null }] });
             expect(app.kernel.database.get('SELECT count(*) AS n FROM clips WHERE link_id = :id', { id: unsorted })).toEqual({ n: 0 });
-            expect(await app.invoke('tag-clip', { linkId: folderLink, songId: null, kind: 'performance' })).toMatchObject(
+            expect(await app.invoke('tag-clips', { clips: [{ linkId: folderLink, songId: null, kind: 'performance' }] })).toMatchObject(
                 failure('clip.not_a_video', { name: 'Shoot 1' }),
             );
-            expect(await app.invoke('tag-clip', { linkId: snh, songId: null, kind: null })).toMatchObject(
+            expect(await app.invoke('tag-clips', { clips: [{ linkId: snh, songId: null, kind: null }] })).toMatchObject(
                 failure('shared.not_found.clip', { id: snh }),
             );
-            expect(await app.invoke('tag-clip', { linkId: take1, songId: ep, kind: null })).toMatchObject(
+            expect(await app.invoke('tag-clips', { clips: [{ linkId: take1, songId: ep, kind: null }] })).toMatchObject(
                 failure('shared.not_found.song', { id: ep }),
             );
+        });
+
+        it('J3 tags several clips in one command, each with its own song and kind, and refuses them all when one is wrong', async () => {
+            const view = await app.data('tag-clips', {
+                clips: [
+                    { linkId: unsorted, songId: nge, kind: null },
+                    { linkId: perf, songId: nge, kind: 'performance' },
+                ],
+            });
+            expect([clip(view, 'IMG_4411.MOV'), clip(view, 'snh perf chorus.mov')]).toMatchObject([
+                { song: { id: nge }, kind: null },
+                { song: { id: nge }, kind: 'performance' },
+            ]);
+            expect(
+                await app.invoke('tag-clips', {
+                    clips: [
+                        { linkId: take1, songId: null, kind: null },
+                        { linkId: folderLink, songId: null, kind: null },
+                    ],
+                }),
+            ).toMatchObject(failure('clip.not_a_video', { name: 'Shoot 1' }));
+            expect(clip(await app.data('show-footage', {}), 'snh_gtr_take1.mov').song).not.toBeNull();
+            const used = await app.data('mark-clips-used', {
+                clips: [
+                    { linkId: unsorted, on: '2027-08-19' },
+                    { linkId: perf, on: '2027-08-18' },
+                ],
+            });
+            expect([clip(used, 'IMG_4411.MOV').usedOn, clip(used, 'snh perf chorus.mov').usedOn]).toEqual(['2027-08-19', '2027-08-18']);
         });
 
         it('J12 counts the stock on the posts it governs and the clips on their shoot', async () => {
@@ -395,7 +424,7 @@ describe('Footage use cases (J1–J12)', () => {
             expect(await planVideo()).toMatchObject(picked);
             expect(await nextVideo()).toMatchObject(picked);
             await app.data('unpick-clip', { linkId: perf });
-            await app.data('mark-clip-used', { linkId: perf, on: '2027-08-19' });
+            await app.data('mark-clips-used', { clips: [{ linkId: perf, on: '2027-08-19' }] });
             expect(await nextVideo()).toMatchObject({ clips: [], stockLeft: 0, clipNote: 'none_left' });
         });
 
@@ -410,17 +439,19 @@ describe('Footage use cases (J1–J12)', () => {
             await app.data('set-post-status', { key: 'r:2027-08-24', status: 'skipped' });
             view = await app.data('show-footage', {});
             expect(clip(view, 'snh_gtr_take1.mov').state).toBe('picked');
-            expect(await app.invoke('mark-clip-used', { linkId: take1, on: '2027-08-19' })).toMatchObject(
+            expect(await app.invoke('mark-clips-used', { clips: [{ linkId: take1, on: '2027-08-19' }] })).toMatchObject(
                 failure('clip.picked', { day: '2027-08-24' }),
             );
             await app.data('set-post-status', { key: 'r:2027-08-24', status: 'todo' });
-            view = await app.data('mark-clip-used', { linkId: take2, on: '2027-08-19' });
+            view = await app.data('mark-clips-used', { clips: [{ linkId: take2, on: '2027-08-19' }] });
             expect(clip(view, 'snh_gtr_take2.mov')).toMatchObject({ state: 'used', usedOn: '2027-08-19', usedByHand: true });
             expect(await app.invoke('pick-clip', { linkId: take2, postKey: 'r:2027-09-01' })).toMatchObject(
                 failure('clip.used', { day: '2027-08-19' }),
             );
-            expect(await app.invoke('mark-clip-used', { linkId: take2, on: '2027-08-21' })).toMatchObject(failure('clip.day_out_of_range'));
-            view = await app.data('mark-clip-used', { linkId: take2, on: null });
+            expect(await app.invoke('mark-clips-used', { clips: [{ linkId: take2, on: '2027-08-21' }] })).toMatchObject(
+                failure('clip.day_out_of_range'),
+            );
+            view = await app.data('mark-clips-used', { clips: [{ linkId: take2, on: null }] });
             expect(clip(view, 'snh_gtr_take2.mov').state).toBe('ready');
         });
 
@@ -454,7 +485,7 @@ describe('Footage use cases (J1–J12)', () => {
             expect((await post(key)).clips.map((ref) => ref.linkId)).toEqual([take1, take2].sort());
             await app.data('delete-post', { key });
             expect(app.kernel.database.all('SELECT link_id FROM clips WHERE post_key IS NOT NULL')).toEqual([]);
-            await app.data('mark-clip-used', { linkId: take2, on: '2027-08-19' });
+            await app.data('mark-clips-used', { clips: [{ linkId: take2, on: '2027-08-19' }] });
             expect(
                 await app.invoke('add-post', {
                     day: '2027-09-02',

@@ -5,10 +5,11 @@ import type { CatalogReader } from '../../CatalogReader';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
 import { ClipLinks } from '../ClipLinks';
+import { FootageViews } from '../FootageViews';
 import type { ShowFootageHandler } from '../ShowFootage/ShowFootageHandler';
-import type { TagClip } from './TagClip';
+import type { MarkClipsUsed } from './MarkClipsUsed';
 
-export class TagClipHandler {
+export class MarkClipsUsedHandler {
     constructor(
         private readonly reader: CatalogReader,
         private readonly clips: ClipRepository,
@@ -17,17 +18,18 @@ export class TagClipHandler {
         private readonly show: ShowFootageHandler,
     ) {}
 
-    handle(command: TagClip): Promise<FootageView> {
+    handle(command: MarkClipsUsed): Promise<FootageView> {
         const now = this.today.now();
+        const today = this.today.date();
         this.transaction.run(() => {
             const index = new CatalogIndex(this.reader.snapshot());
-            ClipLinks.video(index, command.linkId);
-            if (command.songId !== null) {
-                index.song(command.songId);
+            const footage = new FootageViews(index, index.publishing(today), today);
+            for (const use of command.clips) {
+                const { facts } = ClipLinks.video(index, use.linkId);
+                const clip = this.clips.of(use.linkId, now);
+                clip.markUsed(use.on, footage.reading(facts).post?.day ?? null, today, now);
+                this.clips.save(clip);
             }
-            const clip = this.clips.of(command.linkId, now);
-            clip.tag(command.songId, command.kind, now);
-            this.clips.save(clip);
         });
         return this.show.handle();
     }

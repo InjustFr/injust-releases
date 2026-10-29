@@ -1,12 +1,15 @@
 import type { RequestOf } from '../../../contract/channels';
 import type { ClipImportReportView, ClipView } from '../../../contract/views';
 
-type FootageUndoChannel = 'tag-clip' | 'pick-clip' | 'unpick-clip' | 'set-post-clips' | 'mark-clip-used' | 'undo-clip-import';
+type FootageUndoChannel = 'tag-clips' | 'pick-clip' | 'unpick-clip' | 'set-post-clips' | 'mark-clips-used' | 'undo-clip-import';
 
 export type FootageUndo = { [C in FootageUndoChannel]: { channel: C; request: RequestOf<C> } }[FootageUndoChannel];
 
-export function undoTag(before: Pick<ClipView, 'link' | 'song' | 'kind'>): FootageUndo {
-    return { channel: 'tag-clip', request: { linkId: before.link.id, songId: before.song?.id ?? null, kind: before.kind } };
+export function undoTag(before: readonly Pick<ClipView, 'link' | 'song' | 'kind'>[]): FootageUndo {
+    return {
+        channel: 'tag-clips',
+        request: { clips: before.map((clip) => ({ linkId: clip.link.id, songId: clip.song?.id ?? null, kind: clip.kind })) },
+    };
 }
 
 export function undoPick(before: Pick<ClipView, 'link' | 'pickedFor'>): FootageUndo {
@@ -25,8 +28,11 @@ export function undoSetPostClips(postKey: string, previous: readonly string[]): 
     return { channel: 'set-post-clips', request: { postKey, linkIds: [...previous] } };
 }
 
-export function undoMarkUsed(before: Pick<ClipView, 'link' | 'usedOn' | 'usedByHand'>): FootageUndo {
-    return { channel: 'mark-clip-used', request: { linkId: before.link.id, on: before.usedByHand ? before.usedOn : null } };
+export function undoMarkUsed(before: readonly Pick<ClipView, 'link' | 'usedOn' | 'usedByHand'>[]): FootageUndo {
+    return {
+        channel: 'mark-clips-used',
+        request: { clips: before.map((clip) => ({ linkId: clip.link.id, on: clip.usedByHand ? clip.usedOn : null })) },
+    };
 }
 
 export function undoImport(report: Pick<ClipImportReportView, 'linkIds'>): FootageUndo | null {

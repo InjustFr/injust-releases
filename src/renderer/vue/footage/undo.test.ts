@@ -8,10 +8,14 @@ describe('footage undo is one command', () => {
     const clip = clipView({ link: fileLink({ id: 'c' }) });
 
     it('tags back to the previous song and kind', () => {
-        expect(undoTag(clip)).toEqual({ channel: 'tag-clip', request: { linkId: 'c', songId: 'snh', kind: 'guitar_playthrough' } });
-        expect(undoTag({ ...clip, song: null, kind: null })).toEqual({
-            channel: 'tag-clip',
-            request: { linkId: 'c', songId: null, kind: null },
+        expect(undoTag([clip, { ...clip, link: fileLink({ id: 'd' }), song: null, kind: null }])).toEqual({
+            channel: 'tag-clips',
+            request: {
+                clips: [
+                    { linkId: 'c', songId: 'snh', kind: 'guitar_playthrough' },
+                    { linkId: 'd', songId: null, kind: null },
+                ],
+            },
         });
     });
 
@@ -27,14 +31,21 @@ describe('footage undo is one command', () => {
     });
 
     it('marks back the previous hand-set day, or none', () => {
-        expect(undoMarkUsed(clip)).toEqual({ channel: 'mark-clip-used', request: { linkId: 'c', on: null } });
-        expect(undoMarkUsed({ ...clip, usedOn: '2027-08-01', usedByHand: true })).toEqual({
-            channel: 'mark-clip-used',
-            request: { linkId: 'c', on: '2027-08-01' },
-        });
-        expect(undoMarkUsed({ ...clip, usedOn: '2027-08-21', usedByHand: false })).toEqual({
-            channel: 'mark-clip-used',
-            request: { linkId: 'c', on: null },
+        expect(
+            undoMarkUsed([
+                clip,
+                { ...clip, link: fileLink({ id: 'd' }), usedOn: '2027-08-01', usedByHand: true },
+                { ...clip, link: fileLink({ id: 'e' }), usedOn: '2027-08-21', usedByHand: false },
+            ]),
+        ).toEqual({
+            channel: 'mark-clips-used',
+            request: {
+                clips: [
+                    { linkId: 'c', on: null },
+                    { linkId: 'd', on: '2027-08-01' },
+                    { linkId: 'e', on: null },
+                ],
+            },
         });
     });
 

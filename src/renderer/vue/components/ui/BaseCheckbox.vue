@@ -3,7 +3,7 @@ import { useId } from 'vue';
 import { Check } from '@lucide/vue';
 import { CheckboxIndicator, CheckboxRoot } from 'reka-ui';
 
-withDefaults(defineProps<{ label: string; disabled?: boolean }>(), { disabled: false });
+withDefaults(defineProps<{ label: string; disabled?: boolean; hideLabel?: boolean }>(), { disabled: false, hideLabel: false });
 
 const model = defineModel<boolean>({ required: true });
 const id = useId();
@@ -17,7 +17,7 @@ const id = useId();
             /></CheckboxIndicator>
         </CheckboxRoot>
         <slot name="before" />
-        <label :for="id" class="checkbox__label">{{ label }}</label>
+        <label :for="id" :class="['checkbox__label', { 'visually-hidden': hideLabel }]">{{ label }}</label>
     </span>
 </template>
 

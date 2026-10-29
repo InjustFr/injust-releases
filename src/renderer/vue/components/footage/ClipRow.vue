@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ClipView, DayString, FileLinkView } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
+import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import RowMenu from '../ui/RowMenu.vue';
 import FileTypeTile from '../files/FileTypeTile.vue';
 import ClipFacts from './ClipFacts.vue';
@@ -16,9 +17,20 @@ import { useFootageDialogs } from '../../composables/useFootageDialogs';
 import { useLocate } from '../../composables/useLocate';
 import { useToast } from '../../composables/useToast';
 
-const props = defineProps<{ clip: ClipView; today: DayString; siblings: readonly FileLinkView[]; focusable: boolean }>();
+const props = defineProps<{ clip: ClipView; today: DayString; siblings: readonly FileLinkView[]; focusable: boolean; selected: boolean }>();
 
-const emit = defineEmits<{ focused: [] }>();
+const emit = defineEmits<{ focused: []; select: [on: boolean, range: boolean] }>();
+
+let range = false;
+
+function noteRange(event: MouseEvent): void {
+    range = event.shiftKey;
+}
+
+function select(on: boolean): void {
+    emit('select', on, range);
+    range = false;
+}
 
 const { t } = useI18n();
 const format = useDayFormat();
@@ -73,7 +85,7 @@ const primary = computed(() => {
         return {
             label: t('footage.menu.tag'),
             run: () => {
-                dialogs.tag(props.clip);
+                dialogs.tag([props.clip]);
             },
         };
     }
@@ -110,7 +122,7 @@ const menu = computed<MenuEntry[]>(() => {
         label: t('footage.menu.tag'),
         keys: 'T',
         run: () => {
-            dialogs.tag(clip);
+            dialogs.tag([clip]);
         },
     });
     entries.push({ id: 'pick-clip', label: t('footage.menu.pickFor'), keys: 'P', run: pickFor });
@@ -118,13 +130,13 @@ const menu = computed<MenuEntry[]>(() => {
         entries.push({ id: 'unpick-clip', label: t('footage.menu.unpick'), run: () => void actions.unpick(clip) });
     }
     if (clip.usedByHand) {
-        entries.push({ id: 'mark-clip-unused', label: t('footage.menu.markUnused'), run: () => void actions.markUnused(clip) });
+        entries.push({ id: 'mark-clip-unused', label: t('footage.menu.markUnused'), run: () => void actions.markUnused([clip]) });
     } else if (clip.pickedFor === null) {
         entries.push({
             id: 'mark-clip-used',
             label: t('footage.menu.markUsed'),
             run: () => {
-                dialogs.markUsed(clip);
+                dialogs.markUsed([clip]);
             },
         });
     }
@@ -164,7 +176,7 @@ function onKeydown(event: KeyboardEvent): void {
         }
     } else if (key === 't') {
         event.preventDefault();
-        dialogs.tag(props.clip);
+        dialogs.tag([props.clip]);
     } else if (key === 'p') {
         event.preventDefault();
         pickFor();
@@ -175,7 +187,7 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
     <li
         :id="`clip-${clip.link.id}`"
-        :class="['clip-row', { 'clip-row--used': used, 'clip-row--missing': clip.link.missing }]"
+        :class="['clip-row', { 'clip-row--used': used, 'clip-row--missing': clip.link.missing, 'clip-row--selected': selected }]"
         data-clip-row
         role="group"
         :aria-label="name"
@@ -184,6 +196,9 @@ function onKeydown(event: KeyboardEvent): void {
         @focus="emit('focused')"
         @contextmenu="contextMenu.open($event, menu)"
     >
+        <span class="clip-row__check" @click.capture="noteRange">
+            <BaseCheckbox :model-value="selected" :label="t('footage.select', { name })" hide-label @update:model-value="select" />
+        </span>
         <FileTypeTile class="clip-row__tile" :file="clip.link" />
         <span class="clip-row__body">
             <span class="clip-row__line">
@@ -206,7 +221,7 @@ function onKeydown(event: KeyboardEvent): void {
 <style scoped>
 .clip-row {
     display: grid;
-    grid-template-columns: 2rem minmax(0, 1fr) auto auto 2rem;
+    grid-template-columns: 1rem 2rem minmax(0, 1fr) auto auto 2rem;
     align-items: center;
     gap: var(--space-2) var(--space-3);
     min-height: var(--row-min);
@@ -220,6 +235,14 @@ function onKeydown(event: KeyboardEvent): void {
 
 .clip-row:hover {
     background: var(--color-hover);
+}
+
+.clip-row--selected {
+    background: var(--color-selected);
+}
+
+.clip-row__check {
+    display: inline-flex;
 }
 
 .clip-row:focus-visible {
@@ -285,18 +308,18 @@ function onKeydown(event: KeyboardEvent): void {
 
 @container main (max-width: 40rem) {
     .clip-row {
-        grid-template-columns: 2rem minmax(0, 1fr) auto 2rem;
+        grid-template-columns: 1rem 2rem minmax(0, 1fr) auto 2rem;
     }
 
     .clip-row__state {
         grid-row: 2;
-        grid-column: 2;
+        grid-column: 3;
         text-align: left;
     }
 
     .clip-row__actions {
         grid-row: 1;
-        grid-column: 3;
+        grid-column: 4;
     }
 }
 </style>

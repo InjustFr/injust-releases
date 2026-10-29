@@ -63,13 +63,17 @@
         "noSong": "Aucun titre",
         "notSorted": "Pas trié",
         "help": "Un clip sans type n’est pas compté par le plan.",
-        "submit": "Enregistrer"
+        "submit": "Enregistrer",
+        "titleMany": "Étiqueter 1 clip | Étiqueter {n} clips",
+        "keepSong": "Garder le titre de chaque clip",
+        "keepKind": "Garder le type de chaque clip"
     },
     "used": {
         "title": "Marquer {name} comme utilisé",
         "field": "Sorti le",
         "help": "Pour un clip publié hors de l’app. Aujourd’hui ou un jour des dix dernières années.",
-        "submit": "Marquer comme utilisé"
+        "submit": "Marquer comme utilisé",
+        "titleMany": "Marquer 1 clip comme utilisé | Marquer {n} clips comme utilisés"
     },
     "import": {
         "title": "Importer des clips : {target}",
@@ -101,7 +105,11 @@
         "song": "Titre de {name}",
         "kind": "Type de {name}",
         "select": "Importer {name}",
-        "inLibraryAsShoot": "Déjà dans les rushs, sur le tournage du {day}."
+        "inLibraryAsShoot": "Déjà dans les rushs, sur le tournage du {day}.",
+        "eachOwn": "Chacun le sien",
+        "forTicked": "Pour la vidéo cochée : | Pour les {n} vidéos cochées :",
+        "tickedSong": "Titre des vidéos cochées",
+        "tickedKind": "Type des vidéos cochées"
     },
     "target": {
         "steps": "Tournages et montages",
@@ -153,7 +161,10 @@
         "picked": "{name} choisi pour la publication du {day}.",
         "unpicked": "{name} retiré de la publication.",
         "used": "{name} marqué comme utilisé.",
-        "unused": "{name} marqué comme inutilisé."
+        "unused": "{name} marqué comme inutilisé.",
+        "taggedMany": "1 clip étiqueté. | {n} clips étiquetés.",
+        "usedMany": "1 clip marqué comme utilisé. | {n} clips marqués comme utilisés.",
+        "unusedMany": "1 clip marqué comme inutilisé. | {n} clips marqués comme inutilisés."
     },
     "empty": "Aucune vidéo liée pour l’instant. Importe les clips d’un tournage depuis son dossier, ou dépose des vidéos sur une tâche de tournage, un titre ou une étape.",
     "filtered": "Aucun clip ici avec ce filtre.",
@@ -179,5 +190,10 @@
     "batch": {
         "videos": "1 vidéo. Publiées : {posted}, montées : {cut}, à monter : {toCut}. | {n} vidéos. Publiées : {posted}, montées : {cut}, à monter : {toCut}.",
         "clips": "Pas encore de clip. | 1 clip, {withSong} avec un titre. | {n} clips, dont {withSong} avec un titre."
+    },
+    "select": "Sélectionner {name}",
+    "bulk": {
+        "label": "Clips sélectionnés",
+        "selected": "1 clip sélectionné. | {n} clips sélectionnés."
     }
 }

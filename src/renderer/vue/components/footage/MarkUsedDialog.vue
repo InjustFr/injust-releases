@@ -20,9 +20,9 @@ const day = ref<DayString | null>(null);
 const saving = ref(false);
 const error = ref<string | null>(null);
 
-const clip = computed(() => dialogs.state.markingUsed);
+const clips = computed(() => dialogs.state.markingUsed);
 const open = computed({
-    get: () => clip.value !== null,
+    get: () => clips.value !== null,
     set: (value: boolean) => {
         if (!value) {
             dialogs.state.markingUsed = null;
@@ -30,13 +30,21 @@ const open = computed({
     },
 });
 
-watch(clip, (current) => {
+watch(clips, (current) => {
     error.value = null;
     day.value = current === null ? null : today.value;
 });
 
+const title = computed(() => {
+    const current = clips.value ?? [];
+    const [first] = current;
+    return current.length === 1 && first !== undefined
+        ? t('footage.used.title', { name: actions.nameOf(first) })
+        : t('footage.used.titleMany', { n: current.length }, current.length);
+});
+
 async function submit(): Promise<void> {
-    const current = clip.value;
+    const current = clips.value;
     const chosen = day.value;
     if (current === null || chosen === null || saving.value) {
         return;
@@ -55,7 +63,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-    <BaseModal v-model:open="open" :title="t('footage.used.title', { name: clip === null ? '' : actions.nameOf(clip) })">
+    <BaseModal v-model:open="open" :title="title">
         <form :id="formId" class="mark-used" novalidate @submit.prevent="submit">
             <FormField v-slot="{ id, describedBy, invalid }" :label="t('footage.used.field')" :hint="t('footage.used.help')" :error="error">
                 <BaseDatePicker :id="id" v-model="day" :invalid="invalid" :described-by="describedBy" />

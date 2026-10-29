@@ -323,8 +323,8 @@ describe('restore at the next start (B5)', () => {
             notes: null,
             clipIds: [one],
         });
-        await first.data('tag-clip', { linkId: one, songId: song, kind: 'guitar_playthrough' });
-        await first.data('mark-clip-used', { linkId: two, on: '2026-10-01' });
+        await first.data('tag-clips', { clips: [{ linkId: one, songId: song, kind: 'guitar_playthrough' }] });
+        await first.data('mark-clips-used', { clips: [{ linkId: two, on: '2026-10-01' }] });
         const exported = await exportNow(first, 'export.json');
         const document = JSON.parse(readFileSync(exported, 'utf8')) as { tables: Record<string, Record<string, unknown>[]> };
         expect(document.tables['clips']?.map((row) => [row['link_id'], row['kind'], row['used_on']])).toEqual(

@@ -3,16 +3,16 @@ import { NO_SELECTION, selectAll, selectedIn, selectKey, type Selection } from '
 
 export function useSelection(order: () => readonly string[]) {
     const selection = ref<Selection>(NO_SELECTION);
-    let range = false;
+    let pending = false;
 
     const keys = computed(() => selectedIn(selection.value, order()));
 
     return {
         keys,
         has: (key: string): boolean => selection.value.keys.has(key),
-        set: (key: string, on: boolean): void => {
+        set: (key: string, on: boolean, range = pending): void => {
             selection.value = selectKey(selection.value, order(), key, on, range);
-            range = false;
+            pending = false;
         },
         all: (): void => {
             selection.value = selectAll(order());
@@ -24,7 +24,7 @@ export function useSelection(order: () => readonly string[]) {
             selection.value = { keys: new Set(next), anchor: null };
         },
         capture: (event: MouseEvent): void => {
-            range = event.shiftKey;
+            pending = event.shiftKey;
         },
     };
 }

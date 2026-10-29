@@ -36,6 +36,14 @@ export function importFiles(rows: readonly ClipImportRowView[], choice: ImportCh
         });
 }
 
+export function tagTicked<K extends keyof ImportTags>(choice: ImportChoice, field: K, value: ImportTags[K]): ImportChoice {
+    const tags = new Map(choice.tags);
+    for (const path of choice.selected) {
+        tags.set(path, { ...(tags.get(path) ?? { songId: null, kind: null }), [field]: value });
+    }
+    return { ...choice, tags };
+}
+
 export function fileName(path: string): string {
     return path.slice(path.lastIndexOf('/') + 1);
 }

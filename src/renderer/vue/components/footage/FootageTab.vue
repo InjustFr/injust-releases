@@ -14,7 +14,9 @@ import { CLIP_FILTERS, clipGroups, lowerFirst, type ClipFilter, type ClipGroup }
 import { kindPhrase, readyCounts } from '../../footage/ready';
 import type { Ink } from '../../songs/ink';
 import { useDayFormat } from '../../composables/useDayFormat';
+import { useClipActions } from '../../composables/useClipActions';
 import { useFootageDialogs } from '../../composables/useFootageDialogs';
+import { useSelection } from '../../composables/useSelection';
 
 const props = defineProps<{ view: FootageView; inks: ReadonlyMap<string, Ink>; covers: ReadonlyMap<string, string | null> }>();
 
@@ -22,6 +24,7 @@ const { t } = useI18n();
 const route = useRoute();
 const format = useDayFormat();
 const dialogs = useFootageDialogs();
+const actions = useClipActions();
 
 const filter = ref<ClipFilter>(rememberedFilter.value);
 watch(filter, (value) => {
@@ -40,6 +43,13 @@ const focusKey = computed(() => {
     return ids.includes(active.value ?? '') ? active.value : (ids[0] ?? null);
 });
 const siblings = computed(() => props.view.clips.map((clip) => clip.link));
+const selection = useSelection(() => visible.value.map((clip) => clip.link.id));
+const chosen = computed(() => {
+    const keys = new Set(selection.keys.value);
+    return visible.value.filter((clip) => keys.has(clip.link.id));
+});
+const markable = computed(() => chosen.value.filter((clip) => clip.pickedFor === null));
+const unmarkable = computed(() => chosen.value.filter((clip) => clip.usedByHand));
 const empty = computed(() => props.view.clips.length === 0);
 
 const kindName = (kind: Parameters<typeof kindPhrase>[1]): string => lowerFirst(t(`postKinds.${kind}.name`));
@@ -70,6 +80,16 @@ const inkOf = (group: ClipGroup): Ink =>
     group.type === 'song' ? (props.inks.get(group.song.id) ?? { ink: 0, final: false }) : { ink: 0, final: false };
 
 function moveFocus(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && chosen.value.length > 0) {
+        event.preventDefault();
+        selection.clear();
+        return;
+    }
+    if (event.key.toLowerCase() === 'a' && event.metaKey && !(event.target instanceof HTMLInputElement)) {
+        event.preventDefault();
+        selection.all();
+        return;
+    }
     const target = event.target;
     if (
         !(target instanceof HTMLElement) ||
@@ -133,6 +153,20 @@ const rememberedFilter = ref<ClipFilter>('all');
             <BatchShoots v-if="view.batchShoots.length > 0" :shoots="view.batchShoots" :today="view.today" />
             <FootageShoots v-if="view.shoots.length > 0" :shoots="view.shoots" :today="view.today" :covers="covers" />
         </section>
+        <div v-if="chosen.length > 0" class="footage-tab__bar" role="toolbar" :aria-label="t('footage.bulk.label')" data-clip-bar>
+            <span class="footage-tab__count" role="status">{{ t('footage.bulk.selected', { n: chosen.length }, chosen.length) }}</span>
+            <BaseButton size="compact" @click="dialogs.tag(chosen)">{{ t('footage.menu.tag') }}</BaseButton>
+            <BaseButton size="compact" :disabled="markable.length === 0" @click="dialogs.markUsed(markable)">{{
+                t('footage.menu.markUsed')
+            }}</BaseButton>
+            <BaseButton v-if="unmarkable.length > 0" size="compact" @click="actions.markUnused(unmarkable)">{{
+                t('footage.menu.markUnused')
+            }}</BaseButton>
+            <BaseButton v-if="chosen.length < visible.length" size="compact" variant="ghost" @click="selection.all()">{{
+                t('common.selectAll')
+            }}</BaseButton>
+            <BaseButton size="compact" variant="ghost" @click="selection.clear()">{{ t('common.selectNone') }}</BaseButton>
+        </div>
         <div v-if="!empty" class="footage-tab__groups" @keydown="moveFocus">
             <p v-if="groups.length === 0" class="footage-tab__nothing">{{ t('footage.filtered') }}</p>
             <section v-for="group in groups" :key="group.key" class="footage-tab__section" :aria-label="titleOf(group)">
@@ -151,7 +185,9 @@ const rememberedFilter = ref<ClipFilter>('all');
                         :today="view.today"
                         :siblings="siblings"
                         :focusable="focusKey === clip.link.id"
+                        :selected="selection.has(clip.link.id)"
                         @focused="active = clip.link.id"
+                        @select="(on, range) => selection.set(clip.link.id, on, range)"
                     />
                 </ul>
             </section>
@@ -189,6 +225,23 @@ const rememberedFilter = ref<ClipFilter>('all');
 .footage-tab__filter-label {
     color: var(--color-muted);
     font: 400 var(--text-meta) / 1.35 var(--font-sleeve);
+}
+
+.footage-tab__bar {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: var(--rule) solid var(--color-rule);
+    background: var(--color-bg);
+}
+
+.footage-tab__count {
+    font: 500 var(--text-ui) / 1.4 var(--font-sleeve);
 }
 
 .footage-tab__groups {

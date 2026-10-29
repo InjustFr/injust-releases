@@ -63,13 +63,17 @@
         "noSong": "No song",
         "notSorted": "Not sorted",
         "help": "A clip without a kind is not counted by the plan.",
-        "submit": "Save"
+        "submit": "Save",
+        "titleMany": "Tag 1 clip | Tag {n} clips",
+        "keepSong": "Keep each clip’s song",
+        "keepKind": "Keep each clip’s kind"
     },
     "used": {
         "title": "Mark {name} as used",
         "field": "Went out on",
         "help": "For a clip you posted outside the app. Today or a day in the last ten years.",
-        "submit": "Mark as used"
+        "submit": "Mark as used",
+        "titleMany": "Mark 1 clip as used | Mark {n} clips as used"
     },
     "import": {
         "title": "Import clips: {target}",
@@ -101,7 +105,11 @@
         "song": "Song of {name}",
         "kind": "Kind of {name}",
         "select": "Import {name}",
-        "inLibraryAsShoot": "Already in the library, on the shoot of {day}."
+        "inLibraryAsShoot": "Already in the library, on the shoot of {day}.",
+        "eachOwn": "Each its own",
+        "forTicked": "For the ticked video: | For the {n} ticked videos:",
+        "tickedSong": "Song of the ticked videos",
+        "tickedKind": "Kind of the ticked videos"
     },
     "target": {
         "steps": "Shoot and editing steps",
@@ -153,7 +161,10 @@
         "picked": "Picked {name} for {day}’s post.",
         "unpicked": "Unpicked {name}.",
         "used": "Marked {name} as used.",
-        "unused": "Marked {name} as unused."
+        "unused": "Marked {name} as unused.",
+        "taggedMany": "Tagged 1 clip. | Tagged {n} clips.",
+        "usedMany": "Marked 1 clip as used. | Marked {n} clips as used.",
+        "unusedMany": "Marked 1 clip as unused. | Marked {n} clips as unused."
     },
     "empty": "No video linked yet. Import a shoot’s clips from its folder, or drop videos on a shoot step, a song or a stage.",
     "filtered": "No clip here with this filter.",
@@ -179,5 +190,10 @@
     "batch": {
         "videos": "1 video: {posted} posted, {cut} cut, {toCut} to cut. | {n} videos: {posted} posted, {cut} cut, {toCut} to cut.",
         "clips": "No clips yet. | 1 clip, {withSong} with a song. | {n} clips, {withSong} with a song."
+    },
+    "select": "Select {name}",
+    "bulk": {
+        "label": "Selected clips",
+        "selected": "1 clip selected. | {n} clips selected."
     }
 }

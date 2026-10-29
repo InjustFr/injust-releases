@@ -30,12 +30,12 @@ import { recordSacemDeclarationChannel } from './Presentation/Ipc/Studio/RecordS
 import { MessageSheetLabels } from './Presentation/Window/i18n/MessageSheetLabels';
 import { ClipFolderScanner } from './Application/Publishing/ClipFolderScanner';
 import { ImportClipsHandler } from './Application/Publishing/ImportClips/ImportClipsHandler';
-import { MarkClipUsedHandler } from './Application/Publishing/MarkClipUsed/MarkClipUsedHandler';
+import { MarkClipsUsedHandler } from './Application/Publishing/MarkClipsUsed/MarkClipsUsedHandler';
 import { PickClipHandler } from './Application/Publishing/PickClip/PickClipHandler';
 import { PreviewClipImportHandler } from './Application/Publishing/PreviewClipImport/PreviewClipImportHandler';
 import { SetPostClipsHandler } from './Application/Publishing/SetPostClips/SetPostClipsHandler';
 import { ShowFootageHandler } from './Application/Publishing/ShowFootage/ShowFootageHandler';
-import { TagClipHandler } from './Application/Publishing/TagClip/TagClipHandler';
+import { TagClipsHandler } from './Application/Publishing/TagClips/TagClipsHandler';
 import { UndoClipImportHandler } from './Application/Publishing/UndoClipImport/UndoClipImportHandler';
 import { UnpickClipHandler } from './Application/Publishing/UnpickClip/UnpickClipHandler';
 import { CachedVideoHeaders } from './Application/Library/CachedVideoHeaders';
@@ -43,12 +43,12 @@ import { NodeVideoHeaders } from './Infrastructure/Files/NodeVideoHeaders';
 import { SqliteShootRepository } from './Infrastructure/Persistence/Sqlite/SqliteShootRepository';
 import { SqliteClipRepository } from './Infrastructure/Persistence/Sqlite/SqliteClipRepository';
 import { importClipsChannel } from './Presentation/Ipc/Publishing/ImportClipsChannel';
-import { markClipUsedChannel } from './Presentation/Ipc/Publishing/MarkClipUsedChannel';
+import { markClipsUsedChannel } from './Presentation/Ipc/Publishing/MarkClipsUsedChannel';
 import { pickClipChannel } from './Presentation/Ipc/Publishing/PickClipChannel';
 import { previewClipImportChannel } from './Presentation/Ipc/Publishing/PreviewClipImportChannel';
 import { setPostClipsChannel } from './Presentation/Ipc/Publishing/SetPostClipsChannel';
 import { showFootageChannel } from './Presentation/Ipc/Publishing/ShowFootageChannel';
-import { tagClipChannel } from './Presentation/Ipc/Publishing/TagClipChannel';
+import { tagClipsChannel } from './Presentation/Ipc/Publishing/TagClipsChannel';
 import { undoClipImportChannel } from './Presentation/Ipc/Publishing/UndoClipImportChannel';
 import { unpickClipChannel } from './Presentation/Ipc/Publishing/UnpickClipChannel';
 import { ConfigurePublishingHandler } from './Application/Preferences/ConfigurePublishing/ConfigurePublishingHandler';
@@ -446,11 +446,11 @@ export interface KernelHandlers {
     previewClipImport: PreviewClipImportHandler;
     importClips: ImportClipsHandler;
     undoClipImport: UndoClipImportHandler;
-    tagClip: TagClipHandler;
+    tagClips: TagClipsHandler;
     pickClip: PickClipHandler;
     unpickClip: UnpickClipHandler;
     setPostClips: SetPostClipsHandler;
-    markClipUsed: MarkClipUsedHandler;
+    markClipsUsed: MarkClipsUsedHandler;
 }
 
 export class Kernel {
@@ -740,11 +740,11 @@ export class Kernel {
             previewClipImport: new PreviewClipImportHandler(catalog, clipScanner, videoHeaders, preferences, config.home),
             importClips: new ImportClipsHandler(catalog, clipScanner, writer, clips, preferences, probe, transaction, today),
             undoClipImport: new UndoClipImportHandler(links, probe, transaction),
-            tagClip: new TagClipHandler(catalog, clips, transaction, today, showFootage),
+            tagClips: new TagClipsHandler(catalog, clips, transaction, today, showFootage),
             pickClip: new PickClipHandler(catalog, clips, transaction, today, showFootage),
             unpickClip: new UnpickClipHandler(catalog, clips, transaction, today, showFootage),
             setPostClips: new SetPostClipsHandler(catalog, clips, transaction, today, showFootage),
-            markClipUsed: new MarkClipUsedHandler(catalog, clips, transaction, today, showFootage),
+            markClipsUsed: new MarkClipsUsedHandler(catalog, clips, transaction, today, showFootage),
         };
 
         const channels: AnyChannel[] = [
@@ -863,11 +863,11 @@ export class Kernel {
             previewClipImportChannel(handlers.previewClipImport),
             importClipsChannel(handlers.importClips),
             undoClipImportChannel(handlers.undoClipImport),
-            tagClipChannel(handlers.tagClip),
+            tagClipsChannel(handlers.tagClips),
             pickClipChannel(handlers.pickClip),
             unpickClipChannel(handlers.unpickClip),
             setPostClipsChannel(handlers.setPostClips),
-            markClipUsedChannel(handlers.markClipUsed),
+            markClipsUsedChannel(handlers.markClipsUsed),
         ];
 
         const windowState = new JsonWindowStateStore(join(config.userDataDir, 'window-state.json'));

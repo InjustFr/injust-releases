@@ -1,5 +1,6 @@
 import { useI18n } from 'vue-i18n';
 import type { ClipView, DayString, PostKind } from '../../../contract/views';
+import { clipTags, type Keep } from '../footage/bulk';
 import { undoMarkUsed, undoPick, undoSetPostClips, undoTag, undoUnpick, type FootageUndo } from '../footage/undo';
 import { useApi } from './useApi';
 import { useDayFormat } from './useDayFormat';
@@ -47,9 +48,14 @@ export function useClipActions() {
         api.act('quick-look-linked-file', { linkId }).catch(fail);
     }
 
-    async function tag(clip: ClipView, songId: string | null, kind: PostKind | null): Promise<void> {
-        await api.change('tag-clip', { linkId: clip.link.id, songId, kind });
-        toast.success(t('footage.toast.tagged', { name: nameOf(clip) }), undoAction(undoTag(clip)));
+    const said = (clips: readonly ClipView[], one: string, many: string): string => {
+        const [first] = clips;
+        return clips.length === 1 && first !== undefined ? t(one, { name: nameOf(first) }) : t(many, { n: clips.length }, clips.length);
+    };
+
+    async function tag(clips: readonly ClipView[], songId: string | null, kind: PostKind | null | Keep): Promise<void> {
+        await api.change('tag-clips', { clips: clipTags(clips, songId, kind) });
+        toast.success(said(clips, 'footage.toast.tagged', 'footage.toast.taggedMany'), undoAction(undoTag(clips)));
     }
 
     async function pick(clip: ClipView, postKey: string, day: DayString): Promise<void> {
@@ -83,15 +89,15 @@ export function useClipActions() {
         );
     }
 
-    async function markUsed(clip: ClipView, on: DayString): Promise<void> {
-        await api.change('mark-clip-used', { linkId: clip.link.id, on });
-        toast.success(t('footage.toast.used', { name: nameOf(clip) }), undoAction(undoMarkUsed(clip)));
+    async function markUsed(clips: readonly ClipView[], on: DayString): Promise<void> {
+        await api.change('mark-clips-used', { clips: clips.map((clip) => ({ linkId: clip.link.id, on })) });
+        toast.success(said(clips, 'footage.toast.used', 'footage.toast.usedMany'), undoAction(undoMarkUsed(clips)));
     }
 
-    async function markUnused(clip: ClipView): Promise<void> {
+    async function markUnused(clips: readonly ClipView[]): Promise<void> {
         try {
-            await api.change('mark-clip-used', { linkId: clip.link.id, on: null });
-            toast.success(t('footage.toast.unused', { name: nameOf(clip) }), undoAction(undoMarkUsed(clip)));
+            await api.change('mark-clips-used', { clips: clips.map((clip) => ({ linkId: clip.link.id, on: null })) });
+            toast.success(said(clips, 'footage.toast.unused', 'footage.toast.unusedMany'), undoAction(undoMarkUsed(clips)));
         } catch (error) {
             fail(error);
         }

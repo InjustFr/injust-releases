@@ -59,6 +59,9 @@ test('Louis imports a shoot’s clips, corrects the guesses, picks one for a pos
 
             await shoot.getByRole('button', { name: 'Import clips…' }).click();
             await expect(dialog.getByRole('combobox', { name: 'Kind of snh_gtr_take1.mov' })).toHaveText('Guitar playthrough');
+            const ticked = dialog.locator('[data-import-bulk]');
+            await expect(ticked).toContainText('For the 5 ticked videos:');
+            await expect(ticked.getByRole('combobox', { name: 'Song of the ticked videos' })).toHaveText('Each its own');
             await dialog.getByRole('combobox', { name: 'Song of broll_rain.mov' }).click();
             await page.getByRole('option', { name: 'She Needs Help' }).click();
             await expect(dialog.getByRole('combobox', { name: 'Song of broll_rain.mov' })).toHaveText('She Needs Help');
@@ -72,6 +75,22 @@ test('Louis imports a shoot’s clips, corrects the guesses, picks one for a pos
             expect((await clipOf(page, 'broll_rain.mov'))?.song?.title).toBe('She Needs Help');
             await expect(clipRow(page, 'snh_gtr_take1.mov')).toContainText('0:13, vertical');
             await expect(page.getByText('Ready: 2 guitar playthroughs, 1 mood clip and 1 performance.')).toBeVisible();
+
+            await clipRow(page, 'IMG_4411.MOV').getByRole('checkbox', { name: 'Select IMG_4411.MOV' }).click();
+            await clipRow(page, 'broll_rain.mov').getByRole('checkbox', { name: 'Select broll_rain.mov' }).click();
+            const bar = page.locator('[data-clip-bar]');
+            await expect(bar).toContainText('2 clips selected.');
+            await bar.getByRole('button', { name: 'Tag…' }).click();
+            const tagging = page.getByRole('dialog', { name: 'Tag 2 clips' });
+            await expect(tagging.getByRole('combobox', { name: 'Kind of video' })).toHaveText('Keep each clip’s kind');
+            await tagging.getByRole('combobox', { name: 'Kind of video' }).click();
+            await page.getByRole('option', { name: 'Mood clip' }).click();
+            await tagging.getByRole('button', { name: 'Save' }).click();
+            await toast(page, 'Tagged 2 clips.').getByRole('button', { name: 'Undo' }).click();
+            await expect.poll(async () => (await clipOf(page, 'IMG_4411.MOV'))?.kind).toBeNull();
+            expect((await clipOf(page, 'broll_rain.mov'))?.kind).toBe('mood_broll');
+            await bar.getByRole('button', { name: 'Select none' }).click();
+            await expect(bar).toBeHidden();
 
             const publishing = await call(page, 'show-publishing', {});
             const next = [...publishing.late, ...publishing.posts].find(

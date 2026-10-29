@@ -8,7 +8,9 @@ import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import BaseSelect, { type SelectOption } from '../ui/BaseSelect.vue';
 import ClipFacts from './ClipFacts.vue';
-import { importFiles, initialChoice, libraryRows, newRows, type ImportChoice } from '../../footage/importRows';
+import { common, KEEP, type Keep } from '../../footage/bulk';
+import { importFiles, initialChoice, libraryRows, newRows, tagTicked, type ImportChoice } from '../../footage/importRows';
+import { selectKey } from '../../ui/selection';
 import { clipKindOptions } from '../../footage/kindOptions';
 import { undoImport } from '../../footage/undo';
 import { moveBetweenChecks } from '../../ui/roving';
@@ -39,6 +41,8 @@ const report = ref<ClipImportReportView | null>(null);
 const failure = ref<string | null>(null);
 const undone = ref(false);
 let run = 0;
+let anchor: string | null = null;
+let range = false;
 
 const request = computed(() => dialogs.state.importing);
 const open = computed({
@@ -121,10 +125,11 @@ const files = computed(() => importFiles(preview.value?.rows ?? [], choice.value
 const allSelected = computed(() => fresh.value.length > 0 && fresh.value.every((row) => choice.value.selected.has(row.path)));
 const offerFolderLink = computed(() => preview.value !== null && preview.value.target.type !== 'song' && !preview.value.folderLinked);
 
-const songOptions = computed<SelectOption<string | null>[]>(() => [
+const songChoices = (): { value: string | null; label: string }[] => [
     { value: null, label: t('footage.tag.noSong') },
     ...(preview.value?.songs ?? []).map((song) => ({ value: song.id, label: song.title })),
-]);
+];
+const songOptions = computed<SelectOption<string | null>[]>(songChoices);
 const kindOptions = computed(() =>
     clipKindOptions(
         (key) => t(`postKinds.${key}.name`),
@@ -133,17 +138,49 @@ const kindOptions = computed(() =>
     ),
 );
 
+function noteRange(event: MouseEvent): void {
+    range = event.shiftKey;
+}
+
 function setSelected(row: ClipImportRowView, value: boolean): void {
-    const selected = new Set(choice.value.selected);
-    if (value) {
-        selected.add(row.path);
-    } else {
-        selected.delete(row.path);
+    const next = selectKey(
+        { keys: choice.value.selected, anchor },
+        fresh.value.map((entry) => entry.path),
+        row.path,
+        value,
+        range,
+    );
+    anchor = next.anchor;
+    range = false;
+    choice.value = { ...choice.value, selected: new Set(next.keys) };
+}
+
+const ticked = computed(() => fresh.value.filter((row) => choice.value.selected.has(row.path)));
+const tickedSong = computed(() => common(ticked.value.map((row) => tagsOf(row).songId)));
+const tickedKind = computed(() => common(ticked.value.map((row) => tagsOf(row).kind)));
+const bulkSongOptions = computed<SelectOption<string | null>[]>(() => [
+    { value: KEEP, label: t('footage.import.eachOwn') },
+    ...songChoices(),
+]);
+const bulkKindOptions = computed<SelectOption<PostKind | null | Keep>[]>(() => [
+    { value: KEEP, label: t('footage.import.eachOwn') },
+    ...kindOptions.value,
+]);
+
+function setTickedSong(songId: string | null): void {
+    if (songId !== KEEP) {
+        choice.value = tagTicked(choice.value, 'songId', songId);
     }
-    choice.value = { ...choice.value, selected };
+}
+
+function setTickedKind(kind: PostKind | null | Keep): void {
+    if (kind !== KEEP) {
+        choice.value = tagTicked(choice.value, 'kind', kind);
+    }
 }
 
 function selectAll(value: boolean): void {
+    anchor = null;
     choice.value = { ...choice.value, selected: new Set(value ? fresh.value.map((row) => row.path) : []) };
 }
 
@@ -261,8 +298,29 @@ const reportItems = computed(() => {
                                 allSelected ? t('common.selectNone') : t('common.selectAll')
                             }}</BaseButton>
                         </header>
+                        <div v-if="ticked.length > 1" class="clip-import__bulk" data-import-bulk>
+                            <span class="clip-import__bulk-label">{{
+                                t('footage.import.forTicked', { n: ticked.length }, ticked.length)
+                            }}</span>
+                            <span class="clip-import__field">
+                                <BaseSelect
+                                    :model-value="tickedSong"
+                                    :options="bulkSongOptions"
+                                    :label="t('footage.import.tickedSong')"
+                                    @update:model-value="setTickedSong"
+                                />
+                            </span>
+                            <span class="clip-import__field">
+                                <BaseSelect
+                                    :model-value="tickedKind"
+                                    :options="bulkKindOptions"
+                                    :label="t('footage.import.tickedKind')"
+                                    @update:model-value="setTickedKind"
+                                />
+                            </span>
+                        </div>
                         <ul class="clip-import__rows" role="list">
-                            <li v-for="row in fresh" :key="row.path" class="clip-import__row">
+                            <li v-for="row in fresh" :key="row.path" class="clip-import__row" @click.capture="noteRange">
                                 <span class="clip-import__main">
                                     <BaseCheckbox
                                         class="clip-import__check"
@@ -433,6 +491,20 @@ const reportItems = computed(() => {
 
 .clip-import__toggle {
     margin-left: auto;
+}
+
+.clip-import__bulk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: var(--rule) solid var(--color-rule);
+}
+
+.clip-import__bulk-label {
+    color: var(--color-muted);
+    font: 400 var(--text-meta) / 1.35 var(--font-sleeve);
 }
 
 .clip-import__rows,
