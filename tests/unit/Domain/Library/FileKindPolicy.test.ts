@@ -6,7 +6,7 @@ import { LINK_TARGET_TYPES, LinkTargetType } from '../../../../src/main/Domain/L
 describe('FileKindPolicy', () => {
     describe('where each kind can be attached (F3)', () => {
         const matrix: Record<FileKind, string> = {
-            folder: 'song release plan_step',
+            folder: 'song release plan_step shoot',
             logic_project: 'song stage',
             voice_memo: 'song stage',
             demo: 'song stage',
@@ -14,10 +14,10 @@ describe('FileKindPolicy', () => {
             master: 'song',
             stems: 'song stage',
             artwork: 'release plan_step',
-            visual: 'song stage release plan_step',
+            visual: 'song stage release plan_step shoot',
             lyrics: 'song stage',
-            notes: 'song stage release plan_step',
-            other: 'song stage release plan_step',
+            notes: 'song stage release plan_step shoot',
+            other: 'song stage release plan_step shoot',
         };
 
         it.each(FILE_KINDS)('%s', (kind) => {

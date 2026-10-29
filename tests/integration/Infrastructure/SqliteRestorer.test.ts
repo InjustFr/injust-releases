@@ -289,9 +289,10 @@ describe('restore at the next start (B5)', () => {
         expect(Object.keys(tables(again))).toEqual([...EXPORT_TABLES]);
         expect(tables(again)['stat_imports']).toEqual([]);
         expect(tables(again)['clips']).toEqual([]);
+        expect(tables(again)['shoots']).toEqual([]);
         expect(tables(again)['promotion_marks']).toEqual(original['promotion_marks']);
         expect(tables(again)['posts']).toEqual(
-            (original['posts'] as Record<string, unknown>[]).map((row) => ({ ...row, shot_at: null, cut_at: null })),
+            (original['posts'] as Record<string, unknown>[]).map((row) => ({ ...row, shot_at: null, cut_at: null, shoot_id: null })),
         );
         for (const table of ['contributors', 'song_writers', 'song_credits']) {
             expect(tables(again)[table], table).toEqual([]);

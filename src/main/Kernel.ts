@@ -40,6 +40,7 @@ import { UndoClipImportHandler } from './Application/Publishing/UndoClipImport/U
 import { UnpickClipHandler } from './Application/Publishing/UnpickClip/UnpickClipHandler';
 import { CachedVideoHeaders } from './Application/Library/CachedVideoHeaders';
 import { NodeVideoHeaders } from './Infrastructure/Files/NodeVideoHeaders';
+import { SqliteShootRepository } from './Infrastructure/Persistence/Sqlite/SqliteShootRepository';
 import { SqliteClipRepository } from './Infrastructure/Persistence/Sqlite/SqliteClipRepository';
 import { importClipsChannel } from './Presentation/Ipc/Publishing/ImportClipsChannel';
 import { markClipUsedChannel } from './Presentation/Ipc/Publishing/MarkClipUsedChannel';
@@ -58,6 +59,8 @@ import { MovePostHandler } from './Application/Publishing/MovePost/MovePostHandl
 import { ResetPostHandler } from './Application/Publishing/ResetPost/ResetPostHandler';
 import { SetPostStatusHandler } from './Application/Publishing/SetPostStatus/SetPostStatusHandler';
 import { SetVideoProgressHandler } from './Application/Publishing/SetVideoProgress/SetVideoProgressHandler';
+import { MarkShootHandler } from './Application/Publishing/MarkShoot/MarkShootHandler';
+import { PreviewShootHandler } from './Application/Publishing/PreviewShoot/PreviewShootHandler';
 import { ShowPublishingHandler } from './Application/Publishing/ShowPublishing/ShowPublishingHandler';
 import { StartPromotionHandler } from './Application/Publishing/StartPromotion/StartPromotionHandler';
 import { StopPromotionHandler } from './Application/Publishing/StopPromotion/StopPromotionHandler';
@@ -71,6 +74,8 @@ import { movePostChannel } from './Presentation/Ipc/Publishing/MovePostChannel';
 import { resetPostChannel } from './Presentation/Ipc/Publishing/ResetPostChannel';
 import { setPostStatusChannel } from './Presentation/Ipc/Publishing/SetPostStatusChannel';
 import { setVideoProgressChannel } from './Presentation/Ipc/Publishing/SetVideoProgressChannel';
+import { markShootChannel } from './Presentation/Ipc/Publishing/MarkShootChannel';
+import { previewShootChannel } from './Presentation/Ipc/Publishing/PreviewShootChannel';
 import { showPublishingChannel } from './Presentation/Ipc/Publishing/ShowPublishingChannel';
 import { startPromotionChannel } from './Presentation/Ipc/Publishing/StartPromotionChannel';
 import { stopPromotionChannel } from './Presentation/Ipc/Publishing/StopPromotionChannel';
@@ -404,6 +409,8 @@ export interface KernelHandlers {
     stopPromotion: StopPromotionHandler;
     setPostStatus: SetPostStatusHandler;
     setVideoProgress: SetVideoProgressHandler;
+    markShoot: MarkShootHandler;
+    previewShoot: PreviewShootHandler;
     editPost: EditPostHandler;
     movePost: MovePostHandler;
     addPost: AddPostHandler;
@@ -499,6 +506,7 @@ export class Kernel {
         const contributors = new SqliteContributorRepository(database);
         const credits = new SqliteSongCreditsRepository(database);
         const clips = new SqliteClipRepository(database);
+        const shoots = new SqliteShootRepository(database);
         const catalog = new SqliteCatalogReader(
             releases,
             songs,
@@ -512,6 +520,7 @@ export class Kernel {
             contributors,
             credits,
             clips,
+            shoots,
         );
         const showPublishing = new ShowPublishingHandler(catalog, today);
         const fileSystem = new NodeFileSystem();
@@ -534,7 +543,7 @@ export class Kernel {
         const releaseLinks = new SqliteReleaseLinks(linkPaths);
         const choices = new LinkChoices(songs, releases, releaseLinks);
         const presenter = new FileLinkPresenter(roots, songs, reader);
-        const targets = new LinkTargets(songs, releases, plans);
+        const targets = new LinkTargets(songs, releases, plans, shoots);
         const writer = new LinkWriter(links, roots, targets, fileSystem, probe, reader, transaction, today);
         const resolveLinkedFile = new ResolveLinkedFileHandler(links, presenter, fileSystem);
         const walker = new FolderWalker(fileSystem);
@@ -588,6 +597,7 @@ export class Kernel {
             plans,
             songs,
             posts,
+            shoots,
             showSession,
             titles,
             transaction,
@@ -692,7 +702,9 @@ export class Kernel {
             startPromotion: new StartPromotionHandler(catalog, promotions, transaction, today, showPublishing),
             stopPromotion: new StopPromotionHandler(catalog, promotions, transaction, today, showPublishing),
             setPostStatus: new SetPostStatusHandler(catalog, posts, transaction, today, showPublishing),
-            setVideoProgress: new SetVideoProgressHandler(catalog, posts, transaction, today, showPublishing),
+            setVideoProgress: new SetVideoProgressHandler(catalog, posts, shoots, transaction, today, showPublishing),
+            markShoot: new MarkShootHandler(catalog, posts, shoots, transaction, today, showPublishing),
+            previewShoot: new PreviewShootHandler(catalog, today),
             editPost: new EditPostHandler(catalog, posts, transaction, today, showPublishing),
             movePost: new MovePostHandler(catalog, posts, transaction, today, showPublishing),
             addPost: new AddPostHandler(songs, posts, transaction, today, showPublishing, catalog, clips),
@@ -815,6 +827,8 @@ export class Kernel {
             stopPromotionChannel(handlers.stopPromotion),
             setPostStatusChannel(handlers.setPostStatus),
             setVideoProgressChannel(handlers.setVideoProgress),
+            previewShootChannel(handlers.previewShoot),
+            markShootChannel(handlers.markShoot),
             editPostChannel(handlers.editPost),
             movePostChannel(handlers.movePost),
             addPostChannel(handlers.addPost),

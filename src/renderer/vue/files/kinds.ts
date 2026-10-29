@@ -16,7 +16,7 @@ export const FILE_KINDS: readonly FileKind[] = [
 ];
 
 const ALLOWED: Record<FileKind, readonly LinkTargetType[]> = {
-    folder: ['song', 'release', 'plan_step'],
+    folder: ['song', 'release', 'plan_step', 'shoot'],
     logic_project: ['song', 'stage'],
     voice_memo: ['song', 'stage'],
     demo: ['song', 'stage'],
@@ -24,10 +24,10 @@ const ALLOWED: Record<FileKind, readonly LinkTargetType[]> = {
     master: ['song'],
     stems: ['song', 'stage'],
     artwork: ['release', 'plan_step'],
-    visual: ['song', 'stage', 'release', 'plan_step'],
+    visual: ['song', 'stage', 'release', 'plan_step', 'shoot'],
     lyrics: ['song', 'stage'],
-    notes: ['song', 'stage', 'release', 'plan_step'],
-    other: ['song', 'stage', 'release', 'plan_step'],
+    notes: ['song', 'stage', 'release', 'plan_step', 'shoot'],
+    other: ['song', 'stage', 'release', 'plan_step', 'shoot'],
 };
 
 export const kindAllowed = (kind: FileKind, target: LinkTargetType): boolean => ALLOWED[kind].includes(target);

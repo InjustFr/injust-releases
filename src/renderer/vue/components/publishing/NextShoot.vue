@@ -1,31 +1,21 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { DayString, NextShootView } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import { useDayFormat } from '../../composables/useDayFormat';
-import { usePostActions } from '../../composables/usePostActions';
+import { usePublishingDialogs } from '../../composables/usePublishingDialogs';
 
 const props = defineProps<{ shoot: NextShootView; today: DayString }>();
 
 const { t } = useI18n();
 const format = useDayFormat();
-const actions = usePostActions();
+const dialogs = usePublishingDialogs();
 
-const busy = ref(false);
 const n = computed(() => props.shoot.keys.length);
 const lines = computed(() =>
     props.shoot.videos.map((video) => t('publishing.shoot.count', { n: video.count, video: video.song?.title ?? video.title ?? '' })),
 );
-
-async function mark(): Promise<void> {
-    busy.value = true;
-    try {
-        await actions.shoot(props.shoot);
-    } finally {
-        busy.value = false;
-    }
-}
 </script>
 
 <template>
@@ -37,7 +27,7 @@ async function mark(): Promise<void> {
             <li v-for="(line, index) in lines" :key="index">{{ line }}</li>
         </ul>
         <div>
-            <BaseButton size="compact" :loading="busy" @click="mark">{{ t('publishing.shoot.mark') }}</BaseButton>
+            <BaseButton size="compact" @click="dialogs.markShot()">{{ t('publishing.shoot.mark') }}</BaseButton>
         </div>
     </div>
 </template>

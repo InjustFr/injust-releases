@@ -15,7 +15,7 @@ export interface LinkLocationFacts {
 }
 
 const SELECT = `SELECT file_links.id, file_links.kind, file_links.song_id, file_links.stage_id, file_links.release_id, file_links.plan_step_id,
-    file_links.is_directory, file_links.absolute_path, file_links.relative_path, library_roots.path AS root_path
+    file_links.shoot_id, file_links.is_directory, file_links.absolute_path, file_links.relative_path, library_roots.path AS root_path
     FROM file_links LEFT JOIN library_roots ON library_roots.id = file_links.root_id`;
 
 function pathOf(row: LinkPathRow): string {

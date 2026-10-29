@@ -17,6 +17,7 @@ import { SqliteSongCreditsRepository } from '../../../src/main/Infrastructure/Pe
 import { SqlitePreferencesRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqlitePreferencesRepository';
 import { SqliteSongPromotionRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteSongPromotionRepository';
 import { SqliteClipRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteClipRepository';
+import { SqliteShootRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteShootRepository';
 import { SqliteCatalogReader } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteCatalogReader';
 import { SqliteDatabase } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase';
 import { SqliteFileLinkRepository } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteFileLinkRepository';
@@ -239,6 +240,7 @@ describe('Catalog persistence', () => {
                 new SqliteContributorRepository(database),
                 new SqliteSongCreditsRepository(database),
                 new SqliteClipRepository(database),
+                new SqliteShootRepository(database),
             ).snapshot();
             expect([snapshot.releases.length, snapshot.songs.map((candidate) => candidate.id()), snapshot.plans.length]).toEqual([
                 1,

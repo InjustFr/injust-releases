@@ -199,7 +199,7 @@ test('a posting step past its deadline stays on Publishing, in red with its days
     });
 });
 
-test('the next shoot is marked shot in one go, then a video is cut, each with Undo (V14)', async () => {
+test('the next shoot is marked shot on its day in one go, then videos are cut from the To cut list, each with Undo (V14)', async () => {
     test.setTimeout(90_000);
     await journey(async (page) => {
         await openPage(page, '#/publishing');
@@ -207,18 +207,27 @@ test('the next shoot is marked shot in one go, then a video is cut, each with Un
         await expect(shoot).toContainText(/^The next \d+ videos to shoot\. The first one goes out Thu 1 Jul\./u);
         const keys = (await call(page, 'show-publishing', {})).nextShoot?.keys ?? [];
         expect(keys.length).toBeGreaterThan(1);
-        const shot = `Marked ${String(keys.length)} videos as shot.`;
-        await shoot.getByRole('button', { name: 'Mark as shot' }).click();
+        const n = String(keys.length);
+        const shot = `Marked ${n} videos as shot.`;
+        const dialog = page.getByRole('dialog', { name: 'Mark the shoot' });
+        await shoot.getByRole('button', { name: 'Mark as shot…' }).click();
+        await expect(dialog).toContainText(`${n} videos ticked. Already posted: 0. To cut: ${n}.`);
+        await dialog.getByRole('button', { name: `Mark ${n} as shot` }).click();
         await toast(page, shot).getByRole('button', { name: 'Undo' }).click();
         await expect.poll(async () => (await call(page, 'show-publishing', {})).nextShoot?.keys).toEqual(keys);
 
-        await shoot.getByRole('button', { name: 'Mark as shot' }).click();
+        await shoot.getByRole('button', { name: 'Mark as shot…' }).click();
+        await dialog.getByRole('button', { name: `Mark ${n} as shot` }).click();
         await expect(toast(page, shot)).toBeVisible();
         await expect(row(page, 'r:2027-07-01').locator('[data-video-progress]')).toHaveText('Shot, to cut.');
-        await row(page, 'r:2027-07-01').getByRole('button', { name: 'More actions' }).click();
-        await page.getByRole('menuitem', { name: 'Mark as cut' }).click();
+        const toCut = page.locator('[data-to-cut]');
+        await expect(toCut).toContainText(`${n} videos shot, not cut yet.`);
+        const checks = toCut.getByRole('checkbox');
+        await checks.nth(0).click();
+        await checks.nth(2).click({ modifiers: ['Shift'] });
+        await toCut.getByRole('button', { name: 'Mark 3 as cut' }).click();
         await expect(row(page, 'r:2027-07-01').locator('[data-video-progress]')).toHaveText('Cut, ready to post.');
-        await toast(page, 'Marked Video as cut.').getByRole('button', { name: 'Undo' }).click();
+        await toast(page, 'Marked 3 videos as cut.').getByRole('button', { name: 'Undo' }).click();
         await expect.poll(async () => (await post(page, 'r:2027-07-01'))?.progress).toBe('shot');
     });
 });

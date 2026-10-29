@@ -11,7 +11,8 @@
             "stat_import": "Cet import a été retiré.",
             "stat_row": "Cette ligne a été retirée avec son import.",
             "contributor": "Cette personne n’existe plus.",
-            "clip": "Ce clip n’est plus dans les rushs."
+            "clip": "Ce clip n’est plus dans les rushs.",
+            "shoot": "Ce tournage n’existe plus."
         },
         "invalid_day": "« {day} » n’est pas une date valide.",
         "forbidden": "Cette requête a été bloquée.",
@@ -167,5 +168,9 @@
         "picked": "Ce clip est choisi pour la publication du {day} : coche cette publication, ou retire le clip.",
         "picked_elsewhere": "{name} est choisi pour la publication du {day}. Déplace-le depuis sa propre ligne.",
         "day_out_of_range": "Choisis aujourd’hui ou un jour des dix dernières années."
+    },
+    "shoot": {
+        "day_out_of_range": "Choisis un jour de l’année passée, aujourd’hui au plus tard.",
+        "empty": "Coche au moins une vidéo."
     }
 }

@@ -1,5 +1,6 @@
 import type { PublishingView } from '../../../../contract/views';
 import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
+import type { ShootRepository } from '../../../Domain/Publishing/ShootRepository';
 import { VideoProgress } from '../../../Domain/Publishing/VideoProgress';
 import { newId } from '../../../Domain/Shared/Id';
 import { CatalogIndex } from '../../Catalog/CatalogIndex';
@@ -14,6 +15,7 @@ export class SetVideoProgressHandler {
     constructor(
         private readonly reader: CatalogReader,
         private readonly posts: PostRepository,
+        private readonly shoots: ShootRepository,
         private readonly transaction: Transaction,
         private readonly today: Today,
         private readonly show: ShowPublishingHandler,
@@ -32,6 +34,7 @@ export class SetVideoProgressHandler {
                 const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
                 PostRecords.store(this.posts, PostRecords.settled(post.withProgress(command.progress, now), resolved.slotDay), isNew);
             }
+            this.shoots.removeUnused();
         });
         return this.show.handle();
     }

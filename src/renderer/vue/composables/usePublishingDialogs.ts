@@ -9,6 +9,7 @@ interface PublishingDialogsState {
     promoting: boolean;
     promoteSongId: string | null;
     stopping: PromotedSongView | null;
+    shooting: boolean;
 }
 
 const state = reactive<PublishingDialogsState>({
@@ -19,6 +20,7 @@ const state = reactive<PublishingDialogsState>({
     promoting: false,
     promoteSongId: null,
     stopping: null,
+    shooting: false,
 });
 
 export function usePublishingDialogs() {
@@ -40,6 +42,9 @@ export function usePublishingDialogs() {
         },
         stopOn: (song: PromotedSongView): void => {
             state.stopping = song;
+        },
+        markShot: (): void => {
+            state.shooting = true;
         },
     };
 }

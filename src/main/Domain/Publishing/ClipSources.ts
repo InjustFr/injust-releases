@@ -28,6 +28,7 @@ export interface ClipFacts {
     readonly source: ClipSource;
     readonly releaseId: Id<'Release'> | null;
     readonly stepId: Id<'PlanStep'> | null;
+    readonly shootId: Id<'Shoot'> | null;
     readonly readyOn: Day;
     readonly postKey: PostKey | null;
     readonly usedOn: Day | null;
@@ -43,6 +44,7 @@ export interface ClipWorld {
     readonly clips: ReadonlyMap<string, Clip>;
     readonly steps: ReadonlyMap<string, ClipStep>;
     readonly stages: ReadonlySet<string>;
+    readonly shoots: ReadonlyMap<string, Day>;
     readonly zone: string;
 }
 
@@ -89,19 +91,29 @@ export const ClipSources = {
                 if (target.type === LinkTargetType.Stage && !world.stages.has(target.id)) {
                     return [];
                 }
+                const shotOn = target.type === LinkTargetType.Shoot ? (world.shoots.get(target.id) ?? null) : null;
+                if (target.type === LinkTargetType.Shoot && shotOn === null) {
+                    return [];
+                }
                 const clip = world.clips.get(link.id()) ?? null;
                 const added = Day.at(link.addedAt(), world.zone);
                 const completedAt = holder?.step.completedAt() ?? null;
                 const done = holder !== null && holder.step.status() === WorkStatus.Done && completedAt !== null;
-                const doneOn = done ? Day.at(completedAt, world.zone) : null;
+                const doneOn = done ? Day.at(completedAt, world.zone) : shotOn;
                 return [
                     {
                         linkId: link.id(),
                         songId: clip?.songId() ?? null,
                         kind: clip?.kind() ?? null,
-                        source: holder === null ? ClipSource.Studio : ClipSources.ofStep(holder.step.key()),
+                        source:
+                            shotOn !== null
+                                ? ClipSource.VideoShoot
+                                : holder === null
+                                  ? ClipSource.Studio
+                                  : ClipSources.ofStep(holder.step.key()),
                         releaseId: holder?.release.id() ?? null,
                         stepId: holder?.step.id() ?? null,
+                        shootId: shotOn === null ? null : (target.id as Id<'Shoot'>),
                         readyOn: doneOn?.isBefore(added) === true ? doneOn : added,
                         postKey: clip?.postKey() ?? null,
                         usedOn: clip?.usedOn() ?? null,

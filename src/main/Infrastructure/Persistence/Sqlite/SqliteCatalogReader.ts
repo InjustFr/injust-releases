@@ -10,6 +10,7 @@ import type { PlanRepository } from '../../../Domain/Planning/PlanRepository';
 import type { PreferencesRepository } from '../../../Domain/Preferences/PreferencesRepository';
 import type { ClipRepository } from '../../../Domain/Publishing/ClipRepository';
 import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
+import type { ShootRepository } from '../../../Domain/Publishing/ShootRepository';
 import type { SongPromotionRepository } from '../../../Domain/Publishing/SongPromotionRepository';
 import type { SongRepository } from '../../../Domain/Studio/SongRepository';
 
@@ -27,6 +28,7 @@ export class SqliteCatalogReader implements CatalogReader {
         private readonly contributors: ContributorRepository,
         private readonly credits: SongCreditsRepository,
         private readonly clips: ClipRepository,
+        private readonly shoots: ShootRepository,
     ) {}
 
     snapshot(): CatalogSnapshot {
@@ -38,6 +40,7 @@ export class SqliteCatalogReader implements CatalogReader {
             links: this.links.all(),
             roots: this.roots.all(),
             posts: this.posts.all(),
+            shoots: this.shoots.all(),
             promotions: this.promotions.all(),
             publishing: preferences.publishing(),
             clips: this.clips.all(),

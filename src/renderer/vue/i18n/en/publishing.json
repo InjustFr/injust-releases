@@ -161,7 +161,8 @@
             "shot": "Marked {kind} as shot.",
             "cut": "Marked {kind} as cut."
         },
-        "shootDone": "Marked 1 video as shot. | Marked {n} videos as shot."
+        "shootDone": "Marked 1 video as shot. | Marked {n} videos as shot.",
+        "cutDone": "Marked 1 video as cut. | Marked {n} videos as cut."
     },
     "platform": {
         "instagram": "Instagram Reels",
@@ -189,7 +190,21 @@
         "title": "Next shoot",
         "lede": "The next video to shoot. | The next {n} videos to shoot.",
         "first": "The first one goes out {day}.",
-        "mark": "Mark as shot",
-        "count": "{n} × {video}"
+        "mark": "Mark as shot…",
+        "count": "{n} × {video}",
+        "dialogTitle": "Mark the shoot",
+        "day": "Shot on",
+        "dialogLede": "Tick the videos you shot. The list starts on the day you shot, with the videos posted since.",
+        "none": "No video left to shoot from that day.",
+        "ticked": "No video ticked. | 1 video ticked. | {n} videos ticked.",
+        "split": "Already posted: {posted}. To cut: {toCut}.",
+        "posted": "Posted",
+        "missed": "Missed",
+        "submit": "Mark as shot | Mark 1 as shot | Mark {n} as shot"
+    },
+    "toCut": {
+        "title": "To cut",
+        "lede": "1 video shot, not cut yet. | {n} videos shot, not cut yet.",
+        "mark": "Mark as cut | Mark 1 as cut | Mark {n} as cut"
     }
 }

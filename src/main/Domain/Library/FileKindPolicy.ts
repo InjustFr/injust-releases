@@ -3,10 +3,10 @@ import { FileType, FileTypes } from './FileType';
 import { LibraryPath } from './LibraryPath';
 import { LinkTargetType } from './LinkTarget';
 
-const { Song, Stage, Release, PlanStep } = LinkTargetType;
+const { Song, Stage, Release, PlanStep, Shoot } = LinkTargetType;
 
 const ALLOWED: Readonly<Record<FileKind, readonly LinkTargetType[]>> = {
-    [FileKind.Folder]: [Song, Release, PlanStep],
+    [FileKind.Folder]: [Song, Release, PlanStep, Shoot],
     [FileKind.LogicProject]: [Song, Stage],
     [FileKind.VoiceMemo]: [Song, Stage],
     [FileKind.Demo]: [Song, Stage],
@@ -14,10 +14,10 @@ const ALLOWED: Readonly<Record<FileKind, readonly LinkTargetType[]>> = {
     [FileKind.Master]: [Song],
     [FileKind.Stems]: [Song, Stage],
     [FileKind.Artwork]: [Release, PlanStep],
-    [FileKind.Visual]: [Song, Stage, Release, PlanStep],
+    [FileKind.Visual]: [Song, Stage, Release, PlanStep, Shoot],
     [FileKind.Lyrics]: [Song, Stage],
-    [FileKind.Notes]: [Song, Stage, Release, PlanStep],
-    [FileKind.Other]: [Song, Stage, Release, PlanStep],
+    [FileKind.Notes]: [Song, Stage, Release, PlanStep, Shoot],
+    [FileKind.Other]: [Song, Stage, Release, PlanStep, Shoot],
 };
 
 const VERSIONED: readonly FileKind[] = [FileKind.Master, FileKind.Mix, FileKind.Demo];

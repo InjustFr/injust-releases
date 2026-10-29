@@ -31,6 +31,35 @@ describe('ShootBatch (V14)', () => {
         expect(keys).toHaveLength(3);
     });
 
+    it('lists the videos a past shoot can hold from its day: posted ones too, never skipped, shot or posting steps', () => {
+        const [posted, skipped, shot] = ShootBatch.next(posts, TODAY, 3);
+        const marked = posts.map((post) =>
+            post === posted
+                ? { ...post, status: WorkStatus.Done }
+                : post === skipped
+                  ? { ...post, status: WorkStatus.Skipped }
+                  : post === shot
+                    ? { ...post, progress: VideoProgress.Shot }
+                    : post,
+        );
+        const keys = ShootBatch.from(marked, TODAY, 4).map((post) => post.key.toString());
+        expect(keys[0]).toBe(posted?.key.toString());
+        expect(keys).not.toContain(skipped?.key.toString());
+        expect(keys).not.toContain(shot?.key.toString());
+        expect(keys).toEqual(
+            marked
+                .filter(
+                    (post) =>
+                        post.origin !== PostOrigin.Step &&
+                        !post.day.isBefore(TODAY) &&
+                        post.status !== WorkStatus.Skipped &&
+                        post.progress === VideoProgress.Unshot,
+                )
+                .slice(0, 4)
+                .map((post) => post.key.toString()),
+        );
+    });
+
     it('counts the videos of the batch by song, in the order they first go out', () => {
         const batch = ShootBatch.next(posts, TODAY, 8);
         const groups = ShootBatch.bySong(batch);

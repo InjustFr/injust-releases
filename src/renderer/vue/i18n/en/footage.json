@@ -36,7 +36,8 @@
         "post_release_shoot": "Post-release shoot, {release}.",
         "photo": "Photo shoot, {release}.",
         "studio": "{song}, in the studio.",
-        "other": "{step}, {release}."
+        "other": "{step}, {release}.",
+        "shoot": "Shoot of {day}."
     },
     "orientation": {
         "vertical": "vertical",
@@ -98,12 +99,15 @@
         "next": "Choose the folder…",
         "song": "Song of {name}",
         "kind": "Kind of {name}",
-        "select": "Import {name}"
+        "select": "Import {name}",
+        "inLibraryAsShoot": "Already in the library, on the shoot of {day}."
     },
     "target": {
         "steps": "Shoot and editing steps",
         "songs": "Songs",
-        "step": "{step}, {release}"
+        "step": "{step}, {release}",
+        "shoot": "Shoot of {day}",
+        "shoots": "Shoots"
     },
     "skipped": {
         "gone": "No longer in the folder.",
@@ -169,5 +173,9 @@
         "open": "Open the clip in its app",
         "tag": "Tag the clip",
         "pick": "Pick it for a post"
+    },
+    "batch": {
+        "videos": "1 video: {posted} posted, {cut} cut, {toCut} to cut. | {n} videos: {posted} posted, {cut} cut, {toCut} to cut.",
+        "clips": "No clips yet. | 1 clip, {withSong} with a song. | {n} clips, {withSong} with a song."
     }
 }

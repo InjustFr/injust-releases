@@ -6,6 +6,7 @@ import type {
     PublishingView,
     ReleaseRefView,
     ShootNoteView,
+    ShootPreviewView,
     ShootView,
     SongRefView,
     StepVideoView,
@@ -14,7 +15,7 @@ import type { Release } from '../../Domain/Catalog/Release';
 import { AgendaWindow } from '../../Domain/Planning/AgendaWindow';
 import type { PlanStep } from '../../Domain/Planning/PlanStep';
 import { StepKey } from '../../Domain/Planning/Template/StepKey';
-import type { PublishingSettings } from '../../Domain/Preferences/PublishingSettings';
+import { SHOOT_BATCH_MAX, type PublishingSettings } from '../../Domain/Preferences/PublishingSettings';
 import { PlannedPosts, type PlannedPost } from '../../Domain/Publishing/PlannedPost';
 import { PostKey } from '../../Domain/Publishing/PostKey';
 import { PostOrigin } from '../../Domain/Publishing/PostOrigin';
@@ -221,6 +222,14 @@ export class PublishingViews {
             shoots: this.shoots(horizon, releases),
             nextShoot: this.nextShoot(),
             releaseDays: this.releaseDays(horizon),
+        };
+    }
+
+    shootPreview(day: Day): ShootPreviewView {
+        return {
+            day: day.toString(),
+            size: this.index.publishingSettings.shootBatch,
+            videos: ShootBatch.from(this.plan.posts, day, SHOOT_BATCH_MAX).map((planned) => this.post(planned)),
         };
     }
 

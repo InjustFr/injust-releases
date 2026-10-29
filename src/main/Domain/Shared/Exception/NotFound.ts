@@ -12,6 +12,7 @@ export const NotFoundSubject = {
     StatRow: 'stat_row',
     Contributor: 'contributor',
     Clip: 'clip',
+    Shoot: 'shoot',
 } as const;
 export type NotFoundSubject = (typeof NotFoundSubject)[keyof typeof NotFoundSubject];
 

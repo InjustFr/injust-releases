@@ -10,7 +10,7 @@ import type { FileLinkRow } from './Rows';
 import type { SqliteDatabase, SqlParams } from './SqliteDatabase';
 
 const SELECT = `SELECT id, root_id, relative_path, absolute_path, is_directory, kind, label, version, song_id, stage_id, release_id, plan_step_id,
-    added_at FROM file_links`;
+    shoot_id, added_at FROM file_links`;
 const ORDER = 'ORDER BY added_at, id';
 
 const TARGET_COLUMN: Readonly<Record<LinkTargetType, string>> = {
@@ -18,6 +18,7 @@ const TARGET_COLUMN: Readonly<Record<LinkTargetType, string>> = {
     [LinkTargetType.Stage]: 'stage_id',
     [LinkTargetType.Release]: 'release_id',
     [LinkTargetType.PlanStep]: 'plan_step_id',
+    [LinkTargetType.Shoot]: 'shoot_id',
 };
 
 function locationOf(row: FileLinkRow): LinkLocation {
@@ -59,6 +60,7 @@ function params(link: FileLink): SqlParams {
         stageId: target.type === LinkTargetType.Stage ? target.id : null,
         releaseId: target.type === LinkTargetType.Release ? target.id : null,
         planStepId: target.type === LinkTargetType.PlanStep ? target.id : null,
+        shootId: target.type === LinkTargetType.Shoot ? target.id : null,
         addedAt: state.addedAt.toString(),
     };
 }
@@ -69,9 +71,9 @@ export class SqliteFileLinkRepository implements FileLinkRepository {
     add(link: FileLink): void {
         this.database.run(
             `INSERT INTO file_links (id, root_id, relative_path, absolute_path, is_directory, kind, label, version, song_id, stage_id, release_id,
-                plan_step_id, added_at)
+                plan_step_id, shoot_id, added_at)
                 VALUES (:id, :rootId, :relativePath, :absolutePath, :isDirectory, :kind, :label, :version, :songId, :stageId, :releaseId,
-                :planStepId, :addedAt)`,
+                :planStepId, :shootId, :addedAt)`,
             params(link),
         );
     }
@@ -80,7 +82,7 @@ export class SqliteFileLinkRepository implements FileLinkRepository {
         const changed = this.database.run(
             `UPDATE file_links SET root_id = :rootId, relative_path = :relativePath, absolute_path = :absolutePath, is_directory = :isDirectory,
                 kind = :kind, label = :label, version = :version, song_id = :songId, stage_id = :stageId, release_id = :releaseId,
-                plan_step_id = :planStepId, added_at = :addedAt WHERE id = :id`,
+                plan_step_id = :planStepId, shoot_id = :shootId, added_at = :addedAt WHERE id = :id`,
             params(link),
         );
         if (changed === 0) {

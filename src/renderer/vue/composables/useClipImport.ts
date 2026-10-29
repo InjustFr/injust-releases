@@ -40,5 +40,10 @@ export function useClipImport() {
         dialogs.importInto({ type: 'song', id: song.id }, song.title, null);
     }
 
-    return { stepLabel, onStep, onReleaseStep, onSong };
+    function onShoot(shoot: { id: string; folder: { path: string; missing: boolean } | null }, label: string): void {
+        const folder = shoot.folder === null || shoot.folder.missing ? null : shoot.folder.path;
+        dialogs.importInto({ type: 'shoot', id: shoot.id }, label, folder);
+    }
+
+    return { stepLabel, onStep, onReleaseStep, onSong, onShoot };
 }

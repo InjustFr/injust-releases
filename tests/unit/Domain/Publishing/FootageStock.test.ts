@@ -58,6 +58,7 @@ const facts = (over: Omit<Partial<ClipFacts>, 'linkId'> & { linkId: string }): C
     source: ClipSource.VideoShoot,
     releaseId: 'EP' as Id<'Release'>,
     stepId: null,
+    shootId: null,
     readyOn: Day.of('2027-08-13'),
     postKey: null,
     usedOn: null,

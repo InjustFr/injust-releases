@@ -8,6 +8,7 @@ import type { ArtistIdentity } from '../Domain/Preferences/ArtistIdentity';
 import type { PublishingSettings } from '../Domain/Preferences/PublishingSettings';
 import type { Clip } from '../Domain/Publishing/Clip';
 import type { Post } from '../Domain/Publishing/Post';
+import type { Shoot } from '../Domain/Publishing/Shoot';
 import type { SongPromotion } from '../Domain/Publishing/SongPromotion';
 import type { Song } from '../Domain/Studio/Song';
 
@@ -18,6 +19,7 @@ export interface CatalogSnapshot {
     readonly links: readonly FileLink[];
     readonly roots: readonly LibraryRoot[];
     readonly posts: readonly Post[];
+    readonly shoots: readonly Shoot[];
     readonly promotions: readonly SongPromotion[];
     readonly clips: readonly Clip[];
     readonly publishing: PublishingSettings;

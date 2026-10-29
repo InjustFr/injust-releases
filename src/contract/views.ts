@@ -12,7 +12,7 @@ export type FileKind =
     'folder' | 'logic_project' | 'voice_memo' | 'demo' | 'mix' | 'master' | 'stems' | 'artwork' | 'visual' | 'lyrics' | 'notes' | 'other';
 export type FileType =
     'folder' | 'logic_project' | 'audio' | 'image' | 'image_other' | 'video' | 'markdown' | 'document' | 'spreadsheet' | 'midi' | 'other';
-export type LinkTargetType = 'song' | 'stage' | 'release' | 'plan_step';
+export type LinkTargetType = 'song' | 'stage' | 'release' | 'plan_step' | 'shoot';
 export type SongState = 'idea' | 'in_progress' | 'finished' | 'shelved';
 export type GatedStage = 'mixing' | 'mastering';
 export type StageLock = 'lyrics_before_melody' | 'lyrics_done_before_melody';
@@ -507,6 +507,12 @@ export interface NextShootView {
     videos: { song: SongRefView | null; title: string | null; count: number }[];
 }
 
+export interface ShootPreviewView {
+    day: DayString;
+    size: number;
+    videos: PostView[];
+}
+
 export interface LibraryRootView {
     id: string;
     name: string;
@@ -884,7 +890,10 @@ export interface ClipView {
     kind: PostKind | null;
     source: ClipSource;
     origin:
-        { release: ReleaseRefView; step: { id: string; title: string | null; templateKey: string | null } } | { song: SongRefView } | null;
+        | { release: ReleaseRefView; step: { id: string; title: string | null; templateKey: string | null } }
+        | { song: SongRefView }
+        | { shoot: { id: string; day: DayString } }
+        | null;
     readyOn: DayString;
     state: ClipState;
     pickedFor: { key: string; day: DayString; kind: PostKind | null; song: SongRefView | null; status: WorkStatus } | null;
@@ -901,9 +910,22 @@ export interface FootageStockView {
 export interface FootageShootView {
     release: ReleaseRefView;
     step: { id: string; templateKey: string; title: string | null; status: WorkStatus; doneOn: DayString | null };
-    folder: { linkId: string; name: string; missing: boolean } | null;
+    folder: { linkId: string; name: string; path: string; missing: boolean } | null;
     clips: number;
     ready: number;
+}
+
+export interface BatchShootView {
+    id: string;
+    day: DayString;
+    videos: number;
+    posted: number;
+    cut: number;
+    toCut: number;
+    songs: { song: SongRefView; count: number }[];
+    folder: { linkId: string; name: string; path: string; missing: boolean } | null;
+    clips: number;
+    withSong: number;
 }
 
 export interface FootageView {
@@ -911,6 +933,7 @@ export interface FootageView {
     clips: ClipView[];
     stock: FootageStockView[];
     shoots: FootageShootView[];
+    batchShoots: BatchShootView[];
 }
 
 export interface ClipImportRowView {
@@ -920,13 +943,13 @@ export interface ClipImportRowView {
     probe: ClipProbeView | null;
     guess: { songId: string | null; kind: PostKind | null };
     state: 'new' | 'in_library';
-    inLibraryAs: { target: string } | null;
+    inLibraryAs: { target: string; shoot: DayString | null } | null;
 }
 
 export interface ClipImportPreviewView {
     folder: string;
     displayFolder: string;
-    target: { type: 'step' | 'song'; id: string; label: string };
+    target: { type: 'step' | 'song' | 'shoot'; id: string; label: string };
     songs: SongRefView[];
     rows: ClipImportRowView[];
     truncated: boolean;

@@ -188,6 +188,35 @@ describe('Publishing use cases', () => {
             expect(back.nextShoot?.keys).toEqual(keys);
         });
 
+        it('previews a shoot from a past day with the videos posted since, marks it on that day, and Undo removes it', async () => {
+            const preview = await app.data('preview-shoot', { day: '2027-07-01' });
+            expect([preview.day, preview.size, preview.videos[0]?.key]).toEqual(['2027-07-01', 20, 'r:2027-07-01']);
+            await app.data('set-post-status', { key: 'r:2027-07-01', status: 'done' });
+            const again = await app.data('preview-shoot', { day: '2027-07-01' });
+            expect(again.videos[0]).toMatchObject({ key: 'r:2027-07-01', status: 'done', progress: 'unshot' });
+            const keys = again.videos.slice(0, 4).map((video) => video.key);
+            const marked = await app.data('mark-shoot', { day: '2027-06-28', keys });
+            expect(post(marked, 'r:2027-07-01')).toMatchObject({ status: 'done', progress: 'shot' });
+            expect(marked.nextShoot?.keys.some((key) => keys.includes(key))).toBe(false);
+            expect(app.kernel.database.all('SELECT day FROM shoots')).toEqual([{ day: '2027-06-28' }]);
+            expect(app.kernel.database.get('SELECT count(*) AS n FROM posts WHERE shoot_id IS NOT NULL')).toEqual({ n: 4 });
+            expect((await app.data('preview-shoot', { day: '2027-07-01' })).videos.some((video) => keys.includes(video.key))).toBe(false);
+            const back = await app.data('set-video-progress', { keys, progress: 'unshot' });
+            expect(post(back, 'r:2027-07-01')).toMatchObject({ status: 'done', progress: 'unshot' });
+            expect(app.kernel.database.all('SELECT day FROM shoots')).toEqual([]);
+        });
+
+        it('refuses a shoot ahead of today, more than a year back, or with no video', async () => {
+            expect(await app.invoke('mark-shoot', { day: '2027-07-02', keys: ['r:2027-07-03'] })).toEqual(
+                failure('shoot.day_out_of_range'),
+            );
+            expect(await app.invoke('mark-shoot', { day: '2026-06-30', keys: ['r:2027-07-03'] })).toEqual(
+                failure('shoot.day_out_of_range'),
+            );
+            expect(await app.invoke('mark-shoot', { day: '2027-07-01', keys: [] })).toEqual(failure('shoot.empty'));
+            expect(app.kernel.database.all('SELECT * FROM shoots')).toEqual([]);
+        });
+
         it('refuses a posting-step key and a post the plan does not generate', async () => {
             const step = (await studio.planStep(single, 'cover_reveal')).id;
             expect((await app.invoke('set-video-progress', { keys: [`s:${step}`], progress: 'shot' })).ok).toBe(false);

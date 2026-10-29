@@ -119,7 +119,7 @@ const fresh = computed(() => newRows(preview.value?.rows ?? []));
 const known = computed(() => libraryRows(preview.value?.rows ?? []));
 const files = computed(() => importFiles(preview.value?.rows ?? [], choice.value));
 const allSelected = computed(() => fresh.value.length > 0 && fresh.value.every((row) => choice.value.selected.has(row.path)));
-const offerFolderLink = computed(() => preview.value !== null && preview.value.target.type === 'step' && !preview.value.folderLinked);
+const offerFolderLink = computed(() => preview.value !== null && preview.value.target.type !== 'song' && !preview.value.folderLinked);
 
 const songOptions = computed<SelectOption<string | null>[]>(() => [
     { value: null, label: t('footage.tag.noSong') },
@@ -312,7 +312,9 @@ const reportItems = computed(() => {
                                 <span class="clip-import__line">{{
                                     row.inLibraryAs === null
                                         ? t('footage.import.inLibrary')
-                                        : t('footage.import.inLibraryAs', { target: row.inLibraryAs.target })
+                                        : row.inLibraryAs.shoot !== null
+                                          ? t('footage.import.inLibraryAsShoot', { day: format.dayYear(row.inLibraryAs.shoot) })
+                                          : t('footage.import.inLibraryAs', { target: row.inLibraryAs.target })
                                 }}</span>
                             </li>
                         </ul>

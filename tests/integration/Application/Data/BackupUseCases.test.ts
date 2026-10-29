@@ -106,6 +106,7 @@ describe('Backups, export and restore', () => {
                 'releases',
                 'tracks',
                 'plan_steps',
+                'shoots',
                 'file_links',
                 'promotion_marks',
                 'posts',

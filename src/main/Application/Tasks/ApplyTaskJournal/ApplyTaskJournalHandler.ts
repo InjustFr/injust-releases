@@ -4,10 +4,13 @@ import type { PlanRepository } from '../../../Domain/Planning/PlanRepository';
 import type { Language } from '../../../Domain/Preferences/Language';
 import type { PostKey } from '../../../Domain/Publishing/PostKey';
 import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
+import { Shoot } from '../../../Domain/Publishing/Shoot';
 import { ShootBatch } from '../../../Domain/Publishing/ShootBatch';
+import type { ShootRepository } from '../../../Domain/Publishing/ShootRepository';
 import { VideoProgress } from '../../../Domain/Publishing/VideoProgress';
 import { DomainException } from '../../../Domain/Shared/Exception/DomainException';
 import { NotFound } from '../../../Domain/Shared/Exception/NotFound';
+import { Day } from '../../../Domain/Shared/Day';
 import { newId } from '../../../Domain/Shared/Id';
 import { Instant } from '../../../Domain/Shared/Instant';
 import { WorkStatus } from '../../../Domain/Shared/WorkStatus';
@@ -55,6 +58,7 @@ export class ApplyTaskJournalHandler {
         private readonly plans: PlanRepository,
         private readonly songs: SongRepository,
         private readonly posts: PostRepository,
+        private readonly shoots: ShootRepository,
         private readonly session: ShowSessionHandler,
         private readonly titles: CatalogueTitles,
         private readonly transaction: Transaction,
@@ -355,10 +359,22 @@ export class ApplyTaskJournalHandler {
                 if (resolution.status === WorkStatus.Skipped) {
                     return;
                 }
+                if (resolution.status === WorkStatus.Done && shotAt === null) {
+                    const shotOn = Day.at(resolution.at, index.zone);
+                    const shoot = Shoot.on(newId<'Shoot'>(), shotOn.isAfter(today) ? today : shotOn, today, now);
+                    this.shoots.add(shoot);
+                    for (const each of keys) {
+                        const resolved = PostRecords.resolve(each, plan, this.posts);
+                        const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
+                        PostRecords.store(this.posts, PostRecords.settled(post.shotIn(shoot.id(), resolution.at), resolved.slotDay), isNew);
+                    }
+                    return;
+                }
                 const progress = resolution.status === WorkStatus.Done ? VideoProgress.Shot : VideoProgress.Unshot;
                 for (const each of keys) {
                     this.progress(PostRecords.resolve(each, plan, this.posts), progress, resolution.at, now);
                 }
+                this.shoots.removeUnused();
             },
         };
     }

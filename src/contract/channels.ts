@@ -35,6 +35,7 @@ import type {
     SavedSheetView,
     SessionView,
     SettingsView,
+    ShootPreviewView,
     SongDetailView,
     SongsView,
     StatPeriod,
@@ -57,7 +58,7 @@ export type ChoosePathsPurpose =
     'link-files' | 'logic-project' | 'folder' | 'relink' | 'library-root' | 'import-folder' | 'stats-files' | 'footage-folder';
 
 export interface ClipTargetRequest {
-    type: 'step' | 'song';
+    type: 'step' | 'song' | 'shoot';
     id: string;
 }
 
@@ -313,6 +314,8 @@ export interface ChannelMap {
     'stop-promotion': { request: { songId: string; on: DayString }; response: PublishingView };
     'set-post-status': { request: { key: string; status: WorkStatus }; response: PublishingView };
     'set-video-progress': { request: { keys: string[]; progress: VideoProgress }; response: PublishingView };
+    'preview-shoot': { request: { day: DayString }; response: ShootPreviewView };
+    'mark-shoot': { request: { day: DayString; keys: string[] }; response: PublishingView };
     'edit-post': {
         request: {
             key: string;
@@ -493,6 +496,8 @@ export const CHANNELS = {
     'stop-promotion': 'command',
     'set-post-status': 'command',
     'set-video-progress': 'command',
+    'preview-shoot': 'query',
+    'mark-shoot': 'command',
     'edit-post': 'command',
     'move-post': 'command',
     'add-post': 'command',

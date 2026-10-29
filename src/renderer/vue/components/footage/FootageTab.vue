@@ -8,6 +8,7 @@ import BaseSelect, { type SelectOption } from '../ui/BaseSelect.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import InkedTitle from '../ui/InkedTitle.vue';
 import ClipRow from './ClipRow.vue';
+import BatchShoots from './BatchShoots.vue';
 import FootageShoots from './FootageShoots.vue';
 import { CLIP_FILTERS, clipGroups, lowerFirst, type ClipFilter, type ClipGroup } from '../../footage/groups';
 import { kindPhrase, readyCounts } from '../../footage/ready';
@@ -127,9 +128,10 @@ const rememberedFilter = ref<ClipFilter>('all');
             </label>
         </div>
         <EmptyState v-if="empty" :text="t('footage.empty')" />
-        <section v-if="view.shoots.length > 0" class="footage-tab__section" aria-labelledby="footage-shoots">
+        <section v-if="view.shoots.length + view.batchShoots.length > 0" class="footage-tab__section" aria-labelledby="footage-shoots">
             <h3 id="footage-shoots" class="footage-tab__heading">{{ t('footage.shoots') }}</h3>
-            <FootageShoots :shoots="view.shoots" :today="view.today" :covers="covers" />
+            <BatchShoots v-if="view.batchShoots.length > 0" :shoots="view.batchShoots" :today="view.today" />
+            <FootageShoots v-if="view.shoots.length > 0" :shoots="view.shoots" :today="view.today" :covers="covers" />
         </section>
         <div v-if="!empty" class="footage-tab__groups" @keydown="moveFocus">
             <p v-if="groups.length === 0" class="footage-tab__nothing">{{ t('footage.filtered') }}</p>

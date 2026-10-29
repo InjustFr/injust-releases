@@ -8,6 +8,7 @@ interface TargetColumns {
     readonly stage_id: string | null;
     readonly release_id: string | null;
     readonly plan_step_id: string | null;
+    readonly shoot_id: string | null;
 }
 
 export const FileLinkRows = {
@@ -23,6 +24,9 @@ export const FileLinkRows = {
         }
         if (row.plan_step_id !== null) {
             return { type: LinkTargetType.PlanStep, id: row.plan_step_id };
+        }
+        if (row.shoot_id !== null) {
+            return { type: LinkTargetType.Shoot, id: row.shoot_id };
         }
         throw new Error(`File link ${row.id} has no target.`);
     },

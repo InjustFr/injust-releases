@@ -9,6 +9,7 @@ import PostChecklist from '../components/publishing/PostChecklist.vue';
 import PostList from '../components/publishing/PostList.vue';
 import PublishingTabs from '../components/publishing/PublishingTabs.vue';
 import NextShoot from '../components/publishing/NextShoot.vue';
+import ToCut from '../components/publishing/ToCut.vue';
 import RotationList from '../components/publishing/RotationList.vue';
 import ShootList from '../components/publishing/ShootList.vue';
 import StatsTab from '../components/stats/StatsTab.vue';
@@ -18,6 +19,7 @@ import PageHeader from '../components/ui/PageHeader.vue';
 import RowMenu from '../components/ui/RowMenu.vue';
 import { unsortedCount } from '../footage/groups';
 import { publishingLede, type CadencePart, type RotationPart } from '../publishing/lede';
+import { toCut } from '../publishing/shoot';
 import { publishingTabAt, publishingTabOf, type PublishingTab } from '../publishing/tabs';
 import { inkOf, type Ink } from '../songs/ink';
 import { isTyping } from '../ui/roving';
@@ -61,6 +63,7 @@ const tab = computed<PublishingTab>({
 const unsorted = computed(() => unsortedCount(footage.value?.clips ?? []));
 
 const today = computed(() => view.value?.today ?? '');
+const cutList = computed(() => (view.value === null ? [] : toCut(view.value)));
 const inks = computed<ReadonlyMap<string, Ink>>(() => new Map((songs.value?.songs ?? []).map((song) => [song.id, inkOf(song)])));
 const covers = computed<ReadonlyMap<string, string | null>>(
     () => new Map((releases.value?.releases ?? []).map((release) => [release.id, release.coverLinkId])),
@@ -213,6 +216,10 @@ onBeforeUnmount(() => {
                         <section v-if="view.nextShoot !== null" aria-labelledby="publishing-next-shoot">
                             <h2 id="publishing-next-shoot" class="publishing-page__heading">{{ t('publishing.shoot.title') }}</h2>
                             <NextShoot :shoot="view.nextShoot" :today="today" />
+                        </section>
+                        <section v-if="cutList.length > 0" aria-labelledby="publishing-to-cut">
+                            <h2 id="publishing-to-cut" class="publishing-page__heading">{{ t('publishing.toCut.title') }}</h2>
+                            <ToCut :videos="cutList" :today="today" />
                         </section>
                         <section v-if="view.shoots.length > 0" aria-labelledby="publishing-shoots">
                             <h2 id="publishing-shoots" class="publishing-page__heading">{{ t('publishing.shoots') }}</h2>

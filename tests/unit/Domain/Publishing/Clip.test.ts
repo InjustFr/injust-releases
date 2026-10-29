@@ -33,6 +33,7 @@ const clipFacts = (over: Partial<ClipFacts> = {}): ClipFacts => ({
     source: ClipSource.VideoShoot,
     releaseId: null,
     stepId: null,
+    shootId: null,
     readyOn: Day.of('2027-08-13'),
     postKey: KEY,
     usedOn: null,
@@ -162,6 +163,7 @@ describe('ClipSources (J1, J2)', () => {
             clips: new Map([[onShoot.id(), clip]]),
             steps: new Map([[shoot.step.id(), shoot]]),
             stages: new Set([stageId]),
+            shoots: new Map(),
             zone: 'Europe/Paris',
         });
         expect(facts.map((fact) => [fact.linkId, fact.source, fact.readyOn.toString(), fact.kind])).toEqual(
@@ -172,5 +174,22 @@ describe('ClipSources (J1, J2)', () => {
             ].sort((a, b) => ((a[0] ?? '') < (b[0] ?? '') ? -1 : 1)),
         );
         expect(facts.find((fact) => fact.linkId === onShoot.id())?.releaseId).toBe(release.id());
+    });
+
+    it('J1 lists the rushes on a shoot as video shoot clips, ready from the day it was shot, and skips a shoot that is gone', () => {
+        const shootId = newId<'Shoot'>();
+        const rush = link('P1000123.MP4', { type: LinkTargetType.Shoot, id: shootId });
+        const orphan = link('P1000124.MP4', { type: LinkTargetType.Shoot, id: newId<'Shoot'>() });
+        const facts = ClipSources.facts({
+            links: [rush, orphan],
+            clips: new Map(),
+            steps: new Map(),
+            stages: new Set(),
+            shoots: new Map([[shootId, Day.of('2027-08-10')]]),
+            zone: 'Europe/Paris',
+        });
+        expect(facts.map((fact) => [fact.linkId, fact.source, fact.readyOn.toString(), fact.shootId, fact.stepId])).toEqual([
+            [rush.id(), ClipSource.VideoShoot, '2027-08-10', shootId, null],
+        ]);
     });
 });

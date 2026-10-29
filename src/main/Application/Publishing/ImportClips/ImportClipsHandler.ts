@@ -57,10 +57,7 @@ export class ImportClipsHandler {
                 found: { request: { path: found.path, target: target.link, kind: FileKind.Visual, version: null }, file: readable },
             });
         }
-        const folder =
-            command.linkFolder && command.target.type === 'step' && target.link.type === LinkTargetType.PlanStep
-                ? await this.writer.readable(scan.folder)
-                : null;
+        const folder = command.linkFolder && target.link.type !== LinkTargetType.Song ? await this.writer.readable(scan.folder) : null;
         const now = this.today.now();
         this.transaction.run(() => {
             const index = new CatalogIndex(this.reader.snapshot());

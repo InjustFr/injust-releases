@@ -9,7 +9,7 @@ import { LinkReader } from '../Library/LinkReader';
 import { ClipSources } from '../../Domain/Publishing/ClipSources';
 
 export interface ClipImportTarget {
-    readonly type: 'step' | 'song';
+    readonly type: 'step' | 'song' | 'shoot';
     readonly id: string;
 }
 
@@ -27,6 +27,14 @@ export const ClipImportTargets = {
                 link: { type: LinkTargetType.Song, id: song.id() },
                 label: song.title(),
                 songs: [{ id: song.id(), title: song.title() }],
+            };
+        }
+        if (target.type === 'shoot') {
+            const shoot = index.shoot(target.id as Id<'Shoot'>);
+            return {
+                link: { type: LinkTargetType.Shoot, id: shoot.id() },
+                label: shoot.day().toString(),
+                songs: ClipImportTargets.shootSongs(index, shoot.id()),
             };
         }
         for (const release of index.releases()) {
@@ -71,7 +79,39 @@ export const ClipImportTargets = {
                 );
             case LinkTargetType.Release:
                 return index.release(target.id as Id<'Release'>).title();
+            case LinkTargetType.Shoot:
+                return index
+                    .shoot(target.id as Id<'Shoot'>)
+                    .day()
+                    .toString();
         }
+    },
+
+    inLibraryAs(index: CatalogIndex, link: FileLink): { target: string; shoot: string | null } {
+        const target = link.target();
+        return {
+            target: ClipImportTargets.labelOf(index, link),
+            shoot:
+                target.type === LinkTargetType.Shoot
+                    ? index
+                          .shoot(target.id as Id<'Shoot'>)
+                          .day()
+                          .toString()
+                    : null,
+        };
+    },
+
+    shootSongs(index: CatalogIndex, shootId: Id<'Shoot'>): GuessSong[] {
+        const ids = new Set(
+            index
+                .posts()
+                .filter((post) => post.shootId() === shootId)
+                .flatMap((post) => post.songId() ?? []),
+        );
+        return [...ids].flatMap((id) => {
+            const song = index.findSong(id);
+            return song === null ? [] : [{ id: song.id(), title: song.title() }];
+        });
     },
 
     clipsByPath(index: CatalogIndex): Map<string, FileLink> {

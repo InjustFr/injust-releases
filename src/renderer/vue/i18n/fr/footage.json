@@ -36,7 +36,8 @@
         "post_release_shoot": "Tournage d’après-sortie, {release}.",
         "photo": "Séance photo, {release}.",
         "studio": "{song}, en studio.",
-        "other": "{step}, {release}."
+        "other": "{step}, {release}.",
+        "shoot": "Tournage du {day}."
     },
     "orientation": {
         "vertical": "vertical",
@@ -98,12 +99,15 @@
         "next": "Choisir le dossier…",
         "song": "Titre de {name}",
         "kind": "Type de {name}",
-        "select": "Importer {name}"
+        "select": "Importer {name}",
+        "inLibraryAsShoot": "Déjà dans les rushs, sur le tournage du {day}."
     },
     "target": {
         "steps": "Tournages et montages",
         "songs": "Titres",
-        "step": "{step}, {release}"
+        "step": "{step}, {release}",
+        "shoot": "Tournage du {day}",
+        "shoots": "Tournages"
     },
     "skipped": {
         "gone": "N’est plus dans le dossier.",
@@ -169,5 +173,9 @@
         "open": "Ouvrir le clip dans son app",
         "tag": "Étiqueter le clip",
         "pick": "Le choisir pour une publication"
+    },
+    "batch": {
+        "videos": "1 vidéo. Publiées : {posted}, montées : {cut}, à monter : {toCut}. | {n} vidéos. Publiées : {posted}, montées : {cut}, à monter : {toCut}.",
+        "clips": "Pas encore de clip. | 1 clip, {withSong} avec un titre. | {n} clips, dont {withSong} avec un titre."
     }
 }

@@ -3,7 +3,7 @@ import type { Channel } from '../Channel';
 import { defineChannel } from '../defineChannel';
 import { choice, id, object, path } from '../Payload';
 
-export const CLIP_TARGET_TYPES = ['step', 'song'] as const;
+export const CLIP_TARGET_TYPES = ['step', 'song', 'shoot'] as const;
 
 export function clipTarget() {
     return object({ type: choice(CLIP_TARGET_TYPES), id: id() });

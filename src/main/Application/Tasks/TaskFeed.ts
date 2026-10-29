@@ -89,7 +89,7 @@ export class TaskFeed {
                 push(TaskItemId.stage(stage.id()), stage.status(), stage.completedAt());
             }
         }
-        const shoots = new Set<number>();
+        const shoots = new Set<string>();
         for (const planned of this.plan().posts) {
             if (planned.origin === PostOrigin.Step) {
                 continue;
@@ -101,8 +101,9 @@ export class TaskFeed {
             }
             const cutAt = planned.record?.cutAt() ?? null;
             push(TaskItemId.cut(planned.key), cutAt === null ? planned.status : WorkStatus.Done, cutAt ?? planned.completedAt);
-            if (!shoots.has(shotAt.epochMs())) {
-                shoots.add(shotAt.epochMs());
+            const shoot = planned.record?.shootId() ?? String(shotAt.epochMs());
+            if (!shoots.has(shoot)) {
+                shoots.add(shoot);
                 push(TaskItemId.shoot(planned.key), WorkStatus.Done, shotAt);
             }
         }

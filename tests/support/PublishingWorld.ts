@@ -196,6 +196,7 @@ export function buildWorld(options: WorldOptions = {}): World {
             completedAt: spec.status === WorkStatus.Done || spec.status === WorkStatus.Skipped ? at(spec.day) : null,
             shotAt: null,
             cutAt: null,
+            shootId: null,
             createdAt: created,
             updatedAt: created,
         });
@@ -224,6 +225,7 @@ export function buildWorld(options: WorldOptions = {}): World {
             source: spec.step === null ? ClipSource.Studio : (SOURCES[spec.step.key] ?? ClipSource.Other),
             releaseId: spec.step === null ? null : releases[spec.step.release].id(),
             stepId: spec.step === null ? null : stepOf(spec.step.release, spec.step.key).id(),
+            shootId: null,
             readyOn: Day.of(spec.ready),
             postKey:
                 post === undefined

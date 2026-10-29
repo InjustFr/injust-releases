@@ -24,6 +24,7 @@ export interface PostData {
     completedAt: Instant | null;
     shotAt: Instant | null;
     cutAt: Instant | null;
+    shootId: Id<'Shoot'> | null;
     createdAt: Instant;
     updatedAt: Instant;
 }
@@ -76,6 +77,7 @@ export class Post {
             completedAt: null,
             shotAt: null,
             cutAt: null,
+            shootId: null,
             createdAt: now,
             updatedAt: now,
         });
@@ -93,6 +95,7 @@ export class Post {
             completedAt: WorkStatuses.isClosed(status) ? now : null,
             shotAt: null,
             cutAt: null,
+            shootId: null,
             createdAt: now,
             updatedAt: now,
         });
@@ -158,6 +161,10 @@ export class Post {
         return this.data.cutAt;
     }
 
+    shootId(): Id<'Shoot'> | null {
+        return this.data.shootId;
+    }
+
     progress(): VideoProgress {
         if (this.data.cutAt !== null) {
             return VideoProgress.Cut;
@@ -198,7 +205,15 @@ export class Post {
         }
         const shotAt = progress === VideoProgress.Unshot ? null : (this.data.shotAt ?? now);
         const cutAt = progress === VideoProgress.Cut ? (this.data.cutAt ?? now) : null;
-        return new Post({ ...this.data, shotAt, cutAt, updatedAt: now });
+        const shootId = progress === VideoProgress.Unshot ? null : this.data.shootId;
+        return new Post({ ...this.data, shotAt, cutAt, shootId, updatedAt: now });
+    }
+
+    shotIn(shootId: Id<'Shoot'>, now: Instant): Post {
+        if (this.data.shootId === shootId) {
+            return this;
+        }
+        return new Post({ ...this.data, shotAt: this.data.shotAt ?? now, shootId, updatedAt: now });
     }
 
     edited(raw: PostContent, now: Instant): Post {

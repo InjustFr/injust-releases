@@ -1,4 +1,5 @@
 import type {
+    BatchShootView,
     ClipCountView,
     ClipNote,
     ClipProbeView,
@@ -13,7 +14,7 @@ import type { Release } from '../../Domain/Catalog/Release';
 import type { FileLink } from '../../Domain/Library/FileLink';
 import { FileKind } from '../../Domain/Library/FileKind';
 import { LibraryPath } from '../../Domain/Library/LibraryPath';
-import { LinkTargetType } from '../../Domain/Library/LinkTarget';
+import { LinkTargetType, type LinkTarget } from '../../Domain/Library/LinkTarget';
 import type { PlanStep } from '../../Domain/Planning/PlanStep';
 import { ClipSource, ClipSources, type ClipFacts } from '../../Domain/Publishing/ClipSources';
 import { ClipState, ClipStates, type ClipReading, type PickedPost } from '../../Domain/Publishing/ClipState';
@@ -21,6 +22,7 @@ import type { PlannedPost } from '../../Domain/Publishing/PlannedPost';
 import type { PostKey } from '../../Domain/Publishing/PostKey';
 import { POST_KINDS, type PostKind } from '../../Domain/Publishing/PostKind';
 import type { PublishingPlan } from '../../Domain/Publishing/PublishingPlan';
+import { VideoProgress } from '../../Domain/Publishing/VideoProgress';
 import { StepPosts } from '../../Domain/Publishing/StepPosts';
 import { Day } from '../../Domain/Shared/Day';
 import type { Id } from '../../Domain/Shared/Id';
@@ -30,7 +32,7 @@ import type { CatalogIndex } from '../Catalog/CatalogIndex';
 import { releaseRef } from '../Catalog/ReleaseRef';
 import type { VideoHeader } from '../Library/VideoHeaders';
 import { FileLinkViews } from '../Library/FileLinkViews';
-import type { LinkReadings } from '../Library/LinkReader';
+import { LinkReader, type LinkReadings } from '../Library/LinkReader';
 
 const songRef = (song: Song): SongRefView => ({ id: song.id(), title: song.title() });
 
@@ -149,6 +151,7 @@ export class FootageViews {
             ),
             stock: this.stock(),
             shoots: this.shoots(files),
+            batchShoots: this.batchShoots(files),
         };
     }
 
@@ -222,6 +225,10 @@ export class FootageViews {
             const song = this.songRefOf(target.id as Id<'Song'>);
             return song === null ? null : { song };
         }
+        if (target.type === LinkTargetType.Shoot) {
+            const shoot = this.index.shoots().find((candidate) => candidate.id() === target.id) ?? null;
+            return shoot === null ? null : { shoot: { id: shoot.id(), day: shoot.day().toString() } };
+        }
         if (target.type === LinkTargetType.Stage) {
             const owner = this.index.songs().find((song) => song.stages().some((stage) => stage.id() === target.id)) ?? null;
             return owner === null ? null : { song: songRef(owner) };
@@ -275,6 +282,54 @@ export class FootageViews {
             .sort((a, b) => frenchOrder(a.song.title, b.song.title) || frenchOrder(a.song.id, b.song.id));
     }
 
+    private batchShoots(files: FootageFiles): BatchShootView[] {
+        return [...this.index.shoots()].reverse().flatMap((shoot): BatchShootView[] => {
+            const videos = this.index.posts().filter((post) => post.shootId() === shoot.id());
+            if (videos.length === 0 && this.index.linksOf({ type: LinkTargetType.Shoot, id: shoot.id() }).length === 0) {
+                return [];
+            }
+            const songs: BatchShootView['songs'] = [];
+            for (const post of [...videos].sort((a, b) => a.day().epochDays() - b.day().epochDays())) {
+                const song = this.songRefOf(post.songId());
+                const group = songs.find((candidate) => candidate.song.id === song?.id);
+                if (group !== undefined) {
+                    group.count += 1;
+                } else if (song !== null) {
+                    songs.push({ song, count: 1 });
+                }
+            }
+            const clips = this.facts().filter((clip) => clip.shootId === shoot.id());
+            return [
+                {
+                    id: shoot.id(),
+                    day: shoot.day().toString(),
+                    videos: videos.length,
+                    posted: videos.filter((post) => post.status() === WorkStatus.Done).length,
+                    cut: videos.filter((post) => post.isOpen() && post.progress() === VideoProgress.Cut).length,
+                    toCut: videos.filter((post) => post.isOpen() && post.progress() === VideoProgress.Shot).length,
+                    songs,
+                    folder: this.folderOf({ type: LinkTargetType.Shoot, id: shoot.id() }, files),
+                    clips: clips.length,
+                    withSong: clips.filter((clip) => clip.songId !== null).length,
+                },
+            ];
+        });
+    }
+
+    private folderOf(target: LinkTarget, files: FootageFiles): BatchShootView['folder'] {
+        const folder = this.index.linksOf(target).find((link) => link.kind() === FileKind.Folder) ?? null;
+        if (folder === null) {
+            return null;
+        }
+        const reading = files.readings.get(folder.id());
+        return {
+            linkId: folder.id(),
+            name: linkName(folder),
+            path: LinkReader.pathOf(folder, this.index.rootMap()),
+            missing: reading === undefined ? this.missing.has(folder.id()) : !reading.facts.exists,
+        };
+    }
+
     private shoots(files: FootageFiles): FootageShootView[] {
         return this.index.releases().flatMap((release) =>
             this.index
@@ -290,11 +345,6 @@ export class FootageViews {
                         return [];
                     }
                     const completedAt = step.completedAt();
-                    const folder =
-                        this.index
-                            .linksOf({ type: LinkTargetType.PlanStep, id: step.id() })
-                            .find((link) => link.kind() === FileKind.Folder) ?? null;
-                    const folderReading = folder === null ? undefined : files.readings.get(folder.id());
                     return [
                         {
                             release: releaseRef(release, this.today),
@@ -308,15 +358,7 @@ export class FootageViews {
                                         ? Day.at(completedAt, this.index.zone).toString()
                                         : null,
                             },
-                            folder:
-                                folder === null
-                                    ? null
-                                    : {
-                                          linkId: folder.id(),
-                                          name: linkName(folder),
-                                          missing:
-                                              folderReading === undefined ? this.missing.has(folder.id()) : !folderReading.facts.exists,
-                                      },
+                            folder: this.folderOf({ type: LinkTargetType.PlanStep, id: step.id() }, files),
                             clips: counts?.count ?? 0,
                             ready: counts?.ready ?? 0,
                         },

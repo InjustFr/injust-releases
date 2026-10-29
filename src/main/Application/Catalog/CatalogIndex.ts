@@ -12,6 +12,7 @@ import type { PublishingSettings } from '../../Domain/Preferences/PublishingSett
 import type { Clip } from '../../Domain/Publishing/Clip';
 import { ClipSources, type ClipFacts, type ClipStep } from '../../Domain/Publishing/ClipSources';
 import type { Post } from '../../Domain/Publishing/Post';
+import type { Shoot } from '../../Domain/Publishing/Shoot';
 import type { PublishingPlan } from '../../Domain/Publishing/PublishingPlan';
 import { HORIZON_DAYS } from '../../Domain/Publishing/PublishingConstants';
 import { PublishingPlanner } from '../../Domain/Publishing/PublishingPlanner';
@@ -57,6 +58,7 @@ export class CatalogIndex {
     private readonly contributorList: readonly Contributor[];
     private readonly contributorsById: ReadonlyMap<string, Contributor>;
     private readonly creditsBySong: ReadonlyMap<string, SongCredits>;
+    private readonly shootList: readonly Shoot[];
 
     constructor(snapshot: CatalogSnapshot) {
         this.ordered = [...snapshot.releases].sort(ReleaseOrder.byDate);
@@ -65,6 +67,7 @@ export class CatalogIndex {
         this.songsById = new Map(snapshot.songs.map((song) => [song.id(), song]));
         this.plansByRelease = new Map(snapshot.plans.map((plan) => [plan.releaseId(), plan]));
         this.records = snapshot.posts;
+        this.shootList = snapshot.shoots;
         this.promotions = new Map(snapshot.promotions.map((promotion) => [promotion.songId(), promotion]));
         this.clipsByLink = new Map(snapshot.clips.map((clip) => [clip.linkId(), clip]));
         this.publishingSettings = snapshot.publishing;
@@ -180,6 +183,7 @@ export class CatalogIndex {
                 clips: this.clipsByLink,
                 steps,
                 stages: new Set(this.songList.flatMap((song) => song.stages().map((stage) => stage.id()))),
+                shoots: new Map(this.shootList.map((shoot) => [shoot.id(), shoot.day()])),
                 zone: this.zone,
             });
         }
@@ -196,6 +200,18 @@ export class CatalogIndex {
 
     posts(): readonly Post[] {
         return this.records;
+    }
+
+    shoots(): readonly Shoot[] {
+        return this.shootList;
+    }
+
+    shoot(id: Id<'Shoot'>): Shoot {
+        const shoot = this.shootList.find((candidate) => candidate.id() === id);
+        if (shoot === undefined) {
+            throw new NotFound(NotFoundSubject.Shoot, id);
+        }
+        return shoot;
     }
 
     parentOf(release: Release): Release | null {

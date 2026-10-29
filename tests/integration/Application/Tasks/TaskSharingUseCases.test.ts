@@ -223,6 +223,8 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
             const shotAt = (at: string): unknown => app.kernel.database.get('SELECT count(*) AS n FROM posts WHERE shot_at = :at', { at });
             expect(shotAt('2027-07-01T06:30:00.000Z')).toEqual({ n: size });
+            expect(app.kernel.database.all('SELECT day FROM shoots')).toEqual([{ day: '2027-07-01' }]);
+            expect(app.kernel.database.get('SELECT count(*) AS n FROM posts WHERE shoot_id IS NOT NULL')).toEqual({ n: size });
             await app.kernel.handlers.publishTaskFeed.attempt();
             expect(feed().open.find((item) => item.id === 'cut:r:2027-07-01')).toMatchObject({
                 kind: 'post',
@@ -242,6 +244,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             writeJournal([{ seq: 3, item: 'shoot:r:2027-07-01', type: 'reopened', at: '2027-07-01T06:50:00.000Z' }]);
             expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
             expect(shotAt('2027-07-01T06:30:00.000Z')).toEqual({ n: 1 });
+            expect(app.kernel.database.all('SELECT day FROM shoots')).toEqual([{ day: '2027-07-01' }]);
             expect(app.kernel.database.get('SELECT slot, cut_at FROM posts WHERE shot_at IS NOT NULL')).toEqual({
                 slot: 'r:2027-07-01',
                 cut_at: '2027-07-01T06:45:00.000Z',

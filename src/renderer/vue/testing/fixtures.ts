@@ -285,5 +285,6 @@ export const footageView = (over: Partial<FootageView> = {}): FootageView => ({
     clips: [],
     stock: [],
     shoots: [],
+    batchShoots: [],
     ...over,
 });

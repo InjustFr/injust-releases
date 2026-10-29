@@ -1,13 +1,5 @@
 import { useI18n } from 'vue-i18n';
-import type {
-    DayString,
-    NextShootView,
-    PostView,
-    PromotedSongView,
-    PublishingView,
-    VideoProgress,
-    WorkStatus,
-} from '../../../contract/views';
+import type { DayString, PostView, PromotedSongView, PublishingView, VideoProgress, WorkStatus } from '../../../contract/views';
 import {
     addedKey,
     undoAdd,
@@ -100,13 +92,21 @@ export function usePostActions() {
         }
     }
 
-    async function shoot(next: NextShootView): Promise<void> {
-        const n = next.keys.length;
+    async function markShoot(day: DayString, keys: readonly string[]): Promise<void> {
+        const n = keys.length;
+        await api.change('mark-shoot', { day, keys: [...keys] });
+        toast.success(t('publishing.toast.shootDone', { n }, n), undoAction(undoProgress(keys, 'unshot')));
+    }
+
+    async function cut(keys: readonly string[]): Promise<boolean> {
+        const n = keys.length;
         try {
-            await api.change('set-video-progress', { keys: next.keys, progress: 'shot' });
-            toast.success(t('publishing.toast.shootDone', { n }, n), undoAction(undoProgress(next.keys, 'unshot')));
+            await api.change('set-video-progress', { keys: [...keys], progress: 'cut' });
+            toast.success(t('publishing.toast.cutDone', { n }, n), undoAction(undoProgress(keys, 'shot')));
+            return true;
         } catch (error) {
             fail(error);
+            return false;
         }
     }
 
@@ -199,5 +199,5 @@ export function usePostActions() {
         }
     }
 
-    return { kindName, setStatus, setProgress, shoot, save, moveTo, add, reset, remove, promote, stop, keep, fail };
+    return { kindName, setStatus, setProgress, markShoot, cut, save, moveTo, add, reset, remove, promote, stop, keep, fail };
 }

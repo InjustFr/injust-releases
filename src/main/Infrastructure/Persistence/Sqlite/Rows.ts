@@ -37,8 +37,15 @@ export interface PostRow {
     completed_at: string | null;
     shot_at: string | null;
     cut_at: string | null;
+    shoot_id: string | null;
     created_at: string;
     updated_at: string;
+}
+
+export interface ShootRow {
+    id: string;
+    day: string;
+    created_at: string;
 }
 
 export interface SongRow {
@@ -125,6 +132,7 @@ export interface LinkPathRow {
     stage_id: string | null;
     release_id: string | null;
     plan_step_id: string | null;
+    shoot_id: string | null;
     is_directory: number;
     absolute_path: string | null;
     relative_path: string | null;
@@ -152,6 +160,7 @@ export interface FileLinkRow {
     stage_id: string | null;
     release_id: string | null;
     plan_step_id: string | null;
+    shoot_id: string | null;
     added_at: string;
 }
 

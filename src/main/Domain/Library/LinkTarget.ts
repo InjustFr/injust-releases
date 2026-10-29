@@ -3,6 +3,7 @@ export const LinkTargetType = {
     Stage: 'stage',
     Release: 'release',
     PlanStep: 'plan_step',
+    Shoot: 'shoot',
 } as const;
 export type LinkTargetType = (typeof LinkTargetType)[keyof typeof LinkTargetType];
 

@@ -41,7 +41,7 @@ export class PreviewClipImportHandler {
                     probe,
                     guess,
                     state: known === null ? 'new' : 'in_library',
-                    inLibraryAs: known === null ? null : { target: ClipImportTargets.labelOf(index, known) },
+                    inLibraryAs: known === null ? null : ClipImportTargets.inLibraryAs(index, known),
                 };
             }),
         );
