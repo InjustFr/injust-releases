@@ -60,7 +60,7 @@ test('a track marked as single gets its own plan and shows on the singles shelf'
     const dialog = page.getByRole('dialog', { name: 'Release Life’s So Fucked Up as a single' });
     await expect(dialog.getByRole('button', { name: 'Fri 30 Oct 2026' })).toBeVisible();
     await expect(dialog.getByText('The lead single slot of Untitled EP: 7 weeks before the EP.')).toBeVisible();
-    await expect(dialog.getByText('The single gets its own release plan of 30 steps.')).toBeVisible();
+    await expect(dialog.getByText('The single gets its own release plan of 29 steps.')).toBeVisible();
     await dialog.getByRole('button', { name: 'Mark as single' }).click();
     await expect(dialog).toBeHidden();
     const toast = page.getByTestId('toast').filter({ hasText: 'Life’s So Fucked Up is now a single, out Fri 30 Oct 2026.' });
@@ -80,7 +80,7 @@ test('a track marked as single gets its own plan and shows on the singles shelf'
         page.getByText('Single from Untitled EP, out Friday 30 October 2026, 7 weeks before the EP.', { exact: false }),
     ).toBeVisible();
     await page.getByRole('tab', { name: /^Plan/ }).click();
-    await expect(page.locator('[data-plan-row]')).toHaveCount(30);
+    await expect(page.locator('[data-plan-row]')).toHaveCount(29);
     await expect(page.getByRole('separator', { name: /^Today, Thu 8 Oct\./ })).toBeVisible();
 
     await page.getByRole('tab', { name: 'Overview' }).click();

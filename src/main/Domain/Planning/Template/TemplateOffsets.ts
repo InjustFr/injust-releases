@@ -43,7 +43,7 @@ const OFFSETS: Readonly<Record<StepKey, Offsets>> = {
     [StepKey.StatsReviewed]: offsets(28, 28, 28),
     [StepKey.ShotListReady]: offsets(null, null, null),
     [StepKey.VideoShoot]: offsets(null, null, null),
-    [StepKey.SpotifyClipsAdded]: offsets(-7, -7, -7),
+    [StepKey.SpotifyClipsAdded]: offsets(null, null, null),
     [StepKey.ReleaseWeekReady]: offsets(-2, -2, -2),
     [StepKey.OfficialSoundLive]: offsets(0, 0, 0),
     [StepKey.LyricsSynced]: offsets(1, 1, 1),

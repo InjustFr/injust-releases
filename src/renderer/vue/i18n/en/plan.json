@@ -122,7 +122,7 @@
     "restoredNone": "Every template step is already there.",
     "introPhases": "Grouped by phase, each step with its offset from release day.",
     "templateUpdate": {
-        "banner": "The plan template has one new step: {step}. | The plan template has {n} new steps: shoots, clips and release-week checks.",
+        "banner": "The plan template has one new step: {step}. | The plan template has {n} new steps: release-week checks and the promotion review.",
         "review": "Review the new steps…",
         "title": "Add the new steps",
         "lede": "{release} gets these steps from the current template. Unticked steps are added as skipped; you can reopen them from the plan.",

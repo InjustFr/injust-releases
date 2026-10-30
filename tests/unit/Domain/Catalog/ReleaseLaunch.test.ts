@@ -20,7 +20,7 @@ describe('ReleaseLaunch (R8, P1)', () => {
     ])('generates the plan of the type without celebrating for %s', (_, releaseOn) => {
         const release = newRelease('Untitled EP', 'ep', releaseOn);
         const plan = ReleaseLaunch.start(release, PlanTemplates.for('ep'), TODAY, NOW);
-        expect(plan.steps()).toHaveLength(32);
+        expect(plan.steps()).toHaveLength(31);
         expect(release.celebratedAt()).toBeNull();
     });
 });

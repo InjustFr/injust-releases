@@ -122,7 +122,7 @@
     "restoredNone": "Toutes les tâches du modèle sont déjà là.",
     "introPhases": "Groupé par phase, chaque tâche avec son écart au jour de sortie.",
     "templateUpdate": {
-        "banner": "Le modèle de plan a une nouvelle tâche : {step}. | Le modèle de plan a {n} nouvelles tâches : tournages, clips et vérifications de la semaine de sortie.",
+        "banner": "Le modèle de plan a une nouvelle tâche : {step}. | Le modèle de plan a {n} nouvelles tâches : vérifications de la semaine de sortie et revue de la promotion.",
         "review": "Voir les nouvelles tâches…",
         "title": "Ajouter les nouvelles tâches",
         "lede": "{release} reçoit ces tâches du modèle actuel. Les tâches décochées sont ajoutées comme ignorées ; tu peux les rouvrir depuis le plan.",

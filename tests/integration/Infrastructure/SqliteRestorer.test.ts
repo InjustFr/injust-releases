@@ -68,7 +68,7 @@ describe('restore at the next start (B5)', () => {
         const session = await second.data('show-session', {});
         expect(session.bootNotice).toEqual({
             type: 'restored',
-            rows: 48,
+            rows: 47,
             snapshot: expect.stringMatching(/^before-restore-\d{8}T\d{6}\.sqlite$/) as unknown,
         });
         expect((await second.data('list-songs', {})).songs.map((summary) => summary.title)).toEqual(['Break Me']);

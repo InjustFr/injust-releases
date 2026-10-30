@@ -178,7 +178,7 @@ describe('Catalog persistence', () => {
             const other = newRelease('Back catalogue', 'single', '2023-05-12');
             releases.add(other);
             expect(plans.of(other.id()).steps()).toEqual([]);
-            expect(plans.all().map((candidate) => [candidate.releaseId(), candidate.steps().length])).toEqual([[ep.id(), 32]]);
+            expect(plans.all().map((candidate) => [candidate.releaseId(), candidate.steps().length])).toEqual([[ep.id(), 31]]);
         });
 
         it('deletes the steps a reconcile removed', () => {
@@ -188,7 +188,7 @@ describe('Catalog persistence', () => {
             plans.save(plan);
             plan.reconcile(PlanTemplates.for('single'), LATER);
             plans.save(plan);
-            expect(rows.planSteps(album.id())).toBe(30);
+            expect(rows.planSteps(album.id())).toBe(29);
             expect(plans.of(album.id()).toState()).toEqual(plan.toState());
         });
 
@@ -205,11 +205,11 @@ describe('Catalog persistence', () => {
             plan.setStepStatus(party, 'skipped', LATER);
             plans.save(plan);
             expect(plans.of(ep.id()).toState()).toEqual(plan.toState());
-            expect(rows.planSteps(ep.id())).toBe(34);
+            expect(rows.planSteps(ep.id())).toBe(33);
             plan.deleteStep(party);
             plan.catchUp('done', ep.releaseOn(), day('2027-08-01'), LATER);
             plans.save(plan);
-            expect(rows.planSteps(ep.id())).toBe(33);
+            expect(rows.planSteps(ep.id())).toBe(32);
             expect(plans.of(ep.id()).toState()).toEqual(plan.toState());
             expect(plans.getByStep(vinyl).stepById(vinyl).toState()).toMatchObject({
                 key: null,

@@ -10,13 +10,13 @@ import { LEGACY_VIDEO_STEPS } from '../../../support/LegacyVideoSteps';
 import { NOW } from '../../../support/SongFixtures';
 
 const releaseId = newId<'Release'>();
-const VIDEO_KEYS = ['shot_list_ready', 'video_shoot', 'post_release_shoot', 'second_batch_edited'] as const;
+const UNPLANNED_KEYS = ['shot_list_ready', 'video_shoot', 'spotify_clips_added', 'post_release_shoot', 'second_batch_edited'] as const;
 
 describe('Plan generation (P1)', () => {
     it.each([
-        ['single', 30],
-        ['ep', 32],
-        ['album', 33],
+        ['single', 29],
+        ['ep', 31],
+        ['album', 32],
     ] as const)('generates the %s template with %i steps, all to do', (type, count) => {
         const plan = Plan.generate(releaseId, PlanTemplates.for(type), NOW);
         expect(plan.steps()).toHaveLength(count);
@@ -44,10 +44,10 @@ describe('Plan generation (P1)', () => {
             'second_single_out',
             'teasers_ready',
             'tracklist_reveal',
-            ...VIDEO_KEYS,
+            ...UNPLANNED_KEYS,
         ]);
-        expect(STEP_KEYS.filter((key) => !keys('ep').includes(key))).toEqual(['second_single_out', 'teasers_ready', ...VIDEO_KEYS]);
-        expect(STEP_KEYS.filter((key) => !keys('album').includes(key))).toEqual(['teasers_ready', ...VIDEO_KEYS]);
+        expect(STEP_KEYS.filter((key) => !keys('ep').includes(key))).toEqual(['second_single_out', 'teasers_ready', ...UNPLANNED_KEYS]);
+        expect(STEP_KEYS.filter((key) => !keys('album').includes(key))).toEqual(['teasers_ready', ...UNPLANNED_KEYS]);
         for (const type of RELEASE_TYPES) {
             expect(keys(type)).toEqual(expect.arrayContaining(['canvas_uploaded', 'youtube_checked', 'media_outreach']));
         }
@@ -94,7 +94,7 @@ describe('Plan generation (P1)', () => {
         expect(offsets('photo_shoot')).toEqual([-35, -84, -98]);
         expect(offsets('promo_checkpoint')).toEqual([84, 84, 84]);
         expect(SHOOT_KEYS).toEqual(['photo_shoot', 'video_shoot', 'post_release_shoot']);
-        for (const key of ['teasers_ready', ...VIDEO_KEYS] as const) {
+        for (const key of ['teasers_ready', ...UNPLANNED_KEYS] as const) {
             expect(offsets(key), key).toEqual([null, null, null]);
         }
         expect(LEGACY_VIDEO_STEPS.map((step) => [step.key, step.phase, step.position])).toEqual(
