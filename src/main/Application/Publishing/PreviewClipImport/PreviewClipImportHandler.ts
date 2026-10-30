@@ -6,6 +6,7 @@ import { CLIP_IMPORT_PROBES } from '../../../Domain/Publishing/PublishingConstan
 import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { VideoHeaders } from '../../Library/VideoHeaders';
+import type { Today } from '../../Today';
 import type { ClipFolderScanner } from '../ClipFolderScanner';
 import { ClipImportTargets } from '../ClipImportTargets';
 import { probeView } from '../FootageViews';
@@ -20,11 +21,12 @@ export class PreviewClipImportHandler {
         private readonly headers: VideoHeaders,
         private readonly preferences: PreferencesRepository,
         private readonly home: string,
+        private readonly today: Today,
     ) {}
 
     async handle(command: PreviewClipImport): Promise<ClipImportPreviewView> {
         const index = new CatalogIndex(this.reader.snapshot());
-        const target = ClipImportTargets.resolve(index, command.target);
+        const target = ClipImportTargets.resolve(index, command.target, this.today.date(), this.today.now());
         const backup = this.preferences.get().backup().folder;
         const scan = await this.scanner.scan(command.folder, backup === null ? [] : [backup]);
         const existing = ClipImportTargets.clipsByPath(index);

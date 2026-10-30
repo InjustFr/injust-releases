@@ -101,6 +101,7 @@
         "toast": "{n} clip importé. | {n} clips importés.",
         "target": "Où vont ces clips ?",
         "targetHelp": "Une tâche de tournage ou de montage, ou un titre. Les clips y sont liés.",
+        "newShootHelp": "Pour les vidéos que le plan ne liste pas. Le tournage est créé à l’import, et disparaît si tu l’annules.",
         "next": "Choisir le dossier…",
         "song": "Titre de {name}",
         "kind": "Type de {name}",
@@ -116,7 +117,8 @@
         "songs": "Titres",
         "step": "{step}, {release}",
         "shoot": "Tournage du {day}",
-        "shoots": "Tournages"
+        "shoots": "Tournages",
+        "newShoot": "Nouveau tournage…"
     },
     "skipped": {
         "gone": "N’est plus dans le dossier.",

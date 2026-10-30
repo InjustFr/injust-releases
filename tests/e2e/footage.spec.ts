@@ -194,6 +194,30 @@ test('the song page counts its clips and imports more from its Footage fact', as
     await expect(page.getByRole('tab', { name: /Footage/u })).toHaveAttribute('data-state', 'active');
 });
 
+test('rushes of videos the plan never listed go onto a new shoot of the day they were shot, which Undo takes away (J4)', async ({
+    app,
+    page,
+    sandbox,
+}) => {
+    await call(page, 'create-song', { title: 'She Needs Help' });
+    const shoot = writeShootFolder({ ...sandbox, root: join(sandbox.root, 'clips') });
+    await answerDialogs(app, [shoot]);
+    await openPage(page, '#/publishing?tab=footage');
+    await page.locator('.footage-tab__toolbar').getByRole('button', { name: 'Import clips…' }).click();
+    const target = page.getByRole('dialog', { name: 'Where do these clips go?' });
+    await target.getByRole('combobox', { name: 'Where do these clips go?' }).click();
+    await page.getByRole('option', { name: 'New shoot…' }).click();
+    await expect(target.getByText('For videos the plan doesn’t list.', { exact: false })).toBeVisible();
+    await target.getByRole('button', { name: 'Choose the folder…' }).click();
+    const dialog = page.getByRole('dialog', { name: /^Import clips: Shoot of /u });
+    await dialog.getByRole('button', { name: 'Import 5 clips' }).click();
+    await expect(dialog).toContainText('Imported 5 clips.');
+    await expect(page.locator('[data-batch-shoot]')).toContainText('5 clips');
+    await dialog.getByRole('button', { name: 'Undo import' }).click();
+    await expect(page.locator('[data-batch-shoot]')).toHaveCount(0);
+    expect((await call(page, 'show-footage', {})).batchShoots).toEqual([]);
+});
+
 test('a posting step shows its clip line on What’s next and on the release plan, and the Show filter names every option (J12)', async () => {
     test.setTimeout(120_000);
     const sandbox = createSandbox();

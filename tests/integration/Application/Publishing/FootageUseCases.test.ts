@@ -264,6 +264,51 @@ describe('Footage use cases (J1–J12)', () => {
             expect((await app.data('show-footage', {})).batchShoots).toMatchObject([{ id, videos: 0, clips: VIDEOS.length }]);
         });
 
+        it('imports rushes of unplanned videos onto the shoot of their day, made by the import, reused after, and gone with its Undo', async () => {
+            const target = { type: 'day', id: '2027-08-10' } as const;
+            const rushes = await app.data('preview-clip-import', { target, folder });
+            expect([rushes.target, rushes.folderLinked, rushes.songs.length]).toEqual([{ ...target, label: '2027-08-10' }, false, 2]);
+            expect((await app.data('show-footage', {})).batchShoots).toEqual([]);
+            const report = await app.data('import-clips', {
+                target,
+                folder,
+                linkFolder: true,
+                files: [{ path: 'IMG_4411.MOV', songId: nge, kind: null }],
+            });
+            const [shot] = (await app.data('show-footage', {})).batchShoots;
+            expect(shot).toMatchObject({ day: '2027-08-10', videos: 0, clips: 1, withSong: 1, folder: { name: 'Shoot 1' } });
+            expect(clip(await app.data('show-footage', {}), 'IMG_4411.MOV')).toMatchObject({
+                source: 'video_shoot',
+                readyOn: '2027-08-10',
+            });
+            await app.data('import-clips', {
+                target,
+                folder,
+                linkFolder: true,
+                files: [{ path: 'broll_rain.mov', songId: null, kind: null }],
+            });
+            expect((await app.data('show-footage', {})).batchShoots).toMatchObject([{ id: shot?.id, clips: 2 }]);
+            const again = await app.data('import-clips', {
+                target: { type: 'day', id: '2027-08-11' },
+                folder,
+                linkFolder: false,
+                files: [{ path: 'IMG_4411.MOV', songId: null, kind: null }],
+            });
+            expect([again.imported, again.inLibrary, (await app.data('show-footage', {})).batchShoots.length]).toEqual([0, 1, 1]);
+            await app.data('undo-clip-import', { linkIds: report.linkIds });
+            expect((await app.data('show-footage', {})).batchShoots).toMatchObject([{ id: shot?.id, clips: 1 }]);
+            const footage = await app.data('show-footage', {});
+            await app.data('undo-clip-import', { linkIds: footage.clips.map((entry) => entry.link.id) });
+            expect((await app.data('show-footage', {})).batchShoots).toEqual([]);
+            expect(await app.invoke('preview-clip-import', { target: { type: 'day', id: '2027-08-21' }, folder })).toMatchObject(
+                failure('shoot.day_out_of_range'),
+            );
+            expect(await app.invoke('preview-clip-import', { target: { type: 'day', id: snh }, folder })).toMatchObject({
+                ok: false,
+                error: { type: 'validation' },
+            });
+        });
+
         it('imports onto a song, refuses an unknown target and a missing folder', async () => {
             const preview = await app.data('preview-clip-import', { target: { type: 'song', id: nge }, folder });
             expect([preview.target.label, preview.folderLinked, preview.songs[0]?.title]).toEqual([

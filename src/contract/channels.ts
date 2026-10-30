@@ -58,7 +58,7 @@ export type ChoosePathsPurpose =
     'link-files' | 'logic-project' | 'folder' | 'relink' | 'library-root' | 'import-folder' | 'stats-files' | 'footage-folder';
 
 export interface ClipTargetRequest {
-    type: 'step' | 'song' | 'shoot';
+    type: 'step' | 'song' | 'shoot' | 'day';
     id: string;
 }
 

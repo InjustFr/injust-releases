@@ -949,7 +949,7 @@ export interface ClipImportRowView {
 export interface ClipImportPreviewView {
     folder: string;
     displayFolder: string;
-    target: { type: 'step' | 'song' | 'shoot'; id: string; label: string };
+    target: { type: 'step' | 'song' | 'shoot' | 'day'; id: string; label: string };
     songs: SongRefView[];
     rows: ClipImportRowView[];
     truncated: boolean;

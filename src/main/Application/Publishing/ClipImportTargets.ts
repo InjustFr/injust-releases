@@ -3,13 +3,16 @@ import { FileKind } from '../../Domain/Library/FileKind';
 import { LinkTargetType, type LinkTarget } from '../../Domain/Library/LinkTarget';
 import type { GuessSong } from '../../Domain/Publishing/ClipGuess';
 import { NotFound, NotFoundSubject } from '../../Domain/Shared/Exception/NotFound';
-import type { Id } from '../../Domain/Shared/Id';
+import { newId, type Id } from '../../Domain/Shared/Id';
+import { Day } from '../../Domain/Shared/Day';
+import type { Instant } from '../../Domain/Shared/Instant';
+import { Shoot } from '../../Domain/Publishing/Shoot';
 import type { CatalogIndex } from '../Catalog/CatalogIndex';
 import { LinkReader } from '../Library/LinkReader';
 import { ClipSources } from '../../Domain/Publishing/ClipSources';
 
 export interface ClipImportTarget {
-    readonly type: 'step' | 'song' | 'shoot';
+    readonly type: 'step' | 'song' | 'shoot' | 'day';
     readonly id: string;
 }
 
@@ -17,16 +20,27 @@ export interface ResolvedClipTarget {
     readonly link: LinkTarget;
     readonly label: string;
     readonly songs: readonly GuessSong[];
+    readonly created: Shoot | null;
 }
 
 export const ClipImportTargets = {
-    resolve(index: CatalogIndex, target: ClipImportTarget): ResolvedClipTarget {
+    resolve(index: CatalogIndex, target: ClipImportTarget, today: Day, now: Instant): ResolvedClipTarget {
+        if (target.type === 'day') {
+            const day = Day.of(target.id);
+            const shoot = index.shoots().find((candidate) => candidate.day().equals(day));
+            if (shoot !== undefined) {
+                return ClipImportTargets.resolve(index, { type: 'shoot', id: shoot.id() }, today, now);
+            }
+            const created = Shoot.on(newId<'Shoot'>(), day, today, now);
+            return { link: { type: LinkTargetType.Shoot, id: created.id() }, label: day.toString(), songs: [], created };
+        }
         if (target.type === 'song') {
             const song = index.song(target.id as Id<'Song'>);
             return {
                 link: { type: LinkTargetType.Song, id: song.id() },
                 label: song.title(),
                 songs: [{ id: song.id(), title: song.title() }],
+                created: null,
             };
         }
         if (target.type === 'shoot') {
@@ -35,6 +49,7 @@ export const ClipImportTargets = {
                 link: { type: LinkTargetType.Shoot, id: shoot.id() },
                 label: shoot.day().toString(),
                 songs: ClipImportTargets.shootSongs(index, shoot.id()),
+                created: null,
             };
         }
         for (const release of index.releases()) {
@@ -47,6 +62,7 @@ export const ClipImportTargets = {
                     link: { type: LinkTargetType.PlanStep, id: step.id() },
                     label: release.title(),
                     songs: index.songsOf(release).map((song) => ({ id: song.id(), title: song.title() })),
+                    created: null,
                 };
             }
         }

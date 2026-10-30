@@ -4,6 +4,7 @@ import { FileType, FileTypes } from '../../../Domain/Library/FileType';
 import { LinkTargetType } from '../../../Domain/Library/LinkTarget';
 import type { PreferencesRepository } from '../../../Domain/Preferences/PreferencesRepository';
 import type { ClipRepository } from '../../../Domain/Publishing/ClipRepository';
+import type { ShootRepository } from '../../../Domain/Publishing/ShootRepository';
 import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { FileProbe } from '../../Library/FileProbe';
@@ -24,11 +25,12 @@ export class ImportClipsHandler {
         private readonly probe: FileProbe,
         private readonly transaction: Transaction,
         private readonly today: Today,
+        private readonly shoots: ShootRepository,
     ) {}
 
     async handle(command: ImportClips): Promise<ClipImportReportView> {
         const before = new CatalogIndex(this.reader.snapshot());
-        const target = ClipImportTargets.resolve(before, command.target);
+        const target = ClipImportTargets.resolve(before, command.target, this.today.date(), this.today.now());
         for (const file of command.files) {
             if (file.songId !== null) {
                 before.song(file.songId);
@@ -60,6 +62,9 @@ export class ImportClipsHandler {
         const folder = command.linkFolder && target.link.type !== LinkTargetType.Song ? await this.writer.readable(scan.folder) : null;
         const now = this.today.now();
         this.transaction.run(() => {
+            if (target.created !== null) {
+                this.shoots.add(target.created);
+            }
             const index = new CatalogIndex(this.reader.snapshot());
             const existing = ClipImportTargets.clipsByPath(index);
             const fresh = wanted.filter(({ found }) => {
@@ -95,6 +100,7 @@ export class ImportClipsHandler {
                 );
                 report.linkIds.push(...outcome.links.map((link) => link.id()));
             }
+            this.shoots.removeUnused();
         });
         this.probe.clear();
         return report;

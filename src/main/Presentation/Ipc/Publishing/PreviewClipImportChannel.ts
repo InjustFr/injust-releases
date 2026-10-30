@@ -1,12 +1,17 @@
+import * as v from 'valibot';
 import type { PreviewClipImportHandler } from '../../../Application/Publishing/PreviewClipImport/PreviewClipImportHandler';
 import type { Channel } from '../Channel';
 import { defineChannel } from '../defineChannel';
-import { choice, id, object, path } from '../Payload';
+import { choice, day, id, object, path, ValidationKey } from '../Payload';
 
 export const CLIP_TARGET_TYPES = ['step', 'song', 'shoot'] as const;
 
 export function clipTarget() {
-    return object({ type: choice(CLIP_TARGET_TYPES), id: id() });
+    return v.variant(
+        'type',
+        [object({ type: choice(CLIP_TARGET_TYPES), id: id() }), object({ type: v.literal('day'), id: day() })],
+        ValidationKey.InvalidChoice,
+    );
 }
 
 export const previewClipImportChannel = (handler: PreviewClipImportHandler): Channel<'preview-clip-import'> =>

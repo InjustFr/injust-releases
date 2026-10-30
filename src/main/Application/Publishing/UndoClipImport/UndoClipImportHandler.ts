@@ -1,4 +1,5 @@
 import type { FileLinkRepository } from '../../../Domain/Library/FileLinkRepository';
+import type { ShootRepository } from '../../../Domain/Publishing/ShootRepository';
 import { NotFound } from '../../../Domain/Shared/Exception/NotFound';
 import type { FileProbe } from '../../Library/FileProbe';
 import type { Transaction } from '../../Transaction';
@@ -9,6 +10,7 @@ export class UndoClipImportHandler {
         private readonly links: FileLinkRepository,
         private readonly probe: FileProbe,
         private readonly transaction: Transaction,
+        private readonly shoots: ShootRepository,
     ) {}
 
     handle(command: UndoClipImport): null {
@@ -22,6 +24,7 @@ export class UndoClipImportHandler {
                     }
                 }
             }
+            this.shoots.removeUnused();
         });
         this.probe.clear();
         return null;

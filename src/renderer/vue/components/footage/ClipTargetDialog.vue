@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { BatchShootView, FootageShootView, SongSummaryView } from '../../../../contract/views';
+import type { BatchShootView, DayString, FootageShootView, SongSummaryView } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCombobox, { type ComboOption } from '../ui/BaseCombobox.vue';
+import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
 import { useApi } from '../../composables/useApi';
@@ -23,6 +24,8 @@ const today = ref('');
 const shoots = ref<FootageShootView[]>([]);
 const songs = ref<SongSummaryView[]>([]);
 const choice = ref<string | null>(null);
+const day = ref<DayString | null>(null);
+const NEW_SHOOT = 'day:new';
 
 const open = computed({
     get: () => dialogs.state.choosingTarget,
@@ -31,10 +34,11 @@ const open = computed({
     },
 });
 
-const shootLabel = (shoot: BatchShootView): string => t('footage.target.shoot', { day: format.value.day(shoot.day, today.value) });
+const shootLabel = (shoot: { day: DayString }): string => t('footage.target.shoot', { day: format.value.day(shoot.day, today.value) });
 
 const options = computed<ComboOption[]>(() => [
     ...batches.value.map((shoot) => ({ value: `shoot:${shoot.id}`, label: shootLabel(shoot), hint: t('footage.target.shoots') })),
+    { value: NEW_SHOOT, label: t('footage.target.newShoot'), hint: t('footage.target.shoots') },
     ...shoots.value.map((shoot) => ({
         value: `step:${shoot.step.id}`,
         label: clipImport.stepLabel(shoot.step, shoot.release.title),
@@ -51,6 +55,7 @@ watch(open, async (value) => {
     const [footage, list] = await Promise.all([api.get('show-footage', {}).catch(() => null), api.get('list-songs', {}).catch(() => null)]);
     batches.value = footage?.batchShoots ?? [];
     today.value = footage?.today ?? '';
+    day.value = footage?.today ?? null;
     shoots.value = (footage?.shoots ?? []).filter((shoot) => shoot.step.status !== 'skipped');
     songs.value = list?.songs ?? [];
     const [batch] = batches.value;
@@ -69,6 +74,13 @@ watch(open, async (value) => {
 async function submit(): Promise<void> {
     const value = choice.value;
     if (value === null) {
+        return;
+    }
+    if (value === NEW_SHOOT) {
+        if (day.value !== null) {
+            dialogs.state.choosingTarget = false;
+            dialogs.importInto({ type: 'day', id: day.value }, shootLabel({ day: day.value }), null);
+        }
         return;
     }
     dialogs.state.choosingTarget = false;
@@ -104,12 +116,24 @@ async function submit(): Promise<void> {
                     :described-by="describedBy"
                 />
             </FormField>
+            <FormField
+                v-if="choice === NEW_SHOOT"
+                v-slot="{ id, describedBy, invalid }"
+                :label="t('publishing.shoot.day')"
+                :hint="t('footage.import.newShootHelp')"
+            >
+                <BaseDatePicker :id="id" v-model="day" :invalid="invalid" :described-by="describedBy" />
+            </FormField>
         </form>
         <template #footer>
             <BaseButton @click="open = false">{{ t('common.cancel') }}</BaseButton>
-            <BaseButton variant="primary" type="submit" :form="formId" :disabled="choice === null">{{
-                t('footage.import.next')
-            }}</BaseButton>
+            <BaseButton
+                variant="primary"
+                type="submit"
+                :form="formId"
+                :disabled="choice === null || (choice === NEW_SHOOT && day === null)"
+                >{{ t('footage.import.next') }}</BaseButton
+            >
         </template>
     </BaseModal>
 </template>

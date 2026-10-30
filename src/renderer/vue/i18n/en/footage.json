@@ -101,6 +101,7 @@
         "toast": "Imported {n} clip. | Imported {n} clips.",
         "target": "Where do these clips go?",
         "targetHelp": "A shoot or editing step, or a song. The clips are linked to it.",
+        "newShootHelp": "For videos the plan doesn’t list. The shoot is made when you import, and goes when you undo it.",
         "next": "Choose the folder…",
         "song": "Song of {name}",
         "kind": "Kind of {name}",
@@ -116,7 +117,8 @@
         "songs": "Songs",
         "step": "{step}, {release}",
         "shoot": "Shoot of {day}",
-        "shoots": "Shoots"
+        "shoots": "Shoots",
+        "newShoot": "New shoot…"
     },
     "skipped": {
         "gone": "No longer in the folder.",
