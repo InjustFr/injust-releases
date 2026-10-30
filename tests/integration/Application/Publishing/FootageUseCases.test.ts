@@ -424,11 +424,13 @@ describe('Footage use cases (J1–J12)', () => {
                 pickedFor: { key: 'r:2027-08-24', day: '2027-08-24', kind: null, song: { id: snh }, status: 'todo' },
             });
             const picked = await post('r:2027-08-24');
-            expect([picked.clips, picked.stockLeft, picked.clipNote]).toEqual([
+            expect([picked.clips, picked.stockLeft, picked.clipNote, picked.progress]).toEqual([
                 [{ linkId: take1, name: 'snh_gtr_take1.mov', missing: false }],
                 1,
                 null,
+                'shot',
             ]);
+            expect((await app.data('show-publishing', {})).nextShoot?.keys).not.toContain('r:2027-08-24');
             const stepPost = (await app.data('show-publishing', {})).posts.find(
                 (candidate) => candidate.kind === 'performance' && candidate.origin === 'step',
             );
@@ -444,7 +446,7 @@ describe('Footage use cases (J1–J12)', () => {
             const addedKey = added.posts.find((candidate) => candidate.origin === 'added')?.key ?? '';
             view = await app.data('pick-clip', { linkId: take1, postKey: addedKey });
             expect(clip(view, 'snh_gtr_take1.mov').pickedFor?.key).toBe(addedKey);
-            expect((await post('r:2027-08-24')).clips).toEqual([]);
+            expect([(await post('r:2027-08-24')).clips, (await post('r:2027-08-24')).progress]).toEqual([[], 'unshot']);
             expect(await app.invoke('pick-clip', { linkId: take2, postKey: 'r:2027-09-02' })).toMatchObject(
                 failure('shared.not_found.post', { id: 'r:2027-09-02' }),
             );

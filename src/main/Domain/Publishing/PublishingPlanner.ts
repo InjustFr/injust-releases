@@ -214,7 +214,8 @@ export const PublishingPlanner = {
                 rotation.record(draft.day, songId);
                 stock.record(draft.day, songId, clipIds.length > 0);
             }
-            posts.push({ ...draft, clipIds, stockLeft });
+            const progress = draft.progress === VideoProgress.Unshot && clipIds.length > 0 ? VideoProgress.Shot : draft.progress;
+            posts.push({ ...draft, clipIds, stockLeft, progress });
         };
 
         for (let day = start; !day.isAfter(until); day = day.plus(1)) {
