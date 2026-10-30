@@ -56,7 +56,7 @@ export class FootageStock {
 
     record(day: Day, songId: Id<'Song'>, picked: boolean): void {
         const first = this.catalogueDay(songId);
-        if (picked || first === null || day.isBefore(first)) {
+        if (picked || first === null || day.isBefore(first) || this.left(songId, day) <= 0) {
             return;
         }
         this.consumed.set(songId, (this.consumed.get(songId) ?? 0) + 1);

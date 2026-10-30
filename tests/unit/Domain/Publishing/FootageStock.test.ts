@@ -101,6 +101,23 @@ describe('the footage stock (J9)', () => {
         stock.record(Day.of('2027-08-16'), SONG, false);
         expect(stock.left(SONG, Day.of('2027-08-16'))).toBe(0);
     });
+
+    it('takes no clip for a post while none is left, so the posts before a shoot never eat its rushes', () => {
+        const stock = FootageStock.of(
+            [
+                facts({ linkId: 'OLD', readyOn: Day.of('2027-08-01'), usedOn: Day.of('2027-08-01') }),
+                facts({ linkId: 'A', readyOn: Day.of('2027-08-20') }),
+                facts({ linkId: 'B', readyOn: Day.of('2027-08-20') }),
+            ],
+            () => false,
+        );
+        for (const day of ['2027-08-05', '2027-08-10', '2027-08-15']) {
+            stock.record(Day.of(day), SONG, false);
+        }
+        expect(stock.left(SONG, Day.of('2027-08-20'))).toBe(2);
+        stock.record(Day.of('2027-08-22'), SONG, false);
+        expect(stock.left(SONG, Day.of('2027-08-22'))).toBe(1);
+    });
 });
 
 describe('scenario 5 (§6.4): the footage example', () => {
