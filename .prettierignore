@@ -7,3 +7,5 @@ tests/e2e/report/
 package-lock.json
 *.md
 *.sql
+graft/
+.claude/settings.local.json
