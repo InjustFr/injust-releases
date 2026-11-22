@@ -110,11 +110,13 @@ function setStatus(status: WorkStatus): void {
 }
 
 function edit(): void {
+    dialogs.edit(props.post, props.phase);
+}
+
+function openInPlan(): void {
     if (planLink.value !== null) {
         void router.push(planLink.value);
-        return;
     }
-    dialogs.edit(props.post, props.phase);
 }
 
 function openSong(): void {
@@ -180,31 +182,6 @@ const menu = computed<MenuEntry[]>(() => {
                   },
               ]
             : [];
-    if (post.step !== null) {
-        return [
-            { id: 'open-in-plan', label: t('publishing.menu.openInPlan'), keys: '↩', run: edit },
-            ...progress,
-            closed.value
-                ? {
-                      id: 'reopen',
-                      label: t('plan.menu.reopen'),
-                      keys: 'S',
-                      run: () => {
-                          setStatus('todo');
-                      },
-                  }
-                : {
-                      id: 'skip',
-                      label: t('plan.menu.skip'),
-                      keys: 'S',
-                      run: () => {
-                          setStatus('skipped');
-                      },
-                  },
-            ...clipEntries.value,
-            ...songEntries,
-        ];
-    }
     const entries: MenuEntry[] = [
         { id: 'edit-post', label: t('publishing.menu.edit'), keys: '↩', run: edit },
         ...progress,
@@ -239,6 +216,9 @@ const menu = computed<MenuEntry[]>(() => {
     if (post.resettable) {
         entries.push({ id: 'back-to-plan', label: t('publishing.menu.reset'), run: () => void actions.reset(post) });
     }
+    if (planLink.value !== null) {
+        entries.push({ id: 'open-in-plan', label: t('publishing.menu.openInPlan'), run: openInPlan });
+    }
     entries.push(...songEntries);
     if (post.deletable) {
         entries.push(SEPARATOR, {
@@ -261,14 +241,14 @@ function onKeydown(event: KeyboardEvent): void {
     if (key === ' ') {
         event.preventDefault();
         setStatus(post.status === 'done' ? 'todo' : 'done');
-    } else if (key === 'enter' || (key === 'r' && post.step === null)) {
+    } else if (key === 'enter' || key === 'r') {
         event.preventDefault();
         edit();
     } else if (key === 'p' && post.status === 'todo') {
         setStatus('in_progress');
     } else if (key === 's') {
         setStatus(closed.value ? 'todo' : 'skipped');
-    } else if (key === 'm' && post.step === null) {
+    } else if (key === 'm') {
         dialogs.move(post);
     } else if ((key === 'backspace' || key === 'delete') && post.deletable) {
         event.preventDefault();
@@ -296,8 +276,7 @@ function onKeydown(event: KeyboardEvent): void {
                 @toggle="setStatus($event)"
             />
             <div class="post-row__body">
-                <RouterLink v-if="planLink !== null" class="post-row__title" :to="planLink">{{ title }}</RouterLink>
-                <button v-else type="button" class="post-row__title" tabindex="-1" @click="edit">{{ title }}</button>
+                <button type="button" class="post-row__title" tabindex="-1" @click="edit">{{ title }}</button>
                 <p class="post-row__sub">
                     <RouterLink v-if="song !== null" class="post-row__song" :to="`/songs/${song.id}`">
                         <InkedTitle :ink="ink.ink" :final="ink.final">{{ song.title }}</InkedTitle></RouterLink
@@ -334,7 +313,7 @@ function onKeydown(event: KeyboardEvent): void {
                 <p v-if="post.inReleaseWeekOf !== null && !closed" class="post-row__footage">
                     {{ t('publishing.row.inReleaseWeek', { release: post.inReleaseWeekOf.title }) }}
                 </p>
-                <p v-if="post.step === null && !closed && post.progress !== 'unshot'" class="post-row__footage" data-video-progress>
+                <p v-if="!closed && post.progress !== 'unshot'" class="post-row__footage" data-video-progress>
                     {{ t(`publishing.row.progress.${post.progress}`) }}
                 </p>
                 <PostClipLine :post="post" />

@@ -61,7 +61,7 @@ export class Post {
     private constructor(private readonly data: PostData) {}
 
     static fromSlot(id: Id<'Post'>, slot: PostKey, planned: PostSource, now: Instant): Post {
-        if (!slot.isSlot()) {
+        if (!slot.isSlot() && !slot.isStep()) {
             throw new RangeError(`Not a slot: ${slot.toString()}`);
         }
         return new Post({

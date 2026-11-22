@@ -2,7 +2,6 @@ import type { Day } from '../Shared/Day';
 import type { Id } from '../Shared/Id';
 import { WorkStatus, WorkStatuses } from '../Shared/WorkStatus';
 import type { PlannedPost } from './PlannedPost';
-import { PostOrigin } from './PostOrigin';
 import { VideoProgress } from './VideoProgress';
 
 export interface ShootGroup {
@@ -14,25 +13,13 @@ export interface ShootGroup {
 export const ShootBatch = {
     next(posts: readonly PlannedPost[], today: Day, size: number): PlannedPost[] {
         return posts
-            .filter(
-                (post) =>
-                    post.origin !== PostOrigin.Step &&
-                    WorkStatuses.isOpen(post.status) &&
-                    !post.day.isBefore(today) &&
-                    post.progress === VideoProgress.Unshot,
-            )
+            .filter((post) => WorkStatuses.isOpen(post.status) && !post.day.isBefore(today) && post.progress === VideoProgress.Unshot)
             .slice(0, size);
     },
 
     from(posts: readonly PlannedPost[], day: Day, limit: number): PlannedPost[] {
         return posts
-            .filter(
-                (post) =>
-                    post.origin !== PostOrigin.Step &&
-                    post.status !== WorkStatus.Skipped &&
-                    !post.day.isBefore(day) &&
-                    post.progress === VideoProgress.Unshot,
-            )
+            .filter((post) => post.status !== WorkStatus.Skipped && !post.day.isBefore(day) && post.progress === VideoProgress.Unshot)
             .slice(0, limit);
     },
 

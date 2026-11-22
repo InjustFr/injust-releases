@@ -13,7 +13,7 @@ export class ResetPostHandler {
 
     handle(command: ResetPost): PublishingView {
         this.transaction.run(() => {
-            const record = command.key.isSlot() ? this.posts.bySlot(command.key) : null;
+            const record = command.key.isSlot() || command.key.isStep() ? this.posts.bySlot(command.key) : null;
             if (record !== null) {
                 this.posts.remove(record.id());
             }

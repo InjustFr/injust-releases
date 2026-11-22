@@ -18,11 +18,12 @@ export interface ResolvedPost {
 export const PostRecords = {
     resolve(key: PostKey, plan: PublishingPlan, posts: PostRepository): ResolvedPost {
         const planned = plan.post(key);
-        const record = key.isSlot() ? posts.bySlot(key) : posts.get(key.toString() as Id<'Post'>);
+        const record = key.isSlot() || key.isStep() ? posts.bySlot(key) : posts.get(key.toString() as Id<'Post'>);
         if (record === null && planned === null) {
             throw new NotFound(NotFoundSubject.Post, key.toString());
         }
-        return { key, record, planned, slotDay: key.isSlot() ? plan.slotDay(key) : null };
+        const slotDay = key.isStep() ? (planned?.day ?? null) : key.isSlot() ? plan.slotDay(key) : null;
+        return { key, record, planned, slotDay };
     },
 
     recordOf(resolved: ResolvedPost, newId: () => Id<'Post'>, now: Instant): { post: Post; isNew: boolean } {

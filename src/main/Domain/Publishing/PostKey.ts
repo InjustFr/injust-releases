@@ -64,6 +64,10 @@ export class PostKey {
         return this.origin === PostOrigin.Rhythm || this.origin === PostOrigin.Week;
     }
 
+    isStep(): boolean {
+        return this.origin === PostOrigin.Step;
+    }
+
     isWeek(): boolean {
         return this.origin === PostOrigin.Week;
     }

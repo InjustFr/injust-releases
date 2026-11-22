@@ -56,6 +56,7 @@ import { AddPostHandler } from './Application/Publishing/AddPost/AddPostHandler'
 import { DeletePostHandler } from './Application/Publishing/DeletePost/DeletePostHandler';
 import { EditPostHandler } from './Application/Publishing/EditPost/EditPostHandler';
 import { MovePostHandler } from './Application/Publishing/MovePost/MovePostHandler';
+import { StepVideos } from './Application/Publishing/StepVideos';
 import { ResetPostHandler } from './Application/Publishing/ResetPost/ResetPostHandler';
 import { SetPostStatusHandler } from './Application/Publishing/SetPostStatus/SetPostStatusHandler';
 import { SetVideoProgressHandler } from './Application/Publishing/SetVideoProgress/SetVideoProgressHandler';
@@ -498,6 +499,7 @@ export class Kernel {
         const songs = new SqliteSongRepository(database);
         const releases = new SqliteReleaseRepository(database);
         const plans = new SqlitePlanRepository(database);
+        const stepVideos = new StepVideos(releases, plans);
         const linkPaths = new SqliteLinkPaths(database);
         const songLinks = new SqliteSongLinks(linkPaths);
         const links = new SqliteFileLinkRepository(database);
@@ -706,8 +708,8 @@ export class Kernel {
             setVideoProgress: new SetVideoProgressHandler(catalog, posts, shoots, transaction, today, showPublishing),
             markShoot: new MarkShootHandler(catalog, posts, shoots, transaction, today, showPublishing),
             previewShoot: new PreviewShootHandler(catalog, today),
-            editPost: new EditPostHandler(catalog, posts, transaction, today, showPublishing),
-            movePost: new MovePostHandler(catalog, posts, transaction, today, showPublishing),
+            editPost: new EditPostHandler(catalog, posts, transaction, today, showPublishing, stepVideos),
+            movePost: new MovePostHandler(catalog, posts, transaction, today, showPublishing, stepVideos),
             addPost: new AddPostHandler(songs, posts, transaction, today, showPublishing, catalog, clips),
             deletePost: new DeletePostHandler(catalog, posts, transaction, today, showPublishing, clips),
             resetPost: new ResetPostHandler(posts, transaction, showPublishing),

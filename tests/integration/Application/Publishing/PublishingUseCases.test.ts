@@ -217,9 +217,43 @@ describe('Publishing use cases', () => {
             expect(app.kernel.database.all('SELECT * FROM shoots')).toEqual([]);
         });
 
-        it('refuses a posting-step key and a post the plan does not generate', async () => {
+        it('shoots, cuts, edits and moves a posting step’s video like any video, its step keeping status, title and day', async () => {
             const step = (await studio.planStep(single, 'cover_reveal')).id;
-            expect((await app.invoke('set-video-progress', { keys: [`s:${step}`], progress: 'shot' })).ok).toBe(false);
+            const key = `s:${step}`;
+            expect((await app.data('show-publishing', {})).nextShoot?.keys).toContain(key);
+            const shot = await app.data('mark-shoot', { day: '2027-07-01', keys: [key] });
+            expect(post(shot, key)).toMatchObject({ origin: 'step', progress: 'shot', recorded: true, resettable: true, deletable: false });
+            expect(shot.nextShoot?.keys).not.toContain(key);
+            const cut = await app.data('set-video-progress', { keys: [key], progress: 'cut' });
+            expect(post(cut, key).progress).toBe('cut');
+            const edited = await app.data('edit-post', {
+                key,
+                songId: dm,
+                kind: 'cover_reveal',
+                title: 'Sleeve reveal',
+                notes: 'Film the vinyl',
+            });
+            expect(post(edited, key)).toMatchObject({ song: { id: dm }, kind: 'cover_reveal', title: 'Sleeve reveal', progress: 'cut' });
+            expect(await studio.planStep(single, 'cover_reveal')).toMatchObject({ title: 'Sleeve reveal', notes: 'Film the vinyl' });
+            const moved = await app.data('move-post', { key, day: '2027-07-12' });
+            expect(post(moved, key)).toMatchObject({ day: '2027-07-12', progress: 'cut', song: { id: dm } });
+            expect(await studio.planStep(single, 'cover_reveal')).toMatchObject({ deadline: '2027-07-12', moved: true });
+            await app.data('edit-post', {
+                key,
+                songId: dm,
+                kind: 'cover_reveal',
+                title: 'Sleeve reveal',
+                notes: 'Film the vinyl',
+                day: '2027-07-09',
+                status: 'done',
+            });
+            expect(await studio.planStep(single, 'cover_reveal')).toMatchObject({ deadline: '2027-07-09', status: 'done' });
+            expect((await app.invoke('delete-post', { key })).ok).toBe(false);
+            const reset = await app.data('reset-post', { key });
+            expect(post(reset, key)).toMatchObject({ song: { id: lsfu }, kind: 'cover_reveal', progress: 'unshot', recorded: false });
+        });
+
+        it('refuses a post the plan does not generate', async () => {
             expect(await app.invoke('set-video-progress', { keys: ['r:2027-07-02'], progress: 'shot' })).toEqual(
                 failure('shared.not_found.post', { id: 'r:2027-07-02' }),
             );

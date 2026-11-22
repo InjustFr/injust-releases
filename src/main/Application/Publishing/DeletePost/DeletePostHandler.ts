@@ -29,7 +29,7 @@ export class DeletePostHandler {
                 throw new GeneratedPostNotDeletable();
             }
             const slot = record.slot();
-            if (slot !== null && plan.generated(slot)) {
+            if (slot !== null && (slot.isStep() || plan.generated(slot))) {
                 throw new GeneratedPostNotDeletable();
             }
             this.posts.remove(record.id());

@@ -87,7 +87,7 @@ export class PublishingViews {
         const { record, step, release } = planned;
         const songId = planned.songId;
         const song = songId === null ? null : this.songOrNull(songId);
-        const generated = planned.key.isSlot() && this.plan.generated(planned.key);
+        const generated = planned.key.isStep() || (planned.key.isSlot() && this.plan.generated(planned.key));
         const open = WorkStatuses.isOpen(planned.status);
         const reliance = songId === null ? null : this.plan.facts.footage.reliesOn(planned.kind, songId, planned.day);
         return {

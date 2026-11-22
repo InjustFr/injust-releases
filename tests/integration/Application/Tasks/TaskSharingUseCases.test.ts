@@ -100,7 +100,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             journal: { epoch: null, appliedThrough: 0, refused: [] },
         });
         expect(file.instance).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/u);
-        const cover = file.open.find((item) => item.title === 'Cover revealed');
+        const cover = file.open.find((item) => item.title === 'Cover reveal: Life’s So Fucked Up');
         expect(cover).toMatchObject({ kind: 'step', due: '2027-07-09', tags: ['Life’s So Fucked Up'] });
         expect(cover?.block).toBe(
             'Life’s So Fucked Up, due Fri 9 Jul (D−21).\nVideo: Cover reveal, Life’s So Fucked Up.\nInstagram Reels first, then TikTok and YouTube Shorts.',
@@ -251,6 +251,31 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             });
         });
 
+        it('V5 shares a posting step as its video, gives it a cut task once shot, and applies a tick on that cut', async () => {
+            const cover = await studio.planStep(single, 'cover_reveal');
+            const key = `s:${cover.id}`;
+            await app.data('set-video-progress', { keys: [key], progress: 'shot' });
+            await app.kernel.handlers.publishTaskFeed.attempt();
+            expect(feed().open.find((item) => item.id === `step:${cover.id}`)).toMatchObject({
+                kind: 'step',
+                title: 'Cover reveal: Life’s So Fucked Up',
+                tags: ['Life’s So Fucked Up'],
+            });
+            expect(feed().open.find((item) => item.id === `cut:${key}`)).toMatchObject({
+                kind: 'post',
+                due: '2027-07-09',
+                tags: ['Cut'],
+                title: 'Cut: Cover reveal, Life’s So Fucked Up',
+            });
+            expect(feed().open.some((item) => item.id === `post:${key}`)).toBe(false);
+            writeJournal([{ seq: 1, item: `cut:${key}`, type: 'done', at: '2027-07-01T06:45:00.000Z' }]);
+            expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
+            expect(app.kernel.database.get('SELECT cut_at FROM posts WHERE slot = :key', { key })).toEqual({
+                cut_at: '2027-07-01T06:45:00.000Z',
+            });
+            expect((await studio.planStep(single, 'cover_reveal')).status).toBe('todo');
+        });
+
         it('applies exactly once across a restart, restarts the count with a new epoch and ignores another instance', async () => {
             const cover = await studio.planStep(single, 'cover_reveal');
             const tracklist = await studio.planStep(single, 'presave_live');
@@ -378,7 +403,11 @@ describe('Super Productivity task sharing (T1–T12)', () => {
         await bridge.cycle(now);
         const cover = await studio.planStep(single, 'cover_reveal');
         const mapped = state.items[`step:${cover.id}`];
-        expect(api.task(mapped?.task ?? '')).toMatchObject({ title: 'Cover revealed', dueDay: '2027-07-09', isDone: false });
+        expect(api.task(mapped?.task ?? '')).toMatchObject({
+            title: 'Cover reveal: Life’s So Fucked Up',
+            dueDay: '2027-07-09',
+            isDone: false,
+        });
         expect(api.task(state.items['post:r:2027-07-01']?.task ?? '').title).toBe('Video: Darkest Memories');
         api.tick(mapped?.task ?? '', Date.parse('2027-07-01T06:58:00Z'));
         await bridge.cycle(now + 1000);

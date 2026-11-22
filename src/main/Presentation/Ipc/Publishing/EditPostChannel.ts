@@ -8,13 +8,13 @@ import { WORK_STATUSES } from '../../../Domain/Shared/WorkStatus';
 import type { Channel } from '../Channel';
 import { DayParameter } from '../DayParameter';
 import { defineChannel } from '../defineChannel';
-import { choice, day, id, object, postKey, text } from '../Payload';
+import { choice, day, id, object, anyPostKey, text } from '../Payload';
 
 export const editPostChannel = (handler: EditPostHandler): Channel<'edit-post'> =>
     defineChannel({
         name: 'edit-post',
         schema: object({
-            key: postKey(),
+            key: anyPostKey(),
             songId: v.nullable(id()),
             kind: v.nullable(choice(POST_KINDS)),
             title: v.nullable(text(POST_TITLE_MAX)),

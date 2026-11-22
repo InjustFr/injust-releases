@@ -147,8 +147,15 @@ test('Louis stops a song from its page and from Publishing, promotes it again, a
                 async () => (await call(page, 'show-release', { id: ids.single })).plan.steps.find((step) => step.id === cover?.id)?.status,
             )
             .toBe('done');
-        await call(page, 'set-step-status', { stepId: cover?.id ?? '', status: 'todo' });
+        await line(page, key).getByRole('checkbox').click();
         await expect.poll(async () => (await post(page, key))?.status).toBe('todo');
+
+        await row(page, key).getByRole('button', { name: 'More actions' }).click();
+        await expect(page.getByRole('menuitem', { name: 'Move to another day…' })).toBeVisible();
+        await expect(page.getByRole('menuitem', { name: 'Open in the plan' })).toBeVisible();
+        await page.getByRole('menuitem', { name: 'Mark as shot' }).click();
+        await expect.poll(async () => (await post(page, key))?.progress).toBe('shot');
+        await expect(row(page, key).locator('[data-video-progress]')).toBeVisible();
     });
 });
 

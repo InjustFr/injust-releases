@@ -283,11 +283,15 @@ export const PublishingPlanner = {
                     : []),
             ];
             for (const event of events) {
-                const record = event.stepPost === null ? (recordBySlot.get(event.key.toString()) ?? null) : null;
-                if (record !== null && (record.isMoved() || (record.staysOnItsDay() && !record.day().equals(event.day)))) {
+                const record = recordBySlot.get(event.key.toString()) ?? null;
+                if (
+                    event.stepPost === null &&
+                    record !== null &&
+                    (record.isMoved() || (record.staysOnItsDay() && !record.day().equals(event.day)))
+                ) {
                     continue;
                 }
-                if (record !== null) {
+                if (event.stepPost === null && record !== null) {
                     emit(fromRecord(record, { origin: event.origin, day, moment: event.moment, release: event.release, plannedDay: null }));
                     continue;
                 }
@@ -298,16 +302,16 @@ export const PublishingPlanner = {
                         origin: PostOrigin.Step,
                         day,
                         moment: null,
-                        songId: event.songId,
-                        kind: event.stepPost.kind,
+                        songId: record === null ? event.songId : record.songId(),
+                        kind: record?.kind() ?? event.stepPost.kind,
                         title: step.title(),
                         notes: step.notes(),
                         release: event.release,
                         step,
                         status: step.status(),
                         completedAt: step.completedAt(),
-                        progress: VideoProgress.Unshot,
-                        record: null,
+                        progress: record?.progress() ?? VideoProgress.Unshot,
+                        record,
                         moved: false,
                         plannedDay: null,
                         outOfPlan: false,
@@ -343,7 +347,7 @@ export const PublishingPlanner = {
             for (const record of recordsByDay.get(epoch) ?? []) {
                 const slot = record.slot();
                 const slotKey = slot?.toString() ?? '';
-                if (slot !== null && !record.isMoved() && generated.has(slotKey) && !keptClosed(record)) {
+                if (slot?.isStep() === true || (slot !== null && !record.isMoved() && generated.has(slotKey) && !keptClosed(record))) {
                     continue;
                 }
                 const outOfPlan = slot !== null && !generated.has(slotKey);

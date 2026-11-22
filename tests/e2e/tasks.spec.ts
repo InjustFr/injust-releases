@@ -88,7 +88,11 @@ test('shares tasks with Super Productivity through the two files (§10.9)', asyn
 
     const feed = readFeed(sandbox);
     expect(feed).toMatchObject({ format: 'injust-releases/task-feed', state: 'on', language: 'en' });
-    const step = feed.open.find((item) => item.kind === 'step' && item.title === 'Cover revealed');
+    const coverStep = (await call(page, 'show-release', { id: single.id })).plan.steps.find(
+        (candidate) => candidate.templateKey === 'cover_reveal',
+    );
+    const step = feed.open.find((item) => item.id === `step:${coverStep?.id ?? ''}`);
+    expect(step?.title).toMatch(/^Cover reveal: /u);
     const post = feed.open.filter((item) => item.kind === 'post').at(-1);
     expect(step).toBeDefined();
     expect(post).toBeDefined();

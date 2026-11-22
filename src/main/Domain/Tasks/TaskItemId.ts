@@ -49,7 +49,7 @@ export class TaskItemId {
     }
 
     private static video(kind: VideoKind, key: PostKey): TaskItemId {
-        if (key.origin === PostOrigin.Step) {
+        if (kind === TaskItemKind.Post && key.origin === PostOrigin.Step) {
             throw new RangeError(`A posting step is shared as its step: ${key.toString()}`);
         }
         return new TaskItemId({ kind, key }, `${kind}:${key.toString()}`);
@@ -71,7 +71,7 @@ export class TaskItemId {
         if (isVideoKind(kind)) {
             try {
                 const key = PostKey.parse(rest);
-                return key.origin === PostOrigin.Step ? null : TaskItemId.video(kind, key);
+                return kind === TaskItemKind.Post && key.origin === PostOrigin.Step ? null : TaskItemId.video(kind, key);
             } catch {
                 return null;
             }

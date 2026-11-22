@@ -1,12 +1,14 @@
 import type { PublishingView } from '../../../../contract/views';
 import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
-import { newId } from '../../../Domain/Shared/Id';
+import { newId, type Id } from '../../../Domain/Shared/Id';
+import type { Instant } from '../../../Domain/Shared/Instant';
 import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
-import { PostRecords } from '../PostRecords';
+import { PostRecords, type ResolvedPost } from '../PostRecords';
 import type { ShowPublishingHandler } from '../ShowPublishing/ShowPublishingHandler';
+import type { StepVideos } from '../StepVideos';
 import type { EditPost } from './EditPost';
 
 export class EditPostHandler {
@@ -16,6 +18,7 @@ export class EditPostHandler {
         private readonly transaction: Transaction,
         private readonly today: Today,
         private readonly show: ShowPublishingHandler,
+        private readonly steps: StepVideos,
     ) {}
 
     handle(command: EditPost): PublishingView {
@@ -27,6 +30,11 @@ export class EditPostHandler {
                 index.song(command.songId);
             }
             const resolved = PostRecords.resolve(command.key, index.publishing(today), this.posts);
+            const stepId = command.key.stepId();
+            if (stepId !== null) {
+                this.editStepVideo(stepId, command, resolved, now);
+                return;
+            }
             const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
             let edited = post.edited(command, now);
             if (command.day !== null) {
@@ -38,5 +46,21 @@ export class EditPostHandler {
             PostRecords.store(this.posts, edited, isNew);
         });
         return this.show.handle();
+    }
+
+    private editStepVideo(stepId: Id<'PlanStep'>, command: EditPost, resolved: ResolvedPost, now: Instant): void {
+        const { planned } = resolved;
+        this.steps.change(
+            stepId,
+            planned?.day ?? null,
+            { text: { title: command.title, notes: command.notes }, day: command.day, status: command.status },
+            now,
+        );
+        if (resolved.record === null && planned?.songId === command.songId && planned.kind === command.kind) {
+            return;
+        }
+        const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
+        const video = { songId: command.songId, kind: command.kind, title: command.songId === null ? command.title : null, notes: null };
+        PostRecords.store(this.posts, PostRecords.settled(post.edited(video, now), resolved.slotDay), isNew);
     }
 }

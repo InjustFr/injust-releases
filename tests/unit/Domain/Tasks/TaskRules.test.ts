@@ -48,8 +48,9 @@ describe('TaskItemId (T3)', () => {
             TaskItemKind.Shoot,
             TaskItemKind.Post,
         ]);
-        expect(TaskItemId.parse(`cut:s:${STEP}`)).toBeNull();
-        expect(() => TaskItemId.cut(PostKey.step(idOf<'PlanStep'>(STEP)))).toThrow(RangeError);
+        expect(TaskItemId.parse(`cut:s:${STEP}`)?.toString()).toBe(`cut:s:${STEP}`);
+        expect(TaskItemId.shoot(PostKey.step(idOf<'PlanStep'>(STEP))).toString()).toBe(`shoot:s:${STEP}`);
+        expect(TaskItemId.parse(`post:s:${STEP}`)).toBeNull();
     });
 });
 

@@ -91,10 +91,9 @@ export class TaskFeed {
         }
         const shoots = new Set<string>();
         for (const planned of this.plan().posts) {
-            if (planned.origin === PostOrigin.Step) {
-                continue;
+            if (planned.origin !== PostOrigin.Step) {
+                push(TaskItemId.post(planned.key), planned.status, planned.completedAt);
             }
-            push(TaskItemId.post(planned.key), planned.status, planned.completedAt);
             const shotAt = planned.record?.shotAt() ?? null;
             if (shotAt === null) {
                 continue;
@@ -199,6 +198,7 @@ export class TaskFeed {
                     return [];
                 }
                 const video = views.publishing().video(release, step);
+                const planned = video === null ? null : this.plan().post(PostKey.step(step.id()));
                 const lines = [this.dueLine(release, deadline)];
                 if (video !== null) {
                     const kind = this.titles.postKind(this.context.language, video.kind).name;
@@ -206,12 +206,12 @@ export class TaskFeed {
                     if (video.inReleaseWeekOf !== null) {
                         lines.push(this.text(TaskText.BlockInReleaseWeek, { release: video.inReleaseWeekOf.title }));
                     }
-                    const planned = this.plan().post(PostKey.step(step.id()));
                     if (planned !== null) {
                         lines.push(this.clipLine(planned));
                     }
                 }
-                return [{ id: TaskItemId.step(step.id()), title: this.stepTitle(step), due: deadline, tags: [release.title()], lines }];
+                const title = planned === null ? this.stepTitle(step) : this.postTitle(planned);
+                return [{ id: TaskItemId.step(step.id()), title, due: deadline, tags: [release.title()], lines }];
             }),
         );
     }
@@ -279,22 +279,27 @@ export class TaskFeed {
         const { today } = this.context;
         const drafts = this.plan()
             .between(today, today.plus(HORIZON_DAYS))
-            .filter((planned) => planned.origin !== PostOrigin.Step && WorkStatuses.isOpen(planned.status))
+            .filter((planned) => WorkStatuses.isOpen(planned.status))
             .flatMap((planned): Draft[] => {
-                const post: Draft = {
-                    id: TaskItemId.post(planned.key),
-                    title: this.postTitle(planned),
-                    due: planned.day,
-                    tags: [this.text(TaskText.TagPosts)],
-                    lines: [
-                        this.platformsLine(),
-                        planned.kind === null ? '' : this.titles.postKind(this.context.language, planned.kind).how,
-                        planned.notes ?? '',
-                        this.clipLine(planned),
-                    ],
-                };
+                const posts: Draft[] =
+                    planned.origin === PostOrigin.Step
+                        ? []
+                        : [
+                              {
+                                  id: TaskItemId.post(planned.key),
+                                  title: this.postTitle(planned),
+                                  due: planned.day,
+                                  tags: [this.text(TaskText.TagPosts)],
+                                  lines: [
+                                      this.platformsLine(),
+                                      planned.kind === null ? '' : this.titles.postKind(this.context.language, planned.kind).how,
+                                      planned.notes ?? '',
+                                      this.clipLine(planned),
+                                  ],
+                              },
+                          ];
                 if (planned.progress !== VideoProgress.Shot) {
-                    return [post];
+                    return posts;
                 }
                 const cut: Draft = {
                     id: TaskItemId.cut(planned.key),
@@ -303,7 +308,7 @@ export class TaskFeed {
                     tags: [this.text(TaskText.TagCut)],
                     lines: [this.text(TaskText.BlockCut, { day: this.day(planned.day) }), planned.notes ?? '', this.clipLine(planned)],
                 };
-                return [cut, post];
+                return [cut, ...posts];
             });
         const shoot = this.shoot();
         return shoot === null ? drafts : [shoot, ...drafts];

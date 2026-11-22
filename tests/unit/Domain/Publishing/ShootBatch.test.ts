@@ -12,11 +12,12 @@ const posts = PublishingPlanner.plan(world.input).posts;
 const TODAY = Day.of('2027-07-10');
 
 describe('ShootBatch (V14)', () => {
-    it('takes the next open videos not shot yet, from today, in plan order, never a posting step', () => {
-        const batch = ShootBatch.next(posts, TODAY, 5);
-        expect(batch).toHaveLength(5);
-        expect(batch.every((post) => post.origin !== PostOrigin.Step && !post.day.isBefore(TODAY))).toBe(true);
-        const expected = posts.filter((post) => post.origin !== PostOrigin.Step && !post.day.isBefore(TODAY)).slice(0, 5);
+    it('takes the next open videos not shot yet, from today, in plan order, posting steps included', () => {
+        const batch = ShootBatch.next(posts, TODAY, 12);
+        expect(batch).toHaveLength(12);
+        expect(batch.some((post) => post.origin === PostOrigin.Step)).toBe(true);
+        expect(batch.every((post) => !post.day.isBefore(TODAY))).toBe(true);
+        const expected = posts.filter((post) => !post.day.isBefore(TODAY)).slice(0, 12);
         expect(batch.map((post) => post.key.toString())).toEqual(expected.map((post) => post.key.toString()));
     });
 
@@ -31,7 +32,7 @@ describe('ShootBatch (V14)', () => {
         expect(keys).toHaveLength(3);
     });
 
-    it('lists the videos a past shoot can hold from its day: posted ones too, never skipped, shot or posting steps', () => {
+    it('lists the videos a past shoot can hold from its day: posted ones too, never skipped or shot', () => {
         const [posted, skipped, shot] = ShootBatch.next(posts, TODAY, 3);
         const marked = posts.map((post) =>
             post === posted
@@ -48,13 +49,7 @@ describe('ShootBatch (V14)', () => {
         expect(keys).not.toContain(shot?.key.toString());
         expect(keys).toEqual(
             marked
-                .filter(
-                    (post) =>
-                        post.origin !== PostOrigin.Step &&
-                        !post.day.isBefore(TODAY) &&
-                        post.status !== WorkStatus.Skipped &&
-                        post.progress === VideoProgress.Unshot,
-                )
+                .filter((post) => !post.day.isBefore(TODAY) && post.status !== WorkStatus.Skipped && post.progress === VideoProgress.Unshot)
                 .slice(0, 4)
                 .map((post) => post.key.toString()),
         );

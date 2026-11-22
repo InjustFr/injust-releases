@@ -17,7 +17,7 @@ describe('shoots (V14)', () => {
         expect(shootCounts(videos, new Set())).toEqual({ n: 0, posted: 0, toCut: 0 });
     });
 
-    it('lists the open videos shot and not cut, missed ones first, never a posting step', () => {
+    it('lists the open videos shot and not cut, missed ones first, posting steps included', () => {
         const missed = postView({ key: 'r:2027-06-29', progress: 'shot', missed: true });
         const shot = postView({ key: 'r:2027-07-03', progress: 'shot' });
         const view = {
@@ -30,6 +30,6 @@ describe('shoots (V14)', () => {
                 postView({ key: 's:step', progress: 'shot', step: { id: 'step', templateKey: 'cover_reveal', releaseId: 'r' } }),
             ],
         };
-        expect(toCut(view).map((post) => post.key)).toEqual(['r:2027-06-29', 'r:2027-07-03']);
+        expect(toCut(view).map((post) => post.key)).toEqual(['r:2027-06-29', 'r:2027-07-03', 's:step']);
     });
 });

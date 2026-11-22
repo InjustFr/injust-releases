@@ -128,7 +128,7 @@ describe('MossyDew task sharing over HTTP (T14–T17)', () => {
         ]);
         const [feed] = mossydew.feeds();
         expect(feed).toMatchObject({ format: 'injust-releases/task-feed', version: 1, seq: 1, state: 'on' });
-        expect(feed?.open.some((item) => item.title === 'Cover revealed')).toBe(true);
+        expect(feed?.open.some((item) => item.title === 'Cover reveal: Life’s So Fucked Up')).toBe(true);
         expect(existsSync(dir.join('userData', 'super-productivity'))).toBe(false);
         const settings = await app.data('show-settings', {});
         expect(settings.taskSharing).toMatchObject({

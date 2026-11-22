@@ -16,6 +16,4 @@ export function shootCounts(videos: readonly PostView[], ticked: ReadonlySet<str
 }
 
 export const toCut = (view: Pick<PublishingView, 'missed' | 'posts'>): PostView[] =>
-    [...view.missed, ...view.posts].filter(
-        (post) => post.progress === 'shot' && post.step === null && (post.status === 'todo' || post.status === 'in_progress'),
-    );
+    [...view.missed, ...view.posts].filter((post) => post.progress === 'shot' && (post.status === 'todo' || post.status === 'in_progress'));

@@ -14,7 +14,7 @@ type UndoChannel =
 export type UndoCommand = { [C in UndoChannel]: { channel: C; request: RequestOf<C> } }[UndoChannel];
 
 export function undoPostChange(before: PostView): UndoCommand {
-    if (before.origin !== 'added' && !before.recorded) {
+    if (before.origin !== 'added' && before.step === null && !before.recorded) {
         return { channel: 'reset-post', request: { key: before.key } };
     }
     return {
