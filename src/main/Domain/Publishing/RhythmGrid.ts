@@ -24,17 +24,17 @@ export const RhythmGrid = {
         return days;
     },
 
-    absorbed(grid: readonly Day[], absorbers: readonly Absorber[], every: number, hasRecord: (day: Day) => boolean): Set<number> {
-        const onGrid = new Set(grid.map((day) => day.epochDays()));
+    absorbed(grid: readonly Day[], absorbers: readonly Absorber[], every: number, isClosed: (day: Day) => boolean): Set<number> {
         const taken = new Set<number>();
         for (const absorber of [...absorbers].sort(byAbsorber)) {
-            for (let offset = 0; offset < every; offset += 1) {
-                const day = absorber.day.plus(offset);
-                const epoch = day.epochDays();
-                if (onGrid.has(epoch) && !taken.has(epoch) && !hasRecord(day)) {
-                    taken.add(epoch);
-                    break;
-                }
+            const from = absorber.day.epochDays();
+            const first = grid.findIndex((day) => day.epochDays() >= from);
+            if (first === -1 || (grid[first]?.epochDays() ?? Infinity) >= from + every) {
+                continue;
+            }
+            const free = grid.slice(first).find((day) => !isClosed(day));
+            if (free !== undefined && !taken.has(free.epochDays())) {
+                taken.add(free.epochDays());
             }
         }
         return taken;

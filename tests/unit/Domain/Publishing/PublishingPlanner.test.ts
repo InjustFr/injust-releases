@@ -5,6 +5,7 @@ import { Plan } from '../../../../src/main/Domain/Planning/Plan';
 import { PostPlatforms } from '../../../../src/main/Domain/Preferences/PostPlatforms';
 import { PublishingSettings } from '../../../../src/main/Domain/Preferences/PublishingSettings';
 import { PlannedPosts, type PlannedPost } from '../../../../src/main/Domain/Publishing/PlannedPost';
+import { PostKey } from '../../../../src/main/Domain/Publishing/PostKey';
 import { PostOrigin } from '../../../../src/main/Domain/Publishing/PostOrigin';
 import { MarkType } from '../../../../src/main/Domain/Publishing/PromotionMark';
 import { PublishingPlanner, type PlannerInput } from '../../../../src/main/Domain/Publishing/PublishingPlanner';
@@ -324,6 +325,64 @@ describe('PublishingPlanner edge cases (§7.4)', () => {
         const posts = plan(base, { releases }).posts;
         const kept = at(posts, 'w:PS:-1:0', base);
         expect([kept?.outOfPlan, kept?.notes, kept?.day.toString()]).toEqual([true, 'keep', '2027-08-26']);
+    });
+
+    it('a posting step pushes later the open videos in its rhythm slot, one after the other (V5)', () => {
+        const open = (name: string, on: string, song: 'DM' | 'NGE') => ({
+            name,
+            slot: { rhythm: on },
+            day: on,
+            song,
+            kind: null,
+            status: WorkStatus.Todo,
+        });
+        const world = buildWorld({ records: [open('a', '2027-07-23', 'DM'), open('b', '2027-07-25', 'NGE')] });
+        const result = plan(world);
+        const posts = result.posts.filter((post) => !post.day.isBefore(day('2027-07-21')) && !post.day.isAfter(day('2027-07-27')));
+        expect(rows(world, posts)).toEqual([
+            '2027-07-21 r:2027-07-21 LSFU - todo',
+            '2027-07-23 s:LS-snippet_posted LSFU teaser_snippet todo',
+            '2027-07-25 r:2027-07-23 DM - todo',
+            '2027-07-27 r:2027-07-25 NGE - todo',
+        ]);
+        expect(result.slotDay(PostKey.rhythm(day('2027-07-23')))?.toString()).toBe('2027-07-25');
+    });
+
+    it('a pushed video steps over a closed one and takes the slot of a moved one', () => {
+        const world = buildWorld({
+            records: [
+                { name: 'a', slot: { rhythm: '2027-07-23' }, day: '2027-07-23', song: 'DM', kind: null, status: WorkStatus.Todo },
+                { name: 'done', slot: { rhythm: '2027-07-25' }, day: '2027-07-25', song: 'NGE', kind: null, status: WorkStatus.Done },
+                {
+                    name: 'moved',
+                    slot: { rhythm: '2027-07-27' },
+                    day: '2027-08-10',
+                    moved: true,
+                    song: 'SNH',
+                    kind: null,
+                    status: WorkStatus.Todo,
+                },
+            ],
+        });
+        const posts = plan(world).posts.filter((post) => !post.day.isBefore(day('2027-07-23')) && !post.day.isAfter(day('2027-07-27')));
+        expect(rows(world, posts)).toEqual([
+            '2027-07-23 s:LS-snippet_posted LSFU teaser_snippet todo',
+            '2027-07-25 r:2027-07-25 NGE - done',
+            '2027-07-27 r:2027-07-23 DM - todo',
+        ]);
+    });
+
+    it('a posting step whose rhythm slot is closed takes the next one instead', () => {
+        const world = buildWorld({
+            records: [
+                { name: 'done', slot: { rhythm: '2027-07-23' }, day: '2027-07-23', song: 'NGE', kind: null, status: WorkStatus.Done },
+            ],
+        });
+        expect(rhythmDays(plan(world).posts).filter((on) => on >= '2027-07-21' && on <= '2027-07-27')).toEqual([
+            '2027-07-21',
+            '2027-07-23',
+            '2027-07-27',
+        ]);
     });
 
     it('a skipped posting step shows skipped and keeps its rhythm day', () => {

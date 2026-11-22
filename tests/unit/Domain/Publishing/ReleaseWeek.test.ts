@@ -115,15 +115,15 @@ describe('RhythmGrid (V3, V5)', () => {
         expect(RhythmGrid.days(from, from.plus(3), 2, new Set([from.epochDays()])).map(String)).toEqual(['2027-07-03']);
     });
 
-    it('lets each posting step take the first rhythm day within N days from its day, without a record', () => {
+    it('lets each posting step take the first rhythm day within N days from its day, or the next one without a closed record', () => {
         const grid = RhythmGrid.days(Day.of('2027-07-01'), Day.of('2027-07-31'), 2, new Set());
-        const absorbed = (absorbers: { day: string; position: number; id: string }[], recorded: string[] = []): string[] =>
+        const absorbed = (absorbers: { day: string; position: number; id: string }[], closed: string[] = []): string[] =>
             [
                 ...RhythmGrid.absorbed(
                     grid,
                     absorbers.map((absorber) => ({ ...absorber, day: Day.of(absorber.day) })),
                     2,
-                    (day) => recorded.includes(day.toString()),
+                    (day) => closed.includes(day.toString()),
                 ),
             ]
                 .sort((a, b) => a - b)
@@ -136,6 +136,16 @@ describe('RhythmGrid (V3, V5)', () => {
                 { day: '2027-07-09', position: 19, id: 'b' },
             ]),
         ).toEqual(['2027-07-09']);
-        expect(absorbed([{ day: '2027-07-10', position: 17, id: 'a' }], ['2027-07-11'])).toEqual([]);
+        expect(absorbed([{ day: '2027-07-10', position: 17, id: 'a' }], ['2027-07-11'])).toEqual(['2027-07-13']);
+        expect(absorbed([{ day: '2027-07-10', position: 17, id: 'a' }], ['2027-07-11', '2027-07-13'])).toEqual(['2027-07-15']);
+        expect(
+            absorbed(
+                [
+                    { day: '2027-07-10', position: 17, id: 'a' },
+                    { day: '2027-07-12', position: 17, id: 'b' },
+                ],
+                ['2027-07-11'],
+            ),
+        ).toEqual(['2027-07-13']);
     });
 });

@@ -149,7 +149,12 @@ export const PublishingPlanner = {
             ...stepPosts.map((post) => ({ day: post.day, position: post.step.position(), id: post.step.id() })),
             ...records.filter(keptClosed).map((record) => ({ day: record.day(), position: -1, id: record.id() })),
         ];
-        const absorbed = RhythmGrid.absorbed(grid, absorbers, every, (day) => recordBySlot.has(PostKey.rhythm(day).toString()));
+        const rhythmRecord = (day: Day): Post | null => recordBySlot.get(PostKey.rhythm(day).toString()) ?? null;
+        const pushable = (record: Post | null): record is Post => record !== null && record.isOpen() && !record.isMoved();
+        const absorbed = RhythmGrid.absorbed(grid, absorbers, every, (day) => {
+            const record = rhythmRecord(day);
+            return record !== null && !record.isOpen() && !record.isMoved();
+        });
         const songIds = input.songs.map((song) => song.id());
         const rhythmDays = new Set(
             grid
@@ -158,10 +163,34 @@ export const PublishingPlanner = {
         );
 
         const generated = new Map<string, Day>(weekDays);
+        const rhythmKeys = new Map<number, PostKey>();
+        const pushed: Post[] = [];
         for (const day of grid) {
-            if (rhythmDays.has(day.epochDays())) {
+            const own = rhythmRecord(day);
+            const movedAway = own?.isMoved() === true;
+            if (movedAway) {
                 generated.set(PostKey.rhythm(day).toString(), day);
             }
+            if (absorbed.has(day.epochDays())) {
+                if (pushable(own)) {
+                    pushed.push(own);
+                }
+                continue;
+            }
+            if (!rhythmDays.has(day.epochDays())) {
+                continue;
+            }
+            const next = own === null || movedAway || pushable(own) ? pushed.shift() : undefined;
+            if (next === undefined) {
+                rhythmKeys.set(day.epochDays(), PostKey.rhythm(day));
+                generated.set(PostKey.rhythm(day).toString(), day);
+                continue;
+            }
+            if (pushable(own)) {
+                pushed.push(own);
+            }
+            rhythmKeys.set(day.epochDays(), next.key());
+            generated.set(next.key().toString(), day);
         }
 
         const known = new Set<string>([
@@ -239,10 +268,10 @@ export const PublishingPlanner = {
                     release: post.release,
                     stepPost: post,
                 })),
-                ...(rhythmDays.has(epoch)
+                ...(rhythmKeys.has(epoch)
                     ? [
                           {
-                              key: PostKey.rhythm(day),
+                              key: rhythmKeys.get(epoch) ?? PostKey.rhythm(day),
                               origin: PostOrigin.Rhythm,
                               day,
                               moment: null,
