@@ -92,6 +92,9 @@ test('Louis imports a shoot’s clips, corrects the guesses, picks one for a pos
             await bar.getByRole('button', { name: 'Select none' }).click();
             await expect(bar).toBeHidden();
 
+            for (const songId of [world.ids.songs.nge, world.ids.songs.s4, world.ids.songs.s5]) {
+                await call(page, 'stop-promotion', { songId, on: '2027-08-20' });
+            }
             const publishing = await call(page, 'show-publishing', {});
             const next = [...publishing.late, ...publishing.posts].find(
                 (post) => post.song?.title === 'She Needs Help' && post.origin === 'rhythm' && post.clipNote === 'pick',
@@ -100,6 +103,7 @@ test('Louis imports a shoot’s clips, corrects the guesses, picks one for a pos
             expect(left).toBeGreaterThan(0);
             const key = next?.key ?? '';
             await openPage(page, `#/publishing#post-${encodeURIComponent(key)}`);
+            await page.reload();
             await expect(page.getByRole('tab', { name: 'Plan' })).toHaveAttribute('data-state', 'active');
             const row = page.locator(`[data-post-key="${key}"]`).first();
             await expect(row.locator('[data-clip-line]')).toHaveText(

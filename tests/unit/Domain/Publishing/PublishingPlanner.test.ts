@@ -55,7 +55,7 @@ describe('PublishingPlanner properties (§6.9)', () => {
         const base = buildWorld();
         const before = rows(base, plan(base).posts);
         for (const [name, slot, song, kind] of [
-            ['rhythm', { rhythm: '2027-07-15' }, 'LSFU', 'song_story'],
+            ['rhythm', { rhythm: '2027-07-15' }, 'DM', 'song_story'],
             ['week', { release: 'LS', offset: -1, n: 0 }, 'LSFU', 'countdown'],
         ] as const) {
             for (const status of [WorkStatus.Done, WorkStatus.Skipped, WorkStatus.InProgress]) {
@@ -210,6 +210,14 @@ describe('PublishingPlanner properties (§6.9)', () => {
         expect(at(posts, 'w:EP:0:2', world)?.notes).toBe('note 2');
         expect(at(posts, 'w:EP:0:2', world)?.outOfPlan).toBe(false);
         expect(at(posts, 'w:EP:0:1', world)?.outOfPlan).toBe(true);
+    });
+
+    it('8. a rhythm post takes a song already out after a post of a song not out yet, and the other way round (V6)', () => {
+        const world = buildWorld();
+        const songs = plan(world)
+            .posts.filter((post) => post.day.toString() >= '2027-07-09' && post.day.toString() <= '2027-07-27')
+            .map((post) => world.songName(post.songId));
+        expect(songs).toEqual(['LSFU', 'DM', 'LSFU', 'DM', 'LSFU', 'DM', 'LSFU', 'LSFU', 'DM', 'LSFU']);
     });
 });
 

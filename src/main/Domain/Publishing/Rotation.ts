@@ -1,7 +1,7 @@
 import type { Day } from '../Shared/Day';
 import type { Id } from '../Shared/Id';
 import type { Song } from '../Studio/Song';
-import type { PromotionPhase } from './PromotionPhase';
+import { PromotionPhase } from './PromotionPhase';
 import { PromotionPhases } from './PromotionPhases';
 
 export interface RotationFacts {
@@ -33,6 +33,7 @@ export class Rotation {
     private readonly lastDay = new Map<string, number>();
     private currentDay = NO_DAY;
     private readonly songsToday = new Set<string>();
+    private lastOut: boolean | null = null;
 
     constructor(
         private readonly songs: readonly Song[],
@@ -43,19 +44,26 @@ export class Rotation {
         this.enter(day);
         this.songsToday.add(songId);
         this.lastDay.set(songId, day.epochDays());
+        this.lastOut = this.isOut(songId, day);
     }
 
     choose(day: Day): Id<'Song'> | null {
         this.enter(day);
         const active = this.songs.filter((song) => this.facts.isActive(song.id(), day));
         const rest = active.filter((song) => !this.songsToday.has(song.id()));
-        const pool = rest.length > 0 ? rest : active;
+        const featured = rest.length > 0 ? rest : active;
+        const other = featured.filter((song) => this.isOut(song.id(), day) !== this.lastOut);
+        const pool = this.lastOut !== null && other.length > 0 ? other : featured;
         return (
             pool
                 .map((song) => this.candidate(song, day))
                 .sort(compareCandidates)[0]
                 ?.song.id() ?? null
         );
+    }
+
+    private isOut(songId: Id<'Song'>, day: Day): boolean {
+        return this.facts.phaseOf(songId, day) !== PromotionPhase.Pre;
     }
 
     private enter(day: Day): void {
