@@ -12,6 +12,7 @@ export interface PreferencesRow {
     posts_day_after: number;
     post_platforms: string;
     shoot_batch: number;
+    post_rhythm_before: string;
     artist_name: string | null;
     label_name: string | null;
 }

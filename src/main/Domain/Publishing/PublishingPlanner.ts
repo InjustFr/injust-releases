@@ -70,7 +70,6 @@ const earliest = (days: readonly Day[]): Day | null =>
 export const PublishingPlanner = {
     plan(input: PlannerInput): PublishingPlan {
         const { settings, zone, until } = input;
-        const every = settings.everyDays;
         const releases = [...input.releases].sort(ReleaseOrder.byDate);
         const planOf = (release: Release): Plan => input.plans.get(release.id()) ?? Plan.empty(release.id());
         const songReleases = new Map<string, Release[]>();
@@ -143,15 +142,15 @@ export const PublishingPlanner = {
             return new PublishingPlan([], new Map(), { footage, timelines, releasesOf, phaseOf, focusOf, weekReleases });
         }
 
-        const gridFrom = (earliest([start, ...stepPosts.map((post) => post.day)]) ?? start).plus(-every);
-        const grid = RhythmGrid.days(gridFrom, until, every, quiet);
+        const firstDay = earliest([start, ...stepPosts.map((post) => post.day)]) ?? start;
+        const grid = RhythmGrid.days(firstDay.plus(-settings.everyOn(firstDay)), until, settings, quiet);
         const absorbers: Absorber[] = [
             ...stepPosts.map((post) => ({ day: post.day, position: post.step.position(), id: post.step.id() })),
             ...records.filter(keptClosed).map((record) => ({ day: record.day(), position: -1, id: record.id() })),
         ];
         const rhythmRecord = (day: Day): Post | null => recordBySlot.get(PostKey.rhythm(day).toString()) ?? null;
         const pushable = (record: Post | null): record is Post => record !== null && record.isOpen() && !record.isMoved();
-        const absorbed = RhythmGrid.absorbed(grid, absorbers, every, (day) => {
+        const absorbed = RhythmGrid.absorbed(grid, absorbers, settings, (day) => {
             const record = rhythmRecord(day);
             return record !== null && !record.isOpen() && !record.isMoved();
         });

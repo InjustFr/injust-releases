@@ -713,7 +713,7 @@ export class Kernel {
             addPost: new AddPostHandler(songs, posts, transaction, today, showPublishing, catalog, clips),
             deletePost: new DeletePostHandler(catalog, posts, transaction, today, showPublishing, clips),
             resetPost: new ResetPostHandler(posts, transaction, showPublishing),
-            configurePublishing: new ConfigurePublishingHandler(preferences, transaction, showSettings),
+            configurePublishing: new ConfigurePublishingHandler(preferences, transaction, showSettings, today),
             configureTaskSharing: new ConfigureTaskSharingHandler(sharing, publishTaskFeed, transaction, showSettings),
             saveSuperProductivityPlugin: new SaveSuperProductivityPluginHandler(pluginArchive, backupStore, showSession, titles),
             publishTaskFeed,

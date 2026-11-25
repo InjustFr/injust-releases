@@ -387,6 +387,38 @@ describe('Publishing use cases', () => {
             expect(view.nextShoot?.keys).toHaveLength(12);
         });
 
+        it('starts a new rhythm on the day it changes and keeps the earlier one on the days before (A5, V3)', async () => {
+            app.clock.set('2027-07-11T09:00:00+02:00');
+            const before = await app.data('show-publishing', {});
+            await app.data('configure-publishing', {
+                everyDays: 1,
+                dayBefore: 1,
+                releaseDay: 3,
+                dayAfter: 1,
+                platforms: ['instagram', 'tiktok', 'youtube_shorts'],
+                shootBatch: 20,
+            });
+            const view = await app.data('show-publishing', {});
+            expect(view.missed.map((candidate) => candidate.key)).toEqual(before.missed.map((candidate) => candidate.key));
+            expect(view.missed.map((candidate) => candidate.key)).toEqual(['r:2027-07-01', 'r:2027-07-03', 'r:2027-07-05', 'r:2027-07-07']);
+            expect(
+                view.posts
+                    .filter((candidate) => candidate.origin === 'rhythm')
+                    .slice(0, 4)
+                    .map((candidate) => candidate.day),
+            ).toEqual(['2027-07-11', '2027-07-12', '2027-07-13', '2027-07-14']);
+            app.clock.set('2027-07-20T09:00:00+02:00');
+            await app.data('configure-publishing', {
+                everyDays: 1,
+                dayBefore: 0,
+                releaseDay: 2,
+                dayAfter: 0,
+                platforms: ['tiktok'],
+                shootBatch: 12,
+            });
+            expect((await app.data('show-publishing', {})).missed.map((candidate) => candidate.day)).toContain('2027-07-12');
+        });
+
         it('refuses duplicate or missing platforms and counts out of range', async () => {
             expect(
                 await app.invoke('configure-publishing', {

@@ -11,6 +11,7 @@ import { EXPORT_TABLES, ExportTables } from '../../../src/main/Infrastructure/Pe
 import {
     PUBLISHING_SCHEMA_VERSION,
     RELEASE_SHEET_SCHEMA_VERSION,
+    RHYTHM_HISTORY_SCHEMA_VERSION,
     SHOOTS_SCHEMA_VERSION,
     VIDEO_STEPS_SCHEMA_VERSION,
 } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaVersions';
@@ -130,6 +131,7 @@ describe('Migrator', () => {
             { version: 9, name: 'posts without kind', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 10, name: 'video steps', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 11, name: 'shoots', applied_at: '2026-10-08T07:00:00.000Z' },
+            { version: 12, name: 'rhythm history', applied_at: '2026-10-08T07:00:00.000Z' },
         ]);
         expect(database.get('SELECT language, appearance, backup_enabled FROM preferences WHERE id = 1')).toEqual({
             language: null,
@@ -314,12 +316,17 @@ const SHOOTS_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> = {
     file_links: { shoot_id: null },
 };
 
+const RHYTHM_HISTORY_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> = {
+    preferences: { post_rhythm_before: '' },
+};
+
 const withDefaults = (table: string, rows: readonly Record<string, unknown>[] | undefined, version: number): Record<string, unknown>[] =>
     (rows ?? []).map((row) => ({
         ...row,
         ...(version < RELEASE_SHEET_SCHEMA_VERSION ? RELEASE_SHEET_DEFAULTS[table] : {}),
         ...(version < VIDEO_STEPS_SCHEMA_VERSION ? VIDEO_STEPS_DEFAULTS[table] : {}),
         ...(version < SHOOTS_SCHEMA_VERSION ? SHOOTS_DEFAULTS[table] : {}),
+        ...(version < RHYTHM_HISTORY_SCHEMA_VERSION ? RHYTHM_HISTORY_DEFAULTS[table] : {}),
     }));
 
 const stepRows = (rows: Record<string, Record<string, unknown>[]>): StepRow[] => (rows['plan_steps'] ?? []) as unknown as StepRow[];
@@ -354,6 +361,7 @@ describe('Migrator on populated databases (B6, P10)', () => {
         ['v8.json', 0],
         ['v9.json', 0],
         ['v10.json', 0],
+        ['v11.json', 0],
     ])(
         'migrates %s to the latest version: every row kept, template steps at their catalogue positions, custom steps %i places up and still after them',
         (name, shift) => {

@@ -2,6 +2,7 @@ import type { SettingsView } from '../../../../contract/views';
 import { PostPlatforms } from '../../../Domain/Preferences/PostPlatforms';
 import type { PreferencesRepository } from '../../../Domain/Preferences/PreferencesRepository';
 import { PublishingSettings } from '../../../Domain/Preferences/PublishingSettings';
+import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
 import type { ShowSettingsHandler } from '../ShowSettings/ShowSettingsHandler';
 import type { ConfigurePublishing } from './ConfigurePublishing';
@@ -11,6 +12,7 @@ export class ConfigurePublishingHandler {
         private readonly preferences: PreferencesRepository,
         private readonly transaction: Transaction,
         private readonly show: ShowSettingsHandler,
+        private readonly today: Today,
     ) {}
 
     handle(command: ConfigurePublishing): SettingsView {
@@ -25,6 +27,7 @@ export class ConfigurePublishingHandler {
                     PostPlatforms.of(command.platforms),
                     command.shootBatch,
                 ),
+                this.today.date(),
             );
             this.preferences.save(preferences);
         });

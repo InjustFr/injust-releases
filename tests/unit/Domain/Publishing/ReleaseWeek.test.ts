@@ -11,6 +11,8 @@ import type { Song } from '../../../../src/main/Domain/Studio/Song';
 import { newRelease, planOf } from '../../../support/ReleaseFixtures';
 import { newSong } from '../../../support/SongFixtures';
 
+const every = (n: number): PublishingSettings => PublishingSettings.of(n, 1, 3, 1, PostPlatforms.defaults(), 20);
+
 const settings = (before: number, day: number, after: number): PublishingSettings =>
     PublishingSettings.of(2, before, day, after, PostPlatforms.defaults(), 20);
 
@@ -105,24 +107,38 @@ describe('ReleaseWeek (V4)', () => {
 describe('RhythmGrid (V3, V5)', () => {
     it('puts a rhythm day on every day whose day number is a multiple of N, outside quiet days', () => {
         const from = Day.of('2027-07-01');
-        for (let every = 1; every <= 7; every += 1) {
-            const days = RhythmGrid.days(from, from.plus(27), every, new Set());
-            expect(days.every((day) => day.epochDays() % every === 0)).toBe(true);
-            expect(days.length, String(every)).toBeGreaterThanOrEqual(Math.floor(28 / every));
+        for (let n = 1; n <= 7; n += 1) {
+            const days = RhythmGrid.days(from, from.plus(27), every(n), new Set());
+            expect(days.every((day) => day.epochDays() % n === 0)).toBe(true);
+            expect(days.length, String(n)).toBeGreaterThanOrEqual(Math.floor(28 / n));
         }
-        expect(RhythmGrid.days(from, from.plus(27), 2, new Set())).toHaveLength(14);
-        expect(RhythmGrid.days(from, from.plus(27), 1, new Set())).toHaveLength(28);
-        expect(RhythmGrid.days(from, from.plus(3), 2, new Set([from.epochDays()])).map(String)).toEqual(['2027-07-03']);
+        expect(RhythmGrid.days(from, from.plus(27), every(2), new Set())).toHaveLength(14);
+        expect(RhythmGrid.days(from, from.plus(27), every(1), new Set())).toHaveLength(28);
+        expect(RhythmGrid.days(from, from.plus(3), every(2), new Set([from.epochDays()])).map(String)).toEqual(['2027-07-03']);
+    });
+
+    it('keeps the earlier rhythm before the day N changed and starts the new one on that day', () => {
+        const changed = every(2).changedOn(Day.of('2027-07-04'), every(3));
+        expect(RhythmGrid.days(Day.of('2027-06-28'), Day.of('2027-07-13'), changed, new Set()).map(String)).toEqual([
+            '2027-06-29',
+            '2027-07-01',
+            '2027-07-03',
+            '2027-07-04',
+            '2027-07-07',
+            '2027-07-10',
+            '2027-07-13',
+        ]);
+        expect([changed.everyOn(Day.of('2027-07-03')), changed.everyOn(Day.of('2027-07-04'))]).toEqual([2, 3]);
     });
 
     it('lets each posting step take the first rhythm day within N days from its day, or the next one without a closed record', () => {
-        const grid = RhythmGrid.days(Day.of('2027-07-01'), Day.of('2027-07-31'), 2, new Set());
+        const grid = RhythmGrid.days(Day.of('2027-07-01'), Day.of('2027-07-31'), every(2), new Set());
         const absorbed = (absorbers: { day: string; position: number; id: string }[], closed: string[] = []): string[] =>
             [
                 ...RhythmGrid.absorbed(
                     grid,
                     absorbers.map((absorber) => ({ ...absorber, day: Day.of(absorber.day) })),
-                    2,
+                    every(2),
                     (day) => closed.includes(day.toString()),
                 ),
             ]

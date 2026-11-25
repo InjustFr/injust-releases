@@ -303,6 +303,7 @@ describe('restore at the next start (B5)', () => {
                 artist_name: null,
                 label_name: null,
                 shoot_batch: 20,
+                post_rhythm_before: '',
             })),
         );
     });

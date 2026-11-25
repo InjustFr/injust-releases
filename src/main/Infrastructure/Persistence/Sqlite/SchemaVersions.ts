@@ -20,3 +20,5 @@ export const FOOTAGE_SCHEMA_VERSION: number = versionOf('footage');
 export const VIDEO_STEPS_SCHEMA_VERSION: number = versionOf('video steps');
 
 export const SHOOTS_SCHEMA_VERSION: number = versionOf('shoots');
+
+export const RHYTHM_HISTORY_SCHEMA_VERSION: number = versionOf('rhythm history');

@@ -6,6 +6,7 @@ import { PostPlatforms } from '../../../Domain/Preferences/PostPlatforms';
 import { Preferences } from '../../../Domain/Preferences/Preferences';
 import { PublishingSettings } from '../../../Domain/Preferences/PublishingSettings';
 import type { PreferencesRepository } from '../../../Domain/Preferences/PreferencesRepository';
+import { Day } from '../../../Domain/Shared/Day';
 import { Instant } from '../../../Domain/Shared/Instant';
 import type { PreferencesRow } from './Rows';
 import type { SqliteDatabase } from './SqliteDatabase';
@@ -18,7 +19,7 @@ export class SqlitePreferencesRepository implements PreferencesRepository {
     get(): Preferences {
         const row = this.database.get<PreferencesRow>(
             `SELECT language, appearance, backup_enabled, backup_folder, last_backup_at, last_backup_error, onboarded_at,
-                post_every_days, posts_day_before, posts_release_day, posts_day_after, post_platforms, shoot_batch, artist_name, label_name
+                post_every_days, posts_day_before, posts_release_day, posts_day_after, post_platforms, shoot_batch, post_rhythm_before, artist_name, label_name
                 FROM preferences WHERE id = 1`,
         );
         if (row === undefined) {
@@ -38,6 +39,13 @@ export class SqlitePreferencesRepository implements PreferencesRepository {
                 row.posts_day_after,
                 PostPlatforms.of(row.post_platforms.split(',')),
                 row.shoot_batch,
+            ).withEarlierRhythms(
+                row.post_rhythm_before === ''
+                    ? []
+                    : row.post_rhythm_before.split(',').map((entry) => {
+                          const [until = '', everyDays = ''] = entry.split(':');
+                          return { until: Day.of(until), everyDays: Number(everyDays) };
+                      }),
             ),
             artist: ArtistIdentity.of(row.artist_name, row.label_name),
         });
@@ -49,7 +57,7 @@ export class SqlitePreferencesRepository implements PreferencesRepository {
             `UPDATE preferences SET language = :language, appearance = :appearance, backup_enabled = :backupEnabled, backup_folder = :backupFolder,
                 last_backup_at = :lastBackupAt, last_backup_error = :lastBackupError, onboarded_at = :onboardedAt,
                 post_every_days = :everyDays, posts_day_before = :dayBefore, posts_release_day = :releaseDay, posts_day_after = :dayAfter,
-                post_platforms = :platforms, shoot_batch = :shootBatch, artist_name = :artistName, label_name = :labelName WHERE id = 1`,
+                post_platforms = :platforms, shoot_batch = :shootBatch, post_rhythm_before = :rhythmBefore, artist_name = :artistName, label_name = :labelName WHERE id = 1`,
             {
                 language: state.language,
                 appearance: state.appearance,
@@ -64,6 +72,10 @@ export class SqlitePreferencesRepository implements PreferencesRepository {
                 dayAfter: state.publishing.dayAfter,
                 platforms: state.publishing.platforms.toString(),
                 shootBatch: state.publishing.shootBatch,
+                rhythmBefore: state.publishing
+                    .earlierRhythms()
+                    .map((period) => `${period.until.toString()}:${String(period.everyDays)}`)
+                    .join(','),
                 artistName: state.artist.name,
                 labelName: state.artist.label,
             },

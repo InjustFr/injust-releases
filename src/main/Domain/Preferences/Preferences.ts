@@ -1,3 +1,4 @@
+import type { Day } from '../Shared/Day';
 import type { Instant } from '../Shared/Instant';
 import type { Appearance } from './Appearance';
 import type { ArtistIdentity } from './ArtistIdentity';
@@ -89,8 +90,8 @@ export class Preferences {
         this.state = { ...this.state, lastBackupAt: at, lastBackupError: Array.from(message.trim()).slice(0, BACKUP_ERROR_MAX).join('') };
     }
 
-    publishWith(settings: PublishingSettings): void {
-        this.state = { ...this.state, publishing: settings };
+    publishWith(settings: PublishingSettings, today: Day): void {
+        this.state = { ...this.state, publishing: this.state.publishing.changedOn(today, settings) };
     }
 
     nameArtist(identity: ArtistIdentity): void {
