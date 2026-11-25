@@ -100,7 +100,8 @@ describe('ReleaseWeek (V4)', () => {
         expect(ReleaseWeek.hasWeek(empty, planOf(empty), settings(1, 3, 1))).toBe(false);
         const undated = release('single', null, [songA]);
         expect(ReleaseWeek.hasWeek(undated, planOf(undated), settings(1, 3, 1))).toBe(false);
-        expect(ReleaseWeek.quietDays(target).map(String)).toEqual(['2027-07-28', '2027-07-29', '2027-07-30', '2027-07-31', '2027-08-01']);
+        expect(ReleaseWeek.quietDays(target, settings(1, 3, 1)).map(String)).toEqual(['2027-07-29', '2027-07-30', '2027-07-31']);
+        expect(ReleaseWeek.quietDays(target, settings(0, 2, 0)).map(String)).toEqual(['2027-07-30']);
     });
 });
 

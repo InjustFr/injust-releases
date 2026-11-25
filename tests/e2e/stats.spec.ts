@@ -42,9 +42,9 @@ test('Louis imports his stats files, matches what is left once, and reads the re
         await expect(dialog.getByText('5 files. Nothing in them is changed.')).toBeVisible();
         await expect(dialog.getByText('Instagram posts')).toBeVisible();
         await expect(dialog.getByText('Choose CSV when you download from TikTok.')).toBeVisible();
-        await expect(dialog.getByText('41 rows: 41 new, 2 to match, 1 photo or carousel.')).toBeVisible();
+        await expect(dialog.getByText('43 rows: 43 new, 2 to match, 1 photo or carousel.')).toBeVisible();
         await dialog.getByRole('button', { name: 'Import 4 files' }).click();
-        await expect(toast(page, 'Imported 4 files: 196 rows, 3 to match.')).toBeVisible();
+        await expect(toast(page, 'Imported 4 files: 200 rows, 3 to match.')).toBeVisible();
         await expect(dialog).toBeHidden();
         await expect(page.getByRole('heading', { name: 'To match' })).toBeFocused();
 

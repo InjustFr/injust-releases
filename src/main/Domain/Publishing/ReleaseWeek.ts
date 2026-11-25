@@ -5,7 +5,7 @@ import type { PublishingSettings } from '../Preferences/PublishingSettings';
 import type { Day } from '../Shared/Day';
 import type { Id } from '../Shared/Id';
 import { PostKey, type WeekOffset } from './PostKey';
-import { MAX_WEEK_POSTS_PER_DAY, QUIET_AFTER, QUIET_BEFORE } from './PublishingConstants';
+import { MAX_WEEK_POSTS_PER_DAY } from './PublishingConstants';
 import { WeekMoment } from './WeekMoment';
 
 export interface WeekPost {
@@ -92,21 +92,21 @@ export const ReleaseWeek = {
         return posts;
     },
 
-    quietDays(release: Release): Day[] {
+    quietDays(release: Release, settings: PublishingSettings): Day[] {
         const releaseOn = release.releaseOn();
         if (releaseOn === null) {
             return [];
         }
-        return Array.from({ length: QUIET_BEFORE + QUIET_AFTER + 1 }, (_, index) => releaseOn.plus(index - QUIET_BEFORE));
+        const counts: [WeekOffset, number][] = [
+            [-1, settings.dayBefore],
+            [0, settings.releaseDay],
+            [1, settings.dayAfter],
+        ];
+        return counts.filter(([, count]) => count > 0).map(([offset]) => releaseOn.plus(offset));
     },
 
-    isQuietFor(release: Release, day: Day): boolean {
-        const releaseOn = release.releaseOn();
-        if (releaseOn === null) {
-            return false;
-        }
-        const offset = releaseOn.daysUntil(day);
-        return offset >= -QUIET_BEFORE && offset <= QUIET_AFTER;
+    isQuietFor(release: Release, day: Day, settings: PublishingSettings): boolean {
+        return ReleaseWeek.quietDays(release, settings).some((quiet) => quiet.equals(day));
     },
 
     kept(posts: readonly WeekPost[]): WeekPost[] {

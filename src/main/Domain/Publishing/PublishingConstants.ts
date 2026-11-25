@@ -2,8 +2,6 @@ import { PromotionPhase } from './PromotionPhase';
 
 export const HORIZON_DAYS = 56;
 export const MISSED_SHOWN_DAYS = 14;
-export const QUIET_BEFORE = 2;
-export const QUIET_AFTER = 2;
 export const MAX_WEEK_POSTS_PER_DAY = 3;
 export const WEIGHTS: Readonly<Record<PromotionPhase, number>> = {
     [PromotionPhase.Pre]: 2,

@@ -114,7 +114,7 @@ export const PublishingPlanner = {
             weekReleases.flatMap((release) => ReleaseWeek.postsOf(release, newSongs.get(release.id()) ?? [], settings)),
         );
         const weekDays = new Map(weekPosts.map((post) => [post.key.toString(), post.day]));
-        const quiet = new Set(weekReleases.flatMap((release) => ReleaseWeek.quietDays(release).map((day) => day.epochDays())));
+        const quiet = new Set(weekReleases.flatMap((release) => ReleaseWeek.quietDays(release, settings).map((day) => day.epochDays())));
         const stepPosts = releases.flatMap((release) => StepPosts.postsOf(release, planOf(release), zone)).sort(StepPosts.compare);
 
         const records = [...input.records].sort(byRecord);
@@ -220,7 +220,7 @@ export const PublishingPlanner = {
         }
 
         const inReleaseWeekOf = (post: StepPost): Release | null =>
-            weekReleases.find((other) => other.id() !== post.release.id() && ReleaseWeek.isQuietFor(other, post.day)) ?? null;
+            weekReleases.find((other) => other.id() !== post.release.id() && ReleaseWeek.isQuietFor(other, post.day, settings)) ?? null;
 
         const rotation = new Rotation(input.songs, {
             isActive,
