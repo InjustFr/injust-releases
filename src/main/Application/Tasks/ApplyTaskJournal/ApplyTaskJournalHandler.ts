@@ -322,16 +322,26 @@ export class ApplyTaskJournalHandler {
             state: cutAt === null ? { status: WorkStatus.Todo, completedAt: null } : { status: WorkStatus.Done, completedAt: cutAt },
             title: this.titles.text(language, TaskText.TitleCut, { video }),
             apply: (resolution) => {
-                if (resolution.status !== WorkStatus.Skipped) {
-                    this.progress(
-                        resolved,
-                        resolution.status === WorkStatus.Done ? VideoProgress.Cut : VideoProgress.Shot,
-                        resolution.at,
-                        now,
-                    );
+                if (resolution.status === WorkStatus.Done) {
+                    this.cut(resolved, resolution.at, now);
+                } else if (resolution.status !== WorkStatus.Skipped) {
+                    this.progress(resolved, VideoProgress.Shot, resolution.at, now);
                 }
             },
         };
+    }
+
+    private cut(resolved: ResolvedPost, at: Instant, now: Instant): void {
+        const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
+        const cut = post.withProgress(VideoProgress.Cut, at);
+        const stepId = resolved.key.stepId();
+        const started = stepId === null && cut.status() === WorkStatus.Todo ? cut.withStatus(WorkStatus.InProgress, at) : cut;
+        PostRecords.store(this.posts, PostRecords.settled(started, resolved.slotDay), isNew);
+        if (stepId !== null && resolved.planned?.status === WorkStatus.Todo) {
+            const plan = this.plans.getByStep(stepId);
+            plan.setStepStatus(stepId, WorkStatus.InProgress, at);
+            this.plans.save(plan);
+        }
     }
 
     private shootTarget(key: PostKey, language: Language, now: Instant): Target {

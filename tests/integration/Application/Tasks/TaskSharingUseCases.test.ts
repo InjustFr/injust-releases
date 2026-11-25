@@ -240,6 +240,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             await app.kernel.handlers.publishTaskFeed.attempt();
             expect(feed().open.some((item) => item.id === 'cut:r:2027-07-01')).toBe(false);
             expect(feed().closed).toContainEqual({ id: 'cut:r:2027-07-01', status: 'done', at: '2027-07-01T06:45:00.000Z' });
+            expect(app.kernel.database.get("SELECT status FROM posts WHERE slot = 'r:2027-07-01'")).toEqual({ status: 'in_progress' });
 
             writeJournal([{ seq: 3, item: 'shoot:r:2027-07-01', type: 'reopened', at: '2027-07-01T06:50:00.000Z' }]);
             expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
@@ -273,7 +274,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             expect(app.kernel.database.get('SELECT cut_at FROM posts WHERE slot = :key', { key })).toEqual({
                 cut_at: '2027-07-01T06:45:00.000Z',
             });
-            expect((await studio.planStep(single, 'cover_reveal')).status).toBe('todo');
+            expect((await studio.planStep(single, 'cover_reveal')).status).toBe('in_progress');
         });
 
         it('applies exactly once across a restart, restarts the count with a new epoch and ignores another instance', async () => {
