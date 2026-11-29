@@ -71,6 +71,24 @@ test('Louis imports a shoot’s clips, corrects the guesses, picks one for a pos
             await dialog.getByRole('button', { name: 'Done' }).click();
 
             await expect(shoot).toContainText('5 clips, 4 ready.');
+            const size = await app.evaluate(({ BrowserWindow }) => {
+                const window = BrowserWindow.getAllWindows()[0];
+                const before = window?.getSize() ?? [0, 0];
+                window?.setSize(1300, 560);
+                return before;
+            });
+            await page.locator('.sidebar__foot').hover();
+            await page.mouse.wheel(0, 2000);
+            await expect
+                .poll(() =>
+                    page.evaluate(
+                        () => document.documentElement.scrollHeight <= window.innerHeight && document.documentElement.scrollTop === 0,
+                    ),
+                )
+                .toBe(true);
+            await app.evaluate(({ BrowserWindow }, [width, height]) => {
+                BrowserWindow.getAllWindows()[0]?.setSize(width ?? 0, height ?? 0);
+            }, size);
             await expect(page.getByRole('tab', { name: /Footage/u })).toContainText('1 not sorted');
             expect((await clipOf(page, 'broll_rain.mov'))?.song?.title).toBe('She Needs Help');
             await expect(clipRow(page, 'snh_gtr_take1.mov')).toContainText('0:13, vertical');

@@ -282,6 +282,7 @@ onBeforeUnmount(() => {
 }
 
 .shell__main {
+    position: relative;
     grid-area: main;
     min-width: 0;
     padding: 0 var(--page-gutter) var(--space-8);
