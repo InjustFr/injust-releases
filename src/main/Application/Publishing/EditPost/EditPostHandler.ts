@@ -37,6 +37,9 @@ export class EditPostHandler {
             }
             const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
             let edited = post.edited(command, now);
+            if (command.progress !== null) {
+                edited = edited.withProgress(command.progress, now);
+            }
             if (command.day !== null) {
                 edited = edited.movedTo(command.day, resolved.slotDay, today, now);
             }
@@ -61,6 +64,8 @@ export class EditPostHandler {
         }
         const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
         const video = { songId: command.songId, kind: command.kind, title: command.songId === null ? command.title : null, notes: null };
-        PostRecords.store(this.posts, PostRecords.settled(post.edited(video, now), resolved.slotDay), isNew);
+        const edited = post.edited(video, now);
+        const restored = command.progress === null ? edited : edited.withProgress(command.progress, now);
+        PostRecords.store(this.posts, PostRecords.settled(restored, resolved.slotDay), isNew);
     }
 }

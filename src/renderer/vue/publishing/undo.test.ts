@@ -16,6 +16,7 @@ describe('undo of publishing actions (§9.1)', () => {
                 notes: 'n',
                 day: '2027-07-02',
                 status: 'in_progress',
+                progress: 'unshot',
             },
         });
         expect(undoPostChange(postView({ key: '01J0000000000000000000000A', origin: 'added' })).channel).toBe('edit-post');

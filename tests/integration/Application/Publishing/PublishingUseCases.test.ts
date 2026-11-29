@@ -206,6 +206,26 @@ describe('Publishing use cases', () => {
             expect(app.kernel.database.all('SELECT day FROM shoots')).toEqual([]);
         });
 
+        it('puts a shot video back in the next shoot when its song changes, and Undo shoots it again (V14)', async () => {
+            const marked = await app.data('mark-shoot', { day: '2027-07-01', keys: ['r:2027-07-01', 'r:2027-07-03'] });
+            const before = post(marked, 'r:2027-07-01');
+            const other = before.song?.id === dm ? lsfu : dm;
+            const edited = await app.data('edit-post', { key: before.key, songId: other, kind: null, title: null, notes: null });
+            expect(post(edited, before.key)).toMatchObject({ song: { id: other }, progress: 'unshot' });
+            expect(edited.nextShoot?.keys).toContain(before.key);
+            expect(app.kernel.database.get('SELECT count(*) AS n FROM posts WHERE shoot_id IS NOT NULL')).toEqual({ n: 1 });
+            const undone = await app.data('edit-post', {
+                key: before.key,
+                songId: before.song?.id ?? null,
+                kind: null,
+                title: null,
+                notes: null,
+                progress: 'shot',
+            });
+            expect(post(undone, before.key)).toMatchObject({ song: before.song, progress: 'shot' });
+            expect(undone.nextShoot?.keys).not.toContain(before.key);
+        });
+
         it('refuses a shoot ahead of today, more than a year back, or with no video', async () => {
             expect(await app.invoke('mark-shoot', { day: '2027-07-02', keys: ['r:2027-07-03'] })).toEqual(
                 failure('shoot.day_out_of_range'),
@@ -228,15 +248,15 @@ describe('Publishing use cases', () => {
             expect(post(cut, key).progress).toBe('cut');
             const edited = await app.data('edit-post', {
                 key,
-                songId: dm,
+                songId: lsfu,
                 kind: 'cover_reveal',
                 title: 'Sleeve reveal',
                 notes: 'Film the vinyl',
             });
-            expect(post(edited, key)).toMatchObject({ song: { id: dm }, kind: 'cover_reveal', title: 'Sleeve reveal', progress: 'cut' });
+            expect(post(edited, key)).toMatchObject({ song: { id: lsfu }, kind: 'cover_reveal', title: 'Sleeve reveal', progress: 'cut' });
             expect(await studio.planStep(single, 'cover_reveal')).toMatchObject({ title: 'Sleeve reveal', notes: 'Film the vinyl' });
             const moved = await app.data('move-post', { key, day: '2027-07-12' });
-            expect(post(moved, key)).toMatchObject({ day: '2027-07-12', progress: 'cut', song: { id: dm } });
+            expect(post(moved, key)).toMatchObject({ day: '2027-07-12', progress: 'cut', song: { id: lsfu } });
             expect(await studio.planStep(single, 'cover_reveal')).toMatchObject({ deadline: '2027-07-12', moved: true });
             await app.data('edit-post', {
                 key,

@@ -327,6 +327,7 @@ export interface ChannelMap {
             notes: string | null;
             day?: DayString;
             status?: WorkStatus;
+            progress?: VideoProgress;
         };
         response: PublishingView;
     };

@@ -27,6 +27,7 @@ export function undoPostChange(before: PostView): UndoCommand {
             notes: before.notes,
             day: before.day,
             status: before.status,
+            progress: before.progress,
         },
     };
 }

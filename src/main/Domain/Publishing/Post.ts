@@ -217,7 +217,9 @@ export class Post {
     }
 
     edited(raw: PostContent, now: Instant): Post {
-        return new Post({ ...this.data, ...content(raw), updatedAt: now });
+        const fields = content(raw);
+        const reshoot = this.isOpen() && fields.songId !== this.data.songId;
+        return new Post({ ...this.data, ...fields, ...(reshoot ? { shotAt: null, cutAt: null, shootId: null } : {}), updatedAt: now });
     }
 
     movedTo(day: Day, slotDay: Day | null, today: Day, now: Instant): Post {

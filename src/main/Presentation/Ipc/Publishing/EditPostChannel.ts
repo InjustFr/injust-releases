@@ -3,6 +3,7 @@ import type { EditPostHandler } from '../../../Application/Publishing/EditPost/E
 import { PostKey } from '../../../Domain/Publishing/PostKey';
 import { POST_KINDS } from '../../../Domain/Publishing/PostKind';
 import { POST_NOTES_MAX, POST_TITLE_MAX } from '../../../Domain/Publishing/PublishingConstants';
+import { VIDEO_PROGRESSES } from '../../../Domain/Publishing/VideoProgress';
 import { idOf } from '../../../Domain/Shared/Id';
 import { WORK_STATUSES } from '../../../Domain/Shared/WorkStatus';
 import type { Channel } from '../Channel';
@@ -21,6 +22,7 @@ export const editPostChannel = (handler: EditPostHandler): Channel<'edit-post'> 
             notes: v.nullable(text(POST_NOTES_MAX)),
             day: v.optional(day()),
             status: v.optional(choice(WORK_STATUSES)),
+            progress: v.optional(choice(VIDEO_PROGRESSES)),
         }),
         run: (input) =>
             handler.handle({
@@ -31,5 +33,6 @@ export const editPostChannel = (handler: EditPostHandler): Channel<'edit-post'> 
                 notes: input.notes,
                 day: input.day === undefined ? null : DayParameter.of(input.day),
                 status: input.status ?? null,
+                progress: input.progress ?? null,
             }),
     });

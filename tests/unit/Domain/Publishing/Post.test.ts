@@ -14,6 +14,7 @@ const NOW = Instant.of('2027-07-01T07:00:00Z');
 const LATER = Instant.of('2027-07-02T07:00:00Z');
 const TODAY = Day.of('2027-07-01');
 const SONG = '01J9ZQ3W4X5Y6Z7A8B9C0D0010' as Id<'Song'>;
+const OTHER_SONG = '01J9ZQ3W4X5Y6Z7A8B9C0D0011' as Id<'Song'>;
 const RELEASE = '01J9ZQ3W4X5Y6Z7A8B9C0D0001' as Id<'Release'>;
 const id = (n: number): Id<'Post'> => `01J9ZQ3W4X5Y6Z7A8B9C0E${String(n).padStart(4, '0')}` as Id<'Post'>;
 const day = (iso: string): Day => Day.of(iso);
@@ -38,6 +39,18 @@ describe('Post shot and cut (V14)', () => {
         const cutAtOnce = post.withProgress(VideoProgress.Cut, LATER);
         expect([cutAtOnce.shotAt()?.toString(), cutAtOnce.cutAt()?.toString()]).toEqual([LATER.toString(), LATER.toString()]);
         expect(cut.withProgress(VideoProgress.Cut, NOW)).toBe(cut);
+    });
+
+    it('a new song on an open video makes it not shot again; a posted one keeps its shoot', () => {
+        const shot = countdown()
+            .shotIn('01J9ZQ3W4X5Y6Z7A8B9C0F0001' as Id<'Shoot'>, NOW)
+            .withProgress(VideoProgress.Cut, NOW);
+        const same = shot.edited({ songId: SONG, kind: null, title: 'Take 2', notes: null }, LATER);
+        expect([same.progress(), same.shootId()]).toEqual([VideoProgress.Cut, shot.shootId()]);
+        const other = shot.edited({ songId: OTHER_SONG, kind: null, title: null, notes: null }, LATER);
+        expect([other.progress(), other.shotAt(), other.shootId()]).toEqual([VideoProgress.Unshot, null, null]);
+        const posted = shot.withStatus(WorkStatus.Done, LATER).edited({ songId: OTHER_SONG, kind: null, title: null, notes: null }, LATER);
+        expect([posted.progress(), posted.shootId()]).toEqual([VideoProgress.Cut, shot.shootId()]);
     });
 });
 
