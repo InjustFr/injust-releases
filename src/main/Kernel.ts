@@ -56,6 +56,7 @@ import { AddPostHandler } from './Application/Publishing/AddPost/AddPostHandler'
 import { DeletePostHandler } from './Application/Publishing/DeletePost/DeletePostHandler';
 import { EditPostHandler } from './Application/Publishing/EditPost/EditPostHandler';
 import { MovePostHandler } from './Application/Publishing/MovePost/MovePostHandler';
+import { SwapPostsHandler } from './Application/Publishing/SwapPosts/SwapPostsHandler';
 import { StepVideos } from './Application/Publishing/StepVideos';
 import { ResetPostHandler } from './Application/Publishing/ResetPost/ResetPostHandler';
 import { SetPostStatusHandler } from './Application/Publishing/SetPostStatus/SetPostStatusHandler';
@@ -72,6 +73,7 @@ import { addPostChannel } from './Presentation/Ipc/Publishing/AddPostChannel';
 import { deletePostChannel } from './Presentation/Ipc/Publishing/DeletePostChannel';
 import { editPostChannel } from './Presentation/Ipc/Publishing/EditPostChannel';
 import { movePostChannel } from './Presentation/Ipc/Publishing/MovePostChannel';
+import { swapPostsChannel } from './Presentation/Ipc/Publishing/SwapPostsChannel';
 import { resetPostChannel } from './Presentation/Ipc/Publishing/ResetPostChannel';
 import { setPostStatusChannel } from './Presentation/Ipc/Publishing/SetPostStatusChannel';
 import { setVideoProgressChannel } from './Presentation/Ipc/Publishing/SetVideoProgressChannel';
@@ -415,6 +417,7 @@ export interface KernelHandlers {
     previewShoot: PreviewShootHandler;
     editPost: EditPostHandler;
     movePost: MovePostHandler;
+    swapPosts: SwapPostsHandler;
     addPost: AddPostHandler;
     deletePost: DeletePostHandler;
     resetPost: ResetPostHandler;
@@ -710,6 +713,7 @@ export class Kernel {
             previewShoot: new PreviewShootHandler(catalog, today),
             editPost: new EditPostHandler(catalog, posts, transaction, today, showPublishing, stepVideos),
             movePost: new MovePostHandler(catalog, posts, transaction, today, showPublishing, stepVideos),
+            swapPosts: new SwapPostsHandler(catalog, posts, transaction, today, showPublishing, stepVideos),
             addPost: new AddPostHandler(songs, posts, transaction, today, showPublishing, catalog, clips),
             deletePost: new DeletePostHandler(catalog, posts, transaction, today, showPublishing, clips),
             resetPost: new ResetPostHandler(posts, transaction, showPublishing),
@@ -835,6 +839,7 @@ export class Kernel {
             markShootChannel(handlers.markShoot),
             editPostChannel(handlers.editPost),
             movePostChannel(handlers.movePost),
+            swapPostsChannel(handlers.swapPosts),
             addPostChannel(handlers.addPost),
             deletePostChannel(handlers.deletePost),
             resetPostChannel(handlers.resetPost),

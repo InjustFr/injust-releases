@@ -94,6 +94,7 @@
         "skip": "Skip post",
         "reopen": "Reopen post",
         "move": "Move to another day…",
+        "swap": "Swap with another video…",
         "reset": "Back to the plan",
         "delete": "Delete post…",
         "openInPlan": "Open in the plan",
@@ -121,6 +122,12 @@
     "move": {
         "title": "Move {kind}"
     },
+    "swap": {
+        "title": "Swap {kind} of {day}",
+        "field": "Swap with",
+        "help": "Each video keeps its song, its footage and its progress, and takes the other’s day.",
+        "none": "No other open video to swap with in the coming weeks."
+    },
     "field": {
         "kind": "Kind of video",
         "song": "Song",
@@ -140,13 +147,15 @@
     "submit": {
         "save": "Save",
         "add": "Add post",
-        "move": "Move post"
+        "move": "Move post",
+        "swap": "Swap videos"
     },
     "toast": {
         "published": "Marked {kind} as published.",
         "saved": "Saved.",
         "added": "Added {kind} on {day}.",
         "moved": "Moved {kind} to {dayYear}.",
+        "swapped": "Swapped the videos of {first} and {second}.",
         "deleted": "Deleted the post of {day}.",
         "reset": "The plan chooses this post again.",
         "skipped": "Skipped {kind}.",

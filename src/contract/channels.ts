@@ -148,6 +148,7 @@ export const ROW_MENU_IDS = [
     'unlink',
     'edit-post',
     'move-post',
+    'swap-post',
     'skip-post',
     'reopen-post',
     'post-in-progress',
@@ -332,6 +333,7 @@ export interface ChannelMap {
         response: PublishingView;
     };
     'move-post': { request: { key: string; day: DayString }; response: PublishingView };
+    'swap-posts': { request: { first: string; second: string }; response: PublishingView };
     'add-post': {
         request: {
             day: DayString;
@@ -504,6 +506,7 @@ export const CHANNELS = {
     'mark-shoot': 'command',
     'edit-post': 'command',
     'move-post': 'command',
+    'swap-posts': 'command',
     'add-post': 'command',
     'delete-post': 'command',
     'reset-post': 'command',

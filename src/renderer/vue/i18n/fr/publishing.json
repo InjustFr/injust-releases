@@ -94,6 +94,7 @@
         "skip": "Ignorer la publication",
         "reopen": "Rouvrir la publication",
         "move": "Déplacer à un autre jour…",
+        "swap": "Échanger avec une autre vidéo…",
         "reset": "Revenir au plan",
         "delete": "Supprimer la publication…",
         "openInPlan": "Ouvrir dans le plan",
@@ -121,6 +122,12 @@
     "move": {
         "title": "Déplacer : {kind}"
     },
+    "swap": {
+        "title": "Échanger : {kind} du {day}",
+        "field": "Échanger avec",
+        "help": "Chaque vidéo garde son morceau, ses rushes et son avancement, et prend le jour de l’autre.",
+        "none": "Aucune autre vidéo à faire avec laquelle échanger dans les semaines à venir."
+    },
     "field": {
         "kind": "Type de vidéo",
         "song": "Morceau",
@@ -140,13 +147,15 @@
     "submit": {
         "save": "Enregistrer",
         "add": "Ajouter la publication",
-        "move": "Déplacer la publication"
+        "move": "Déplacer la publication",
+        "swap": "Échanger les vidéos"
     },
     "toast": {
         "published": "Publication cochée : {kind}.",
         "saved": "Enregistré.",
         "added": "Publication ajoutée le {day} : {kind}.",
         "moved": "Publication déplacée au {dayYear} : {kind}.",
+        "swapped": "Vidéos du {first} et du {second} échangées.",
         "deleted": "Publication du {day} supprimée.",
         "reset": "Le plan choisit à nouveau cette publication.",
         "skipped": "Publication ignorée : {kind}.",

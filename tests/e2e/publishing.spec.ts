@@ -156,6 +156,18 @@ test('Louis stops a song from its page and from Publishing, promotes it again, a
         await page.getByRole('menuitem', { name: 'Mark as shot' }).click();
         await expect.poll(async () => (await post(page, key))?.progress).toBe('shot');
         await expect(row(page, key).locator('[data-video-progress]')).toBeVisible();
+
+        const coverDay = (await post(page, key))?.day;
+        await row(page, key).getByRole('button', { name: 'More actions' }).click();
+        await page.getByRole('menuitem', { name: 'Swap with another video…' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Swap videos' }).click();
+        await expect(page.getByRole('dialog')).toBeHidden();
+        const swapped = page.getByTestId('toast').filter({ hasText: 'Swapped the videos of' });
+        await expect(swapped).toBeVisible();
+        await expect.poll(async () => (await post(page, key))?.day).not.toBe(coverDay);
+        expect((await post(page, key))?.progress).toBe('shot');
+        await swapped.getByRole('button', { name: 'Undo' }).click();
+        await expect.poll(async () => (await post(page, key))?.day).toBe(coverDay);
     });
 });
 

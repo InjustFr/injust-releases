@@ -212,6 +212,15 @@ const menu = computed<MenuEntry[]>(() => {
             },
         },
     ];
+    if (!closed.value) {
+        entries.push({
+            id: 'swap-post',
+            label: t('publishing.menu.swap'),
+            run: () => {
+                dialogs.swap(post);
+            },
+        });
+    }
     entries.push(...clipEntries.value);
     if (post.resettable) {
         entries.push({ id: 'back-to-plan', label: t('publishing.menu.reset'), run: () => void actions.reset(post) });

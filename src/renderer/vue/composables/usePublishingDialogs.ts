@@ -5,6 +5,7 @@ interface PublishingDialogsState {
     editing: PostView | null;
     phase: PromotionPhase | null;
     moving: PostView | null;
+    swapping: PostView | null;
     adding: boolean;
     promoting: boolean;
     promoteSongId: string | null;
@@ -16,6 +17,7 @@ const state = reactive<PublishingDialogsState>({
     editing: null,
     phase: null,
     moving: null,
+    swapping: null,
     adding: false,
     promoting: false,
     promoteSongId: null,
@@ -32,6 +34,9 @@ export function usePublishingDialogs() {
         },
         move: (post: PostView): void => {
             state.moving = post;
+        },
+        swap: (post: PostView): void => {
+            state.swapping = post;
         },
         add: (): void => {
             state.adding = true;

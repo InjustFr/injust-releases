@@ -9,6 +9,7 @@ import {
     undoStart,
     undoStepTick,
     undoStop,
+    undoSwap,
     type UndoCommand,
 } from '../publishing/undo';
 import { useApi } from './useApi';
@@ -123,6 +124,14 @@ export function usePostActions() {
         );
     }
 
+    async function swap(post: PostView, other: PostView): Promise<void> {
+        await api.change('swap-posts', { first: post.key, second: other.key });
+        toast.success(
+            t('publishing.toast.swapped', { first: format.value.dayYear(post.day), second: format.value.dayYear(other.day) }),
+            undoAction(undoSwap(post.key, other.key)),
+        );
+    }
+
     async function add(before: readonly PostView[], day: DayString, edit: PostEdit): Promise<void> {
         const after = await api.change('add-post', { day, ...edit });
         const key = addedKey(before, [...after.missed, ...after.posts]);
@@ -199,5 +208,5 @@ export function usePostActions() {
         }
     }
 
-    return { kindName, setStatus, setProgress, markShoot, cut, save, moveTo, add, reset, remove, promote, stop, keep, fail };
+    return { kindName, setStatus, setProgress, markShoot, cut, save, moveTo, swap, add, reset, remove, promote, stop, keep, fail };
 }

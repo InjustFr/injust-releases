@@ -320,6 +320,32 @@ describe('Publishing use cases', () => {
             expect(await app.invoke('move-post', { key: 'r:2027-07-03', day: '2028-07-02' })).toEqual(failure('post.day_out_of_range'));
         });
 
+        it('swaps the days of two videos, each keeping its song and progress, and swaps them back', async () => {
+            await app.data('set-video-progress', { keys: ['r:2027-07-05'], progress: 'cut' });
+            const step = (await studio.planStep(single, 'cover_reveal')).id;
+            const swapped = await app.data('swap-posts', { first: 'r:2027-07-03', second: 'r:2027-07-05' });
+            const third = post(swapped, 'r:2027-07-03');
+            const fifth = post(swapped, 'r:2027-07-05');
+            expect([third.day, third.moved, fifth.day, fifth.moved, fifth.progress]).toEqual([
+                '2027-07-05',
+                true,
+                '2027-07-03',
+                true,
+                'cut',
+            ]);
+            const withStep = await app.data('swap-posts', { first: `s:${step}`, second: 'r:2027-07-05' });
+            expect(post(withStep, `s:${step}`).day).toBe('2027-07-03');
+            expect(post(withStep, 'r:2027-07-05').day).toBe('2027-07-09');
+            expect(await studio.planStep(single, 'cover_reveal')).toMatchObject({ deadline: '2027-07-03', moved: true });
+            await app.data('swap-posts', { first: `s:${step}`, second: 'r:2027-07-05' });
+            const back = await app.data('swap-posts', { first: 'r:2027-07-03', second: 'r:2027-07-05' });
+            expect(post(back, 'r:2027-07-03')).toMatchObject({ day: '2027-07-03', moved: false });
+            expect(post(back, 'r:2027-07-05')).toMatchObject({ day: '2027-07-05', moved: false, progress: 'cut' });
+            expect(await app.invoke('swap-posts', { first: 'r:2027-07-03', second: 'r:2027-07-02' })).toEqual(
+                failure('shared.not_found.post', { id: 'r:2027-07-02' }),
+            );
+        });
+
         it('saving a kept-closed release-week post with its own day keeps it unmoved and holding its rhythm day', async () => {
             const key = `w:${single}:-1:0`;
             await app.data('set-post-status', { key, status: 'done' });

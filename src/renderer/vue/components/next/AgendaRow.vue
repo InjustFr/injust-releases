@@ -197,6 +197,15 @@ function postMenu(item: PostItem): MenuEntry[] {
             },
         },
     ];
+    if (!closed) {
+        entries.push({
+            id: 'swap-post',
+            label: t('publishing.menu.swap'),
+            run: () => {
+                publishingDialogs.swap(item.post);
+            },
+        });
+    }
     entries.push({
         id: 'pick-clip',
         label: t('footage.post.menuPick'),
