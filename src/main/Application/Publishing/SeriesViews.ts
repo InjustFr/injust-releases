@@ -74,7 +74,6 @@ export class SeriesViews {
             premise: series.premise(),
             rules: series.rules(),
             kind: series.kind(),
-            featuresSongs: series.featuresSongs(),
             state: series.state(),
             feedsRhythm,
             everyDays: series.everyDays(),

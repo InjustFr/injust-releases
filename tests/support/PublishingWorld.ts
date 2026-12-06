@@ -63,7 +63,6 @@ export interface SeriesSpec {
     readonly first: string | null;
     readonly everyDays: number;
     readonly state?: SeriesState;
-    readonly featuresSongs?: boolean;
     readonly kind?: PostKind | null;
 }
 
@@ -198,7 +197,6 @@ export function buildWorld(options: WorldOptions = {}): World {
             premise: null,
             rules: null,
             kind: spec.kind ?? null,
-            featuresSongs: spec.featuresSongs ?? false,
             state: spec.state ?? SeriesState.Active,
             everyDays: spec.everyDays,
             firstOn: spec.first === null ? null : Day.of(spec.first),

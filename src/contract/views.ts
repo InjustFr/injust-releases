@@ -495,7 +495,6 @@ export interface SeriesView {
     premise: string | null;
     rules: string | null;
     kind: PostKind | null;
-    featuresSongs: boolean;
     state: SeriesState;
     feedsRhythm: boolean;
     everyDays: number;

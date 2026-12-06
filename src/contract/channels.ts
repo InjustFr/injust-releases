@@ -444,7 +444,6 @@ export interface SeriesRequest {
     premise: string | null;
     rules: string | null;
     kind: PostKind | null;
-    featuresSongs: boolean;
 }
 
 export interface ContributorRequest {

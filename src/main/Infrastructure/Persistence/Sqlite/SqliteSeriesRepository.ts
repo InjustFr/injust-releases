@@ -12,7 +12,7 @@ import { RowValues } from './RowValues';
 import type { SqliteDatabase } from './SqliteDatabase';
 
 const SERIES_SELECT =
-    'SELECT id, name, premise, rules, kind, features_songs, state, every_days, first_on, cadence_before, state_before_rhythm, created_at, updated_at FROM series';
+    'SELECT id, name, premise, rules, kind, state, every_days, first_on, cadence_before, state_before_rhythm, created_at, updated_at FROM series';
 
 const seriesOf = (row: SeriesRow): Series =>
     Series.restore({
@@ -21,7 +21,6 @@ const seriesOf = (row: SeriesRow): Series =>
         premise: row.premise,
         rules: row.rules,
         kind: row.kind === null ? null : RowValues.oneOf(row.kind, POST_KINDS, 'post kind'),
-        featuresSongs: row.features_songs === 1,
         state: RowValues.oneOf(row.state, SERIES_STATES, 'series state'),
         everyDays: row.every_days,
         firstOn: row.first_on === null ? null : Day.of(row.first_on),
@@ -49,9 +48,9 @@ export class SqliteSeriesRepository implements SeriesRepository {
 
     add(series: Series): void {
         this.database.run(
-            `INSERT INTO series (id, name, premise, rules, kind, features_songs, state, every_days, first_on, cadence_before, state_before_rhythm,
+            `INSERT INTO series (id, name, premise, rules, kind, state, every_days, first_on, cadence_before, state_before_rhythm,
                 created_at, updated_at)
-                VALUES (:id, :name, :premise, :rules, :kind, :featuresSongs, :state, :everyDays, :firstOn, :cadenceBefore, :stateBeforeRhythm,
+                VALUES (:id, :name, :premise, :rules, :kind, :state, :everyDays, :firstOn, :cadenceBefore, :stateBeforeRhythm,
                 :createdAt, :updatedAt)`,
             this.params(series),
         );
@@ -59,7 +58,7 @@ export class SqliteSeriesRepository implements SeriesRepository {
 
     save(series: Series): void {
         this.database.run(
-            `UPDATE series SET name = :name, premise = :premise, rules = :rules, kind = :kind, features_songs = :featuresSongs, state = :state,
+            `UPDATE series SET name = :name, premise = :premise, rules = :rules, kind = :kind, state = :state,
                 every_days = :everyDays, first_on = :firstOn, cadence_before = :cadenceBefore,
                 state_before_rhythm = :stateBeforeRhythm, created_at = :createdAt, updated_at = :updatedAt
                 WHERE id = :id`,
@@ -84,7 +83,6 @@ export class SqliteSeriesRepository implements SeriesRepository {
             premise: data.premise,
             rules: data.rules,
             kind: data.kind,
-            featuresSongs: data.featuresSongs ? 1 : 0,
             state: data.state,
             everyDays: data.everyDays,
             firstOn: data.firstOn?.toString() ?? null,

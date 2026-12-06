@@ -12,7 +12,6 @@ const FIELDS = {
     premise: 'One hour, one idea.',
     rules: null,
     kind: null,
-    featuresSongs: false,
 };
 
 const HOUR = {

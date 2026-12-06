@@ -422,14 +422,13 @@ describe('Stats use cases', () => {
             expect((await studio.release(single)).results?.spotify[0]?.metrics.streams).toBe(1903);
         });
 
-        it('N10 counts an episode of a release’s song in the release’s social figures, like a rhythm post', async () => {
+        it('N10 Y9 counts an episode Louis gave a release’s song in the release’s social figures, like a rhythm post', async () => {
             app.clock.set('2026-04-01T09:00:00+02:00');
             const list = await app.data('create-series', {
                 name: 'Gear',
                 premise: null,
                 rules: null,
                 kind: null,
-                featuresSongs: true,
                 everyDays: 1,
                 firstOn: '2026-07-10',
                 state: 'active',
@@ -437,6 +436,7 @@ describe('Stats use cases', () => {
             const gear = list.series.find((series) => series.name === 'Gear')?.id ?? '';
             app.clock.set('2026-10-01T09:00:00+02:00');
             const key = `e:${gear}:2026-07-11`;
+            await app.data('edit-post', { key, songId: songs['heures'] ?? '', kind: null, title: null, notes: null });
             const episode = (await app.data('show-series-episodes', { seriesId: gear })).past.find((post) => post.key === key);
             expect(episode?.song?.id).toBe(songs['heures']);
             const instagram = async () =>

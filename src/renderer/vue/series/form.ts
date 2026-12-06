@@ -8,7 +8,6 @@ export interface SeriesForm {
     premise: string;
     rules: string;
     kind: PostKind | null;
-    featuresSongs: boolean;
     everyDays: number | null;
     firstOn: DayString | null;
     pilot: boolean;
@@ -17,7 +16,7 @@ export interface SeriesForm {
 const blankToNull = (value: string): string | null => (value.trim() === '' ? null : value);
 
 export function blankSeriesForm(today: DayString): SeriesForm {
-    return { name: '', premise: '', rules: '', kind: null, featuresSongs: true, everyDays: 7, firstOn: addDays(today, 1), pilot: true };
+    return { name: '', premise: '', rules: '', kind: null, everyDays: 7, firstOn: addDays(today, 1), pilot: true };
 }
 
 export function showsCadence(series: Pick<SeriesView, 'feedsRhythm' | 'firstOn'>): boolean {
@@ -31,7 +30,6 @@ export function seriesFormOf(series: SeriesView, today: DayString): SeriesForm {
         premise: series.premise ?? '',
         rules: series.rules ?? '',
         kind: series.kind,
-        featuresSongs: series.featuresSongs,
         everyDays: series.everyDays,
         firstOn: series.firstOn === null ? tomorrow : nextOnGrid(series.firstOn, series.everyDays, tomorrow),
         pilot: series.state === 'pilot',
@@ -44,7 +42,6 @@ function fieldsOf(form: SeriesForm): SeriesRequest {
         premise: blankToNull(form.premise),
         rules: blankToNull(form.rules),
         kind: form.kind,
-        featuresSongs: form.featuresSongs,
     };
 }
 

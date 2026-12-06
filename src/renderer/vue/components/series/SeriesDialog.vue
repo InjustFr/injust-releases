@@ -6,7 +6,6 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import BaseSelect, { type SelectOption } from '../ui/BaseSelect.vue';
-import BaseSwitch from '../ui/BaseSwitch.vue';
 import FormField from '../ui/FormField.vue';
 import NotesInput from '../ui/NotesInput.vue';
 import TextInput from '../ui/TextInput.vue';
@@ -144,13 +143,6 @@ async function submit(): Promise<void> {
                 {{ t('series.dialog.rhythm', { n: dialogs.state.rhythmEveryDays }, dialogs.state.rhythmEveryDays) }}
             </p>
             <template v-else>
-                <FormField
-                    v-slot="{ id, describedBy }"
-                    :label="t('series.dialog.featuresSongs')"
-                    :hint="t('series.dialog.featuresSongsHelp')"
-                >
-                    <BaseSwitch :id="id" v-model="form.featuresSongs" :described-by="describedBy" />
-                </FormField>
                 <SeriesCadenceFields
                     v-if="cadence"
                     v-model:every-days="form.everyDays"

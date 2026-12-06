@@ -17,7 +17,7 @@ const NOW = Instant.of('2026-12-07T08:00:00Z');
 const day = (iso: string): Day => Day.of(iso);
 const TODAY = day('2026-12-07');
 const none: IsSkipped = () => false;
-const FIELDS: SeriesFields = { name: '1 Hour / 1 Inspiration', premise: null, rules: null, kind: null, featuresSongs: false };
+const FIELDS: SeriesFields = { name: '1 Hour / 1 Inspiration', premise: null, rules: null, kind: null };
 const days = (series: Series, until: string, isSkipped: IsSkipped = none): string[] =>
     series.slots(day(until), isSkipped).map((slot) => slot.toString());
 
@@ -38,19 +38,17 @@ describe('Series fields (Y1)', () => {
                 premise: ' One hour,\n one idea. ',
                 rules: '  ',
                 kind: PostKind.Performance,
-                featuresSongs: true,
             },
             { first: TODAY, everyDays: 7 },
             SeriesState.Pilot,
             TODAY,
             NOW,
         );
-        expect([series.name(), series.premise(), series.rules(), series.kind(), series.featuresSongs()]).toEqual([
+        expect([series.name(), series.premise(), series.rules(), series.kind()]).toEqual([
             '1 Hour / 1 Inspiration',
             'One hour, one idea.',
             null,
             PostKind.Performance,
-            true,
         ]);
         expect(() => {
             series.describe({ ...FIELDS, name: '   ' }, NOW);

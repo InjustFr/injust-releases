@@ -578,27 +578,16 @@ describe('PublishingPlanner series (Y5–Y11)', () => {
         ]);
     });
 
-    it('Y9 Y10 an episode of a series with songs takes the rotation’s song and counts for V6; one without songs has none', () => {
-        const world = buildWorld({
-            series: [
-                { ...weekly, featuresSongs: true, kind: 'performance' },
-                { name: 'Gear', first: '2027-07-16', everyDays: 7 },
-            ],
-        });
-        const posts = plan(world).posts;
-        const featured = posts.find(
-            (post) =>
-                post.key.toString() === PostKey.episode(world.series['Hour']?.id() ?? ('' as Id<'Series'>), day('2027-07-14')).toString(),
-        );
-        expect([featured?.songId === null, featured?.kind]).toEqual([false, 'performance']);
-        const plain = posts.filter((post) => post.seriesId === world.series['Gear']?.id());
-        expect(plain.every((post) => post.songId === null && post.kind === null && post.origin === PostOrigin.Episode)).toBe(true);
-        const without = buildWorld();
-        const rhythmSongs = (candidate: World): string[] =>
-            between(plan(candidate).posts, '2027-07-13', '2027-07-21')
-                .filter((post) => post.songId !== null)
-                .map((post) => candidate.songName(post.songId));
-        expect(rhythmSongs(world)).not.toEqual(rhythmSongs(without));
+    it('Y9 Y10 an episode never takes a song from the rotation, even with songs in rotation; it shows its series’ kind', () => {
+        const world = buildWorld({ series: [{ ...weekly, kind: 'performance' }] });
+        const episodes = plan(world).posts.filter((post) => post.origin === PostOrigin.Episode);
+        expect(episodes.length).toBeGreaterThan(0);
+        expect(episodes.map((post) => [post.songId, post.kind])).toEqual(episodes.map(() => [null, 'performance']));
+        expect(
+            between(plan(world).posts, '2027-07-13', '2027-07-21').some(
+                (post) => post.origin === PostOrigin.Rhythm && post.songId !== null,
+            ),
+        ).toBe(true);
     });
 
     it('Y5 a moved episode keeps the rhythm slot it took, so moving it adds no video, and a slot the cadence dropped leaves its open record out of the plan', () => {
@@ -639,7 +628,7 @@ describe('PublishingPlanner series (Y5–Y11)', () => {
     it('Y7 Y10 generated rhythm and week posts belong to the rhythm series and show its kind; records keep their stored series', () => {
         const world = buildWorld({
             series: [
-                { name: 'Performance', first: null, everyDays: 7, kind: 'performance', featuresSongs: true },
+                { name: 'Performance', first: null, everyDays: 7, kind: 'performance' },
                 { name: 'Gear', first: null, everyDays: 7 },
             ],
             rhythmSeries: 'Performance',

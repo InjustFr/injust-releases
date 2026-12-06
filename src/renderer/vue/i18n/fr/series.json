@@ -60,8 +60,6 @@
         "rulesHelp": "La contrainte, la structure, la durée.",
         "kind": "Type de vidéo",
         "noKind": "Aucun",
-        "featuresSongs": "Avec des morceaux",
-        "featuresSongsHelp": "Chaque épisode prend le morceau suivant de la rotation, comme une vidéo du rythme.",
         "every": "Tous les",
         "days": "jour | jours",
         "fewer": "Moins de jours",

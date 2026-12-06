@@ -60,8 +60,6 @@
         "rulesHelp": "The constraint, the structure, the length.",
         "kind": "Kind of video",
         "noKind": "None",
-        "featuresSongs": "Features songs",
-        "featuresSongsHelp": "Each episode takes the next song of the rotation, like a rhythm video.",
         "every": "Every",
         "days": "day | days",
         "fewer": "Fewer days",

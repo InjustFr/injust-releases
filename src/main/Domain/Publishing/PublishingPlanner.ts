@@ -376,7 +376,7 @@ export const PublishingPlanner = {
                     continue;
                 }
                 const series = event.series ?? rhythmSeries;
-                const songId = event.series === null || event.series.featuresSongs() ? (event.songId ?? rotation.choose(day)) : null;
+                const songId = event.series === null ? (event.songId ?? rotation.choose(day)) : null;
                 if (songId === null && event.series === null) {
                     continue;
                 }

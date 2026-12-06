@@ -6,14 +6,11 @@ describe('the series form', () => {
     it('starts a new series as a pilot, every 7 days from tomorrow', () => {
         const form = blankSeriesForm('2027-07-01');
         expect(form).toMatchObject({ everyDays: 7, firstOn: '2027-07-02', pilot: true });
-        expect(
-            createRequest({ ...form, name: ' 1 Hour ', premise: ' ', rules: 'One hour.', kind: 'blooper', featuresSongs: false }),
-        ).toEqual({
+        expect(createRequest({ ...form, name: ' 1 Hour ', premise: ' ', rules: 'One hour.', kind: 'blooper' })).toEqual({
             name: ' 1 Hour ',
             premise: null,
             rules: 'One hour.',
             kind: 'blooper',
-            featuresSongs: false,
             everyDays: 7,
             firstOn: '2027-07-02',
             state: 'pilot',

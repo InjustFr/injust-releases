@@ -75,7 +75,6 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             premise: null,
             rules: null,
             kind: null,
-            featuresSongs: false,
             everyDays: 7,
             firstOn: '2027-07-02',
             state: 'pilot',

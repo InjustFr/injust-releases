@@ -17,7 +17,6 @@ export interface SeriesFields {
     readonly premise: string | null;
     readonly rules: string | null;
     readonly kind: PostKind | null;
-    readonly featuresSongs: boolean;
 }
 
 export interface SeriesData {
@@ -26,7 +25,6 @@ export interface SeriesData {
     premise: string | null;
     rules: string | null;
     kind: PostKind | null;
-    featuresSongs: boolean;
     state: SeriesState;
     everyDays: number;
     firstOn: Day | null;
@@ -49,7 +47,6 @@ const fieldsOf = (raw: SeriesFields): SeriesFields => {
         premise: premise === '' ? null : premise,
         rules: OptionalText.of(raw.rules, SERIES_RULES_MAX),
         kind: raw.kind,
-        featuresSongs: raw.featuresSongs,
     };
 };
 
@@ -114,10 +111,6 @@ export class Series {
 
     kind(): PostKind | null {
         return this.data.kind;
-    }
-
-    featuresSongs(): boolean {
-        return this.data.featuresSongs;
     }
 
     state(): SeriesState {

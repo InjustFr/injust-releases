@@ -12,14 +12,13 @@ import { SERIES_STATES } from '../../../Domain/Publishing/SeriesState';
 import type { Channel } from '../Channel';
 import { DayParameter } from '../DayParameter';
 import { defineChannel } from '../defineChannel';
-import { choice, day, flag, int, object, text, title } from '../Payload';
+import { choice, day, int, object, text, title } from '../Payload';
 
 export const SERIES_FIELDS = {
     name: title(SERIES_NAME_MAX),
     premise: v.nullable(text(SERIES_PREMISE_MAX)),
     rules: v.nullable(text(SERIES_RULES_MAX)),
     kind: v.nullable(choice(POST_KINDS)),
-    featuresSongs: flag(),
 };
 
 export const seriesEvery = (): ReturnType<typeof int> => int(SERIES_EVERY_MIN, SERIES_EVERY_MAX);
@@ -40,7 +39,6 @@ export const createSeriesChannel = (handler: CreateSeriesHandler): Channel<'crea
                     premise: input.premise,
                     rules: input.rules,
                     kind: input.kind,
-                    featuresSongs: input.featuresSongs,
                 },
                 everyDays: input.everyDays,
                 firstOn: input.firstOn === undefined ? null : DayParameter.of(input.firstOn),

@@ -9,6 +9,7 @@ import { Migrator } from '../../../src/main/Infrastructure/Persistence/Sqlite/Mi
 import { LATEST_SCHEMA_VERSION, SCHEMA_MIGRATIONS } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
 import { EXPORT_TABLES, ExportTables } from '../../../src/main/Infrastructure/Persistence/Sqlite/ExportTables';
 import {
+    DROP_FEATURES_SONGS_SCHEMA_VERSION,
     PUBLISHING_SCHEMA_VERSION,
     RELEASE_SHEET_SCHEMA_VERSION,
     RHYTHM_HISTORY_SCHEMA_VERSION,
@@ -135,6 +136,7 @@ describe('Migrator', () => {
             { version: 11, name: 'shoots', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 12, name: 'rhythm history', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 13, name: 'series', applied_at: '2026-10-08T07:00:00.000Z' },
+            { version: 14, name: 'drop features songs', applied_at: '2026-10-08T07:00:00.000Z' },
         ]);
         expect(database.get('SELECT language, appearance, backup_enabled FROM preferences WHERE id = 1')).toEqual({
             language: null,
@@ -331,9 +333,12 @@ const seriesDefaults = (table: string, row: Record<string, unknown>): Record<str
     return table === 'preferences' ? { rhythm_series_id: PERFORMANCE_SERIES_ID } : {};
 };
 
+const withoutFeaturesSongs = (row: Record<string, unknown>): Record<string, unknown> =>
+    Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'features_songs'));
+
 const withDefaults = (table: string, rows: readonly Record<string, unknown>[] | undefined, version: number): Record<string, unknown>[] =>
     (rows ?? []).map((row) => ({
-        ...row,
+        ...(version < DROP_FEATURES_SONGS_SCHEMA_VERSION ? withoutFeaturesSongs(row) : row),
         ...(version < SERIES_SCHEMA_VERSION ? seriesDefaults(table, row) : {}),
         ...(version < RELEASE_SHEET_SCHEMA_VERSION ? RELEASE_SHEET_DEFAULTS[table] : {}),
         ...(version < VIDEO_STEPS_SCHEMA_VERSION ? VIDEO_STEPS_DEFAULTS[table] : {}),
@@ -375,6 +380,7 @@ describe('Migrator on populated databases (B6, P10)', () => {
         ['v10.json', 0],
         ['v11.json', 0],
         ['v12.json', 0],
+        ['v13.json', 0],
     ])(
         'migrates %s to the latest version: every row kept, template steps at their catalogue positions, custom steps %i places up and still after them',
         (name, shift) => {
@@ -407,14 +413,17 @@ describe('Migrator on populated databases (B6, P10)', () => {
             for (const table of EXPORT_TABLES.filter((candidate) => !kept.includes(candidate) && candidate !== 'series')) {
                 expect(after[table], table).toEqual([]);
             }
-            expect(after['series']?.map((row) => ({ ...row, created_at: null, updated_at: null }))).toEqual([
+            const seeded =
+                document.schemaVersion < SERIES_SCHEMA_VERSION
+                    ? after['series']
+                    : after['series']?.filter((row) => row['id'] === PERFORMANCE_SERIES_ID);
+            expect(seeded?.map((row) => ({ ...row, created_at: null, updated_at: null }))).toEqual([
                 {
                     id: PERFORMANCE_SERIES_ID,
                     name: 'Performance',
                     premise: null,
                     rules: null,
                     kind: 'performance',
-                    features_songs: 1,
                     state: 'active',
                     every_days: 7,
                     first_on: null,

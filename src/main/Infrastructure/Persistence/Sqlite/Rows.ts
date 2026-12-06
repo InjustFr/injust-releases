@@ -51,7 +51,6 @@ export interface SeriesRow {
     premise: string | null;
     rules: string | null;
     kind: string | null;
-    features_songs: number;
     state: string;
     every_days: number;
     first_on: string | null;
