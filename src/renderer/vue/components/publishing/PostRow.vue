@@ -8,6 +8,7 @@ import RowMenu from '../ui/RowMenu.vue';
 import StatusCheck from '../ui/StatusCheck.vue';
 import ReleaseSleeve from '../releases/ReleaseSleeve.vue';
 import PostClipLine from '../footage/PostClipLine.vue';
+import PostSeriesTag from '../series/PostSeriesTag.vue';
 import { pickTargetOf } from '../../footage/pick';
 import { localToday, type Relative } from '../../dates/days';
 import { postFootage, postRelease, postState, postTails, postWhen, type PostWhen } from '../../publishing/rows';
@@ -316,7 +317,10 @@ function onKeydown(event: KeyboardEvent): void {
                         ></template
                     ><template v-if="post.notes !== null"
                         >{{ song !== null || release !== null ? '. ' : '' }}<span class="post-row__notes">{{ post.notes }}</span></template
-                    >
+                    ><template v-if="post.series !== null"
+                        >{{ song !== null || release !== null || post.notes !== null || tails.length > 0 ? ' · ' : ''
+                        }}<PostSeriesTag :series="post.series"
+                    /></template>
                 </p>
                 <p v-if="footage !== null" class="post-row__footage">{{ t(footage.key, { day: format.day(footage.day, today) }) }}</p>
                 <p v-if="post.inReleaseWeekOf !== null && !closed" class="post-row__footage">

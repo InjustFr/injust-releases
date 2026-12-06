@@ -22,6 +22,9 @@ import { ClipSource, ClipSources } from '../../../src/main/Domain/Publishing/Cli
 import { StepKey } from '../../../src/main/Domain/Planning/Template/StepKey';
 import { PROMOTION_PHASES as DOMAIN_PHASES } from '../../../src/main/Domain/Publishing/PromotionPhase';
 import { POST_NOTES_MAX, POST_TITLE_MAX } from '../../../src/main/Domain/Publishing/PublishingConstants';
+import * as seriesConstants from '../../../src/main/Domain/Publishing/SeriesConstants';
+import { SERIES_STATES as DOMAIN_SERIES_STATES } from '../../../src/main/Domain/Publishing/SeriesState';
+import * as seriesRules from '../../../src/renderer/vue/series/rules';
 import { PHASE_KINDS, POST_KINDS, PROMOTION_PHASES } from '../../../src/renderer/vue/publishing/postKinds';
 import * as settings from '../../../src/renderer/vue/publishing/settings';
 import { COVER_KINDS, FILE_KINDS, isVersioned, kindAllowed } from '../../../src/renderer/vue/files/kinds';
@@ -92,7 +95,20 @@ describe('renderer mirrors of domain rules', () => {
             CODE_INPUT_MAX: limits.CODE_INPUT_MAX,
             MOSSYDEW_URL_MAX,
             MOSSYDEW_TOKEN_MAX,
+            SERIES_NAME_MAX: seriesConstants.SERIES_NAME_MAX,
+            SERIES_PREMISE_MAX: seriesConstants.SERIES_PREMISE_MAX,
+            SERIES_RULES_MAX: seriesConstants.SERIES_RULES_MAX,
         });
+    });
+
+    it('the series constants and states match the domain (Y2, Y4, Y6, Y12)', () => {
+        expect([...seriesRules.SERIES_STATES]).toEqual([...DOMAIN_SERIES_STATES]);
+        expect([seriesRules.SERIES_EVERY_MIN, seriesRules.SERIES_EVERY_MAX, seriesRules.PILOT_EPISODES, seriesRules.READY_AHEAD]).toEqual([
+            seriesConstants.SERIES_EVERY_MIN,
+            seriesConstants.SERIES_EVERY_MAX,
+            seriesConstants.PILOT_EPISODES,
+            seriesConstants.READY_AHEAD,
+        ]);
     });
 
     it('the lyrics checks under the song’s lyrics match LyricsLint (U11 j)', () => {

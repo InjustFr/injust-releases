@@ -31,6 +31,15 @@ test('Louis imports a shoot’s clips, corrects the guesses, picks one for a pos
         try {
             const page = await mainWindow(app);
             await answerDialogs(app, [world.folder]);
+            const performance = (await call(page, 'show-series', {})).series.find((entry) => entry.feedsRhythm);
+            await call(page, 'edit-series', {
+                seriesId: performance?.id ?? '',
+                name: performance?.name ?? '',
+                premise: null,
+                rules: null,
+                kind: null,
+                featuresSongs: true,
+            });
 
             await openPage(page, '#/publishing?tab=footage');
             await expect(page.getByRole('tab', { name: /Footage/u })).toHaveAttribute('data-state', 'active');

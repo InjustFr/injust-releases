@@ -169,7 +169,8 @@
             "noneLeft": "Plus de clip de {song}.",
             "shootSong": "{n} × {video}",
             "shootFirst": "La première sort le {day}.",
-            "cut": "Elle sort le {day}."
+            "cut": "Elle sort le {day}.",
+            "series": "{series}, #{n}."
         },
         "platform": {
             "instagram": "Instagram Reels",

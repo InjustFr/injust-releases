@@ -12,7 +12,8 @@
             "stat_row": "Cette ligne a été retirée avec son import.",
             "contributor": "Cette personne n’existe plus.",
             "clip": "Ce clip n’est plus dans les rushs.",
-            "shoot": "Ce tournage n’existe plus."
+            "shoot": "Ce tournage n’existe plus.",
+            "series": "Cette série n’existe plus."
         },
         "invalid_day": "« {day} » n’est pas une date valide.",
         "forbidden": "Cette requête a été bloquée.",
@@ -95,10 +96,11 @@
         "newer_export": "Cet export vient d’une version plus récente de l’app (schéma {version}). Mets l’app à jour d’abord."
     },
     "post": {
-        "empty": "Choisis un morceau ou écris un titre pour cette publication.",
+        "empty": "Choisis un morceau, écris un titre ou choisis une série pour cette publication.",
         "generated_not_deletable": "Cette publication vient du plan : ignore-la plutôt.",
         "day_out_of_range": "Choisis un jour à moins d’un an d’aujourd’hui.",
-        "unknown_kind": "Ce type de vidéo n’existe pas."
+        "unknown_kind": "Ce type de vidéo n’existe pas.",
+        "episode_series_fixed": "Un épisode d’une série y reste."
     },
     "promotion": {
         "song_shelved": "{song} est mis de côté. Ressors-le pour le promouvoir.",
@@ -172,5 +174,15 @@
     "shoot": {
         "day_out_of_range": "Choisis un jour de l’année passée, aujourd’hui au plus tard.",
         "empty": "Coche au moins une vidéo."
+    },
+    "series": {
+        "name_taken": "Une autre série porte déjà ce nom.",
+        "name_empty": "Donne un nom à la série.",
+        "day_out_of_range": "Choisis un premier jour entre aujourd’hui et dans un an.",
+        "cadence_out_of_range": "Choisis tous les 1 à 28 jours.",
+        "feeds_rhythm": "Ton rythme alimente cette série : elle reste active. Choisis d’abord une autre série pour le rythme.",
+        "has_episodes": "Cette série a des épisodes : termine-la plutôt.",
+        "no_cadence": "Choisis d’abord le jour du prochain épisode.",
+        "ended": "Cette série est terminée : relance-la d’abord."
     }
 }

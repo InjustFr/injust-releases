@@ -11,6 +11,7 @@ import PublishingTabs from '../components/publishing/PublishingTabs.vue';
 import NextShoot from '../components/publishing/NextShoot.vue';
 import ToCut from '../components/publishing/ToCut.vue';
 import RotationList from '../components/publishing/RotationList.vue';
+import SeriesTab from '../components/series/SeriesTab.vue';
 import ShootList from '../components/publishing/ShootList.vue';
 import StatsTab from '../components/stats/StatsTab.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -27,6 +28,7 @@ import type { MenuEntry } from '../ui/menu';
 import { useApi } from '../composables/useApi';
 import { useDayFormat } from '../composables/useDayFormat';
 import { usePublishingDialogs } from '../composables/usePublishingDialogs';
+import { useSeriesDialogs } from '../composables/useSeriesDialogs';
 import { useToast } from '../composables/useToast';
 
 const { t } = useI18n();
@@ -36,6 +38,7 @@ const route = useRoute();
 const router = useRouter();
 const format = useDayFormat();
 const dialogs = usePublishingDialogs();
+const seriesDialogs = useSeriesDialogs();
 
 const view = ref<PublishingView | null>(null);
 const songs = ref<SongsView | null>(null);
@@ -175,6 +178,9 @@ function onKeydown(event: KeyboardEvent): void {
     if (event.key === 'n' && tab.value === 'plan') {
         event.preventDefault();
         dialogs.add();
+    } else if (event.key === 'n' && tab.value === 'series') {
+        event.preventDefault();
+        seriesDialogs.create();
     }
 }
 
@@ -193,6 +199,9 @@ onBeforeUnmount(() => {
                 <template v-if="tab === 'plan'" #actions>
                     <BaseButton size="compact" @click="dialogs.add()">{{ t('publishing.addPost') }}</BaseButton>
                     <div class="publishing-page__menu"><RowMenu :items="headerMenu" /></div>
+                </template>
+                <template v-else-if="tab === 'series'" #actions>
+                    <BaseButton size="compact" @click="seriesDialogs.create()">{{ t('series.newSeries') }}</BaseButton>
                 </template>
                 <template #tabs>
                     <PublishingTabs :unsorted="unsorted" :to-match="stats?.unmatchedCount ?? 0" />
@@ -234,6 +243,9 @@ onBeforeUnmount(() => {
             </TabsContent>
             <TabsContent value="stats" class="publishing-page__panel" tabindex="-1">
                 <StatsTab />
+            </TabsContent>
+            <TabsContent value="series" class="publishing-page__panel" tabindex="-1">
+                <SeriesTab :inks="inks" :covers="covers" />
             </TabsContent>
         </TabsRoot>
     </div>

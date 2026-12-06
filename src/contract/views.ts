@@ -42,7 +42,8 @@ export type PostKind =
     | 'reaction_stitch'
     | 'milestone';
 export type Platform = 'instagram' | 'tiktok' | 'youtube_shorts';
-export type PostOrigin = 'rhythm' | 'week' | 'step' | 'added';
+export type PostOrigin = 'rhythm' | 'week' | 'step' | 'episode' | 'added';
+export type SeriesState = 'pilot' | 'active' | 'paused' | 'ended';
 export type PromotionPhase = 'pre' | 'fresh' | 'settling' | 'catalogue';
 export type PromotionState = 'none' | 'waiting' | 'active' | 'stopped';
 export type FootageSource = 'video_shoot' | 'post_release_shoot' | 'studio' | 'screen' | 'photo' | 'art' | 'day';
@@ -430,6 +431,7 @@ export interface NextView {
     unscheduled: ReleaseSummaryView[];
     focusSongs: SongSummaryView[];
     videosToday: number;
+    pilotsDue: SeriesRefView[];
 }
 
 export interface PostView {
@@ -459,6 +461,63 @@ export interface PostView {
     clips: ClipRefView[];
     stockLeft: number | null;
     clipNote: ClipNote | null;
+    series: PostSeriesView | null;
+    seriesFixed: boolean;
+}
+
+export interface SeriesRefView {
+    id: string;
+    name: string;
+}
+
+export interface PostSeriesView {
+    id: string;
+    name: string;
+    number: number | null;
+}
+
+export interface SeriesNextView {
+    key: string;
+    day: DayString;
+    number: number | null;
+    progress: VideoProgress;
+}
+
+export interface SeriesPilotView {
+    made: number;
+    decisionDue: boolean;
+    keepOn: DayString | null;
+}
+
+export interface SeriesView {
+    id: string;
+    name: string;
+    premise: string | null;
+    rules: string | null;
+    kind: PostKind | null;
+    featuresSongs: boolean;
+    state: SeriesState;
+    feedsRhythm: boolean;
+    everyDays: number;
+    firstOn: DayString | null;
+    next: SeriesNextView | null;
+    published: number;
+    readyAhead: number;
+    pilot: SeriesPilotView | null;
+    deletable: boolean;
+}
+
+export interface SeriesListView {
+    today: DayString;
+    rhythmEveryDays: number;
+    rhythmSeries: SeriesRefView | null;
+    series: SeriesView[];
+}
+
+export interface SeriesEpisodesView {
+    series: SeriesView;
+    upcoming: PostView[];
+    past: PostView[];
 }
 
 export interface PromotedSongView {

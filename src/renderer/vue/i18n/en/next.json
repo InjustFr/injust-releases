@@ -43,5 +43,9 @@
     "stepVideo": "Video: {kind}.",
     "stepVideoSong": "Video: {kind}, {song}.",
     "postTicked": "Marked {kind} as published.",
-    "openInPublishing": "Open in Publishing"
+    "openInPublishing": "Open in Publishing",
+    "pilotDue": "The pilot of {name} is out: keep it or end it.",
+    "openSeries": "Open",
+    "openSeriesNamed": "Open {name}",
+    "pilots": "Pilots waiting for a decision"
 }

@@ -11,6 +11,8 @@ import { PostKey, type WeekOffset } from '../../src/main/Domain/Publishing/PostK
 import type { PostKind } from '../../src/main/Domain/Publishing/PostKind';
 import { MarkType, type PromotionMark } from '../../src/main/Domain/Publishing/PromotionMark';
 import type { PlannerInput } from '../../src/main/Domain/Publishing/PublishingPlanner';
+import { Series } from '../../src/main/Domain/Publishing/Series';
+import { SeriesState } from '../../src/main/Domain/Publishing/SeriesState';
 import { SongPromotion } from '../../src/main/Domain/Publishing/SongPromotion';
 import { Day } from '../../src/main/Domain/Shared/Day';
 import { newId, type Id } from '../../src/main/Domain/Shared/Id';
@@ -34,7 +36,8 @@ export interface StepState {
 
 export interface RecordSpec {
     readonly name: string;
-    readonly slot: { release: ReleaseName; offset: WeekOffset; n: number } | { rhythm: string } | null;
+    readonly slot: { release: ReleaseName; offset: WeekOffset; n: number } | { rhythm: string } | { episode: string; on: string } | null;
+    readonly series?: string | null;
     readonly day: string;
     readonly moved?: boolean;
     readonly song: SongName | null;
@@ -55,6 +58,15 @@ export interface ClipSpec {
     readonly used?: string;
 }
 
+export interface SeriesSpec {
+    readonly name: string;
+    readonly first: string | null;
+    readonly everyDays: number;
+    readonly state?: SeriesState;
+    readonly featuresSongs?: boolean;
+    readonly kind?: PostKind | null;
+}
+
 export interface WorldOptions {
     readonly today?: string;
     readonly until?: string;
@@ -69,6 +81,8 @@ export interface WorldOptions {
     readonly shelved?: Partial<Record<SongName, string>>;
     readonly extraSongs?: number;
     readonly clips?: readonly ClipSpec[];
+    readonly series?: readonly SeriesSpec[];
+    readonly rhythmSeries?: string;
 }
 
 export interface World {
@@ -78,6 +92,7 @@ export interface World {
     readonly plans: Readonly<Record<ReleaseName, Plan>>;
     readonly records: Readonly<Record<string, Post>>;
     readonly clips: readonly ClipFacts[];
+    readonly series: Readonly<Record<string, Series>>;
     name(key: string): string;
     songName(id: string | null): string;
 }
@@ -174,6 +189,32 @@ export function buildWorld(options: WorldOptions = {}): World {
         ];
         promotions.set(songId, SongPromotion.of(songId, list));
     });
+    const series: Record<string, Series> = {};
+    (options.series ?? []).forEach((spec, index) => {
+        const created = Instant.ofEpochMs(1_700_200_000_000 + index);
+        series[spec.name] = Series.restore({
+            id: fixedId(10, index) as Id<'Series'>,
+            name: spec.name,
+            premise: null,
+            rules: null,
+            kind: spec.kind ?? null,
+            featuresSongs: spec.featuresSongs ?? false,
+            state: spec.state ?? SeriesState.Active,
+            everyDays: spec.everyDays,
+            firstOn: spec.first === null ? null : Day.of(spec.first),
+            before: [],
+            stateBeforeRhythm: null,
+            createdAt: created,
+            updatedAt: created,
+        });
+    });
+    const seriesId = (name: string): Id<'Series'> => {
+        const found = series[name];
+        if (found === undefined) {
+            throw new Error(`No series ${name}`);
+        }
+        return found.id();
+    };
     const records: Record<string, Post> = {};
     (options.records ?? []).forEach((spec, index) => {
         const slot =
@@ -181,7 +222,9 @@ export function buildWorld(options: WorldOptions = {}): World {
                 ? null
                 : 'rhythm' in spec.slot
                   ? PostKey.rhythm(Day.of(spec.slot.rhythm))
-                  : PostKey.week(releases[spec.slot.release].id(), spec.slot.offset, spec.slot.n);
+                  : 'episode' in spec.slot
+                    ? PostKey.episode(seriesId(spec.slot.episode), Day.of(spec.slot.on))
+                    : PostKey.week(releases[spec.slot.release].id(), spec.slot.offset, spec.slot.n);
         const created = spec.createdAt === undefined ? Instant.ofEpochMs(1_800_000_000_000 + index) : Instant.of(spec.createdAt);
         records[spec.name] = Post.restore({
             id: fixedId(8, index) as Id<'Post'>,
@@ -197,6 +240,7 @@ export function buildWorld(options: WorldOptions = {}): World {
             shotAt: null,
             cutAt: null,
             shootId: null,
+            seriesId: slot?.seriesId() ?? (spec.series === undefined || spec.series === null ? null : seriesId(spec.series)),
             createdAt: created,
             updatedAt: created,
         });
@@ -250,6 +294,8 @@ export function buildWorld(options: WorldOptions = {}): World {
         promotions,
         records: Object.values(records),
         clips,
+        series: Object.values(series),
+        rhythmSeriesId: options.rhythmSeries === undefined ? null : seriesId(options.rhythmSeries),
     };
     const names = new Map<string, string>();
     for (const name of SONG_NAMES) {
@@ -269,6 +315,9 @@ export function buildWorld(options: WorldOptions = {}): World {
     (options.clips ?? []).forEach((spec, index) => {
         names.set(fixedId(7, index), spec.name);
     });
+    for (const [seriesName, one] of Object.entries(series)) {
+        names.set(one.id(), seriesName);
+    }
     const name = (key: string): string => key.replace(/[0-9A-HJKMNP-TV-Z]{26}/g, (id) => names.get(id) ?? id);
     return {
         input,
@@ -277,6 +326,7 @@ export function buildWorld(options: WorldOptions = {}): World {
         plans,
         records,
         clips,
+        series,
         name,
         songName: (id) => (id === null ? '' : (names.get(id) ?? id)),
     };

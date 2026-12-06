@@ -16,6 +16,7 @@ const defaults = (overrides: Partial<PreferencesState> = {}): Preferences =>
         onboardedAt: null,
         publishing: PublishingSettings.defaults(),
         artist: ArtistIdentity.none(),
+        rhythmSeriesId: null,
         ...overrides,
     });
 

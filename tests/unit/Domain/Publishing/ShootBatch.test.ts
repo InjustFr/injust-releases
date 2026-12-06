@@ -61,4 +61,11 @@ describe('ShootBatch (V14)', () => {
         expect(groups.reduce((sum, group) => sum + group.count, 0)).toBe(8);
         expect(groups.map((group) => group.songId)).toEqual([...new Set(batch.map((post) => post.songId))]);
     });
+
+    it('Y12 lists a song-less untitled episode under its series’ name', () => {
+        const series = buildWorld({ until: '2027-08-01', series: [{ name: 'Hour', first: '2027-07-14', everyDays: 7 }] });
+        const batch = ShootBatch.next(PublishingPlanner.plan(series.input).posts, TODAY, 20);
+        const groups = ShootBatch.bySong(batch, (id) => (id === series.series['Hour']?.id() ? '1 Hour / 1 Inspiration' : null));
+        expect(groups.find((group) => group.songId === null)).toEqual({ songId: null, title: '1 Hour / 1 Inspiration', count: 3 });
+    });
 });

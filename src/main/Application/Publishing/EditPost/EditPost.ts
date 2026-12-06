@@ -14,4 +14,5 @@ export interface EditPost {
     readonly day: Day | null;
     readonly status: WorkStatus | null;
     readonly progress: VideoProgress | null;
+    readonly seriesId?: Id<'Series'> | null;
 }

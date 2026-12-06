@@ -19,6 +19,7 @@ import PublishingDialogs from '../components/publishing/PublishingDialogs.vue';
 import PromotionReviewDialog from '../components/stats/PromotionReviewDialog.vue';
 import StatsImportDialog from '../components/stats/StatsImportDialog.vue';
 import ReleaseDialogs from '../components/releases/ReleaseDialogs.vue';
+import SeriesDialogs from '../components/series/SeriesDialogs.vue';
 import SheetDialogs from '../components/sheet/SheetDialogs.vue';
 import SongDialogs from '../components/songs/SongDialogs.vue';
 import ConfirmHost from '../components/ui/ConfirmHost.vue';
@@ -202,6 +203,7 @@ onBeforeUnmount(() => {
             <PromotionReviewDialog />
             <SheetDialogs />
             <FootageDialogs />
+            <SeriesDialogs />
             <LocateDialog />
             <EditLinkDialog />
             <ImportWizard />

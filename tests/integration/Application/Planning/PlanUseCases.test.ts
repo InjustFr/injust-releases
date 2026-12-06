@@ -62,6 +62,7 @@ describe('Plan use cases', () => {
                 unscheduled: [],
                 videosToday: 0,
                 focusSongs: [],
+                pilotsDue: [],
             });
         });
 

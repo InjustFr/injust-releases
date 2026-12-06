@@ -12,6 +12,7 @@ import type { PublishingSettings } from '../../Domain/Preferences/PublishingSett
 import type { Clip } from '../../Domain/Publishing/Clip';
 import { ClipSources, type ClipFacts, type ClipStep } from '../../Domain/Publishing/ClipSources';
 import type { Post } from '../../Domain/Publishing/Post';
+import type { Series } from '../../Domain/Publishing/Series';
 import type { Shoot } from '../../Domain/Publishing/Shoot';
 import type { PublishingPlan } from '../../Domain/Publishing/PublishingPlan';
 import { HORIZON_DAYS } from '../../Domain/Publishing/PublishingConstants';
@@ -59,6 +60,9 @@ export class CatalogIndex {
     private readonly contributorsById: ReadonlyMap<string, Contributor>;
     private readonly creditsBySong: ReadonlyMap<string, SongCredits>;
     private readonly shootList: readonly Shoot[];
+    private readonly seriesList: readonly Series[];
+    private readonly seriesById: ReadonlyMap<string, Series>;
+    readonly rhythmSeriesId: Id<'Series'> | null;
 
     constructor(snapshot: CatalogSnapshot) {
         this.ordered = [...snapshot.releases].sort(ReleaseOrder.byDate);
@@ -68,6 +72,9 @@ export class CatalogIndex {
         this.plansByRelease = new Map(snapshot.plans.map((plan) => [plan.releaseId(), plan]));
         this.records = snapshot.posts;
         this.shootList = snapshot.shoots;
+        this.seriesList = snapshot.series;
+        this.seriesById = new Map(snapshot.series.map((series) => [series.id(), series]));
+        this.rhythmSeriesId = snapshot.rhythmSeriesId;
         this.promotions = new Map(snapshot.promotions.map((promotion) => [promotion.songId(), promotion]));
         this.clipsByLink = new Map(snapshot.clips.map((clip) => [clip.linkId(), clip]));
         this.publishingSettings = snapshot.publishing;
@@ -147,6 +154,8 @@ export class CatalogIndex {
                     promotions: this.promotions,
                     records: this.records,
                     clips: this.clipFacts(),
+                    series: this.seriesList,
+                    rhythmSeriesId: this.rhythmSeriesId,
                 }),
             };
             this.publishingCache = cache;
@@ -200,6 +209,22 @@ export class CatalogIndex {
 
     posts(): readonly Post[] {
         return this.records;
+    }
+
+    series(): readonly Series[] {
+        return this.seriesList;
+    }
+
+    findSeries(id: Id<'Series'>): Series | null {
+        return this.seriesById.get(id) ?? null;
+    }
+
+    oneSeries(id: Id<'Series'>): Series {
+        const series = this.seriesById.get(id);
+        if (series === undefined) {
+            throw new NotFound(NotFoundSubject.Series, id);
+        }
+        return series;
     }
 
     shoots(): readonly Shoot[] {

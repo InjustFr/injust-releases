@@ -117,7 +117,14 @@ export class PublishingViews {
             clips: this.footage.clipRefs(planned),
             stockLeft: planned.stockLeft,
             clipNote: this.footage.clipNote(planned),
+            series: this.seriesOf(planned),
+            seriesFixed: planned.key.isEpisode(),
         };
+    }
+
+    private seriesOf(planned: PlannedPost): PostView['series'] {
+        const series = planned.seriesId === null ? null : this.index.findSeries(planned.seriesId);
+        return series === null ? null : { id: series.id(), name: series.name(), number: this.plan.episodeOf(planned.key) };
     }
 
     posts(from: Day, until: Day): PostView[] {
@@ -242,7 +249,7 @@ export class PublishingViews {
         return {
             keys: batch.map((planned) => planned.key.toString()),
             day: first.day.toString(),
-            videos: ShootBatch.bySong(batch).map((group) => {
+            videos: ShootBatch.bySong(batch, (id) => this.index.findSeries(id)?.name() ?? null).map((group) => {
                 const song = group.songId === null ? null : this.songOrNull(group.songId);
                 return { song: song === null ? null : songRef(song), title: group.title, count: group.count };
             }),

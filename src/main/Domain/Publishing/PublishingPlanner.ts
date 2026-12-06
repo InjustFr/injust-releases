@@ -8,6 +8,7 @@ import type { Instant } from '../Shared/Instant';
 import { WorkStatus, WorkStatuses } from '../Shared/WorkStatus';
 import type { Song } from '../Studio/Song';
 import { Campaigns } from './Campaigns';
+import { Episodes } from './Episodes';
 import type { ClipFacts } from './ClipSources';
 import { Footage } from './Footage';
 import { FootageStock } from './FootageStock';
@@ -23,6 +24,7 @@ import { PublishingPlan } from './PublishingPlan';
 import { ReleaseWeek, type WeekPost } from './ReleaseWeek';
 import { RhythmGrid, type Absorber } from './RhythmGrid';
 import { Rotation } from './Rotation';
+import type { Series } from './Series';
 import type { SongPromotion } from './SongPromotion';
 import { StepPosts, type StepPost } from './StepPosts';
 import { VideoProgress } from './VideoProgress';
@@ -39,9 +41,11 @@ export interface PlannerInput {
     readonly promotions: ReadonlyMap<string, SongPromotion>;
     readonly records: readonly Post[];
     readonly clips: readonly ClipFacts[];
+    readonly series: readonly Series[];
+    readonly rhythmSeriesId: Id<'Series'> | null;
 }
 
-type PostDraft = Omit<PlannedPost, 'clipIds' | 'stockLeft'>;
+type PostDraft = Omit<PlannedPost, 'clipIds' | 'stockLeft' | 'episode'>;
 
 interface Event {
     readonly key: PostKey;
@@ -51,7 +55,18 @@ interface Event {
     readonly songId: Id<'Song'> | null;
     readonly release: Release | null;
     readonly stepPost: StepPost | null;
+    readonly series: Series | null;
 }
+
+interface EpisodeSlot {
+    readonly series: Series;
+    readonly order: number;
+    readonly day: Day;
+    readonly key: PostKey;
+}
+
+const bySeries = (a: Series, b: Series): number =>
+    a.createdAt().epochMs() - b.createdAt().epochMs() || (a.id() < b.id() ? -1 : a.id() > b.id() ? 1 : 0);
 
 const byRecord = (a: Post, b: Post): number =>
     a.createdAt().epochMs() - b.createdAt().epochMs() || (a.id() < b.id() ? -1 : a.id() > b.id() ? 1 : 0);
@@ -64,6 +79,8 @@ const push = <K, V>(map: Map<K, V[]>, key: K, value: V): void => {
         list.push(value);
     }
 };
+
+const EPISODE_POSITION = 10_000;
 
 const earliest = (days: readonly Day[]): Day | null =>
     days.reduce<Day | null>((min, day) => (min === null || day.isBefore(min) ? day : min), null);
@@ -131,6 +148,13 @@ export const PublishingPlanner = {
                 recordBySlot.set(slot.toString(), record);
             }
         }
+        const seriesList = [...input.series].sort(bySeries);
+        const rhythmSeries = seriesList.find((series) => series.id() === input.rhythmSeriesId) ?? null;
+        const episodeSlots: EpisodeSlot[] = seriesList.flatMap((series, order) =>
+            series
+                .slots(until, (day) => recordBySlot.get(PostKey.episode(series.id(), day).toString())?.status() === WorkStatus.Skipped)
+                .map((day) => ({ series, order, day, key: PostKey.episode(series.id(), day) })),
+        );
         const keptClosed = (record: Post): boolean => {
             const slot = record.slot();
             const slotDay = slot === null ? undefined : weekDays.get(slot.toString());
@@ -142,19 +166,21 @@ export const PublishingPlanner = {
             ...(firstActive === null ? [] : [firstActive]),
             ...weekPosts.map((post) => post.day),
             ...stepPosts.map((post) => post.day),
+            ...episodeSlots.map((slot) => slot.day),
             ...records.map((record) => record.day()),
         ]);
         if (start === null) {
             return new PublishingPlan([], new Map(), { footage, timelines, releasesOf, phaseOf, focusOf, weekReleases });
         }
 
-        const firstDay = earliest([start, ...stepPosts.map((post) => post.day)]) ?? start;
+        const firstDay = earliest([start, ...stepPosts.map((post) => post.day), ...episodeSlots.map((slot) => slot.day)]) ?? start;
         const grid = RhythmGrid.days(firstDay.plus(-settings.everyOn(firstDay)), until, settings).filter(
             (day) => !quiet.has(day.epochDays()),
         );
         const absorbers: Absorber[] = [
             ...stepPosts.map((post) => ({ day: post.day, position: post.step.position(), id: post.step.id() })),
             ...records.filter(keptClosed).map((record) => ({ day: record.day(), position: -1, id: record.id() })),
+            ...episodeSlots.map((slot) => ({ day: slot.day, position: EPISODE_POSITION + slot.order, id: slot.series.id() })),
         ];
         const rhythmRecord = (day: Day): Post | null => recordBySlot.get(PostKey.rhythm(day).toString()) ?? null;
         const pushable = (record: Post | null): record is Post => record !== null && record.isOpen() && !record.isMoved();
@@ -169,7 +195,10 @@ export const PublishingPlanner = {
                 .map((day) => day.epochDays()),
         );
 
-        const generated = new Map<string, Day>(weekDays);
+        const generated = new Map<string, Day>([
+            ...weekDays,
+            ...episodeSlots.map((slot): [string, Day] => [slot.key.toString(), slot.day]),
+        ]);
         const rhythmKeys = new Map<number, PostKey>();
         const pushed: Post[] = [];
         for (const day of grid) {
@@ -222,6 +251,10 @@ export const PublishingPlanner = {
         for (const post of stepPosts) {
             push(stepsByDay, post.day.epochDays(), post);
         }
+        const episodesByDay = new Map<number, EpisodeSlot[]>();
+        for (const slot of episodeSlots) {
+            push(episodesByDay, slot.day.epochDays(), slot);
+        }
         const recordsByDay = new Map<number, Post[]>();
         for (const record of records) {
             push(recordsByDay, record.day().epochDays(), record);
@@ -251,7 +284,7 @@ export const PublishingPlanner = {
                 stock.record(draft.day, songId, clipIds.length > 0);
             }
             const progress = draft.progress === VideoProgress.Unshot && clipIds.length > 0 ? VideoProgress.Shot : draft.progress;
-            posts.push({ ...draft, clipIds, stockLeft, progress });
+            posts.push({ ...draft, clipIds, stockLeft, progress, episode: null });
         };
 
         for (let day = start; !day.isAfter(until); day = day.plus(1)) {
@@ -265,6 +298,7 @@ export const PublishingPlanner = {
                     songId: post.songId,
                     release: post.release,
                     stepPost: null,
+                    series: null,
                 })),
                 ...(stepsByDay.get(epoch) ?? []).map((post): Event => ({
                     key: PostKey.step(post.step.id()),
@@ -274,7 +308,20 @@ export const PublishingPlanner = {
                     songId: focusOf(post.release),
                     release: post.release,
                     stepPost: post,
+                    series: null,
                 })),
+                ...[...(episodesByDay.get(epoch) ?? [])]
+                    .sort((a, b) => a.order - b.order)
+                    .map((slot): Event => ({
+                        key: slot.key,
+                        origin: PostOrigin.Episode,
+                        day,
+                        moment: null,
+                        songId: null,
+                        release: null,
+                        stepPost: null,
+                        series: slot.series,
+                    })),
                 ...(rhythmKeys.has(epoch)
                     ? [
                           {
@@ -285,6 +332,7 @@ export const PublishingPlanner = {
                               songId: null,
                               release: null,
                               stepPost: null,
+                              series: null,
                           },
                       ]
                     : []),
@@ -323,11 +371,13 @@ export const PublishingPlanner = {
                         plannedDay: null,
                         outOfPlan: false,
                         inReleaseWeekOf: inReleaseWeekOf(event.stepPost),
+                        seriesId: record?.seriesId() ?? null,
                     });
                     continue;
                 }
-                const songId = event.songId ?? rotation.choose(day);
-                if (songId === null) {
+                const series = event.series ?? rhythmSeries;
+                const songId = event.series === null || event.series.featuresSongs() ? (event.songId ?? rotation.choose(day)) : null;
+                if (songId === null && event.series === null) {
                     continue;
                 }
                 emit({
@@ -336,7 +386,7 @@ export const PublishingPlanner = {
                     day,
                     moment: event.moment,
                     songId,
-                    kind: null,
+                    kind: series?.kind() ?? null,
                     title: null,
                     notes: null,
                     release: event.release,
@@ -349,6 +399,7 @@ export const PublishingPlanner = {
                     plannedDay: null,
                     outOfPlan: false,
                     inReleaseWeekOf: null,
+                    seriesId: series?.id() ?? null,
                 });
             }
             for (const record of recordsByDay.get(epoch) ?? []) {
@@ -371,7 +422,12 @@ export const PublishingPlanner = {
                 );
             }
         }
-        return new PublishingPlan(posts, generated, { footage, timelines, releasesOf, phaseOf, focusOf, weekReleases }, known);
+        return new PublishingPlan(
+            Episodes.numbered(posts),
+            generated,
+            { footage, timelines, releasesOf, phaseOf, focusOf, weekReleases },
+            known,
+        );
     },
 };
 
@@ -405,5 +461,6 @@ function fromRecord(record: Post, place: RecordPlace): PostDraft {
         plannedDay: place.plannedDay,
         outOfPlan: place.outOfPlan ?? false,
         inReleaseWeekOf: null,
+        seriesId: record.seriesId(),
     };
 }

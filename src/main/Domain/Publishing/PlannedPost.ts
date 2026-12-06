@@ -32,6 +32,8 @@ export interface PlannedPost {
     readonly inReleaseWeekOf: Release | null;
     readonly clipIds: readonly Id<'FileLink'>[];
     readonly stockLeft: number | null;
+    readonly seriesId: Id<'Series'> | null;
+    readonly episode: number | null;
 }
 
 export const PlannedPosts = {

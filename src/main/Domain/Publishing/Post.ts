@@ -5,6 +5,7 @@ import { OptionalText } from '../Shared/OptionalText';
 import { Title } from '../Shared/Title';
 import { WorkStatus, WorkStatuses } from '../Shared/WorkStatus';
 import { EmptyPost } from './Exception/EmptyPost';
+import { EpisodeSeriesFixed } from './Exception/EpisodeSeriesFixed';
 import { PostDayOutOfRange } from './Exception/PostDayOutOfRange';
 import { PostKey } from './PostKey';
 import type { PostKind } from './PostKind';
@@ -25,6 +26,7 @@ export interface PostData {
     shotAt: Instant | null;
     cutAt: Instant | null;
     shootId: Id<'Shoot'> | null;
+    seriesId: Id<'Series'> | null;
     createdAt: Instant;
     updatedAt: Instant;
 }
@@ -33,6 +35,7 @@ export interface PostSource {
     readonly day: Day;
     readonly songId: Id<'Song'> | null;
     readonly kind: PostKind | null;
+    readonly seriesId?: Id<'Series'> | null;
 }
 
 export interface PostContent {
@@ -40,6 +43,15 @@ export interface PostContent {
     readonly kind: PostKind | null;
     readonly title: string | null;
     readonly notes: string | null;
+    readonly seriesId?: Id<'Series'> | null;
+}
+
+interface PostFields {
+    readonly songId: Id<'Song'> | null;
+    readonly kind: PostKind | null;
+    readonly title: string | null;
+    readonly notes: string | null;
+    readonly seriesId: Id<'Series'> | null;
 }
 
 function checkedDay(day: Day, today: Day): Day {
@@ -49,12 +61,18 @@ function checkedDay(day: Day, today: Day): Day {
     return day;
 }
 
-function content(raw: PostContent): PostContent {
+function content(raw: PostContent, seriesId: Id<'Series'> | null): PostFields {
     const title = raw.title === null ? '' : Title.normalize(raw.title, POST_TITLE_MAX);
-    if (raw.songId === null && title === '') {
+    if (raw.songId === null && title === '' && seriesId === null) {
         throw new EmptyPost();
     }
-    return { songId: raw.songId, kind: raw.kind, title: title === '' ? null : title, notes: OptionalText.of(raw.notes, POST_NOTES_MAX) };
+    return {
+        songId: raw.songId,
+        kind: raw.kind,
+        title: title === '' ? null : title,
+        notes: OptionalText.of(raw.notes, POST_NOTES_MAX),
+        seriesId,
+    };
 }
 
 export class Post {
@@ -78,13 +96,14 @@ export class Post {
             shotAt: null,
             cutAt: null,
             shootId: null,
+            seriesId: planned.seriesId ?? null,
             createdAt: now,
             updatedAt: now,
         });
     }
 
     static added(id: Id<'Post'>, day: Day, raw: PostContent, status: WorkStatus, today: Day, now: Instant): Post {
-        const fields = content(raw);
+        const fields = content(raw, raw.seriesId ?? null);
         return new Post({
             id,
             slot: null,
@@ -165,6 +184,10 @@ export class Post {
         return this.data.shootId;
     }
 
+    seriesId(): Id<'Series'> | null {
+        return this.data.seriesId;
+    }
+
     progress(): VideoProgress {
         if (this.data.cutAt !== null) {
             return VideoProgress.Cut;
@@ -216,8 +239,19 @@ export class Post {
         return new Post({ ...this.data, shotAt: this.data.shotAt ?? now, shootId, updatedAt: now });
     }
 
+    inSeries(seriesId: Id<'Series'> | null, now: Instant): Post {
+        if (seriesId === this.data.seriesId) {
+            return this;
+        }
+        if (this.data.slot?.isEpisode() === true) {
+            throw new EpisodeSeriesFixed();
+        }
+        return new Post({ ...this.data, seriesId, updatedAt: now });
+    }
+
     edited(raw: PostContent, now: Instant): Post {
-        const fields = content(raw);
+        const seriesId = raw.seriesId === undefined ? this.data.seriesId : this.inSeries(raw.seriesId, now).data.seriesId;
+        const fields = content(raw, seriesId);
         const reshoot = this.isOpen() && fields.songId !== this.data.songId;
         return new Post({ ...this.data, ...fields, ...(reshoot ? { shotAt: null, cutAt: null, shootId: null } : {}), updatedAt: now });
     }

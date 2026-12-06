@@ -8,8 +8,10 @@ import type { ArtistIdentity } from '../Domain/Preferences/ArtistIdentity';
 import type { PublishingSettings } from '../Domain/Preferences/PublishingSettings';
 import type { Clip } from '../Domain/Publishing/Clip';
 import type { Post } from '../Domain/Publishing/Post';
+import type { Series } from '../Domain/Publishing/Series';
 import type { Shoot } from '../Domain/Publishing/Shoot';
 import type { SongPromotion } from '../Domain/Publishing/SongPromotion';
+import type { Id } from '../Domain/Shared/Id';
 import type { Song } from '../Domain/Studio/Song';
 
 export interface CatalogSnapshot {
@@ -27,4 +29,6 @@ export interface CatalogSnapshot {
     readonly contributors: readonly Contributor[];
     readonly credits: readonly SongCredits[];
     readonly artist: ArtistIdentity;
+    readonly series: readonly Series[];
+    readonly rhythmSeriesId: Id<'Series'> | null;
 }

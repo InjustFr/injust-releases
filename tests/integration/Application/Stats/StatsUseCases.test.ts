@@ -422,6 +422,32 @@ describe('Stats use cases', () => {
             expect((await studio.release(single)).results?.spotify[0]?.metrics.streams).toBe(1903);
         });
 
+        it('N10 counts an episode of a release’s song in the release’s social figures, like a rhythm post', async () => {
+            app.clock.set('2026-04-01T09:00:00+02:00');
+            const list = await app.data('create-series', {
+                name: 'Gear',
+                premise: null,
+                rules: null,
+                kind: null,
+                featuresSongs: true,
+                everyDays: 1,
+                firstOn: '2026-07-10',
+                state: 'active',
+            });
+            const gear = list.series.find((series) => series.name === 'Gear')?.id ?? '';
+            app.clock.set('2026-10-01T09:00:00+02:00');
+            const key = `e:${gear}:2026-07-11`;
+            const episode = (await app.data('show-series-episodes', { seriesId: gear })).past.find((post) => post.key === key);
+            expect(episode?.song?.id).toBe(songs['heures']);
+            const instagram = async () =>
+                (await studio.release(ep)).results?.platforms.find((platform) => platform.source === 'instagram')?.posts;
+            expect(await instagram()).toBe(4);
+            const reel =
+                app.kernel.database.get<{ id: string }>("SELECT id FROM stat_rows WHERE external_key = '18000000000000007'")?.id ?? '';
+            await app.data('match-stat-row', { rowId: reel, to: { type: 'post', key } });
+            expect(await instagram()).toBe(5);
+        });
+
         it('shows a song’s results per platform and on Spotify', async () => {
             const song = await studio.song(songs['rouge'] ?? '');
             expect(song.results?.spotify).toEqual([

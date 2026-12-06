@@ -69,6 +69,24 @@ describe('Super Productivity task sharing (T1–T12)', () => {
         dir.dispose();
     });
 
+    it('T2 a song-less untitled episode goes out under its series’ name, its notes starting with the series and number', async () => {
+        const created = await app.data('create-series', {
+            name: '1 Hour / 1 Inspiration',
+            premise: null,
+            rules: null,
+            kind: null,
+            featuresSongs: false,
+            everyDays: 7,
+            firstOn: '2027-07-02',
+            state: 'pilot',
+        });
+        const id = created.series.find((series) => series.name === '1 Hour / 1 Inspiration')?.id ?? '';
+        await app.data('configure-task-sharing', { enabled: true });
+        const episode = feed().open.find((item) => item.id === `post:e:${id}:2027-07-02`);
+        expect(episode).toMatchObject({ kind: 'post', due: '2027-07-02', title: '1 Hour / 1 Inspiration' });
+        expect(episode?.block.split('\n')[0]).toBe('1 Hour / 1 Inspiration, #1.');
+    });
+
     it('T1 is off by default and writes nothing', async () => {
         const settings = await app.data('show-settings', {});
         expect(settings.taskSharing).toMatchObject({
@@ -117,9 +135,10 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             kind: 'post',
             due: '2027-07-01',
             tags: ['Posts'],
-            title: 'Video: Darkest Memories',
+            title: 'Performance: Darkest Memories',
         });
-        expect(today?.block.split('\n')[0]).toBe('Instagram Reels first, then TikTok and YouTube Shorts.');
+        expect(today?.block.split('\n')[0]).toMatch(/^Performance, #\d+\.$/u);
+        expect(today?.block.split('\n')[1]).toBe('Instagram Reels first, then TikTok and YouTube Shorts.');
         expect(file.open.every((item) => /^(step|stage|post|shoot|cut):/u.test(item.id))).toBe(true);
         expect(file.open.some((item) => item.id.startsWith('post:s:'))).toBe(false);
         expect(
@@ -230,7 +249,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
                 kind: 'post',
                 due: '2027-07-01',
                 tags: ['Cut'],
-                title: 'Cut: Darkest Memories',
+                title: 'Cut: Performance, Darkest Memories',
             });
             expect(feed().open.some((item) => item.id === 'shoot:r:2027-07-01')).toBe(false);
             expect(feed().closed).toContainEqual({ id: 'shoot:r:2027-07-01', status: 'done', at: '2027-07-01T06:30:00.000Z' });
@@ -409,7 +428,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             dueDay: '2027-07-09',
             isDone: false,
         });
-        expect(api.task(state.items['post:r:2027-07-01']?.task ?? '').title).toBe('Video: Darkest Memories');
+        expect(api.task(state.items['post:r:2027-07-01']?.task ?? '').title).toBe('Performance: Darkest Memories');
         api.tick(mapped?.task ?? '', Date.parse('2027-07-01T06:58:00Z'));
         await bridge.cycle(now + 1000);
         expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });

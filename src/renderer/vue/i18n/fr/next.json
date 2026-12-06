@@ -43,5 +43,9 @@
     "stepVideo": "Vidéo : {kind}.",
     "stepVideoSong": "Vidéo : {kind}, {song}.",
     "postTicked": "Publication cochée : {kind}.",
-    "openInPublishing": "Ouvrir dans Publications"
+    "openInPublishing": "Ouvrir dans Publications",
+    "pilotDue": "Le pilote de {name} est sorti : garde-la ou termine-la.",
+    "openSeries": "Ouvrir",
+    "openSeriesNamed": "Ouvrir {name}",
+    "pilots": "Pilotes en attente d’une décision"
 }

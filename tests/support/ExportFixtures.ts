@@ -20,8 +20,8 @@ export function exportFixture(name: string): ExportFixture {
 export function loadExport(database: SqliteDatabase, document: ExportFixture): void {
     database.exec('BEGIN');
     database.exec('PRAGMA defer_foreign_keys = ON');
-    database.exec('DELETE FROM preferences');
     for (const table of ExportTables.at(document.schemaVersion)) {
+        database.exec(`DELETE FROM ${table}`);
         for (const row of document.tables[table] ?? []) {
             const columns = Object.keys(row);
             database.run(

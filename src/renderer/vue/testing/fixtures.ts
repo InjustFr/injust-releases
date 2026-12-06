@@ -9,6 +9,8 @@ import type {
     PromotedSongView,
     PublishingView,
     ReleaseRefView,
+    SeriesListView,
+    SeriesView,
     ReleaseSummaryView,
     SongDetailView,
     SongSummaryView,
@@ -106,6 +108,7 @@ export const nextView = (over: Partial<NextView> = {}): NextView => ({
     unscheduled: [],
     focusSongs: [],
     videosToday: 0,
+    pilotsDue: [],
     ...over,
 });
 
@@ -227,6 +230,47 @@ export const postView = (over: Partial<PostView> = {}): PostView => ({
     clips: [],
     stockLeft: null,
     clipNote: null,
+    series: null,
+    seriesFixed: false,
+    ...over,
+});
+
+export const seriesView = (over: Partial<SeriesView> = {}): SeriesView => ({
+    id: '01KBY1HOUR1NSP1RAT10N00000',
+    name: '1 Hour / 1 Inspiration',
+    premise: null,
+    rules: null,
+    kind: null,
+    featuresSongs: false,
+    state: 'active',
+    feedsRhythm: false,
+    everyDays: 7,
+    firstOn: '2027-07-06',
+    next: { key: 'e:01KBY1HOUR1NSP1RAT10N00000:2027-07-06', day: '2027-07-06', number: 1, progress: 'unshot' },
+    published: 0,
+    readyAhead: 0,
+    pilot: null,
+    deletable: true,
+    ...over,
+});
+
+export const seriesListView = (over: Partial<SeriesListView> = {}): SeriesListView => ({
+    today: '2027-07-01',
+    rhythmEveryDays: 1,
+    rhythmSeries: { id: '01KBY0PERF0RMANCE000000000', name: 'Performance' },
+    series: [
+        seriesView({
+            id: '01KBY0PERF0RMANCE000000000',
+            name: 'Performance',
+            kind: 'performance',
+            featuresSongs: true,
+            feedsRhythm: true,
+            firstOn: null,
+            next: { key: 'r:2027-07-01', day: '2027-07-01', number: 41, progress: 'unshot' },
+            published: 40,
+            deletable: false,
+        }),
+    ],
     ...over,
 });
 

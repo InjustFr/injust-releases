@@ -1,7 +1,9 @@
 import { EXPORT_TABLES } from '../../../src/main/Infrastructure/Persistence/Sqlite/ExportTables';
+import { PERFORMANCE_SERIES_ID } from '../../../src/main/Infrastructure/Persistence/Sqlite/SeriesSeed';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Day } from '../../../src/main/Domain/Shared/Day';
 import { EXPORT_FIXTURES } from '../../support/ExportFixtures';
 import { Studio } from '../../support/Studio';
 import { TestKernel } from '../../support/TestKernel';
@@ -68,7 +70,7 @@ describe('restore at the next start (B5)', () => {
         const session = await second.data('show-session', {});
         expect(session.bootNotice).toEqual({
             type: 'restored',
-            rows: 47,
+            rows: 48,
             snapshot: expect.stringMatching(/^before-restore-\d{8}T\d{6}\.sqlite$/) as unknown,
         });
         expect((await second.data('list-songs', {})).songs.map((summary) => summary.title)).toEqual(['Break Me']);
@@ -292,7 +294,13 @@ describe('restore at the next start (B5)', () => {
         expect(tables(again)['shoots']).toEqual([]);
         expect(tables(again)['promotion_marks']).toEqual(original['promotion_marks']);
         expect(tables(again)['posts']).toEqual(
-            (original['posts'] as Record<string, unknown>[]).map((row) => ({ ...row, shot_at: null, cut_at: null, shoot_id: null })),
+            (original['posts'] as Record<string, unknown>[]).map((row) => ({
+                ...row,
+                shot_at: null,
+                cut_at: null,
+                shoot_id: null,
+                series_id: /^[rw]:/.test(String(row['slot'])) ? PERFORMANCE_SERIES_ID : null,
+            })),
         );
         for (const table of ['contributors', 'song_writers', 'song_credits']) {
             expect(tables(again)[table], table).toEqual([]);
@@ -304,6 +312,7 @@ describe('restore at the next start (B5)', () => {
                 label_name: null,
                 shoot_batch: 20,
                 post_rhythm_before: '',
+                rhythm_series_id: PERFORMANCE_SERIES_ID,
             })),
         );
     });
@@ -340,6 +349,34 @@ describe('restore at the next start (B5)', () => {
         const again = await exportNow(second, 'again.json');
         const tables = (path: string): unknown => (JSON.parse(readFileSync(path, 'utf8')) as { tables: unknown }).tables;
         expect(tables(again)).toEqual(tables(exported));
+    });
+
+    it('B7 round-trips a created series with its earlier cadence, the rhythm feeding it and a post in it', async () => {
+        const first = boot();
+        const today = Day.of((await first.data('show-series', {})).today);
+        const fields = { name: 'Gear', premise: 'One pedal.', rules: null, kind: null, featuresSongs: false };
+        const created = await first.data('create-series', { ...fields, everyDays: 7, firstOn: today.plus(1).toString(), state: 'pilot' });
+        const gear = created.series.find((series) => series.name === 'Gear')?.id ?? '';
+        await first.data('edit-series', { seriesId: gear, ...fields, everyDays: 3, firstOn: today.plus(10).toString() });
+        await first.data('choose-rhythm-series', { seriesId: gear });
+        await first.data('add-post', { day: today.plus(2).toString(), songId: null, kind: null, title: null, notes: null, seriesId: gear });
+        const exported = await exportNow(first, 'export.json');
+        const document = JSON.parse(readFileSync(exported, 'utf8')) as { tables: Record<string, Record<string, unknown>[]> };
+        expect(document.tables['series']?.find((row) => row['id'] === gear)).toMatchObject({
+            state: 'active',
+            first_on: null,
+            state_before_rhythm: 'pilot',
+        });
+        expect(document.tables['series']?.find((row) => row['id'] === gear)?.['cadence_before']).not.toBe('');
+        expect(document.tables['preferences']?.[0]?.['rhythm_series_id']).toBe(gear);
+        expect(document.tables['posts']?.map((row) => row['series_id'])).toEqual([gear]);
+        pointTo(exported);
+        const second = boot();
+        expect((await second.data('show-session', {})).bootNotice).toMatchObject({ type: 'restored' });
+        const again = await exportNow(second, 'again.json');
+        const tables = (path: string): unknown => (JSON.parse(readFileSync(path, 'utf8')) as { tables: unknown }).tables;
+        expect(tables(again)).toEqual(tables(exported));
+        expect((await second.data('show-series', {})).rhythmSeries).toEqual({ id: gear, name: 'Gear' });
     });
 
     it('B5 and T11 keep this install’s task sharing row through a restore, and an export never carries it', async () => {

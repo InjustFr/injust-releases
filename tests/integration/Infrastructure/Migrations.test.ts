@@ -12,9 +12,11 @@ import {
     PUBLISHING_SCHEMA_VERSION,
     RELEASE_SHEET_SCHEMA_VERSION,
     RHYTHM_HISTORY_SCHEMA_VERSION,
+    SERIES_SCHEMA_VERSION,
     SHOOTS_SCHEMA_VERSION,
     VIDEO_STEPS_SCHEMA_VERSION,
 } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaVersions';
+import { PERFORMANCE_SERIES_ID } from '../../../src/main/Infrastructure/Persistence/Sqlite/SeriesSeed';
 import { Snapshots } from '../../../src/main/Infrastructure/Persistence/Sqlite/Snapshots';
 import { SqliteDatabase } from '../../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase';
 import { exportFixture, loadExport } from '../../support/ExportFixtures';
@@ -132,6 +134,7 @@ describe('Migrator', () => {
             { version: 10, name: 'video steps', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 11, name: 'shoots', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 12, name: 'rhythm history', applied_at: '2026-10-08T07:00:00.000Z' },
+            { version: 13, name: 'series', applied_at: '2026-10-08T07:00:00.000Z' },
         ]);
         expect(database.get('SELECT language, appearance, backup_enabled FROM preferences WHERE id = 1')).toEqual({
             language: null,
@@ -320,9 +323,18 @@ const RHYTHM_HISTORY_DEFAULTS: Readonly<Record<string, Record<string, unknown>>>
     preferences: { post_rhythm_before: '' },
 };
 
+const seriesDefaults = (table: string, row: Record<string, unknown>): Record<string, unknown> => {
+    if (table === 'posts') {
+        const slot = typeof row['slot'] === 'string' ? row['slot'] : '';
+        return { series_id: slot.startsWith('r:') || slot.startsWith('w:') ? PERFORMANCE_SERIES_ID : null };
+    }
+    return table === 'preferences' ? { rhythm_series_id: PERFORMANCE_SERIES_ID } : {};
+};
+
 const withDefaults = (table: string, rows: readonly Record<string, unknown>[] | undefined, version: number): Record<string, unknown>[] =>
     (rows ?? []).map((row) => ({
         ...row,
+        ...(version < SERIES_SCHEMA_VERSION ? seriesDefaults(table, row) : {}),
         ...(version < RELEASE_SHEET_SCHEMA_VERSION ? RELEASE_SHEET_DEFAULTS[table] : {}),
         ...(version < VIDEO_STEPS_SCHEMA_VERSION ? VIDEO_STEPS_DEFAULTS[table] : {}),
         ...(version < SHOOTS_SCHEMA_VERSION ? SHOOTS_DEFAULTS[table] : {}),
@@ -362,6 +374,7 @@ describe('Migrator on populated databases (B6, P10)', () => {
         ['v9.json', 0],
         ['v10.json', 0],
         ['v11.json', 0],
+        ['v12.json', 0],
     ])(
         'migrates %s to the latest version: every row kept, template steps at their catalogue positions, custom steps %i places up and still after them',
         (name, shift) => {
@@ -391,9 +404,26 @@ describe('Migrator on populated databases (B6, P10)', () => {
             for (const table of kept.filter((candidate) => candidate !== 'plan_steps' && candidate !== 'preferences')) {
                 expect(after[table], table).toEqual(withDefaults(table, before[table], document.schemaVersion));
             }
-            for (const table of EXPORT_TABLES.filter((candidate) => !kept.includes(candidate))) {
+            for (const table of EXPORT_TABLES.filter((candidate) => !kept.includes(candidate) && candidate !== 'series')) {
                 expect(after[table], table).toEqual([]);
             }
+            expect(after['series']?.map((row) => ({ ...row, created_at: null, updated_at: null }))).toEqual([
+                {
+                    id: PERFORMANCE_SERIES_ID,
+                    name: 'Performance',
+                    premise: null,
+                    rules: null,
+                    kind: 'performance',
+                    features_songs: 1,
+                    state: 'active',
+                    every_days: 7,
+                    first_on: null,
+                    cadence_before: '',
+                    state_before_rhythm: null,
+                    created_at: null,
+                    updated_at: null,
+                },
+            ]);
             expect(after['preferences']).toEqual(
                 withDefaults('preferences', before['preferences'], document.schemaVersion).map((row) =>
                     document.schemaVersion < PUBLISHING_SCHEMA_VERSION ? { ...row, ...PUBLISHING_DEFAULTS } : row,

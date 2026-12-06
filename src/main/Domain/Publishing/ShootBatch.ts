@@ -23,10 +23,10 @@ export const ShootBatch = {
             .slice(0, limit);
     },
 
-    bySong(batch: readonly PlannedPost[]): ShootGroup[] {
+    bySong(batch: readonly PlannedPost[], seriesName: (seriesId: Id<'Series'>) => string | null = () => null): ShootGroup[] {
         const groups: ShootGroup[] = [];
         for (const post of batch) {
-            const title = post.songId === null ? post.title : null;
+            const title = post.songId === null ? (post.title ?? (post.seriesId === null ? null : seriesName(post.seriesId))) : null;
             const group = groups.find((candidate) => candidate.songId === post.songId && candidate.title === title);
             if (group === undefined) {
                 groups.push({ songId: post.songId, title, count: 1 });

@@ -35,6 +35,7 @@ export const TaskText = {
     BlockShootSong: 'block.shootSong',
     BlockShootFirst: 'block.shootFirst',
     BlockCut: 'block.cut',
+    BlockSeries: 'block.series',
     PluginFile: 'pluginFile',
 } as const;
 export type TaskText = (typeof TaskText)[keyof typeof TaskText];

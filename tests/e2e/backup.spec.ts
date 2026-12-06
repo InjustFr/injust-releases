@@ -34,7 +34,7 @@ test('backs up to the chosen folder, exports, and restores from the export at th
 
     const exported = join(sandbox.root, 'export');
     await answerDialogs(app, exported);
-    expect(await call(page, 'export-data', {})).toEqual({ canceled: false, file: `${exported}.json`, rows: 15 });
+    expect(await call(page, 'export-data', {})).toEqual({ canceled: false, file: `${exported}.json`, rows: 16 });
 
     await call(page, 'edit-song', {
         id: song.id,
@@ -58,7 +58,7 @@ test('backs up to the chosen folder, exports, and restores from the export at th
     try {
         const restored = await mainWindow(again);
         expect(await songTitles(restored)).toEqual(['Break Me']);
-        expect((await call(restored, 'show-session', {})).bootNotice).toMatchObject({ type: 'restored', rows: 15 });
+        expect((await call(restored, 'show-session', {})).bootNotice).toMatchObject({ type: 'restored', rows: 16 });
         expect(existsSync(join(sandbox.userData, 'restore-pending.json'))).toBe(false);
         expect(readdirSync(join(sandbox.userData, 'snapshots')).some((name) => name.startsWith('before-restore-'))).toBe(true);
     } finally {

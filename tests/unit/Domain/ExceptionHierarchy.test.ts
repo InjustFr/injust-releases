@@ -11,7 +11,7 @@ const BASES: Readonly<Record<string, readonly string[]>> = {
     Library: ['InvalidFileLink', 'InvalidLibraryRoot'],
     Preferences: ['InvalidPreferences'],
     Data: ['InvalidExport'],
-    Publishing: ['InvalidPost', 'InvalidPromotion', 'InvalidClip', 'InvalidShoot'],
+    Publishing: ['InvalidPost', 'InvalidPromotion', 'InvalidClip', 'InvalidShoot', 'InvalidSeries'],
     Tasks: ['InvalidTaskSharing'],
     Stats: ['InvalidStatsFile', 'InvalidStatMatch'],
     Credits: ['InvalidContributor', 'InvalidSongCredits'],

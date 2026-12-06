@@ -1,4 +1,4 @@
-export type ShortcutGroup = 'everywhere' | 'player' | 'rows' | 'tracklist' | 'lists' | 'footage' | 'stats' | 'sheet';
+export type ShortcutGroup = 'everywhere' | 'player' | 'rows' | 'tracklist' | 'lists' | 'footage' | 'stats' | 'series' | 'sheet';
 
 export interface Shortcut {
     keys: readonly (readonly string[])[];
@@ -92,6 +92,7 @@ export const SHORTCUTS: Readonly<Record<ShortcutGroup, readonly Shortcut[]>> = {
                 ['⌘', '⌥', '1'],
                 ['⌘', '⌥', '2'],
                 ['⌘', '⌥', '3'],
+                ['⌘', '⌥', '4'],
             ],
             label: 'stats.shortcuts.tabs',
         },
@@ -99,6 +100,7 @@ export const SHORTCUTS: Readonly<Record<ShortcutGroup, readonly Shortcut[]>> = {
         { keys: [['o']], label: 'stats.shortcuts.post' },
         { keys: [['i']], label: 'stats.shortcuts.ignore' },
     ],
+    series: [{ keys: [['n']], label: 'series.shortcuts.newSeries' }],
     sheet: [
         { keys: [['c']], label: 'sheet.shortcuts.copy' },
         { keys: [['↩']], label: 'sheet.shortcuts.edit' },
@@ -108,6 +110,7 @@ export const SHORTCUTS: Readonly<Record<ShortcutGroup, readonly Shortcut[]>> = {
 const OWN_TITLES: Partial<Record<ShortcutGroup, string>> = {
     footage: 'footage.shortcuts.group',
     stats: 'stats.shortcuts.group',
+    series: 'series.shortcuts.group',
     sheet: 'sheet.shortcuts.group',
 };
 

@@ -128,6 +128,8 @@ describe('PublishingPlanner properties (§6.9)', () => {
             songs: [fresh, old],
             promotions: new Map([fresh, old].map((song) => [song.id(), start(song)])),
             records: [],
+            series: [],
+            rhythmSeriesId: null,
             clips: [],
         });
         const rhythm = result.posts.filter((post) => post.origin === PostOrigin.Rhythm);
@@ -441,6 +443,8 @@ describe('PublishingPlanner edge cases (§7.4)', () => {
             songs,
             promotions,
             records: [],
+            series: [],
+            rhythmSeriesId: null,
             clips: [],
         });
         expect(result.posts.map((post) => post.songId)).toEqual(['01K00000000000000000000001', '01K00000000000000000000002']);
@@ -510,5 +514,190 @@ describe('PublishingPlanner edge cases (§7.4)', () => {
         });
         expect(runs[0]?.result.posts.length).toBeGreaterThan(500);
         expect(Math.min(...runs.map((run) => run.elapsed))).toBeLessThan(100);
+    });
+});
+
+describe('PublishingPlanner series (Y5–Y11)', () => {
+    const between = (posts: readonly PlannedPost[], from: string, until: string): PlannedPost[] =>
+        posts.filter((post) => !post.day.isBefore(day(from)) && !post.day.isAfter(day(until)));
+    const episodeRows = (world: World, posts: readonly PlannedPost[]): string[] =>
+        posts.map(
+            (post) =>
+                `${rows(world, [post])[0] ?? ''} ${post.seriesId === null ? '-' : world.songName(post.seriesId)}${post.episode === null ? '' : ` #${String(post.episode)}`}`,
+        );
+    const weekly = { name: 'Hour', first: '2027-07-14', everyDays: 7 };
+
+    it('Y5 an episode takes the place of the rhythm post from its day and pushes the open rhythm video later', () => {
+        const world = buildWorld({
+            series: [weekly],
+            records: [
+                { name: 'open', slot: { rhythm: '2027-07-15' }, day: '2027-07-15', song: 'NGE', kind: null, status: WorkStatus.Todo },
+            ],
+        });
+        expect(episodeRows(world, between(plan(world).posts, '2027-07-13', '2027-07-17'))).toEqual([
+            '2027-07-13 r:2027-07-13 LSFU - todo -',
+            '2027-07-14 e:Hour:2027-07-14  - todo Hour #1',
+            '2027-07-17 r:2027-07-15 NGE - todo -',
+        ]);
+    });
+
+    it('Y5 with a video every day the episode takes its own day’s rhythm post', () => {
+        const world = buildWorld({ settings: settings(1), series: [weekly] });
+        const posts = between(plan(world).posts, '2027-07-13', '2027-07-15');
+        expect(posts.map((post) => `${post.day.toString()} ${post.origin}`)).toEqual([
+            '2027-07-13 rhythm',
+            '2027-07-14 episode',
+            '2027-07-15 rhythm',
+        ]);
+    });
+
+    it('Y5 two episodes on a day, or an episode and a posting step, are all planned; only the first takes the rhythm slot', () => {
+        const world = buildWorld({
+            series: [weekly, { name: 'Gear', first: '2027-07-14', everyDays: 7 }, { name: 'Tease', first: '2027-07-23', everyDays: 28 }],
+        });
+        const posts = plan(world).posts;
+        expect(episodeRows(world, between(posts, '2027-07-14', '2027-07-17'))).toEqual([
+            '2027-07-14 e:Hour:2027-07-14  - todo Hour #1',
+            '2027-07-14 e:Gear:2027-07-14  - todo Gear #1',
+            '2027-07-17 r:2027-07-17 DM - todo -',
+        ]);
+        expect(episodeRows(world, between(posts, '2027-07-23', '2027-07-25'))).toEqual([
+            '2027-07-23 s:LS-snippet_posted LSFU teaser_snippet todo -',
+            '2027-07-23 e:Tease:2027-07-23  - todo Tease #1',
+            '2027-07-25 r:2027-07-25 DM - todo -',
+        ]);
+    });
+
+    it('Y5 on a release day the episode takes that day’s rhythm post and the week posts stay on top', () => {
+        const world = buildWorld({ settings: settings(1), series: [{ name: 'Hour', first: '2027-07-30', everyDays: 7 }] });
+        expect(between(plan(world).posts, '2027-07-30', '2027-07-30').map((post) => post.origin)).toEqual([
+            PostOrigin.Week,
+            PostOrigin.Week,
+            PostOrigin.Week,
+            PostOrigin.Episode,
+        ]);
+    });
+
+    it('Y9 Y10 an episode of a series with songs takes the rotation’s song and counts for V6; one without songs has none', () => {
+        const world = buildWorld({
+            series: [
+                { ...weekly, featuresSongs: true, kind: 'performance' },
+                { name: 'Gear', first: '2027-07-16', everyDays: 7 },
+            ],
+        });
+        const posts = plan(world).posts;
+        const featured = posts.find(
+            (post) =>
+                post.key.toString() === PostKey.episode(world.series['Hour']?.id() ?? ('' as Id<'Series'>), day('2027-07-14')).toString(),
+        );
+        expect([featured?.songId === null, featured?.kind]).toEqual([false, 'performance']);
+        const plain = posts.filter((post) => post.seriesId === world.series['Gear']?.id());
+        expect(plain.every((post) => post.songId === null && post.kind === null && post.origin === PostOrigin.Episode)).toBe(true);
+        const without = buildWorld();
+        const rhythmSongs = (candidate: World): string[] =>
+            between(plan(candidate).posts, '2027-07-13', '2027-07-21')
+                .filter((post) => post.songId !== null)
+                .map((post) => candidate.songName(post.songId));
+        expect(rhythmSongs(world)).not.toEqual(rhythmSongs(without));
+    });
+
+    it('Y5 a moved episode keeps the rhythm slot it took, so moving it adds no video, and a slot the cadence dropped leaves its open record out of the plan', () => {
+        const world = buildWorld({
+            series: [weekly],
+            records: [
+                {
+                    name: 'moved',
+                    slot: { episode: 'Hour', on: '2027-07-14' },
+                    day: '2027-07-19',
+                    moved: true,
+                    song: null,
+                    kind: null,
+                    status: WorkStatus.Todo,
+                },
+                {
+                    name: 'dropped',
+                    slot: { episode: 'Hour', on: '2027-07-20' },
+                    day: '2027-07-20',
+                    song: null,
+                    kind: null,
+                    status: WorkStatus.Todo,
+                },
+            ],
+        });
+        const result = plan(world);
+        expect(episodeRows(world, between(result.posts, '2027-07-13', '2027-07-21'))).toEqual([
+            '2027-07-13 r:2027-07-13 LSFU - todo -',
+            '2027-07-17 r:2027-07-17 DM - todo -',
+            '2027-07-19 r:2027-07-19 LSFU - todo -',
+            '2027-07-19 e:Hour:2027-07-14  - todo Hour #1',
+            '2027-07-20 e:Hour:2027-07-20  - todo Hour #2',
+            '2027-07-21 e:Hour:2027-07-21  - todo Hour #3',
+        ]);
+        expect([result.post(PostKey.parse(`e:${world.series['Hour']?.id() ?? ''}:2027-07-20`))?.outOfPlan]).toEqual([true]);
+    });
+
+    it('Y7 Y10 generated rhythm and week posts belong to the rhythm series and show its kind; records keep their stored series', () => {
+        const world = buildWorld({
+            series: [
+                { name: 'Performance', first: null, everyDays: 7, kind: 'performance', featuresSongs: true },
+                { name: 'Gear', first: null, everyDays: 7 },
+            ],
+            rhythmSeries: 'Performance',
+            records: [
+                {
+                    name: 'kept',
+                    slot: { rhythm: '2027-07-13' },
+                    day: '2027-07-13',
+                    song: 'DM',
+                    kind: null,
+                    status: WorkStatus.Done,
+                    series: 'Gear',
+                },
+                { name: 'none', slot: { rhythm: '2027-07-15' }, day: '2027-07-15', song: 'DM', kind: null, status: WorkStatus.Done },
+            ],
+        });
+        const posts = plan(world).posts;
+        const generated = posts.filter(
+            (post) => post.record === null && (post.origin === PostOrigin.Rhythm || post.origin === PostOrigin.Week),
+        );
+        expect(generated.length).toBeGreaterThan(0);
+        expect(generated.every((post) => post.seriesId === world.series['Performance']?.id() && post.kind === 'performance')).toBe(true);
+        expect(posts.filter((post) => post.origin === PostOrigin.Step).every((post) => post.seriesId === null)).toBe(true);
+        expect(episodeRows(world, between(posts, '2027-07-13', '2027-07-15'))).toEqual([
+            '2027-07-13 r:2027-07-13 DM - done Gear #1',
+            '2027-07-15 r:2027-07-15 DM - done -',
+        ]);
+    });
+
+    it('Y11 numbers the posts of a series in plan order, past ones included; a skipped one has no number', () => {
+        const world = buildWorld({
+            series: [weekly],
+            records: [
+                {
+                    name: 'skipped',
+                    slot: { episode: 'Hour', on: '2027-07-21' },
+                    day: '2027-07-21',
+                    song: null,
+                    kind: null,
+                    status: WorkStatus.Skipped,
+                },
+                {
+                    name: 'added',
+                    slot: null,
+                    day: '2027-07-22',
+                    song: null,
+                    kind: null,
+                    title: 'Bonus',
+                    status: WorkStatus.Todo,
+                    series: 'Hour',
+                },
+            ],
+        });
+        expect(
+            plan(world)
+                .posts.filter((post) => post.seriesId !== null)
+                .slice(0, 4)
+                .map((post) => `${post.day.toString()} ${String(post.episode)}`),
+        ).toEqual(['2027-07-14 1', '2027-07-21 null', '2027-07-22 2', '2027-07-28 3']);
     });
 });

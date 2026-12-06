@@ -1,0 +1,139 @@
+{
+    "tab": "Séries",
+    "newSeries": "Nouvelle série…",
+    "empty": "Pas encore de série. Une série est un format de vidéos qui revient : ses règles s’écrivent une fois, et ses épisodes arrivent à leurs jours.",
+    "lede": {
+        "rhythm": "une vidéo par jour | une vidéo tous les {n} jours",
+        "feeds": "Ton rythme, {rhythm}, alimente {series}.",
+        "feedsNone": "Ton rythme, {rhythm}, n’alimente aucune série.",
+        "change": "Changer…"
+    },
+    "every": {
+        "weekly": "Chaque {weekday}",
+        "fortnightly": "Un {weekday} sur deux",
+        "days": "Chaque jour | Tous les {n} jours"
+    },
+    "cadence": {
+        "rhythm": "Alimentée par ton rythme.",
+        "from": "{every} à partir du {day}."
+    },
+    "state": {
+        "pilot": "Pilote, {made} sur {of}",
+        "active": "Active",
+        "paused": "En pause",
+        "ended": "Terminée"
+    },
+    "next": {
+        "unshot": "Prochain : {day}, n°{n}, pas encore tourné.",
+        "shot": "Prochain : {day}, n°{n}, tourné.",
+        "cut": "Prochain : {day}, n°{n}, monté.",
+        "unshotUnnumbered": "Prochain : {day}, pas encore tourné.",
+        "shotUnnumbered": "Prochain : {day}, tourné.",
+        "cutUnnumbered": "Prochain : {day}, monté."
+    },
+    "published": "{n} publié. | {n} publiés.",
+    "ready": "Prêts d’avance : {ready} sur {of}.",
+    "pilotOut": "Le pilote est sorti : garde-la ou termine-la.",
+    "ended": "{n} terminée | {n} terminées",
+    "tag": "{name} · n°{n}",
+    "menu": {
+        "edit": "Modifier…",
+        "addEpisode": "Ajouter un épisode…",
+        "showEpisodes": "Voir les épisodes",
+        "hideEpisodes": "Masquer les épisodes",
+        "keep": "La garder…",
+        "pause": "Mettre en pause",
+        "resume": "Reprendre…",
+        "end": "Terminer…",
+        "startAgain": "Relancer…",
+        "feedRhythm": "Y verser le rythme",
+        "delete": "Supprimer…"
+    },
+    "dialog": {
+        "newTitle": "Nouvelle série",
+        "editTitle": "Modifier {name}",
+        "name": "Nom",
+        "nameHelp": "Deux à quatre mots se lisent le mieux.",
+        "premise": "Principe",
+        "premiseHelp": "Une ligne : ce qu’est un épisode.",
+        "rules": "Règles",
+        "rulesHelp": "La contrainte, la structure, la durée.",
+        "kind": "Type de vidéo",
+        "noKind": "Aucun",
+        "featuresSongs": "Avec des morceaux",
+        "featuresSongsHelp": "Chaque épisode prend le morceau suivant de la rotation, comme une vidéo du rythme.",
+        "every": "Tous les",
+        "days": "jour | jours",
+        "fewer": "Moins de jours",
+        "more": "Plus de jours",
+        "from": "À partir du",
+        "pilot": "Commencer par un pilote de {n} épisodes",
+        "rhythm": "Alimentée par ton rythme : une vidéo par jour. | Alimentée par ton rythme : une vidéo tous les {n} jours.",
+        "noCadence": "Aucun épisode n’arrive tant qu’elle est en pause ou terminée. Reprends-la pour lui donner un jour.",
+        "create": "Créer la série",
+        "save": "Enregistrer"
+    },
+    "day": {
+        "field": "Prochain épisode",
+        "keep": {
+            "title": "Garder {name}",
+            "help": "Le pilote s’arrête à son troisième épisode, et la série continue à partir de ce jour.",
+            "submit": "La garder"
+        },
+        "resume": {
+            "title": "Reprendre {name}",
+            "help": "Les épisodes reviennent à partir de ce jour.",
+            "submit": "Reprendre"
+        },
+        "startAgain": {
+            "title": "Relancer {name}",
+            "help": "Les épisodes reviennent à partir de ce jour. Les anciens gardent leur numéro.",
+            "submit": "Relancer"
+        }
+    },
+    "rhythm": {
+        "title": "Le rythme alimente…",
+        "field": "Série",
+        "help": "Ses vidéos du rythme deviennent des épisodes de cette série. La série qu’il alimentait est mise en pause.",
+        "none": "Aucune série",
+        "submit": "Choisir"
+    },
+    "episodes": {
+        "upcoming": "À venir",
+        "past": "Passés",
+        "none": "Aucun épisode dans le plan pour l’instant.",
+        "more": "Voir {n} de plus | Voir {n} de plus"
+    },
+    "toast": {
+        "created": "{name} créée.",
+        "saved": "{name} enregistrée.",
+        "paused": "{name} en pause.",
+        "ended": "{name} terminée.",
+        "kept": "{name} gardée : prochain épisode {day}.",
+        "resumed": "{name} revient le {day}.",
+        "feeds": "Ton rythme alimente {name}.",
+        "feedsNone": "Ton rythme n’alimente aucune série.",
+        "deleted": "{name} supprimée."
+    },
+    "confirm": {
+        "end": {
+            "title": "Terminer {name} ?",
+            "body": "Aucun épisode n’arrive après aujourd’hui. Ses épisodes gardent leur numéro, et tu pourras la relancer.",
+            "action": "Terminer la série"
+        },
+        "delete": {
+            "title": "Supprimer {name} ?",
+            "body": "Elle n’a aucun épisode enregistré, rien d’autre ne change.",
+            "action": "Supprimer la série"
+        }
+    },
+    "field": {
+        "label": "Série",
+        "none": "Aucune série",
+        "fixed": "Un épisode de {name}, selon sa cadence."
+    },
+    "shortcuts": {
+        "group": "Séries",
+        "newSeries": "Nouvelle série, sur l’onglet Séries"
+    }
+}

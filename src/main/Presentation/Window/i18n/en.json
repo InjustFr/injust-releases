@@ -169,7 +169,8 @@
             "noneLeft": "No clip of {song} left.",
             "shootSong": "{n} × {video}",
             "shootFirst": "The first one goes out {day}.",
-            "cut": "It goes out {day}."
+            "cut": "It goes out {day}.",
+            "series": "{series}, #{n}."
         },
         "platform": {
             "instagram": "Instagram Reels",

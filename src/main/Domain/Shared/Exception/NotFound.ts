@@ -13,6 +13,7 @@ export const NotFoundSubject = {
     Contributor: 'contributor',
     Clip: 'clip',
     Shoot: 'shoot',
+    Series: 'series',
 } as const;
 export type NotFoundSubject = (typeof NotFoundSubject)[keyof typeof NotFoundSubject];
 

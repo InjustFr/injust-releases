@@ -20,6 +20,7 @@ export const addPostChannel = (handler: AddPostHandler): Channel<'add-post'> =>
             notes: v.nullable(text(POST_NOTES_MAX)),
             status: v.optional(choice(WORK_STATUSES), WorkStatus.Todo),
             clipIds: v.optional(list(id(), POST_CLIPS_MAX), []),
+            seriesId: v.optional(v.nullable(id()), null),
         }),
         run: (input) =>
             handler.handle({
@@ -30,5 +31,6 @@ export const addPostChannel = (handler: AddPostHandler): Channel<'add-post'> =>
                 notes: input.notes,
                 status: input.status,
                 clipIds: input.clipIds.map((clipId) => idOf<'FileLink'>(clipId)),
+                seriesId: input.seriesId === null ? null : idOf<'Series'>(input.seriesId),
             }),
     });

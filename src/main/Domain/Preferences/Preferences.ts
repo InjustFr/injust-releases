@@ -1,4 +1,5 @@
 import type { Day } from '../Shared/Day';
+import type { Id } from '../Shared/Id';
 import type { Instant } from '../Shared/Instant';
 import type { Appearance } from './Appearance';
 import type { ArtistIdentity } from './ArtistIdentity';
@@ -17,6 +18,7 @@ export interface PreferencesState {
     onboardedAt: Instant | null;
     publishing: PublishingSettings;
     artist: ArtistIdentity;
+    rhythmSeriesId: Id<'Series'> | null;
 }
 
 export class Preferences {
@@ -58,6 +60,10 @@ export class Preferences {
         return this.state.artist;
     }
 
+    rhythmSeriesId(): Id<'Series'> | null {
+        return this.state.rhythmSeriesId;
+    }
+
     isOnboarded(): boolean {
         return this.state.onboardedAt !== null;
     }
@@ -92,6 +98,10 @@ export class Preferences {
 
     publishWith(settings: PublishingSettings, today: Day): void {
         this.state = { ...this.state, publishing: this.state.publishing.changedOn(today, settings) };
+    }
+
+    feedRhythm(seriesId: Id<'Series'> | null): void {
+        this.state = { ...this.state, rhythmSeriesId: seriesId };
     }
 
     nameArtist(identity: ArtistIdentity): void {

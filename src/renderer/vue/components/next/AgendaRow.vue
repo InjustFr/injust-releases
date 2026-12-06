@@ -19,6 +19,8 @@ import { useContextMenu } from '../../composables/useContextMenu';
 import { useFootageDialogs } from '../../composables/useFootageDialogs';
 import { usePublishingDialogs } from '../../composables/usePublishingDialogs';
 import { kindNameKey } from '../../publishing/kinds';
+import { postSeriesTitle } from '../../series/list';
+import PostSeriesTag from '../series/PostSeriesTag.vue';
 
 const props = defineProps<{
     row: AgendaRowModel;
@@ -47,7 +49,7 @@ const isTicked = (item: AgendaItemView): boolean => props.ticked.has(itemKey(ite
 const statusOf = (item: AgendaItemView): WorkStatus =>
     isTicked(item) ? 'done' : item.kind === 'step' ? item.status : item.kind === 'post' ? item.post.status : item.stageStatus;
 const overdueOf = (item: AgendaItemView): boolean => item.kind !== 'post' && item.overdue && !isTicked(item);
-const postTitle = (item: PostItem): string => item.post.title ?? t(kindNameKey(item.post.kind));
+const postTitle = (item: PostItem): string => item.post.title ?? postSeriesTitle(item.post) ?? t(kindNameKey(item.post.kind));
 const postInk = (item: PostItem): Ink =>
     item.post.song === null ? { ink: 0, final: false } : (props.inks.get(item.post.song.id) ?? { ink: 0, final: false });
 const postLink = (item: PostItem) => ({ path: '/publishing', hash: `#post-${encodeURIComponent(item.post.key)}` });
@@ -343,13 +345,17 @@ const automatic = computed(() => (props.row.kind === 'step' ? automaticNote(prop
                     <RouterLink class="agenda-row__title" :to="{ ...postLink(row.item), query: { edit: '1' } }">{{
                         postTitle(row.item)
                     }}</RouterLink>
-                    <span v-if="row.item.post.song !== null" class="agenda-row__sub">
+                    <span v-if="row.item.post.song !== null || row.item.post.series !== null" class="agenda-row__sub">
                         <span class="agenda-row__release">
-                            <RouterLink class="agenda-row__song agenda-row__song--meta" :to="`/songs/${row.item.post.song.id}`">
-                                <InkedTitle :ink="postInk(row.item).ink" :final="postInk(row.item).final">{{
-                                    row.item.post.song.title
-                                }}</InkedTitle></RouterLink
-                            >{{ row.item.post.moment === null ? '' : `, ${t(`publishing.moment.${row.item.post.moment}`)}` }}
+                            <template v-if="row.item.post.song !== null"
+                                ><RouterLink class="agenda-row__song agenda-row__song--meta" :to="`/songs/${row.item.post.song.id}`">
+                                    <InkedTitle :ink="postInk(row.item).ink" :final="postInk(row.item).final">{{
+                                        row.item.post.song.title
+                                    }}</InkedTitle></RouterLink
+                                >{{ row.item.post.moment === null ? '' : `, ${t(`publishing.moment.${row.item.post.moment}`)}` }}</template
+                            ><template v-if="row.item.post.series !== null"
+                                >{{ row.item.post.song === null ? '' : ' · ' }}<PostSeriesTag :series="row.item.post.series"
+                            /></template>
                         </span>
                     </span>
                     <PostClipLine :post="row.item.post" />

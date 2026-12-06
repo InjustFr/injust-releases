@@ -13,6 +13,7 @@ export interface PreferencesRow {
     post_platforms: string;
     shoot_batch: number;
     post_rhythm_before: string;
+    rhythm_series_id: string | null;
     artist_name: string | null;
     label_name: string | null;
 }
@@ -39,6 +40,23 @@ export interface PostRow {
     shot_at: string | null;
     cut_at: string | null;
     shoot_id: string | null;
+    series_id: string | null;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface SeriesRow {
+    id: string;
+    name: string;
+    premise: string | null;
+    rules: string | null;
+    kind: string | null;
+    features_songs: number;
+    state: string;
+    every_days: number;
+    first_on: string | null;
+    cadence_before: string;
+    state_before_rhythm: string | null;
     created_at: string;
     updated_at: string;
 }

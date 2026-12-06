@@ -2,6 +2,7 @@ import type { PublishingView } from '../../../../contract/views';
 import type { ClipRepository } from '../../../Domain/Publishing/ClipRepository';
 import { Post } from '../../../Domain/Publishing/Post';
 import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
+import type { SeriesRepository } from '../../../Domain/Publishing/SeriesRepository';
 import type { SongRepository } from '../../../Domain/Studio/SongRepository';
 import { newId } from '../../../Domain/Shared/Id';
 import { CatalogIndex } from '../../Catalog/CatalogIndex';
@@ -22,6 +23,7 @@ export class AddPostHandler {
         private readonly show: ShowPublishingHandler,
         private readonly reader: CatalogReader,
         private readonly clips: ClipRepository,
+        private readonly series: SeriesRepository,
     ) {}
 
     handle(command: AddPost): PublishingView {
@@ -30,6 +32,9 @@ export class AddPostHandler {
         this.transaction.run(() => {
             if (command.songId !== null) {
                 this.songs.get(command.songId);
+            }
+            if (command.seriesId !== null) {
+                this.series.get(command.seriesId);
             }
             const post = Post.added(newId<'Post'>(), command.day, command, command.status, today, now);
             this.posts.add(post);

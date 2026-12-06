@@ -1,0 +1,139 @@
+{
+    "tab": "Series",
+    "newSeries": "New series…",
+    "empty": "No series yet. A series is a recurring format of videos: its rules are written once, and its episodes come on their own days.",
+    "lede": {
+        "rhythm": "a video every day | a video every {n} days",
+        "feeds": "Your rhythm, {rhythm}, feeds {series}.",
+        "feedsNone": "Your rhythm, {rhythm}, feeds no series.",
+        "change": "Change…"
+    },
+    "every": {
+        "weekly": "Every {weekday}",
+        "fortnightly": "Every other {weekday}",
+        "days": "Every day | Every {n} days"
+    },
+    "cadence": {
+        "rhythm": "Fed by your rhythm.",
+        "from": "{every} from {day}."
+    },
+    "state": {
+        "pilot": "Pilot, {made} of {of}",
+        "active": "Active",
+        "paused": "Paused",
+        "ended": "Ended"
+    },
+    "next": {
+        "unshot": "Next: {day}, #{n}, not shot yet.",
+        "shot": "Next: {day}, #{n}, shot.",
+        "cut": "Next: {day}, #{n}, cut.",
+        "unshotUnnumbered": "Next: {day}, not shot yet.",
+        "shotUnnumbered": "Next: {day}, shot.",
+        "cutUnnumbered": "Next: {day}, cut."
+    },
+    "published": "{n} published. | {n} published.",
+    "ready": "{ready} ready of {of}.",
+    "pilotOut": "The pilot is out: keep it or end it.",
+    "ended": "{n} ended | {n} ended",
+    "tag": "{name} · #{n}",
+    "menu": {
+        "edit": "Edit…",
+        "addEpisode": "Add an episode…",
+        "showEpisodes": "Show episodes",
+        "hideEpisodes": "Hide episodes",
+        "keep": "Keep it…",
+        "pause": "Pause",
+        "resume": "Resume…",
+        "end": "End…",
+        "startAgain": "Start again…",
+        "feedRhythm": "Feed the rhythm with it",
+        "delete": "Delete…"
+    },
+    "dialog": {
+        "newTitle": "New series",
+        "editTitle": "Edit {name}",
+        "name": "Name",
+        "nameHelp": "Two to four words read best.",
+        "premise": "Premise",
+        "premiseHelp": "One line: what an episode is.",
+        "rules": "Rules",
+        "rulesHelp": "The constraint, the structure, the length.",
+        "kind": "Kind of video",
+        "noKind": "None",
+        "featuresSongs": "Features songs",
+        "featuresSongsHelp": "Each episode takes the next song of the rotation, like a rhythm video.",
+        "every": "Every",
+        "days": "day | days",
+        "fewer": "Fewer days",
+        "more": "More days",
+        "from": "From",
+        "pilot": "Start with a pilot of {n} episodes",
+        "rhythm": "Fed by your rhythm: a video every day. | Fed by your rhythm: a video every {n} days.",
+        "noCadence": "No episodes come while it is paused or ended. Resume it to give it a day.",
+        "create": "Create series",
+        "save": "Save"
+    },
+    "day": {
+        "field": "Next episode",
+        "keep": {
+            "title": "Keep {name}",
+            "help": "The pilot ends on its third episode, and the series goes on from this day.",
+            "submit": "Keep it"
+        },
+        "resume": {
+            "title": "Resume {name}",
+            "help": "Episodes come again from this day.",
+            "submit": "Resume"
+        },
+        "startAgain": {
+            "title": "Start {name} again",
+            "help": "Episodes come again from this day. Its past episodes keep their numbers.",
+            "submit": "Start again"
+        }
+    },
+    "rhythm": {
+        "title": "The rhythm feeds…",
+        "field": "Series",
+        "help": "Its rhythm videos become episodes of this series. The series it fed is paused.",
+        "none": "No series",
+        "submit": "Choose"
+    },
+    "episodes": {
+        "upcoming": "Upcoming",
+        "past": "Past",
+        "none": "No episodes in the plan yet.",
+        "more": "Show {n} more | Show {n} more"
+    },
+    "toast": {
+        "created": "{name} created.",
+        "saved": "{name} saved.",
+        "paused": "{name} paused.",
+        "ended": "{name} ended.",
+        "kept": "{name} kept: next episode {day}.",
+        "resumed": "{name} comes back on {day}.",
+        "feeds": "Your rhythm feeds {name}.",
+        "feedsNone": "Your rhythm feeds no series.",
+        "deleted": "{name} deleted."
+    },
+    "confirm": {
+        "end": {
+            "title": "End {name}?",
+            "body": "No episode comes after today. Its episodes keep their numbers, and you can start it again later.",
+            "action": "End series"
+        },
+        "delete": {
+            "title": "Delete {name}?",
+            "body": "It has no episodes on record, so nothing else changes.",
+            "action": "Delete series"
+        }
+    },
+    "field": {
+        "label": "Series",
+        "none": "No series",
+        "fixed": "An episode of {name}, from its cadence."
+    },
+    "shortcuts": {
+        "group": "Series",
+        "newSeries": "New series, on the Series tab"
+    }
+}

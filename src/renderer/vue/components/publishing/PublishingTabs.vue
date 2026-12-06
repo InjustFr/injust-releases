@@ -19,6 +19,7 @@ const { t } = useI18n();
                 <span>{{ t('stats.tab') }}</span>
                 <span v-if="toMatch > 0" class="publishing-tabs__count tnum">{{ t('stats.tabCount', { n: toMatch }) }}</span>
             </TabsTrigger>
+            <TabsTrigger value="series" class="publishing-tabs__tab">{{ t('series.tab') }}</TabsTrigger>
             <TabsIndicator class="visually-hidden" />
         </TabsList>
     </div>

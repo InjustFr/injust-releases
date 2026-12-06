@@ -12,6 +12,7 @@ import type { ClipRepository } from '../../../Domain/Publishing/ClipRepository';
 import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
 import type { ShootRepository } from '../../../Domain/Publishing/ShootRepository';
 import type { SongPromotionRepository } from '../../../Domain/Publishing/SongPromotionRepository';
+import type { SeriesRepository } from '../../../Domain/Publishing/SeriesRepository';
 import type { SongRepository } from '../../../Domain/Studio/SongRepository';
 
 export class SqliteCatalogReader implements CatalogReader {
@@ -29,6 +30,7 @@ export class SqliteCatalogReader implements CatalogReader {
         private readonly credits: SongCreditsRepository,
         private readonly clips: ClipRepository,
         private readonly shoots: ShootRepository,
+        private readonly series: SeriesRepository,
     ) {}
 
     snapshot(): CatalogSnapshot {
@@ -48,6 +50,8 @@ export class SqliteCatalogReader implements CatalogReader {
             contributors: this.contributors.all(),
             credits: this.credits.all(),
             artist: preferences.artist(),
+            series: this.series.all(),
+            rhythmSeriesId: preferences.rhythmSeriesId(),
         };
     }
 }

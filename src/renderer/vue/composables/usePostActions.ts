@@ -17,12 +17,14 @@ import { useConfirm } from './useConfirm';
 import { useDayFormat } from './useDayFormat';
 import { useToast } from './useToast';
 import { kindNameKey } from '../publishing/kinds';
+import { postSeriesTitle } from '../series/list';
 
 export interface PostEdit {
     songId: string | null;
     kind: PostView['kind'];
     title: string | null;
     notes: string | null;
+    seriesId?: string | null;
 }
 
 export function usePostActions() {
@@ -32,7 +34,8 @@ export function usePostActions() {
     const format = useDayFormat();
     const { t } = useI18n();
 
-    const kindName = (post: Pick<PostView, 'kind' | 'title'>): string => post.title ?? t(kindNameKey(post.kind));
+    const kindName = (post: Pick<PostView, 'kind' | 'title'> & Partial<Pick<PostView, 'song' | 'series'>>): string =>
+        post.title ?? postSeriesTitle(post) ?? t(kindNameKey(post.kind));
     const fail = (error: unknown): void => {
         toast.failure(error, t('common.unexpected'));
     };
@@ -134,9 +137,11 @@ export function usePostActions() {
 
     async function add(before: readonly PostView[], day: DayString, edit: PostEdit): Promise<void> {
         const after = await api.change('add-post', { day, ...edit });
-        const key = addedKey(before, [...after.missed, ...after.posts]);
+        const posts = [...after.missed, ...after.posts];
+        const key = addedKey(before, posts);
+        const added = posts.find((post) => post.key === key);
         toast.success(
-            t('publishing.toast.added', { kind: kindName(edit), day: format.value.dayYear(day) }),
+            t('publishing.toast.added', { kind: kindName(added ?? edit), day: format.value.dayYear(day) }),
             undoAction(key === null ? null : undoAdd(key)),
         );
     }

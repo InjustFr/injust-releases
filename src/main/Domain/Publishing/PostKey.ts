@@ -5,6 +5,7 @@ import { PostOrigin } from './PostOrigin';
 const RHYTHM = /^r:(\d{4}-\d{2}-\d{2})$/;
 const WEEK = /^w:([0-9A-HJKMNP-TV-Z]{26}):(-1|0|1):([0-2])$/;
 const STEP = /^s:([0-9A-HJKMNP-TV-Z]{26})$/;
+const EPISODE = /^e:([0-9A-HJKMNP-TV-Z]{26}):(\d{4}-\d{2}-\d{2})$/;
 
 export type WeekOffset = -1 | 0 | 1;
 
@@ -29,6 +30,10 @@ export class PostKey {
         return new PostKey(PostOrigin.Step, `s:${stepId}`);
     }
 
+    static episode(seriesId: Id<'Series'>, day: Day): PostKey {
+        return new PostKey(PostOrigin.Episode, `e:${seriesId}:${day.toString()}`);
+    }
+
     static added(postId: Id<'Post'>): PostKey {
         return new PostKey(PostOrigin.Added, postId);
     }
@@ -46,6 +51,10 @@ export class PostKey {
         if (step !== null && isId(step[1] ?? '')) {
             return new PostKey(PostOrigin.Step, raw);
         }
+        const episode = EPISODE.exec(raw);
+        if (episode !== null && isId(episode[1] ?? '')) {
+            return PostKey.episode(episode[1] as Id<'Series'>, Day.of(episode[2] ?? ''));
+        }
         if (isId(raw)) {
             return new PostKey(PostOrigin.Added, raw);
         }
@@ -60,8 +69,16 @@ export class PostKey {
         return this.origin === PostOrigin.Step ? (this.raw.slice(2) as Id<'PlanStep'>) : null;
     }
 
+    seriesId(): Id<'Series'> | null {
+        return this.origin === PostOrigin.Episode ? (this.raw.split(':')[1] as Id<'Series'>) : null;
+    }
+
     isSlot(): boolean {
-        return this.origin === PostOrigin.Rhythm || this.origin === PostOrigin.Week;
+        return this.origin === PostOrigin.Rhythm || this.origin === PostOrigin.Week || this.origin === PostOrigin.Episode;
+    }
+
+    isEpisode(): boolean {
+        return this.origin === PostOrigin.Episode;
     }
 
     isStep(): boolean {

@@ -23,6 +23,7 @@ export const editPostChannel = (handler: EditPostHandler): Channel<'edit-post'> 
             day: v.optional(day()),
             status: v.optional(choice(WORK_STATUSES)),
             progress: v.optional(choice(VIDEO_PROGRESSES)),
+            seriesId: v.optional(v.nullable(id())),
         }),
         run: (input) =>
             handler.handle({
@@ -34,5 +35,6 @@ export const editPostChannel = (handler: EditPostHandler): Channel<'edit-post'> 
                 day: input.day === undefined ? null : DayParameter.of(input.day),
                 status: input.status ?? null,
                 progress: input.progress ?? null,
+                ...(input.seriesId === undefined ? {} : { seriesId: input.seriesId === null ? null : idOf<'Series'>(input.seriesId) }),
             }),
     });

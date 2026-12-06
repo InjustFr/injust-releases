@@ -216,7 +216,7 @@ export class ResultsViews {
                 return post.release?.id() === release.id();
             }
             return (
-                post.origin === PostOrigin.Rhythm &&
+                (post.origin === PostOrigin.Rhythm || post.origin === PostOrigin.Episode) &&
                 releaseOn !== null &&
                 post.songId !== null &&
                 songs.has(post.songId) &&

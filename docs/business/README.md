@@ -31,6 +31,7 @@ Injust Release plans Louis's albums, EPs and singles from the first idea to the 
 | Stock (clips left per song), catalogue day | `FootageStock`, `PlannedPost.stockLeft` | [publishing.md](publishing.md) |
 | Import clips from a folder, video header | `ClipFolderScanner`, `ImportClipsHandler`, `VideoHeaders`, `NodeVideoHeaders` | [publishing.md](publishing.md) |
 | Posting step (a step that is also a post) | `StepPosts`, `PlanStepView.video` | [plan.md](plan.md) |
+| Series, episode, cadence, pilot, rhythm series, ready ahead, Series tab | `Domain/Publishing/Series`, `SeriesCadence`, `SeriesSlots`, `Episodes`, `SeriesViews`, `SeriesTab` | [series.md](series.md) |
 | Publishing settings (every N days, release-week counts, platforms) | `PublishingSettings`, `PostPlatforms` | [preferences.md](preferences.md) |
 | File link, kind, missing, relink | `Domain/Library/FileLink`, `FileKindPolicy`, `CachedFileProbe` | [files.md](files.md) |
 | Files on a song page, attach, drops | `SongFiles`, `src/renderer/vue/songs/files.ts`, `files/kinds.ts`, `useDropTarget` | [files.md](files.md) |

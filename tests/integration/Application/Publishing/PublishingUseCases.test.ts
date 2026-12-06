@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { PostView, PublishingView } from '../../../../src/contract/views';
+import { PERFORMANCE_SERIES_ID } from '../../../../src/main/Infrastructure/Persistence/Sqlite/SeriesSeed';
 import { Studio } from '../../../support/Studio';
 import { TestKernel } from '../../../support/TestKernel';
 
@@ -56,7 +57,7 @@ describe('Publishing use cases', () => {
             expect([today.origin, today.song?.title, today.kind, today.status, today.recorded, today.deletable, today.resettable]).toEqual([
                 'rhythm',
                 'Darkest Memories',
-                null,
+                'performance',
                 'todo',
                 false,
                 false,
@@ -134,9 +135,16 @@ describe('Publishing use cases', () => {
     describe('set-post-status (V8)', () => {
         it('records a generated post with its planned day, song and kind, and changes it in place', async () => {
             const done = await app.data('set-post-status', { key: 'r:2027-07-01', status: 'done' });
-            expect(post(done, 'r:2027-07-01')).toMatchObject({ status: 'done', recorded: true, song: { id: dm }, kind: null });
-            expect(app.kernel.database.all('SELECT slot, day, song_id, kind, status FROM posts')).toEqual([
-                { slot: 'r:2027-07-01', day: '2027-07-01', song_id: dm, kind: null, status: 'done' },
+            expect(post(done, 'r:2027-07-01')).toMatchObject({ status: 'done', recorded: true, song: { id: dm }, kind: 'performance' });
+            expect(app.kernel.database.all('SELECT slot, day, song_id, kind, status, series_id FROM posts')).toEqual([
+                {
+                    slot: 'r:2027-07-01',
+                    day: '2027-07-01',
+                    song_id: dm,
+                    kind: 'performance',
+                    status: 'done',
+                    series_id: PERFORMANCE_SERIES_ID,
+                },
             ]);
             const reopened = await app.data('set-post-status', { key: 'r:2027-07-01', status: 'todo' });
             expect(post(reopened, 'r:2027-07-01')).toMatchObject({ status: 'todo', completedAt: null, resettable: true });
@@ -176,7 +184,7 @@ describe('Publishing use cases', () => {
             expect([keys.length, keys[0], shoot?.day]).toEqual([20, 'r:2027-07-01', '2027-07-01']);
             expect(shoot?.videos.reduce((sum, video) => sum + video.count, 0)).toBe(20);
             const shot = await app.data('set-video-progress', { keys, progress: 'shot' });
-            expect(post(shot, 'r:2027-07-01')).toMatchObject({ progress: 'shot', recorded: true, song: { id: dm }, kind: null });
+            expect(post(shot, 'r:2027-07-01')).toMatchObject({ progress: 'shot', recorded: true, song: { id: dm }, kind: 'performance' });
             expect(shot.nextShoot?.keys.some((key) => keys.includes(key))).toBe(false);
             expect(
                 app.kernel.database.all('SELECT count(DISTINCT shot_at) AS at, count(*) AS n FROM posts WHERE shot_at IS NOT NULL'),
@@ -297,9 +305,16 @@ describe('Publishing use cases', () => {
                 resettable: true,
                 deletable: false,
             });
-            expect(await app.invoke('edit-post', { key: 'r:2027-07-03', songId: null, kind: 'blooper', title: null, notes: null })).toEqual(
-                failure('post.empty'),
-            );
+            expect(
+                await app.invoke('edit-post', {
+                    key: 'r:2027-07-03',
+                    songId: null,
+                    kind: 'blooper',
+                    title: null,
+                    notes: null,
+                    seriesId: null,
+                }),
+            ).toEqual(failure('post.empty'));
             const reset = await app.data('reset-post', { key: 'r:2027-07-03' });
             expect(post(reset, 'r:2027-07-03')).toMatchObject({ song: { id: dm }, recorded: false });
         });

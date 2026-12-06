@@ -29,6 +29,9 @@ export class EditPostHandler {
             if (command.songId !== null) {
                 index.song(command.songId);
             }
+            if (command.seriesId !== undefined && command.seriesId !== null) {
+                index.oneSeries(command.seriesId);
+            }
             const resolved = PostRecords.resolve(command.key, index.publishing(today), this.posts);
             const stepId = command.key.stepId();
             if (stepId !== null) {
@@ -59,11 +62,22 @@ export class EditPostHandler {
             { text: { title: command.title, notes: command.notes }, day: command.day, status: command.status },
             now,
         );
-        if (resolved.record === null && planned?.songId === command.songId && planned.kind === command.kind) {
+        if (
+            resolved.record === null &&
+            planned?.songId === command.songId &&
+            planned.kind === command.kind &&
+            (command.seriesId === undefined || command.seriesId === planned.seriesId)
+        ) {
             return;
         }
         const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
-        const video = { songId: command.songId, kind: command.kind, title: command.songId === null ? command.title : null, notes: null };
+        const video = {
+            songId: command.songId,
+            kind: command.kind,
+            title: command.songId === null ? command.title : null,
+            notes: null,
+            ...(command.seriesId === undefined ? {} : { seriesId: command.seriesId }),
+        };
         const edited = post.edited(video, now);
         const restored = command.progress === null ? edited : edited.withProgress(command.progress, now);
         PostRecords.store(this.posts, PostRecords.settled(restored, resolved.slotDay), isNew);

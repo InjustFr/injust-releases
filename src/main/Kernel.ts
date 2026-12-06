@@ -35,11 +35,26 @@ import { PickClipHandler } from './Application/Publishing/PickClip/PickClipHandl
 import { PreviewClipImportHandler } from './Application/Publishing/PreviewClipImport/PreviewClipImportHandler';
 import { SetPostClipsHandler } from './Application/Publishing/SetPostClips/SetPostClipsHandler';
 import { ShowFootageHandler } from './Application/Publishing/ShowFootage/ShowFootageHandler';
+import { ShowSeriesHandler } from './Application/Publishing/ShowSeries/ShowSeriesHandler';
+import { ShowSeriesEpisodesHandler } from './Application/Publishing/ShowSeriesEpisodes/ShowSeriesEpisodesHandler';
+import { CreateSeriesHandler } from './Application/Publishing/CreateSeries/CreateSeriesHandler';
+import { EditSeriesHandler } from './Application/Publishing/EditSeries/EditSeriesHandler';
+import { SetSeriesStateHandler } from './Application/Publishing/SetSeriesState/SetSeriesStateHandler';
+import { DeleteSeriesHandler } from './Application/Publishing/DeleteSeries/DeleteSeriesHandler';
+import { ChooseRhythmSeriesHandler } from './Application/Publishing/ChooseRhythmSeries/ChooseRhythmSeriesHandler';
+import { showSeriesChannel } from './Presentation/Ipc/Publishing/ShowSeriesChannel';
+import { showSeriesEpisodesChannel } from './Presentation/Ipc/Publishing/ShowSeriesEpisodesChannel';
+import { createSeriesChannel } from './Presentation/Ipc/Publishing/CreateSeriesChannel';
+import { editSeriesChannel } from './Presentation/Ipc/Publishing/EditSeriesChannel';
+import { setSeriesStateChannel } from './Presentation/Ipc/Publishing/SetSeriesStateChannel';
+import { deleteSeriesChannel } from './Presentation/Ipc/Publishing/DeleteSeriesChannel';
+import { chooseRhythmSeriesChannel } from './Presentation/Ipc/Publishing/ChooseRhythmSeriesChannel';
 import { TagClipsHandler } from './Application/Publishing/TagClips/TagClipsHandler';
 import { UndoClipImportHandler } from './Application/Publishing/UndoClipImport/UndoClipImportHandler';
 import { UnpickClipHandler } from './Application/Publishing/UnpickClip/UnpickClipHandler';
 import { CachedVideoHeaders } from './Application/Library/CachedVideoHeaders';
 import { NodeVideoHeaders } from './Infrastructure/Files/NodeVideoHeaders';
+import { SqliteSeriesRepository } from './Infrastructure/Persistence/Sqlite/SqliteSeriesRepository';
 import { SqliteShootRepository } from './Infrastructure/Persistence/Sqlite/SqliteShootRepository';
 import { SqliteClipRepository } from './Infrastructure/Persistence/Sqlite/SqliteClipRepository';
 import { importClipsChannel } from './Presentation/Ipc/Publishing/ImportClipsChannel';
@@ -455,6 +470,13 @@ export interface KernelHandlers {
     unpickClip: UnpickClipHandler;
     setPostClips: SetPostClipsHandler;
     markClipsUsed: MarkClipsUsedHandler;
+    showSeries: ShowSeriesHandler;
+    showSeriesEpisodes: ShowSeriesEpisodesHandler;
+    createSeries: CreateSeriesHandler;
+    editSeries: EditSeriesHandler;
+    setSeriesState: SetSeriesStateHandler;
+    deleteSeries: DeleteSeriesHandler;
+    chooseRhythmSeries: ChooseRhythmSeriesHandler;
 }
 
 export class Kernel {
@@ -513,6 +535,7 @@ export class Kernel {
         const credits = new SqliteSongCreditsRepository(database);
         const clips = new SqliteClipRepository(database);
         const shoots = new SqliteShootRepository(database);
+        const seriesRepository = new SqliteSeriesRepository(database);
         const catalog = new SqliteCatalogReader(
             releases,
             songs,
@@ -527,8 +550,10 @@ export class Kernel {
             credits,
             clips,
             shoots,
+            seriesRepository,
         );
         const showPublishing = new ShowPublishingHandler(catalog, today);
+        const showSeries = new ShowSeriesHandler(catalog, today);
         const fileSystem = new NodeFileSystem();
         const probe = new CachedFileProbe(fileSystem, config.clock);
         const reader = new LinkReader(probe, config.urlSchemes, config.home);
@@ -714,7 +739,7 @@ export class Kernel {
             editPost: new EditPostHandler(catalog, posts, transaction, today, showPublishing, stepVideos),
             movePost: new MovePostHandler(catalog, posts, transaction, today, showPublishing, stepVideos),
             swapPosts: new SwapPostsHandler(catalog, posts, transaction, today, showPublishing, stepVideos),
-            addPost: new AddPostHandler(songs, posts, transaction, today, showPublishing, catalog, clips),
+            addPost: new AddPostHandler(songs, posts, transaction, today, showPublishing, catalog, clips, seriesRepository),
             deletePost: new DeletePostHandler(catalog, posts, transaction, today, showPublishing, clips),
             resetPost: new ResetPostHandler(posts, transaction, showPublishing),
             configurePublishing: new ConfigurePublishingHandler(preferences, transaction, showSettings, today),
@@ -751,6 +776,13 @@ export class Kernel {
             unpickClip: new UnpickClipHandler(catalog, clips, transaction, today, showFootage),
             setPostClips: new SetPostClipsHandler(catalog, clips, transaction, today, showFootage),
             markClipsUsed: new MarkClipsUsedHandler(catalog, clips, transaction, today, showFootage),
+            showSeries,
+            showSeriesEpisodes: new ShowSeriesEpisodesHandler(catalog, today),
+            createSeries: new CreateSeriesHandler(seriesRepository, transaction, today, showSeries),
+            editSeries: new EditSeriesHandler(seriesRepository, preferences, posts, transaction, today, showSeries),
+            setSeriesState: new SetSeriesStateHandler(seriesRepository, preferences, posts, transaction, today, showSeries),
+            deleteSeries: new DeleteSeriesHandler(seriesRepository, preferences, posts, transaction, showSeries, clips),
+            chooseRhythmSeries: new ChooseRhythmSeriesHandler(seriesRepository, preferences, posts, transaction, today, showSeries),
         };
 
         const channels: AnyChannel[] = [
@@ -875,6 +907,13 @@ export class Kernel {
             unpickClipChannel(handlers.unpickClip),
             setPostClipsChannel(handlers.setPostClips),
             markClipsUsedChannel(handlers.markClipsUsed),
+            showSeriesChannel(handlers.showSeries),
+            showSeriesEpisodesChannel(handlers.showSeriesEpisodes),
+            createSeriesChannel(handlers.createSeries),
+            editSeriesChannel(handlers.editSeries),
+            setSeriesStateChannel(handlers.setSeriesState),
+            deleteSeriesChannel(handlers.deleteSeries),
+            chooseRhythmSeriesChannel(handlers.chooseRhythmSeries),
         ];
 
         const windowState = new JsonWindowStateStore(join(config.userDataDir, 'window-state.json'));

@@ -11,4 +11,5 @@ export interface AddPost {
     readonly notes: string | null;
     readonly status: WorkStatus;
     readonly clipIds: readonly Id<'FileLink'>[];
+    readonly seriesId: Id<'Series'> | null;
 }

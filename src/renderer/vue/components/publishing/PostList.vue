@@ -8,6 +8,7 @@ import { sentenceCase } from '../../dates/days';
 import { entryKey, postGroups, visiblePosts, type PostWeek } from '../../publishing/groups';
 import type { Ink } from '../../songs/ink';
 import { useDayFormat } from '../../composables/useDayFormat';
+import { movePostFocus } from '../../publishing/postFocus';
 
 const props = defineProps<{
     view: PublishingView;
@@ -65,24 +66,6 @@ const empty = computed(
         0,
 );
 
-function moveFocus(event: KeyboardEvent): void {
-    const target = event.target;
-    if (
-        !(target instanceof HTMLElement) ||
-        !target.hasAttribute('data-post-row') ||
-        (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')
-    ) {
-        return;
-    }
-    const container = event.currentTarget instanceof HTMLElement ? event.currentTarget : null;
-    const all = [...(container?.querySelectorAll<HTMLElement>('[data-post-row]') ?? [])];
-    const next = all[all.indexOf(target) + (event.key === 'ArrowDown' ? 1 : -1)];
-    if (next !== undefined) {
-        event.preventDefault();
-        next.focus();
-    }
-}
-
 function focused(key: string): void {
     active.value = key;
 }
@@ -107,7 +90,7 @@ defineExpose({ reveal });
 </script>
 
 <template>
-    <div class="post-list" @keydown="moveFocus">
+    <div class="post-list" @keydown="movePostFocus">
         <p v-if="empty" class="post-list__nothing">{{ nothingBefore ?? t('publishing.nothingPlanned') }}</p>
         <template v-else>
             <div v-if="missedCount > 0" class="post-list__missed">

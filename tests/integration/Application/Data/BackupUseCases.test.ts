@@ -107,6 +107,7 @@ describe('Backups, export and restore', () => {
                 'tracks',
                 'plan_steps',
                 'shoots',
+                'series',
                 'file_links',
                 'promotion_marks',
                 'posts',
@@ -234,7 +235,7 @@ describe('Backups, export and restore', () => {
             const report = await app.data('export-data', {});
 
             expect(app.native.dialogs.saved).toEqual([{ purpose: 'export-data', defaultName: 'injust-releases-export-2026-10-08.json' }]);
-            expect(report).toEqual({ canceled: false, file: `${target}.json`, rows: 15 });
+            expect(report).toEqual({ canceled: false, file: `${target}.json`, rows: 16 });
             expect(read(`${target}.json`).tables['songs']).toHaveLength(1);
             expect(readdirSync(app.dir.join('Exports'))).toEqual(['my data.json']);
             expect(await app.data('export-data', {})).toEqual({ canceled: true });

@@ -403,7 +403,7 @@ describe('Footage use cases (J1–J12)', () => {
             const first = await post('r:2027-08-24');
             expect([first.song?.title, first.kind, first.stockLeft, first.clipNote, first.clips]).toEqual([
                 'She Needs Help',
-                null,
+                'performance',
                 2,
                 'pick',
                 [],
@@ -421,7 +421,7 @@ describe('Footage use cases (J1–J12)', () => {
             let view = await app.data('pick-clip', { linkId: take1, postKey: 'r:2027-08-24' });
             expect(clip(view, 'snh_gtr_take1.mov')).toMatchObject({
                 state: 'picked',
-                pickedFor: { key: 'r:2027-08-24', day: '2027-08-24', kind: null, song: { id: snh }, status: 'todo' },
+                pickedFor: { key: 'r:2027-08-24', day: '2027-08-24', kind: 'performance', song: { id: snh }, status: 'todo' },
             });
             const picked = await post('r:2027-08-24');
             expect([picked.clips, picked.stockLeft, picked.clipNote, picked.progress]).toEqual([

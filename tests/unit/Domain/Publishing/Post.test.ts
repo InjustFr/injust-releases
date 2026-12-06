@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EmptyPost } from '../../../../src/main/Domain/Publishing/Exception/EmptyPost';
+import { EpisodeSeriesFixed } from '../../../../src/main/Domain/Publishing/Exception/EpisodeSeriesFixed';
 import { PostDayOutOfRange } from '../../../../src/main/Domain/Publishing/Exception/PostDayOutOfRange';
 import { Post } from '../../../../src/main/Domain/Publishing/Post';
 import { PostKey } from '../../../../src/main/Domain/Publishing/PostKey';
@@ -145,5 +146,41 @@ describe('Post (V8)', () => {
                 NOW,
             ),
         ).toThrow(EmptyPost);
+    });
+});
+
+describe('Post in a series (Y7, Y9)', () => {
+    const SERIES = '01J9ZQ3W4X5Y6Z7A8B9C0D0050' as Id<'Series'>;
+    const OTHER_SERIES = '01J9ZQ3W4X5Y6Z7A8B9C0D0051' as Id<'Series'>;
+
+    it('a post with neither song nor title is kept when it belongs to a series', () => {
+        const post = Post.added(
+            id(7),
+            TODAY,
+            { songId: null, kind: null, title: null, notes: null, seriesId: SERIES },
+            WorkStatus.Todo,
+            TODAY,
+            NOW,
+        );
+        expect([post.seriesId(), post.songId(), post.title()]).toEqual([SERIES, null, null]);
+        expect(() => post.edited({ songId: null, kind: null, title: null, notes: null, seriesId: null }, LATER)).toThrow(EmptyPost);
+        expect(countdown().edited({ songId: SONG, kind: null, title: null, notes: null, seriesId: OTHER_SERIES }, LATER).seriesId()).toBe(
+            OTHER_SERIES,
+        );
+    });
+
+    it('an episode slot keeps the series of its cadence', () => {
+        const episode = Post.fromSlot(
+            id(8),
+            PostKey.episode(SERIES, TODAY),
+            { day: TODAY, songId: null, kind: null, seriesId: SERIES },
+            NOW,
+        );
+        expect(episode.seriesId()).toBe(SERIES);
+        expect(() => episode.edited({ songId: SONG, kind: null, title: null, notes: null, seriesId: null }, LATER)).toThrow(
+            EpisodeSeriesFixed,
+        );
+        expect(() => episode.inSeries(OTHER_SERIES, LATER)).toThrow(EpisodeSeriesFixed);
+        expect(episode.edited({ songId: SONG, kind: null, title: null, notes: null }, LATER).seriesId()).toBe(SERIES);
     });
 });

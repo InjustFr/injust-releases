@@ -32,13 +32,13 @@ test('What’s next lists today’s video, and ticking it marks it published wit
         await openPage(page, '#/next');
         await expect(page.getByRole('heading', { level: 2, name: 'Steps and videos' })).toBeVisible();
         await expect(page.locator('.page-header__lede')).toContainText('One video to post today.');
-        const today = page.getByRole('group', { name: 'Video' }).first();
+        const today = page.getByRole('group', { name: 'Performance' }).first();
         await expect(today).toBeVisible();
-        await today.getByRole('checkbox', { name: 'Video' }).click();
-        await expect(toast(page, 'Marked Video as published.')).toBeVisible();
-        await expect(today.getByRole('checkbox', { name: 'Video' })).toHaveAttribute('aria-checked', 'true');
+        await today.getByRole('checkbox', { name: 'Performance' }).click();
+        await expect(toast(page, 'Marked Performance as published.')).toBeVisible();
+        await expect(today.getByRole('checkbox', { name: 'Performance' })).toHaveAttribute('aria-checked', 'true');
         expect((await post(page, 'r:2027-07-01'))?.status).toBe('done');
-        await toast(page, 'Marked Video as published.').getByRole('button', { name: 'Undo' }).click();
+        await toast(page, 'Marked Performance as published.').getByRole('button', { name: 'Undo' }).click();
         await expect.poll(async () => (await post(page, 'r:2027-07-01'))?.recorded).toBe(false);
     });
 });

@@ -30,3 +30,6 @@ export const CREDITS_MAX = 40;
 export const CODE_INPUT_MAX = 24;
 export const MOSSYDEW_URL_MAX = 500;
 export const MOSSYDEW_TOKEN_MAX = 1000;
+export const SERIES_NAME_MAX = 40;
+export const SERIES_PREMISE_MAX = 160;
+export const SERIES_RULES_MAX = 2000;

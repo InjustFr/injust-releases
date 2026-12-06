@@ -75,7 +75,7 @@ Injust Release ◄─ GET <address>/integrations/injust/journal ◄─ MossyDew 
 }
 ```
 
-- Titles: a step's own title or its catalogue title; a stage "{stage}: {song}"; a post "{title or kind}: {song}" (or "{title or kind}" with no song). Release names go in tags, never in titles.
+- Titles: a step's own title or its catalogue title; a stage "{stage}: {song}"; a post "{title or kind}: {song}" (or "{title or kind}" with no song), the kind falling back to its series' name (Y7), then "Video"; the notes of a post in a series start with "{series}, #{n}." (Y11). Release names go in tags, never in titles.
 - The notes are plain text built from the views; no line starts with `#`, `+` or `@`.
 
 ## Journal, format 1 (written by the plugin)

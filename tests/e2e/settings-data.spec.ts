@@ -37,7 +37,7 @@ test('the data is exported from Settings and restored after a confirmation and a
     const exported = join(sandbox.root, 'injust-releases-export-2026-10-08.json');
     await answerDialogs(app, [exported]);
     await data.getByRole('button', { name: 'Export data…' }).click();
-    await expect(toast(page, 'Exported 15 rows to injust-releases-export-2026-10-08.json.')).toBeVisible();
+    await expect(toast(page, 'Exported 16 rows to injust-releases-export-2026-10-08.json.')).toBeVisible();
     expect(existsSync(exported)).toBe(true);
     await call(page, 'create-song', { title: 'Written after the export' });
 
@@ -51,7 +51,7 @@ test('the data is exported from Settings and restored after a confirmation and a
     const again = await launch(sandbox);
     try {
         const restored = await mainWindow(again);
-        await expect(toast(restored, 'Your data was restored from the export: 15 rows.')).toBeVisible();
+        await expect(toast(restored, 'Your data was restored from the export: 16 rows.')).toBeVisible();
         expect((await call(restored, 'list-songs', {})).songs.map((song) => song.title)).toEqual(['Break Me']);
     } finally {
         await again.close();

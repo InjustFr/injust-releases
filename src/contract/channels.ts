@@ -31,6 +31,9 @@ import type {
     ReleasesView,
     ReleaseType,
     RestoreRequestView,
+    SeriesEpisodesView,
+    SeriesListView,
+    SeriesState,
     SavedPluginView,
     SavedSheetView,
     SessionView,
@@ -188,6 +191,16 @@ export const ROW_MENU_IDS = [
     'mark-declared',
     'edit-contributor',
     'delete-contributor',
+    'edit-series',
+    'add-episode',
+    'show-episodes',
+    'keep-series',
+    'pause-series',
+    'resume-series',
+    'end-series',
+    'start-series-again',
+    'feed-rhythm',
+    'delete-series',
 ] as const;
 
 export type RowMenuId = (typeof ROW_MENU_IDS)[number];
@@ -329,6 +342,7 @@ export interface ChannelMap {
             day?: DayString;
             status?: WorkStatus;
             progress?: VideoProgress;
+            seriesId?: string | null;
         };
         response: PublishingView;
     };
@@ -343,6 +357,7 @@ export interface ChannelMap {
             notes: string | null;
             status?: WorkStatus;
             clipIds?: string[];
+            seriesId?: string | null;
         };
         response: PublishingView;
     };
@@ -409,6 +424,27 @@ export interface ChannelMap {
     'unpick-clip': { request: { linkId: string }; response: FootageView };
     'set-post-clips': { request: { postKey: string; linkIds: string[] }; response: FootageView };
     'mark-clips-used': { request: { clips: { linkId: string; on: DayString | null }[] }; response: FootageView };
+    'show-series': { request: Record<string, never>; response: SeriesListView };
+    'show-series-episodes': { request: { seriesId: string }; response: SeriesEpisodesView };
+    'create-series': {
+        request: SeriesRequest & { everyDays: number; firstOn?: DayString; state: SeriesState };
+        response: SeriesListView;
+    };
+    'edit-series': { request: SeriesRequest & { seriesId: string; everyDays?: number; firstOn?: DayString }; response: SeriesListView };
+    'set-series-state': {
+        request: { seriesId: string; state: SeriesState; firstOn?: DayString; everyDays?: number };
+        response: SeriesListView;
+    };
+    'delete-series': { request: { seriesId: string }; response: SeriesListView };
+    'choose-rhythm-series': { request: { seriesId: string | null }; response: SeriesListView };
+}
+
+export interface SeriesRequest {
+    name: string;
+    premise: string | null;
+    rules: string | null;
+    kind: PostKind | null;
+    featuresSongs: boolean;
 }
 
 export interface ContributorRequest {
@@ -542,6 +578,13 @@ export const CHANNELS = {
     'unpick-clip': 'command',
     'set-post-clips': 'command',
     'mark-clips-used': 'command',
+    'show-series': 'query',
+    'show-series-episodes': 'query',
+    'create-series': 'command',
+    'edit-series': 'command',
+    'set-series-state': 'command',
+    'delete-series': 'command',
+    'choose-rhythm-series': 'command',
 } as const satisfies Record<keyof ChannelMap, ChannelKind>;
 
 export type ChannelName = keyof ChannelMap;

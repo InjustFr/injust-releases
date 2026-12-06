@@ -43,6 +43,7 @@
         "src/renderer/vue/songCredits/roles.ts",
         "src/renderer/vue/songCredits/shares.ts",
         "src/renderer/vue/songs/languages.ts",
+        "src/renderer/vue/series/rules.ts",
         "tests/**/*.ts",
         "integrations/**/*.ts",
         "electron.vite.config.ts",

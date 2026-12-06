@@ -165,7 +165,18 @@ export class TaskFeed {
     }
 
     private kindName(planned: PlannedPost): string {
-        return planned.kind === null ? this.text(TaskText.NameVideo) : this.titles.postKind(this.context.language, planned.kind).name;
+        if (planned.kind !== null) {
+            return this.titles.postKind(this.context.language, planned.kind).name;
+        }
+        const series = planned.seriesId === null ? null : this.context.index.findSeries(planned.seriesId);
+        return series?.name() ?? this.text(TaskText.NameVideo);
+    }
+
+    private seriesLine(planned: PlannedPost): string {
+        const series = planned.seriesId === null ? null : this.context.index.findSeries(planned.seriesId);
+        return series === null || planned.episode === null
+            ? ''
+            : this.text(TaskText.BlockSeries, { series: series.name(), n: planned.episode });
     }
 
     private platformsLine(): string {
@@ -291,6 +302,7 @@ export class TaskFeed {
                                   due: planned.day,
                                   tags: [this.text(TaskText.TagPosts)],
                                   lines: [
+                                      this.seriesLine(planned),
                                       this.platformsLine(),
                                       planned.kind === null ? '' : this.titles.postKind(this.context.language, planned.kind).how,
                                       planned.notes ?? '',
@@ -327,7 +339,7 @@ export class TaskFeed {
             due: first.day,
             tags: [this.text(TaskText.TagShoot)],
             lines: [
-                ...ShootBatch.bySong(batch).map((group) => {
+                ...ShootBatch.bySong(batch, (id) => index.findSeries(id)?.name() ?? null).map((group) => {
                     const song = group.songId === null ? null : index.findSong(group.songId);
                     return this.text(TaskText.BlockShootSong, { n: group.count, video: song?.title() ?? group.title ?? '' });
                 }),

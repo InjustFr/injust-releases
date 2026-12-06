@@ -29,6 +29,7 @@ export function undoPostChange(before: PostView): UndoCommand {
             day: before.day,
             status: before.status,
             progress: before.progress,
+            seriesId: before.series?.id ?? null,
         },
     };
 }
@@ -51,6 +52,7 @@ export function undoDelete(deleted: PostView): UndoCommand {
             title: deleted.title,
             notes: deleted.notes,
             status: deleted.status,
+            seriesId: deleted.series?.id ?? null,
             ...(deleted.clips.length > 0 ? { clipIds: deleted.clips.map((clip) => clip.linkId) } : {}),
         },
     };

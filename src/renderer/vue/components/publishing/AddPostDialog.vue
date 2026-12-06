@@ -7,6 +7,7 @@ import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
 import PostFields from './PostFields.vue';
+import PostSeriesField from '../series/PostSeriesField.vue';
 import { useApi } from '../../composables/useApi';
 import { usePostActions } from '../../composables/usePostActions';
 import { usePublishingDialogs } from '../../composables/usePublishingDialogs';
@@ -22,6 +23,7 @@ const formId = useId();
 const day = ref<DayString | null>(null);
 const kind = ref<PostKind | null>(null);
 const songId = ref<string | null>(null);
+const seriesId = ref<string | null>(null);
 const title = ref('');
 const notes = ref('');
 const saving = ref(false);
@@ -44,6 +46,7 @@ watch(open, (value) => {
     day.value = today.value;
     kind.value = null;
     songId.value = null;
+    seriesId.value = dialogs.state.addingSeriesId;
     title.value = '';
     notes.value = '';
     void api
@@ -75,6 +78,7 @@ async function submit(): Promise<void> {
             kind: kind.value,
             title: blankToNull(title.value),
             notes: blankToNull(notes.value),
+            seriesId: seriesId.value,
         });
         open.value = false;
     } catch (failure) {
@@ -101,6 +105,7 @@ async function submit(): Promise<void> {
                 :footage="null"
                 :error="error"
             />
+            <PostSeriesField v-model="seriesId" :own="null" :fixed="false" />
         </form>
         <template #footer>
             <BaseButton @click="open = false">{{ t('common.cancel') }}</BaseButton>

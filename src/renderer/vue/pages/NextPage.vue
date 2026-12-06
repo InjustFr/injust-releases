@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { AgendaItemView, NextView, ReleasesView, SongsView, WorkStatus } from '../../../contract/views';
 import CelebrationLayer from '../components/celebration/CelebrationLayer.vue';
@@ -24,11 +25,13 @@ import { useSongDialogs } from '../composables/useSongDialogs';
 import { useToast } from '../composables/useToast';
 import { kindNameKey } from '../publishing/kinds';
 import { undoPostChange } from '../publishing/undo';
+import { postSeriesTitle } from '../series/list';
 
 type Bucket = 'overdue' | 'thisWeek' | 'nextWeek' | 'later';
 
 const { t } = useI18n();
 const api = useApi();
+const router = useRouter();
 const toast = useToast();
 const format = useDayFormat();
 const releaseDialogs = useReleaseDialogs();
@@ -91,7 +94,7 @@ const titleOf = (item: AgendaItemView): string =>
     item.kind === 'step'
         ? (item.title ?? t(`steps.${item.templateKey ?? ''}.title`))
         : item.kind === 'post'
-          ? (item.post.title ?? t(kindNameKey(item.post.kind)))
+          ? (item.post.title ?? postSeriesTitle(item.post) ?? t(kindNameKey(item.post.kind)))
           : t('next.stageOf', { stage: t(`stages.${item.stage}.title`), song: item.song.title });
 
 const ledeText = (part: NextLedePart): string => {
@@ -260,6 +263,17 @@ const listEvents = {
                 <BaseButton size="compact" @click="songDialogs.add()">{{ t('songs.addSong') }}</BaseButton>
             </template>
         </PageHeader>
+        <ul v-if="(loaded?.pilotsDue.length ?? 0) > 0" class="next-page__pilots" role="list" :aria-label="t('next.pilots')">
+            <li v-for="series in loaded?.pilotsDue ?? []" :key="series.id" class="next-page__pilot">
+                <span>{{ t('next.pilotDue', { name: series.name }) }}</span>
+                <BaseButton
+                    size="compact"
+                    :aria-label="t('next.openSeriesNamed', { name: series.name })"
+                    @click="router.push({ path: '/publishing', query: { tab: 'series' }, hash: `#series-${series.id}` })"
+                    >{{ t('next.openSeries') }}</BaseButton
+                >
+            </li>
+        </ul>
         <EmptyState v-if="state === 'empty'" class="next-page__empty" :text="t('next.empty.firstRun')">
             <BaseButton variant="primary" @click="importWizard.open()">{{ t('songs.importFolders') }}</BaseButton>
             <BaseButton @click="releaseDialogs.create()">{{ t('nav.newRelease') }}</BaseButton>
@@ -337,6 +351,22 @@ const listEvents = {
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
+}
+
+.next-page__pilots {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin-top: calc(-1 * var(--space-3));
+}
+
+.next-page__pilot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-3);
+    max-width: var(--measure);
+    font: 400 var(--notes) / 1.6 var(--font-notes);
 }
 
 .next-page__columns {

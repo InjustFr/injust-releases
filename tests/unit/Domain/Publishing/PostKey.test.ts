@@ -3,11 +3,17 @@ import { PostKey } from '../../../../src/main/Domain/Publishing/PostKey';
 import { PostOrigin } from '../../../../src/main/Domain/Publishing/PostOrigin';
 import { Day } from '../../../../src/main/Domain/Shared/Day';
 import type { Id } from '../../../../src/main/Domain/Shared/Id';
-import { POST_KEY_PATTERN, SLOT_KEY_PATTERN } from '../../../../src/main/Presentation/Ipc/Payload';
+import {
+    ANY_POST_KEY_PATTERN,
+    CLIP_POST_KEY_PATTERN,
+    POST_KEY_PATTERN,
+    SLOT_KEY_PATTERN,
+} from '../../../../src/main/Presentation/Ipc/Payload';
 
 const RELEASE = '01J9ZQ3W4X5Y6Z7A8B9C0D0001' as Id<'Release'>;
 const STEP = '01J9ZQ3W4X5Y6Z7A8B9C0D0002' as Id<'PlanStep'>;
 const POST = '01J9ZQ3W4X5Y6Z7A8B9C0D0003' as Id<'Post'>;
+const SERIES = '01J9ZQ3W4X5Y6Z7A8B9C0D0004' as Id<'Series'>;
 
 describe('PostKey (V9)', () => {
     it('formats each kind of key and parses it back', () => {
@@ -48,5 +54,21 @@ describe('PostKey (V9)', () => {
             expect(POST_KEY_PATTERN.test(raw), raw).toBe(false);
         }
         expect(accepted.map((raw) => SLOT_KEY_PATTERN.test(raw))).toEqual([true, true, true, false]);
+    });
+
+    it('Y5 an episode key names its series and slot day, fits the stored 40 characters and acts as a slot', () => {
+        const key = PostKey.episode(SERIES, Day.of('2027-07-06'));
+        expect(key.toString()).toBe(`e:${SERIES}:2027-07-06`);
+        expect(key.toString()).toHaveLength(39);
+        expect(key.origin).toBe(PostOrigin.Episode);
+        expect(PostKey.parse(key.toString()).equals(key)).toBe(true);
+        expect(PostKey.parse(key.toString()).origin).toBe(PostOrigin.Episode);
+        expect([key.seriesId(), key.isEpisode(), key.isSlot(), key.isStep(), key.isWeek()]).toEqual([SERIES, true, true, false, false]);
+        expect([PostKey.rhythm(Day.of('2027-07-06')).seriesId(), PostKey.added(POST).isEpisode()]).toEqual([null, false]);
+        expect(() => PostKey.parse(`e:${SERIES}:2027-7-6`)).toThrow();
+        expect(() => PostKey.parse('e:01J9ZQ3W4X5Y6Z7A8B9C0D000I:2027-07-06')).toThrow();
+        for (const pattern of [POST_KEY_PATTERN, SLOT_KEY_PATTERN, CLIP_POST_KEY_PATTERN, ANY_POST_KEY_PATTERN]) {
+            expect(pattern.test(key.toString()), pattern.source).toBe(true);
+        }
     });
 });

@@ -6,6 +6,7 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import PostChecklist from './PostChecklist.vue';
 import PostFields from './PostFields.vue';
+import PostSeriesField from '../series/PostSeriesField.vue';
 import { postFootage } from '../../publishing/rows';
 import { useApi } from '../../composables/useApi';
 import { useDayFormat } from '../../composables/useDayFormat';
@@ -21,6 +22,7 @@ const formId = useId();
 
 const kind = ref<PostKind | null>(null);
 const songId = ref<string | null>(null);
+const seriesId = ref<string | null>(null);
 const title = ref('');
 const notes = ref('');
 const saving = ref(false);
@@ -45,6 +47,7 @@ watch(post, (current) => {
     }
     kind.value = current.kind;
     songId.value = null;
+    seriesId.value = current.series?.id ?? null;
     title.value = current.title ?? '';
     notes.value = current.notes ?? '';
     void api
@@ -107,6 +110,7 @@ async function save(): Promise<void> {
             kind: kind.value,
             title: blankToNull(title.value),
             notes: blankToNull(notes.value),
+            ...(current.seriesFixed ? {} : { seriesId: seriesId.value }),
         });
         dialogs.state.editing = null;
     } catch (failure) {
@@ -152,6 +156,7 @@ async function reset(): Promise<void> {
                 :footage="footage"
                 :error="error"
             />
+            <PostSeriesField v-model="seriesId" :own="post.series" :fixed="post.seriesFixed" />
             <PostChecklist v-if="platforms.length > 0" :platforms="platforms" compact />
         </form>
         <template v-if="post !== null && post.resettable" #aside>

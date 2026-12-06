@@ -32,6 +32,10 @@ export class PublishingPlan {
         return this.byKey.get(key.toString()) ?? null;
     }
 
+    episodeOf(key: PostKey): number | null {
+        return this.post(key)?.episode ?? null;
+    }
+
     knows(key: PostKey): boolean {
         return this.known.has(key.toString()) || this.byKey.has(key.toString());
     }

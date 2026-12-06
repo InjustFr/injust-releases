@@ -5,6 +5,7 @@ import { releaseRef } from '../../Catalog/ReleaseRef';
 import { ReleaseViews } from '../../Catalog/ReleaseViews';
 import type { CatalogReader } from '../../CatalogReader';
 import type { LinkReader } from '../../Library/LinkReader';
+import { SeriesViews } from '../../Publishing/SeriesViews';
 import type { Today } from '../../Today';
 import { AgendaViews } from '../AgendaViews';
 
@@ -35,6 +36,7 @@ export class ShowNextHandler {
             unscheduled: releases.filter((release) => release.releaseOn() === null).map((release) => views.summary(release)),
             focusSongs: agenda.focusSongs(),
             videosToday: agenda.videosToday(),
+            pilotsDue: new SeriesViews(index, today).pilotsDue(),
         };
     }
 }
