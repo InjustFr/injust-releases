@@ -18,6 +18,7 @@ import { PostOrigin } from './PostOrigin';
 import type { PromotionPhase } from './PromotionPhase';
 import { PromotionPhases } from './PromotionPhases';
 import { PromotionTimeline } from './PromotionTimeline';
+import { RHYTHM_IN_RELEASE_WEEKS_FROM } from './PublishingConstants';
 import { PublishingPlan } from './PublishingPlan';
 import { ReleaseWeek, type WeekPost } from './ReleaseWeek';
 import { RhythmGrid, type Absorber } from './RhythmGrid';
@@ -114,7 +115,12 @@ export const PublishingPlanner = {
             weekReleases.flatMap((release) => ReleaseWeek.postsOf(release, newSongs.get(release.id()) ?? [], settings)),
         );
         const weekDays = new Map(weekPosts.map((post) => [post.key.toString(), post.day]));
-        const quiet = new Set(weekReleases.flatMap((release) => ReleaseWeek.quietDays(release, settings).map((day) => day.epochDays())));
+        const quiet = new Set(
+            weekReleases
+                .flatMap((release) => ReleaseWeek.postDays(release, settings))
+                .filter((day) => day.isBefore(RHYTHM_IN_RELEASE_WEEKS_FROM))
+                .map((day) => day.epochDays()),
+        );
         const stepPosts = releases.flatMap((release) => StepPosts.postsOf(release, planOf(release), zone)).sort(StepPosts.compare);
 
         const records = [...input.records].sort(byRecord);
@@ -143,7 +149,9 @@ export const PublishingPlanner = {
         }
 
         const firstDay = earliest([start, ...stepPosts.map((post) => post.day)]) ?? start;
-        const grid = RhythmGrid.days(firstDay.plus(-settings.everyOn(firstDay)), until, settings, quiet);
+        const grid = RhythmGrid.days(firstDay.plus(-settings.everyOn(firstDay)), until, settings).filter(
+            (day) => !quiet.has(day.epochDays()),
+        );
         const absorbers: Absorber[] = [
             ...stepPosts.map((post) => ({ day: post.day, position: post.step.position(), id: post.step.id() })),
             ...records.filter(keptClosed).map((record) => ({ day: record.day(), position: -1, id: record.id() })),
@@ -220,7 +228,7 @@ export const PublishingPlanner = {
         }
 
         const inReleaseWeekOf = (post: StepPost): Release | null =>
-            weekReleases.find((other) => other.id() !== post.release.id() && ReleaseWeek.isQuietFor(other, post.day, settings)) ?? null;
+            weekReleases.find((other) => other.id() !== post.release.id() && ReleaseWeek.hasPostsOn(other, post.day, settings)) ?? null;
 
         const rotation = new Rotation(input.songs, {
             isActive,

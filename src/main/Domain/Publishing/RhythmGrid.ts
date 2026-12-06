@@ -15,10 +15,10 @@ const byAbsorber = (a: Absorber, b: Absorber): number =>
     b.day.daysUntil(a.day) || a.position - b.position || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 export const RhythmGrid = {
-    days(from: Day, until: Day, rhythm: Rhythm, quiet: ReadonlySet<number>): Day[] {
+    days(from: Day, until: Day, rhythm: Rhythm): Day[] {
         const days: Day[] = [];
         for (let day = from; !day.isAfter(until); day = day.plus(1)) {
-            if (rhythm.onGrid(day) && !quiet.has(day.epochDays())) {
+            if (rhythm.onGrid(day)) {
                 days.push(day);
             }
         }

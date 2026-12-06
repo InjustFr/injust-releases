@@ -248,16 +248,18 @@ describe('PublishingPlanner edge cases (§7.4)', () => {
         expect(posts.some((post) => post.songId === world.songs.NGE.id())).toBe(false);
     });
 
-    it('settings 0 / 0 / 0 leave no week posts and no quiet days', () => {
+    it('settings 0 / 0 / 0 leave no week posts', () => {
         const world = buildWorld({ settings: settings(2, 0, 0, 0) });
         const posts = plan(world).posts;
         expect(posts.some((post) => post.origin === PostOrigin.Week)).toBe(false);
         expect(rhythmDays(posts)).toEqual(expect.arrayContaining(['2027-07-29', '2027-07-31', '2027-08-26', '2027-08-28']));
     });
 
-    it('every day (N = 1) puts one rhythm post a day outside quiet days, a posting step taking its own day', () => {
+    it('every day (N = 1) puts one rhythm post a day, release-week days included, a posting step taking its own day', () => {
         const world = buildWorld({ settings: settings(1) });
-        const posts = plan(world).posts.filter((post) => !post.day.isBefore(day('2027-07-05')) && !post.day.isAfter(day('2027-07-12')));
+        const all = plan(world).posts;
+        expect(rhythmDays(all)).toEqual(expect.arrayContaining(['2027-07-29', '2027-07-30', '2027-07-31']));
+        const posts = all.filter((post) => !post.day.isBefore(day('2027-07-05')) && !post.day.isAfter(day('2027-07-12')));
         expect(rhythmDays(posts)).toEqual([
             '2027-07-05',
             '2027-07-06',
@@ -267,6 +269,12 @@ describe('PublishingPlanner edge cases (§7.4)', () => {
             '2027-07-11',
             '2027-07-12',
         ]);
+    });
+
+    it('release-week days before the rule changed keep no rhythm post, so they add no missed video', () => {
+        const world = buildWorld({ settings: settings(1), lsD: '2026-12-06', today: '2026-12-10' });
+        const days = rhythmDays(plan(world).posts).filter((iso) => iso >= '2026-12-04' && iso <= '2026-12-08');
+        expect(days).toEqual(['2026-12-04', '2026-12-06', '2026-12-07', '2026-12-08']);
     });
 
     it('records on days off a new rhythm show as out of plan; a closed one keeps its status', () => {
@@ -410,29 +418,6 @@ describe('PublishingPlanner edge cases (§7.4)', () => {
         expect(posts.filter((post) => post.origin === PostOrigin.Step).every((post) => post.kind !== null)).toBe(true);
     });
 
-    it('a closed rhythm post whose day became quiet stays on its day, published, without the out-of-plan label', () => {
-        const world = buildWorld({
-            epD: '2027-09-24',
-            records: [
-                {
-                    name: 'out',
-                    slot: { rhythm: '2027-09-23' },
-                    day: '2027-09-23',
-                    song: 'LSFU',
-                    kind: 'bass_playthrough',
-                    status: WorkStatus.Done,
-                },
-            ],
-        });
-        const posts = plan(world).posts;
-        const out = at(posts, 'r:2027-09-23', world);
-        expect([out?.day.toString(), out?.status, out?.outOfPlan && out.status !== WorkStatus.Done]).toEqual(['2027-09-23', 'done', false]);
-        expect(posts.filter((post) => post.day.equals(day('2027-09-23'))).map((post) => world.name(post.key.toString()))).toEqual([
-            'w:EP:-1:0',
-            'r:2027-09-23',
-        ]);
-    });
-
     it('songs created together with equal scores go to the lower song id', () => {
         const at0 = Instant.ofEpochMs(1_700_000_000_000);
         const songs = ['01K00000000000000000000002', '01K00000000000000000000001'].map((raw) =>
@@ -476,7 +461,7 @@ describe('PublishingPlanner edge cases (§7.4)', () => {
         expect(posts.filter((post) => post.origin === PostOrigin.Step).length).toBeGreaterThan(0);
     });
 
-    it('a posting step in another release’s quiet days names that release (V5)', () => {
+    it('a posting step in another release’s release-week days names that release (V5)', () => {
         const world = buildWorld({ lsD: '2027-09-03', steps: { PS: {} } });
         const target = PublishingPlanner.plan({
             ...world.input,

@@ -50,7 +50,7 @@ const COUNTDOWN_OUT = {
     status: WorkStatus.Done,
 };
 
-describe('PublishingPlanner reproduces the reference model (spec §7, planner.py)', () => {
+describe('PublishingPlanner matches the golden plans (spec §7)', () => {
     it('§7.1 one EP and its single, overlapping with another single', () => {
         expect(rows({ until: '2027-09-26' })).toEqual(golden('s1'));
     });

@@ -92,7 +92,7 @@ export const ReleaseWeek = {
         return posts;
     },
 
-    quietDays(release: Release, settings: PublishingSettings): Day[] {
+    postDays(release: Release, settings: PublishingSettings): Day[] {
         const releaseOn = release.releaseOn();
         if (releaseOn === null) {
             return [];
@@ -105,8 +105,8 @@ export const ReleaseWeek = {
         return counts.filter(([, count]) => count > 0).map(([offset]) => releaseOn.plus(offset));
     },
 
-    isQuietFor(release: Release, day: Day, settings: PublishingSettings): boolean {
-        return ReleaseWeek.quietDays(release, settings).some((quiet) => quiet.equals(day));
+    hasPostsOn(release: Release, day: Day, settings: PublishingSettings): boolean {
+        return ReleaseWeek.postDays(release, settings).some((postDay) => postDay.equals(day));
     },
 
     kept(posts: readonly WeekPost[]): WeekPost[] {

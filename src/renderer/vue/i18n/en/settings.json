@@ -66,7 +66,7 @@
         "dayAfter": "the day after",
         "platforms": "Platforms",
         "first": "Post first on",
-        "help": "Videos are planned by day, not by hour, eight weeks ahead. The release week replaces the usual rhythm from two days before release day to two days after. A change re-plans the posts you haven’t touched.",
+        "help": "Videos are planned by day, not by hour, eight weeks ahead. Release-week videos come on top of the usual rhythm. A change re-plans the posts you haven’t touched.",
         "saved": "Publishing settings saved.",
         "shoot": "Videos per shoot",
         "shootCount": "{n} video | {n} videos"
