@@ -1,0 +1,267 @@
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { dirname, join } from 'node:path';
+import { expect, it } from 'vitest';
+import { COPY } from '../../../../integrations/super-productivity/src/copy';
+import { Bridge, freshState, stateFrom } from '../../../../integrations/super-productivity/src/core';
+import { FakePluginApi, FakeUi } from '../../../../tests/support/FakePluginApi';
+import { TestKernel } from '../../../../tests/support/TestKernel';
+import { SEED, randomFrom, rowsOf, stillBroken } from './world.mjs';
+
+const MINUTE = 60_000;
+const DAYS = 100;
+
+class Desk {
+    constructor() {
+        this.app = TestKernel.boot({ now: '2027-07-01T09:00:00+02:00' });
+        this.kernel = this.app.kernel;
+        this.sp = new FakePluginApi();
+        const feed = join(this.kernel.config.userDataDir, 'super-productivity', 'tasks.json');
+        const journal = join(this.kernel.config.spBridgeDir, 'journal.json');
+        this.files = {
+            statFeed: async () => (existsSync(feed) ? { size: statSync(feed).size, mtimeMs: statSync(feed).mtimeMs } : null),
+            readFeed: async () => (existsSync(feed) ? readFileSync(feed, 'utf8') : null),
+            writeJournal: async (text) => {
+                mkdirSync(dirname(journal), { recursive: true });
+                writeFileSync(journal, text);
+            },
+        };
+        this.saved = null;
+        this.startSuperProductivity();
+    }
+
+    async open() {
+        const { id } = await this.app.data('create-release', { title: 'Out soon', type: 'single', releaseOn: '2027-07-20', tone: null });
+        const song = await this.app.data('create-song', { title: 'Song' });
+        await this.app.data('add-track', { releaseId: id, songId: song.id });
+        await this.app.data('configure-task-sharing', { enabled: true });
+        await this.pluginCycle();
+        this.pluginSaves();
+        return Object.keys(this.state.items).filter((item) => item.startsWith('step:'));
+    }
+
+    get now() {
+        return this.app.clock.now().epochMs();
+    }
+
+    pass(ms = MINUTE) {
+        this.app.clock.advance(ms);
+        this.sp.now = this.now;
+    }
+
+    restartInjust() {
+        const { userDataDir, spBridgeDir } = this.kernel.config;
+        const now = this.app.clock.now().toString();
+        this.kernel.close();
+        this.homes = [...(this.homes ?? []), this.app.dir];
+        this.app = TestKernel.boot({ now, userDataDir, spBridgeDir });
+        this.kernel = this.app.kernel;
+    }
+
+    startSuperProductivity() {
+        this.state = this.saved === null ? freshState('epochA') : stateFrom(this.saved, () => 'epochB');
+        this.bridge = new Bridge(this.sp, this.files, new FakeUi(), this.state, COPY.en, { sp: '17' });
+    }
+
+    tick(item) {
+        this.pass();
+        this.sp.tick(this.state.items[item].task);
+    }
+
+    untick(item) {
+        this.pass();
+        this.sp.untick(this.state.items[item].task);
+    }
+
+    async pluginCycle() {
+        this.pass(1000);
+        await this.bridge.cycle(this.now);
+    }
+
+    pluginSaves() {
+        this.saved = JSON.stringify(this.state);
+    }
+
+    async injustReads() {
+        this.pass(1000);
+        return this.kernel.handlers.applyTaskJournal.handle();
+    }
+
+    async injustPublishes() {
+        this.pass(1000);
+        await this.kernel.handlers.publishTaskFeed.attempt();
+    }
+
+    async settle(rounds = 4) {
+        for (let round = 0; round < rounds; round += 1) {
+            await this.pluginCycle();
+            this.pluginSaves();
+            await this.injustReads();
+            await this.injustPublishes();
+        }
+        await this.pluginCycle();
+        this.pluginSaves();
+    }
+
+    async setInInjust(item, status) {
+        this.pass();
+        await this.app.data('set-step-status', { stepId: item.slice('step:'.length), status });
+    }
+
+    inInjust(item) {
+        return rowsOf(this.app, 'plan_steps').find((row) => `step:${row.id}` === item).status;
+    }
+
+    inSuperProductivity(item) {
+        const mapped = this.state.items[item];
+        return mapped === undefined ? null : this.sp.task(mapped.task).isDone;
+    }
+
+    close() {
+        this.app.close();
+        for (const home of this.homes ?? []) {
+            home.dispose();
+        }
+    }
+}
+
+async function atDesk(use) {
+    const desk = new Desk();
+    try {
+        return await use(desk, await desk.open());
+    } finally {
+        desk.close();
+    }
+}
+
+async function runDay(seed) {
+    return atDesk(async (desk, items) => {
+        const random = randomFrom(seed);
+        const some = items.slice(0, 3);
+        const wanted = new Map();
+        const log = [];
+        const acts = {
+            tick: () => {
+                const item = random.pick(some.slice(0, 2).filter((each) => desk.inSuperProductivity(each) === false));
+                if (item !== undefined) {
+                    desk.tick(item);
+                    wanted.set(item, 'closed');
+                    log.push(`tick ${item} in SP`);
+                }
+            },
+            untick: () => {
+                const item = random.pick(some.filter((each) => desk.inSuperProductivity(each) === true));
+                if (item !== undefined) {
+                    desk.untick(item);
+                    wanted.set(item, 'open');
+                    log.push(`untick ${item} in SP`);
+                }
+            },
+            doneHere: async () => {
+                const item = random.pick(some.slice(2).filter((each) => ['todo', 'in_progress'].includes(desk.inInjust(each))));
+                if (item !== undefined) {
+                    await desk.setInInjust(item, 'done');
+                    wanted.set(item, 'closed');
+                    log.push(`done ${item} in Injust`);
+                }
+            },
+            cycle: () => desk.pluginCycle(),
+            saves: () => desk.pluginSaves(),
+            reads: () => desk.injustReads(),
+            publishes: () => desk.injustPublishes(),
+        };
+        for (let step = 0; step < 25; step += 1) {
+            const name = random.pick([...Object.keys(acts), 'tick', 'cycle']);
+            await acts[name]();
+            if (['cycle', 'saves', 'reads', 'publishes'].includes(name)) log.push(name);
+        }
+        await desk.settle();
+        const wrong = [];
+        for (const [item, state] of wanted) {
+            const here = ['done', 'skipped'].includes(desk.inInjust(item)) ? 'closed' : 'open';
+            const there = desk.inSuperProductivity(item) ? 'closed' : 'open';
+            if (here !== state || there !== state) {
+                wrong.push(`${item}: last made ${state}, is ${here} in Injust Release and ${there} in Super Productivity`);
+            }
+        }
+        return wrong.length === 0 ? null : { wrong, log };
+    });
+}
+it(`a tick reaches the other app once, whatever the order of cycles, saves, reads and publishes (seeds ${String(SEED)} to ${String(SEED + DAYS - 1)})`, async () => {
+    for (let seed = SEED; seed < SEED + DAYS; seed += 1) {
+        const broken = await runDay(seed);
+        expect(broken, `seed ${String(seed)}`).toBeNull();
+    }
+});
+
+it('KNOWN T1 still there: a step reopened in Injust Release is closed again by the next plugin cycle', async () => {
+    await atDesk(async (desk, [item]) => {
+        desk.tick(item);
+        await desk.settle();
+        expect(desk.inInjust(item)).toBe('done');
+        await desk.setInInjust(item, 'todo');
+        await desk.injustPublishes();
+        expect(desk.inInjust(item)).toBe('todo');
+        await desk.settle();
+        stillBroken('T1', desk.inInjust(item) === 'done' ? ['ticked in SP, closed in Injust, reopened in Injust: closed again'] : []);
+    });
+});
+
+it('KNOWN T2 still there: Super Productivity quitting before the plugin saves its state costs a later tick', async () => {
+    await atDesk(async (desk, [first, second]) => {
+        desk.tick(first);
+        await desk.pluginCycle();
+        desk.startSuperProductivity();
+        await desk.injustReads();
+        await desk.injustPublishes();
+        expect(desk.inInjust(first)).toBe('done');
+        desk.tick(second);
+        await desk.settle();
+        const lost = desk.inInjust(second) === 'todo' && desk.inSuperProductivity(second) === false;
+        stillBroken('T2', lost ? ['the second tick is taken back in SP and never reaches Injust'] : []);
+    });
+});
+
+async function fakeMossyDew(events) {
+    let instance = '';
+    const server = createServer(async (request, response) => {
+        const chunks = [];
+        for await (const chunk of request) {
+            chunks.push(chunk);
+        }
+        if (request.method === 'PUT') {
+            instance = JSON.parse(Buffer.concat(chunks).toString()).instance;
+            response.writeHead(204).end();
+            return;
+        }
+        const journal = { format: 'injust-releases/sp-journal', version: 1, epoch: 'epochDew', plugin: 'mossydew' };
+        response.writeHead(200).end(JSON.stringify({ ...journal, events: events.map((event) => ({ ...event, instance })) }));
+    });
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    return { url: `http://127.0.0.1:${String(server.address().port)}`, stop: () => new Promise((resolve) => server.close(resolve)) };
+}
+
+it('KNOWN T3 still there: an event applied before a switch to MossyDew applies again after the switch back', async () => {
+    await atDesk(async (desk, [first, second]) => {
+        const dew = await fakeMossyDew([{ seq: 1, item: second, type: 'done', at: '2027-07-01T08:00:00.000Z' }]);
+        try {
+            desk.tick(first);
+            await desk.pluginCycle();
+            desk.pluginSaves();
+            await desk.injustReads();
+            expect(desk.inInjust(first)).toBe('done');
+            await desk.setInInjust(first, 'todo');
+            await desk.app.data('configure-task-sharing', { enabled: true, target: 'mossydew', url: dew.url, token: 'token' });
+            await desk.injustReads();
+            expect(desk.inInjust(second)).toBe('done');
+            desk.pass(24 * 60 * MINUTE);
+            await desk.app.data('configure-task-sharing', { enabled: true, target: 'super_productivity' });
+            expect(desk.inInjust(first)).toBe('todo');
+            desk.restartInjust();
+            await desk.injustReads();
+            stillBroken('T3', desk.inInjust(first) === 'done' ? ['reopened in Injust, closed again by the event already applied'] : []);
+        } finally {
+            await dew.stop();
+        }
+    });
+});
