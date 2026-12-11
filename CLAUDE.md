@@ -10,7 +10,7 @@ Business rules live in [`docs/business/`](docs/business/README.md): read the rel
 
 `npm run dev` · `npm test` · `npm run test:unit` · `npm run test:integration` · `npm run typecheck` · `npm run lint` · `npm run depcruise` · `npm run e2e` · `npm run build` · `npm run dist` · `npm run icons` · `npm run qa` (must pass before every commit).
 
-No Docker: tests run on the host, on Electron's own Node (`ELECTRON_RUN_AS_NODE`), so integration tests hit the exact SQLite (`node:sqlite`) that production uses. The home `~/CLAUDE.md` Docker rule is about front-api and does not apply here.
+No Docker: tests run on the host, on Electron's own Node (`ELECTRON_RUN_AS_NODE`), so integration tests hit the exact SQLite (`node:sqlite`) that production uses.
 
 - Unit and integration tests use temp dirs only (`tests/support/TempDir`, `TestKernel` with `FrozenClock` and `FakeNative`). Never point a test at `~/Music` or `~/Nextcloud`.
 - e2e (`tests/e2e`, Playwright `_electron`) launches the built app with a temp `HOME` and userData. The env overrides below are honoured **only when unpackaged**:
@@ -74,7 +74,7 @@ No Docker: tests run on the host, on Electron's own Node (`ELECTRON_RUN_AS_NODE`
 - Env overrides (`ELECTRON_RENDERER_URL`, `INJUST_*`) are honoured only when `!app.isPackaged`.
 - No hardcoded UI strings (vue-i18n, EN and FR, same keys, checked by `i18n/parity.test.ts`); French uses *tu*, `’`, `« »` and a no-break space before `: ; ? !`. Reka UI for every widget (no native select, checkbox or date input); Lucide icons sized in rem through CSS; BEM `<style scoped>`; rem only; colours only from `tokens.css` (hex allowed in SVG drawings); exactly one bold motion moment (ink-in) honouring `prefers-reduced-motion`; self-hosted fonts (Jost, Literata); no AI-generated images; every third-party asset in `docs/assets.md` **and** on `/credits` (`src/renderer/vue/credits/credits.ts`, whose test fails when a package the app imports has no credit).
 - Tests: a unit test per rule, an integration test per handler against a real SQLite file, e2e for journeys.
-- Commits: one per feature, conventional messages, **no co-author or attribution lines**.
+- Commits: one per feature, conventional messages, **no co-author or attribution lines** (this replaces the global `Assisted-by` rule here).
 
 ## Data
 
