@@ -38,7 +38,7 @@ const WRITE_ALLOWED = ['src/main/Infrastructure/Persistence/**', 'src/main/Infra
 const ELECTRON_SHELL = 'src/main/Presentation/Native/ElectronShell.ts';
 
 export default defineConfig(
-    { ignores: ['out/**', 'dist/**', 'build/**', 'tests/e2e/report/**', 'test-results/**'] },
+    { ignores: ['out/**', 'dist/**', 'build/**', 'tests/e2e/report/**', 'test-results/**', '.claude/**', '.verify/**'] },
     js.configs.recommended,
     tseslint.configs.strictTypeChecked,
     tseslint.configs.stylisticTypeChecked,

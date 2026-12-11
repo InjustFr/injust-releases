@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+cd "$ROOT"
+export TMPDIR="$ROOT/.verify/tmp"
+export VERIFY_EVIDENCE="$ROOT/.verify/evidence"
+unset ELECTRON_RUN_AS_NODE ELECTRON_RENDERER_URL INJUST_E2E_VISIBLE
+mkdir -p "$TMPDIR" "$VERIFY_EVIDENCE"
+
+ours() { ps -axo pid=,command= | grep -F "$ROOT" | grep -E 'Electron|playwright' | grep -v grep || true; }
+
+case "${1:-}" in
+  up)
+    [ -d node_modules ] || npm ci --prefer-offline
+    npm run build
+    ;;
+  doctor)
+    fail=0
+    [ -x node_modules/.bin/playwright ] || { echo "FAIL node_modules: run verify up"; fail=1; }
+    [ -f out/main/index.js ] || { echo "FAIL no build in out/: run verify up"; fail=1; }
+    if [ -f out/main/index.js ] && [ -n "$(find src package.json -newer out/main/index.js -type f | head -1)" ]; then
+      echo "FAIL out/ is older than src/: run verify up"; fail=1
+    fi
+    echo "worktree: $ROOT ($(git rev-parse --abbrev-ref HEAD) $(git rev-parse --short HEAD))"
+    echo "sandboxes (HOME, userData, temp): $TMPDIR"
+    echo "evidence: $VERIFY_EVIDENCE"
+    left="$(ours)"
+    [ -z "$left" ] || { echo "WARN processes from this worktree still running:"; echo "$left"; }
+    [ "$fail" = 0 ] && echo "OK: ready to drive"
+    exit "$fail"
+    ;;
+  run)
+    shift
+    [ $# -ge 1 ] || { echo "usage: verify run <file>.verify.ts"; exit 2; }
+    exec npx playwright test -c .claude/skills/verify-injust-release/scripts/verify.config.ts "$@"
+    ;;
+  down)
+    rm -rf "$ROOT/.verify/tmp" "$ROOT/.verify/results"
+    left="$(ours)"
+    if [ -n "$left" ]; then echo "still running (kill these pids only if you started them):"; echo "$left"; exit 1; fi
+    echo "clean; evidence kept in $VERIFY_EVIDENCE"
+    ;;
+  *)
+    echo "usage: verify up | doctor | run <file>.verify.ts | down"; exit 2
+    ;;
+esac

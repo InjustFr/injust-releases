@@ -1,0 +1,40 @@
+# Songs list and adding songs
+
+The Songs page lists every song with its stage and what it is needed for; Louis adds a song with only a title, filters, searches and sorts.
+
+## Sub-features
+
+- `songs-lede` `6 songs: 0 in progress, 6 ideas, 0 finished.`
+- `songs-filters` `All N`, `Ideas N`, `In progress N`, `Finished N`, `Shelved N` (`?state=idea|in_progress|finished|shelved`).
+- `songs-search` the `Find a song` searchbox; `/` or ⌘F focuses it; `No song matches "<q>". Check the spelling, or add it as a new song.` with `Add "<q>"`.
+- `songs-table` the `Songs` table: `Title`, `Stage`, `Progress`, `On`, `Needed by` (sortable column buttons, `Sort by <column>`), a `New` tag for fresh imports, `<parent>, single` in `On`.
+- `songs-row` a row: Enter opens the song, Up and Down move, `/` search; its right-click menu: `Open song`, `Add to a release…`, `Show song folder in Finder`, `Shelve song`/`Unshelve song`, `Delete song…`.
+- `songs-empty` `Bring in your song folders from Music › Injust, or start with one idea.` and `No song here yet.` for an empty filter.
+- `add-song` the `Add song` dialog: `Title`, `Start from a recording` (`Choose a recording…`), `Add to a release` (`No release`), `Add song`; toasts `Added <title>.` or `Added <title> to <release>.`
+- `add-to-release` `Add <title> to a release`: `Release` combobox, `Add to release`; `There is no release to add it to yet. Create one first.`
+- `delete-song` alert `Delete <title>?` with `Delete song` (removes it from every release, stages and links; no file touched).
+- `import-entry` the `Import song folders` button (see Library).
+
+## How to get to it (user POV)
+
+- Sidebar `Songs`, ⌘3, View › Songs, `#/songs`.
+- Add song: the page and title-strip `Add song` buttons, File › Add Song, ⌘N, the key `n` on this page, What's next's `Add song`, the combobox `Add "<title>" as a new song` on a release.
+- Add to a release: the row menu, the song page `Add to a release…`.
+
+## Driving it with Playwright
+
+Preconditions: empty sandbox (or `seedDemo` for six songs).
+
+- **Add.** `Songs` link in the `Navigation` landmark, main `Add song`, dialog `Add song`: fill `Title` with `She Needs Help`, click `Add song`; toast `Added She Needs Help.`
+- **Find.** `getByRole('searchbox', { name: 'Find a song' })`.fill(`needs`); `getByRole('table', { name: 'Songs' }).locator('[data-song-row]')` has one row; click opens the song.
+- **Filters.** `getByRole('button', { name: /^Finished/ })` etc.; the URL gets `state=`.
+- **Sort.** `getByRole('button', { name: 'Progress', exact: true })`, `'Needed by'`.
+- **Stored result.** `SELECT title FROM songs`; each new song also has 13 `stages` rows.
+- **Proven example.** `scripts/songs-stages.verify.ts` (add, find, open, tick Ideation, read the database).
+
+## Gotchas
+
+- `Add song` appears in the title strip, the page and the dialog: scope to `getByRole('main')` or the dialog.
+- `Progress` also matches the `In progress` filter: use `exact: true`.
+- Titles are limited to 120 characters.
+- The `Shelved` filter is empty until a song is shelved from its page or menu.

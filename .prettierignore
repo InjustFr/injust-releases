@@ -9,3 +9,5 @@ package-lock.json
 *.sql
 graft/
 .claude/settings.local.json
+.claude/
+.verify/

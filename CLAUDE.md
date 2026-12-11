@@ -105,3 +105,10 @@ The UI design changed nine points of the original architecture spec, and the cod
 - Hash history, desktop-only layout (sidebar, or a rail below 64rem; no tab bar or phone strip), no PWA or service worker.
 - Appearance (Match macOS, Light, Dark) through `nativeTheme` instead of user theme presets; French uses *tu* instead of *vous*.
 - Local files: library roots, file links, `injust-media://` protocol, read-only guarantee.
+
+## Verification
+
+The `verify-injust-release` skill ([SKILL.md](.claude/skills/verify-injust-release/SKILL.md)) drives the app the way a user does and captures proof.
+
+- **Use**: before saying a change works, drive the feature it touches with the matching file in `.claude/skills/verify-injust-release/features/`.
+- **Update**: `features/` lists every feature and every way to reach it. A change that adds, removes, renames or moves anything the user sees or clicks updates it in the same commit.

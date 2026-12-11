@@ -6,3 +6,4 @@ test-results/
 build/icon.iconset/
 .DS_Store
 *.tsbuildinfo
+.verify/
