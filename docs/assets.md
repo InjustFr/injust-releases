@@ -20,9 +20,9 @@ Every visual and sound asset shipped with Injust Release, with its source and li
 
 | Asset | Source | Licence |
 |---|---|---|
-| Jost (names, titles, numbers, UI) | The Jost Project Authors (Owen Earl), via `@fontsource-variable/jost` 5.3.0 | SIL OFL 1.1 |
-| Literata (sentences) | The Literata Project Authors (TypeTogether), via `@fontsource-variable/literata` 5.3.0 | SIL OFL 1.1 |
-| Icons | Lucide contributors, `@lucide/vue` 1.53.0 | ISC |
+| Jost (names, titles, numbers, UI) | The Jost Project Authors (Owen Earl), via `@fontsource-variable/jost` | SIL OFL 1.1 |
+| Literata (sentences) | The Literata Project Authors (TypeTogether), via `@fontsource-variable/literata` | SIL OFL 1.1 |
+| Icons | Lucide contributors, `@lucide/vue` | ISC |
 
 ## Libraries bundled in the app
 
@@ -30,19 +30,19 @@ The renderer bundle and the main process ship these packages (checked with a Vit
 
 | Library | Packages | Licence |
 |---|---|---|
-| Vue | `vue`, `@vue/*` 3.5.43 | MIT |
-| Vue Router | `vue-router` 5.4.0 | MIT |
-| Vue I18n | `vue-i18n`, `@intlify/*` 11.4.13 | MIT |
-| Reka UI | `reka-ui` 2.11.0 | MIT |
+| Vue | `vue`, `@vue/*` | MIT |
+| Vue Router | `vue-router` | MIT |
+| Vue I18n | `vue-i18n`, `@intlify/*` | MIT |
+| Reka UI | `reka-ui` | MIT |
 | Floating UI (inside Reka UI) | `@floating-ui/*` | MIT |
-| VueUse (inside Reka UI) | `@vueuse/core`, `@vueuse/shared` 14.4.0 | MIT |
-| Internationalized (inside Reka UI; the date picker) | `@internationalized/date` 3.12.4, `@internationalized/number` | Apache 2.0 |
+| VueUse (inside Reka UI) | `@vueuse/core`, `@vueuse/shared` | MIT |
+| Internationalized (inside Reka UI; the date picker) | `@internationalized/date`, `@internationalized/number` | Apache 2.0 |
 | aria-hidden, defu, ohash (inside Reka UI) | `aria-hidden`, `defu`, `ohash` | MIT |
-| vue-draggable-plus | `vue-draggable-plus` 0.6.1 | MIT |
-| SortableJS (inside vue-draggable-plus) | Sortable 1.15.2 | MIT |
-| Valibot (main process) | `valibot` 1.5.0 | MIT |
-| ulid (main process) | `ulid` 3.0.2 | MIT |
-| Electron | `electron` 44.7.0; its licence is bundled as `Resources/licenses/LICENSE.electron.txt` from `node_modules/electron/dist/LICENSE` | MIT |
+| vue-draggable-plus | `vue-draggable-plus` | MIT |
+| SortableJS (inside vue-draggable-plus) | Sortable | MIT |
+| Valibot (main process) | `valibot` | MIT |
+| ulid (main process) | `ulid` | MIT |
+| Electron | `electron`; its licence is bundled as `Resources/licenses/LICENSE.electron.txt` from `node_modules/electron/dist/LICENSE` | MIT |
 | Chromium (inside Electron) | `node_modules/electron/dist/LICENSES.chromium.html`, bundled as `Resources/licenses/LICENSES.chromium.html` | Various, listed in the file |
 | Node.js (inside Electron) | — | MIT |
 | SQLite (inside Node.js, `node:sqlite`) | — | Public domain |
