@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   gate:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +23,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run depcruise
       - run: npm test
-      - run: xvfb-run --auto-servernum npm run e2e
+      - run: npm run e2e
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
