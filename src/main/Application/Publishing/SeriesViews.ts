@@ -1,8 +1,6 @@
 import type { SeriesEpisodesView, SeriesListView, SeriesRefView, SeriesView } from '../../../contract/views';
 import type { PlannedPost } from '../../Domain/Publishing/PlannedPost';
-import type { Post } from '../../Domain/Publishing/Post';
-import { PostKey } from '../../Domain/Publishing/PostKey';
-import type { IsSkipped, Series } from '../../Domain/Publishing/Series';
+import type { Series } from '../../Domain/Publishing/Series';
 import { PILOT_EPISODES } from '../../Domain/Publishing/SeriesConstants';
 import { SeriesState } from '../../Domain/Publishing/SeriesState';
 import { VideoProgress } from '../../Domain/Publishing/VideoProgress';
@@ -11,17 +9,6 @@ import type { Id } from '../../Domain/Shared/Id';
 import { WorkStatus, WorkStatuses } from '../../Domain/Shared/WorkStatus';
 import type { CatalogIndex } from '../Catalog/CatalogIndex';
 import { PublishingViews } from './PublishingViews';
-
-export const SeriesSkips = {
-    of(records: readonly Post[], seriesId: Id<'Series'>): IsSkipped {
-        const skipped = new Set(
-            records
-                .filter((record) => record.slot()?.seriesId() === seriesId && record.status() === WorkStatus.Skipped)
-                .map((record) => record.key().toString()),
-        );
-        return (day) => skipped.has(PostKey.episode(seriesId, day).toString());
-    },
-};
 
 export class SeriesViews {
     private readonly publishing: PublishingViews;
@@ -85,7 +72,7 @@ export class SeriesViews {
             published: posts.filter((post) => post.status === WorkStatus.Done).length,
             readyAhead: ahead.filter((post) => post.progress !== VideoProgress.Unshot).length,
             pilot: feedsRhythm ? null : this.pilot(series),
-            deletable: !feedsRhythm && !this.index.posts().some((record) => record.seriesId() === series.id()),
+            deletable: !feedsRhythm && !this.index.posts().some((record) => record.seriesId() === series.id() && !record.isBlank()),
         };
     }
 
@@ -102,7 +89,7 @@ export class SeriesViews {
     }
 
     private pilotMade(series: Series): number {
-        return series.pilotMade(this.today, SeriesSkips.of(this.index.posts(), series.id()));
+        return this.postsOf(series).filter((post) => post.status === WorkStatus.Done).length;
     }
 
     private postsOf(series: Series): PlannedPost[] {

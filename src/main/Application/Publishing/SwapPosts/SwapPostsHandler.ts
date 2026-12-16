@@ -7,7 +7,7 @@ import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
-import { PostRecords, type ResolvedPost } from '../PostRecords';
+import { PostRows, type ResolvedPost } from '../PostRows';
 import type { ShowPublishingHandler } from '../ShowPublishing/ShowPublishingHandler';
 import type { StepVideos } from '../StepVideos';
 import type { SwapPosts } from './SwapPosts';
@@ -27,8 +27,8 @@ export class SwapPostsHandler {
         const today = this.today.date();
         this.transaction.run(() => {
             const plan = new CatalogIndex(this.reader.snapshot()).publishing(today);
-            const first = PostRecords.resolve(command.first, plan, this.posts);
-            const second = PostRecords.resolve(command.second, plan, this.posts);
+            const first = PostRows.resolve(command.first, plan, this.posts);
+            const second = PostRows.resolve(command.second, plan, this.posts);
             const firstDay = this.dayOf(first, now);
             const secondDay = this.dayOf(second, now);
             this.move(first, secondDay, today, now);
@@ -38,7 +38,7 @@ export class SwapPostsHandler {
     }
 
     private dayOf(resolved: ResolvedPost, now: Instant): Day {
-        return resolved.planned?.day ?? PostRecords.recordOf(resolved, () => newId<'Post'>(), now).post.day();
+        return resolved.planned?.day ?? PostRows.rowOf(resolved, () => newId<'Post'>(), now).post.day();
     }
 
     private move(resolved: ResolvedPost, day: Day, today: Day, now: Instant): void {
@@ -47,7 +47,7 @@ export class SwapPostsHandler {
             this.steps.change(stepId, resolved.planned?.day ?? null, { day }, now);
             return;
         }
-        const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
-        PostRecords.store(this.posts, post.movedTo(day, resolved.slotDay, today, now), isNew);
+        const { post, isNew } = PostRows.rowOf(resolved, () => newId<'Post'>(), now);
+        PostRows.store(this.posts, post.movedTo(day, today, now), isNew);
     }
 }

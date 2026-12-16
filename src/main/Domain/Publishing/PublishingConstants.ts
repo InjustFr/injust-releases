@@ -1,10 +1,8 @@
-import { Day } from '../Shared/Day';
 import { PromotionPhase } from './PromotionPhase';
 
 export const HORIZON_DAYS = 56;
 export const MISSED_SHOWN_DAYS = 14;
 export const MAX_WEEK_POSTS_PER_DAY = 3;
-export const RHYTHM_IN_RELEASE_WEEKS_FROM = Day.of('2026-12-06');
 export const WEIGHTS: Readonly<Record<PromotionPhase, number>> = {
     [PromotionPhase.Pre]: 2,
     [PromotionPhase.Fresh]: 3,

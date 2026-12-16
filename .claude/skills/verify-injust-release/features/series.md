@@ -7,13 +7,13 @@ A series is a recurring format of videos: its rules are written once and its epi
 - `series-empty` `No series yet. A series is a recurring format of videos: ...`
 - `series-rhythm` `Your rhythm, a video every 2 days, feeds <series>.` with `Change…` opening `The rhythm feeds…` (`Series`, `No series`, `Choose`).
 - `series-new` `New series…` (button, key `n`): dialog `New series` with `Name`, `Premise`, `Rules`, `Kind of video`, `Every` N `days`, `From`, `Start with a pilot of N episodes`, `Fed by your rhythm`, `Create series`; toast `<name> created.`
-- `series-row` a series: name, rhythm text (`Every Friday from <day>.`, `Fed by your rhythm.`), state `Pilot, 1 of 3`, `Active`, `Paused`, `Ended`, `Next: <day>, #N, not shot yet.`, `N published.`, `N ready of N.`, `The pilot is out: keep it or end it.`
+- `series-row` a series: name, rhythm text (`Every Friday from <day>.`, `Fed by your rhythm.`), state `Pilot, 1 of 3 published`, `Active`, `Paused`, `Ended`, `Next: <day>, #N, not shot yet.`, `N published.`, `N ready of N.`, `The pilot is out: keep it or end it.`
 - `series-menu` `More actions`: `Edit…`, `Add an episode…`, `Show episodes` / `Hide episodes`, `Keep it…`, `Pause`, `Resume…`, `End…`, `Start again…`, `Feed the rhythm with it`, `Delete…`.
 - `series-edit` `Edit <name>`; toast `<name> saved.`
-- `series-keep` `Keep <name>`: the pilot ends on its third episode, `Next episode` day, `Keep it`; toast `<name> kept: next episode <day>.`
+- `series-keep` `Keep <name>`: the pilot is out when its third episode is done, `Next episode` day, `Keep it`; toast `<name> kept: next episode <day>.`
 - `series-pause-resume` `Pause` (toast `<name> paused.`), `Resume <name>` with a day (`<name> comes back on <day>.`), `Start <name> again`.
 - `series-end` alert `End <name>?` with `End series`; toast `<name> ended.`
-- `series-delete` alert `Delete <name>?` (only a series with no episodes on record) with `Delete series`.
+- `series-delete` alert `Delete <name>?` (only a series whose episodes are all still blank) with `Delete series`.
 - `series-episodes` `Upcoming` and `Past` lists of episodes with `Show N more`; `No episodes in the plan yet.`
 - `series-in-posts` a post's series tag `<name> · #N`, the `Series` field of Edit post and Add a post, `An episode of <name>, from its cadence.`
 - `series-pilots` What's next lists `Pilots waiting for a decision`.
@@ -36,6 +36,7 @@ Preconditions: `seedDemo`; one series already exists (the rhythm's `Performance`
 ## Gotchas
 
 - The seeded `Performance` series feeds the rhythm; ending or deleting it is refused or changes the plan.
-- Delete is only offered for a series with no episodes on record.
+- Delete is only offered for a series whose episodes are all still blank.
 - Episodes appear in Publishing as posts: check the plan after Keep, Pause or Resume.
-- A new series with a cadence adds episodes from its `From` day; with `Fed by your rhythm` it takes the rhythm's days.
+- A new series with a cadence gets blank episodes from its `From` day, planned on their own days (the blank rhythm video of that day goes); with `Fed by your rhythm` it takes the rhythm's days.
+- Moving an episode to today or later makes its day the series' first day.

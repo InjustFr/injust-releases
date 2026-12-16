@@ -21,6 +21,7 @@ export class Dispatcher {
         private readonly errors: ErrorMapper,
         private readonly changes: ChangeListener,
         private readonly clock: Clock,
+        private readonly fill: () => void,
     ) {}
 
     registerAll<E extends GuardedEvent>(registrar: IpcRegistrar<E>, channels: readonly AnyChannel[]): void {
@@ -33,7 +34,13 @@ export class Dispatcher {
         if (!this.guard.trusted(event)) {
             return { ok: false, error: forbidden() };
         }
-        const run = (): Promise<unknown> => channel.handle(payload);
+        const run = async (): Promise<unknown> => {
+            const answer = await channel.handle(payload);
+            if (channel.fillsPlan) {
+                this.fill();
+            }
+            return answer;
+        };
         let data: unknown;
         try {
             data = channel.kind === 'command' ? await this.queue.enqueue(run) : await run();

@@ -1,9 +1,9 @@
 import { useI18n } from 'vue-i18n';
 import type { DayString, PostView, PromotedSongView, PublishingView, VideoProgress, WorkStatus } from '../../../contract/views';
 import {
-    addedKey,
     undoAdd,
     undoDelete,
+    undoMove,
     undoPostChange,
     undoProgress,
     undoStart,
@@ -119,11 +119,13 @@ export function usePostActions() {
         toast.success(t('publishing.toast.saved'), undoAction(undoPostChange(post)));
     }
 
+    const shifted = (text: string, n: number): string => (n > 0 ? `${text} ${t('publishing.toast.shifted', { n }, n)}` : text);
+
     async function moveTo(post: PostView, day: DayString): Promise<void> {
-        await api.change('move-post', { key: post.key, day });
+        const change = await api.change('move-post', { key: post.key, day });
         toast.success(
-            t('publishing.toast.moved', { kind: kindName(post), dayYear: format.value.dayYear(day) }),
-            undoAction(undoPostChange(post)),
+            shifted(t('publishing.toast.moved', { kind: kindName(post), dayYear: format.value.dayYear(day) }), change.days.length - 1),
+            undoAction(undoMove(change)),
         );
     }
 
@@ -135,24 +137,12 @@ export function usePostActions() {
         );
     }
 
-    async function add(before: readonly PostView[], day: DayString, edit: PostEdit): Promise<void> {
-        const after = await api.change('add-post', { day, ...edit });
-        const posts = [...after.missed, ...after.posts];
-        const key = addedKey(before, posts);
-        const added = posts.find((post) => post.key === key);
+    async function add(day: DayString, edit: PostEdit): Promise<void> {
+        const change = await api.change('add-post', { day, ...edit });
         toast.success(
-            t('publishing.toast.added', { kind: kindName(added ?? edit), day: format.value.dayYear(day) }),
-            undoAction(key === null ? null : undoAdd(key)),
+            shifted(t('publishing.toast.added', { kind: kindName(edit), day: format.value.dayYear(day) }), change.days.length),
+            undoAction(undoAdd(change)),
         );
-    }
-
-    async function reset(post: PostView): Promise<void> {
-        try {
-            await api.change('reset-post', { key: post.key });
-            toast.success(t('publishing.toast.reset'), undoAction(undoPostChange(post)));
-        } catch (error) {
-            fail(error);
-        }
     }
 
     async function remove(post: PostView): Promise<void> {
@@ -169,8 +159,11 @@ export function usePostActions() {
             return;
         }
         try {
-            await api.change('delete-post', { key: post.key });
-            toast.success(t('publishing.toast.deleted', { day: format.value.dayYear(post.day) }), undoAction(undoDelete(post)));
+            const change = await api.change('delete-post', { key: post.key });
+            toast.success(
+                shifted(t('publishing.toast.deleted', { day: format.value.dayYear(post.day) }), change.days.length),
+                undoAction(undoDelete(post, change)),
+            );
         } catch (error) {
             fail(error);
         }
@@ -213,5 +206,5 @@ export function usePostActions() {
         }
     }
 
-    return { kindName, setStatus, setProgress, markShoot, cut, save, moveTo, swap, add, reset, remove, promote, stop, keep, fail };
+    return { kindName, setStatus, setProgress, markShoot, cut, save, moveTo, swap, add, remove, promote, stop, keep, fail };
 }

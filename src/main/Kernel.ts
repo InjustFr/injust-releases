@@ -73,7 +73,8 @@ import { EditPostHandler } from './Application/Publishing/EditPost/EditPostHandl
 import { MovePostHandler } from './Application/Publishing/MovePost/MovePostHandler';
 import { SwapPostsHandler } from './Application/Publishing/SwapPosts/SwapPostsHandler';
 import { StepVideos } from './Application/Publishing/StepVideos';
-import { ResetPostHandler } from './Application/Publishing/ResetPost/ResetPostHandler';
+import { RestorePostDaysHandler } from './Application/Publishing/RestorePostDays/RestorePostDaysHandler';
+import { FillPlanHandler } from './Application/Publishing/FillPlan/FillPlanHandler';
 import { SetPostStatusHandler } from './Application/Publishing/SetPostStatus/SetPostStatusHandler';
 import { SetVideoProgressHandler } from './Application/Publishing/SetVideoProgress/SetVideoProgressHandler';
 import { MarkShootHandler } from './Application/Publishing/MarkShoot/MarkShootHandler';
@@ -89,7 +90,7 @@ import { deletePostChannel } from './Presentation/Ipc/Publishing/DeletePostChann
 import { editPostChannel } from './Presentation/Ipc/Publishing/EditPostChannel';
 import { movePostChannel } from './Presentation/Ipc/Publishing/MovePostChannel';
 import { swapPostsChannel } from './Presentation/Ipc/Publishing/SwapPostsChannel';
-import { resetPostChannel } from './Presentation/Ipc/Publishing/ResetPostChannel';
+import { restorePostDaysChannel } from './Presentation/Ipc/Publishing/RestorePostDaysChannel';
 import { setPostStatusChannel } from './Presentation/Ipc/Publishing/SetPostStatusChannel';
 import { setVideoProgressChannel } from './Presentation/Ipc/Publishing/SetVideoProgressChannel';
 import { markShootChannel } from './Presentation/Ipc/Publishing/MarkShootChannel';
@@ -435,7 +436,8 @@ export interface KernelHandlers {
     swapPosts: SwapPostsHandler;
     addPost: AddPostHandler;
     deletePost: DeletePostHandler;
-    resetPost: ResetPostHandler;
+    restorePostDays: RestorePostDaysHandler;
+    fillPlan: FillPlanHandler;
     configurePublishing: ConfigurePublishingHandler;
     configureTaskSharing: ConfigureTaskSharingHandler;
     saveSuperProductivityPlugin: SaveSuperProductivityPluginHandler;
@@ -737,11 +739,12 @@ export class Kernel {
             markShoot: new MarkShootHandler(catalog, posts, shoots, transaction, today, showPublishing),
             previewShoot: new PreviewShootHandler(catalog, today),
             editPost: new EditPostHandler(catalog, posts, transaction, today, showPublishing, stepVideos),
-            movePost: new MovePostHandler(catalog, posts, transaction, today, showPublishing, stepVideos),
+            movePost: new MovePostHandler(catalog, posts, seriesRepository, transaction, today, showPublishing, stepVideos),
             swapPosts: new SwapPostsHandler(catalog, posts, transaction, today, showPublishing, stepVideos),
-            addPost: new AddPostHandler(songs, posts, transaction, today, showPublishing, catalog, clips, seriesRepository),
+            addPost: new AddPostHandler(songs, posts, transaction, today, showPublishing, catalog, clips, seriesRepository, stepVideos),
             deletePost: new DeletePostHandler(catalog, posts, transaction, today, showPublishing, clips),
-            resetPost: new ResetPostHandler(posts, transaction, showPublishing),
+            restorePostDays: new RestorePostDaysHandler(posts, seriesRepository, clips, stepVideos, transaction, today, showPublishing),
+            fillPlan: new FillPlanHandler(catalog, posts, transaction, today),
             configurePublishing: new ConfigurePublishingHandler(preferences, transaction, showSettings, today),
             configureTaskSharing: new ConfigureTaskSharingHandler(sharing, publishTaskFeed, transaction, showSettings),
             saveSuperProductivityPlugin: new SaveSuperProductivityPluginHandler(pluginArchive, backupStore, showSession, titles),
@@ -772,17 +775,17 @@ export class Kernel {
             importClips: new ImportClipsHandler(catalog, clipScanner, writer, clips, preferences, probe, transaction, today, shoots),
             undoClipImport: new UndoClipImportHandler(links, probe, transaction, shoots),
             tagClips: new TagClipsHandler(catalog, clips, transaction, today, showFootage),
-            pickClip: new PickClipHandler(catalog, clips, transaction, today, showFootage),
+            pickClip: new PickClipHandler(catalog, clips, posts, transaction, today, showFootage),
             unpickClip: new UnpickClipHandler(catalog, clips, transaction, today, showFootage),
-            setPostClips: new SetPostClipsHandler(catalog, clips, transaction, today, showFootage),
+            setPostClips: new SetPostClipsHandler(catalog, clips, posts, transaction, today, showFootage),
             markClipsUsed: new MarkClipsUsedHandler(catalog, clips, transaction, today, showFootage),
             showSeries,
             showSeriesEpisodes: new ShowSeriesEpisodesHandler(catalog, today),
             createSeries: new CreateSeriesHandler(seriesRepository, transaction, today, showSeries),
-            editSeries: new EditSeriesHandler(seriesRepository, preferences, posts, transaction, today, showSeries),
-            setSeriesState: new SetSeriesStateHandler(seriesRepository, preferences, posts, transaction, today, showSeries),
+            editSeries: new EditSeriesHandler(seriesRepository, preferences, transaction, today, showSeries),
+            setSeriesState: new SetSeriesStateHandler(seriesRepository, preferences, transaction, today, showSeries),
             deleteSeries: new DeleteSeriesHandler(seriesRepository, preferences, posts, transaction, showSeries, clips),
-            chooseRhythmSeries: new ChooseRhythmSeriesHandler(seriesRepository, preferences, posts, transaction, today, showSeries),
+            chooseRhythmSeries: new ChooseRhythmSeriesHandler(seriesRepository, preferences, transaction, today, showSeries),
         };
 
         const channels: AnyChannel[] = [
@@ -874,7 +877,7 @@ export class Kernel {
             swapPostsChannel(handlers.swapPosts),
             addPostChannel(handlers.addPost),
             deletePostChannel(handlers.deletePost),
-            resetPostChannel(handlers.resetPost),
+            restorePostDaysChannel(handlers.restorePostDays),
             configurePublishingChannel(handlers.configurePublishing),
             configureTaskSharingChannel(handlers.configureTaskSharing, native.secrets),
             saveSpPluginChannel(handlers.saveSuperProductivityPlugin, native.dialogs),
@@ -918,7 +921,7 @@ export class Kernel {
 
         const windowState = new JsonWindowStateStore(join(config.userDataDir, 'window-state.json'));
 
-        return new Kernel(
+        const kernel = new Kernel(
             config,
             database,
             handlers,
@@ -930,6 +933,8 @@ export class Kernel {
             new CommandQueue(),
             probe,
         );
+        kernel.fillPlan();
+        return kernel;
     }
 
     static restoreHandler(config: KernelConfig): RestoreFromExportHandler {
@@ -954,7 +959,17 @@ export class Kernel {
                 this.taskScheduler.noteChange(now);
             },
         };
-        return new Dispatcher(guard, this.queue, new ErrorMapper(this.config.logger), changes, this.config.clock);
+        return new Dispatcher(guard, this.queue, new ErrorMapper(this.config.logger), changes, this.config.clock, () => {
+            this.fillPlan();
+        });
+    }
+
+    fillPlan(): void {
+        try {
+            this.handlers.fillPlan.handle();
+        } catch (error) {
+            this.config.logger.error('Filling the publishing plan failed', error);
+        }
     }
 
     close(): void {

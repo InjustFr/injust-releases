@@ -9,6 +9,7 @@ import { Migrator } from '../../../src/main/Infrastructure/Persistence/Sqlite/Mi
 import { LATEST_SCHEMA_VERSION, SCHEMA_MIGRATIONS } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
 import { EXPORT_TABLES, ExportTables } from '../../../src/main/Infrastructure/Persistence/Sqlite/ExportTables';
 import {
+    BLANK_POSTS_SCHEMA_VERSION,
     DROP_FEATURES_SONGS_SCHEMA_VERSION,
     PUBLISHING_SCHEMA_VERSION,
     RELEASE_SHEET_SCHEMA_VERSION,
@@ -137,6 +138,7 @@ describe('Migrator', () => {
             { version: 12, name: 'rhythm history', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 13, name: 'series', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 14, name: 'drop features songs', applied_at: '2026-10-08T07:00:00.000Z' },
+            { version: 15, name: 'blank posts', applied_at: '2026-10-08T07:00:00.000Z' },
         ]);
         expect(database.get('SELECT language, appearance, backup_enabled FROM preferences WHERE id = 1')).toEqual({
             language: null,
@@ -325,6 +327,10 @@ const RHYTHM_HISTORY_DEFAULTS: Readonly<Record<string, Record<string, unknown>>>
     preferences: { post_rhythm_before: '' },
 };
 
+const BLANK_POSTS_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> = {
+    posts: { blank: 0 },
+};
+
 const seriesDefaults = (table: string, row: Record<string, unknown>): Record<string, unknown> => {
     if (table === 'posts') {
         const slot = typeof row['slot'] === 'string' ? row['slot'] : '';
@@ -344,6 +350,7 @@ const withDefaults = (table: string, rows: readonly Record<string, unknown>[] | 
         ...(version < VIDEO_STEPS_SCHEMA_VERSION ? VIDEO_STEPS_DEFAULTS[table] : {}),
         ...(version < SHOOTS_SCHEMA_VERSION ? SHOOTS_DEFAULTS[table] : {}),
         ...(version < RHYTHM_HISTORY_SCHEMA_VERSION ? RHYTHM_HISTORY_DEFAULTS[table] : {}),
+        ...(version < BLANK_POSTS_SCHEMA_VERSION ? BLANK_POSTS_DEFAULTS[table] : {}),
     }));
 
 const stepRows = (rows: Record<string, Record<string, unknown>[]>): StepRow[] => (rows['plan_steps'] ?? []) as unknown as StepRow[];
@@ -381,6 +388,7 @@ describe('Migrator on populated databases (B6, P10)', () => {
         ['v11.json', 0],
         ['v12.json', 0],
         ['v13.json', 0],
+        ['v14.json', 0],
     ])(
         'migrates %s to the latest version: every row kept, template steps at their catalogue positions, custom steps %i places up and still after them',
         (name, shift) => {

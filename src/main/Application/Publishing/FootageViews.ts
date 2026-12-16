@@ -81,19 +81,12 @@ export class FootageViews {
         if (planned !== null) {
             return planned;
         }
-        if (!this.plan.knows(key)) {
-            return null;
-        }
         const record = this.index.posts().find((post) => post.key().equals(key));
         if (record !== undefined) {
             return { key, day: record.day(), status: record.status(), kind: record.kind(), songId: record.songId() };
         }
         const stepId = key.stepId();
-        if (stepId !== null) {
-            return this.stepTarget(key, stepId);
-        }
-        const day = this.plan.slotDay(key);
-        return day === null ? null : { key, day, status: WorkStatus.Todo, kind: null, songId: null };
+        return stepId === null ? null : this.stepTarget(key, stepId);
     }
 
     reading(clip: ClipFacts): ClipReading {

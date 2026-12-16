@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { PostOrigin } from '../../../../src/main/Domain/Publishing/PostOrigin';
-import { PublishingPlanner } from '../../../../src/main/Domain/Publishing/PublishingPlanner';
 import { ShootBatch } from '../../../../src/main/Domain/Publishing/ShootBatch';
 import { VideoProgress } from '../../../../src/main/Domain/Publishing/VideoProgress';
 import { Day } from '../../../../src/main/Domain/Shared/Day';
 import { WorkStatus } from '../../../../src/main/Domain/Shared/WorkStatus';
-import { buildWorld } from '../../../support/PublishingWorld';
+import { filledPlan } from '../../../support/PublishingWorld';
 
-const world = buildWorld({ until: '2027-09-26' });
-const posts = PublishingPlanner.plan(world.input).posts;
+const posts = filledPlan({ until: '2027-09-26' }).plan.posts;
 const TODAY = Day.of('2027-07-10');
 
 describe('ShootBatch (V14)', () => {
@@ -63,9 +61,9 @@ describe('ShootBatch (V14)', () => {
     });
 
     it('Y12 lists a song-less untitled episode under its series’ name', () => {
-        const series = buildWorld({ until: '2027-08-01', series: [{ name: 'Hour', first: '2027-07-14', everyDays: 7 }] });
-        const batch = ShootBatch.next(PublishingPlanner.plan(series.input).posts, TODAY, 20);
-        const groups = ShootBatch.bySong(batch, (id) => (id === series.series['Hour']?.id() ? '1 Hour / 1 Inspiration' : null));
+        const { world, plan } = filledPlan({ until: '2027-08-01', series: [{ name: 'Hour', first: '2027-07-14', everyDays: 7 }] });
+        const batch = ShootBatch.next(plan.posts, TODAY, 20);
+        const groups = ShootBatch.bySong(batch, (id) => (id === world.series['Hour']?.id() ? '1 Hour / 1 Inspiration' : null));
         expect(groups.find((group) => group.songId === null)).toEqual({ songId: null, title: '1 Hour / 1 Inspiration', count: 3 });
     });
 });

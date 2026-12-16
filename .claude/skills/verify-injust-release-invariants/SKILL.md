@@ -19,7 +19,7 @@ Every check runs the app's own code on Electron's Node, in temporary folders: no
 | --- | --- | --- | --- |
 | `restore` | A restore stopped anywhere leaves the old data or the export, and this install's backup and sharing settings. If not, Louis opens an empty app. | `SqliteRestorer.applyPending()`, `JsonPendingRestore`, `Snapshots`, `Kernel.boot()` | Kills (SIGKILL) or fails each of the 75 file and SQL steps of one restore, with the export kept or gone at the next start: 300 runs of the real start |
 | `data` | Only a command that deletes takes something away, a refused command changes nothing, and an export restores exactly. If not, songs, posts or lyrics disappear unseen. | the command handlers wired in `Kernel.ts`, `SqliteTransaction`, `ExportTables`, `SqliteDataDump`, `SqliteRestorer`, the migrations' `ON DELETE` clauses | 80 generated databases, 45 commands each, over about 55 of the commands |
-| `undo` | Undo puts a post or a series back as it was. If not, the work Undo promised to keep is gone. | `src/renderer/vue/publishing/undo.ts`, `src/renderer/vue/series/undo.ts`, `PostRecords`, the post and series handlers, `Series` | Six post actions and three series actions tried after each of 45 commands in 20 generated databases |
+| `undo` | Undo puts a post or a series back as it was. If not, the work Undo promised to keep is gone. | `src/renderer/vue/publishing/undo.ts`, `src/renderer/vue/series/undo.ts`, `PostRows`, `PostShifts`, `PlanQueue`, the post and series handlers, `Series` | Five post actions and three series actions tried after each of 45 commands in 20 generated databases |
 | `tasks` | A tick in Super Productivity or Injust Release reaches the other once. | `Bridge` in `integrations/super-productivity/src/core.ts`, `ApplyTaskJournalHandler`, `PublishTaskFeedHandler`, `TaskSharing`, `EventResolution`, `NodeJournalReader` | 100 generated days of 25 steps, the real plugin core against the real handlers |
 | `model` | Each tick closes its step at most once, and no tick is lost, in every order of ticks, cycles, restarts and switches of target. | the same files, as `model/TaskSharing.tla` | Two steps, three ticks, in every order. The code as it is (`code-*.cfg`): with one switch to MossyDew and back, no restart, and no reopening for "at most once" (T1 to T3 break it beyond that). With the three bugs fixed in the model (`fixed.cfg`): also two restarts and two reopenings |
 
@@ -27,7 +27,7 @@ The seeds are fixed and printed in the test names. `SEED=500 run.sh data` tries 
 
 ## Known findings
 
-The app breaks these promises today. Each has a check that passes while the bug is there, and turns red with "no longer happens" once it is fixed. Then delete that check, and delete the filter that keeps its cases out of the main check (`whileSwapping`, `refusedReset`…), so that the promise is checked in full. `SHOW_KNOWN=1 run.sh` prints the cases.
+The app breaks these promises today. Each has a check that passes while the bug is there, and turns red with "no longer happens" once it is fixed. Then delete that check, and delete the filter that keeps its cases out of the main check (`whileSwapping`, `lostProgress`…), so that the promise is checked in full. `SHOW_KNOWN=1 run.sh` prints the cases.
 
 - **T1** A step ticked anywhere, then reopened in Injust Release, is closed again: the plugin sees its task still done with no event left, takes it for a new tick, and journals `done` (`Bridge.reconcileOpen()`, `mapped.event === null`). Breaks T7 of `docs/business/tasks.md`.
 - **T2** The plugin writes the journal, then saves its state 2 seconds later (`adapter.ts` `persist()`). If Super Productivity quits in between, the next tick reuses a sequence number Injust Release already counted: it is ignored, and the plugin unticks it.
@@ -35,9 +35,7 @@ The app breaks these promises today. Each has a check that passes while the bug 
 - **R1** `SqliteRestorer.applyPending()` removes the live database, then renames the new one. An error between the two opens an empty app and says the restore failed; a crash there loses the backup and sharing settings, and the data too if the export can no longer be read. The old data is only in `snapshots/`. Breaks B5.
 - **R2** `installBackup()` and `installTaskSharing()` swallow any error, so one failed read turns backups or sharing off without a word.
 - **R3** A database that does not open is renamed `injust-releases.corrupt-…`, but its `-wal` file, which holds the last saves, is deleted.
-- **U1** Back to the plan on a post whose slot the plan no longer makes: its Undo answers `shared.not_found.post`, and the post's title, notes, status and progress are gone.
-- **U2** Undo of Delete post (and of Back to the plan on a posting step) brings the video back as not shot.
-- **U3** Editing a series to start earlier, then Undo, leaves the earlier episodes in the plan. Breaks "every Undo exact" in Y4 of `docs/business/series.md`.
+- **U2** Undo of Delete post brings the video back as not shot.
 
 ## Reading a result
 
@@ -66,10 +64,10 @@ The app breaks these promises today. Each has a check that passes while the bug 
 | `InjustAppliesAnEvent` | `ApplyTaskJournalHandler.handle()`: the first event not applied yet, in one transaction |
 | `SavesFirst`, `CountsPerJournal`, `UnticksReopened` | Not what the code does: each stands for a fix, TRUE only in `fixed.cfg` (and `UnticksReopened` in `known-T3.cfg`) |
 
-Last confirmed against commit `2278743`. Before you trust a pass, look at what moved since:
+Last confirmed against commit `3c4e39b`. Before you trust a pass, look at what moved since:
 
 ```sh
-git log --oneline 2278743.. -- src/main/Infrastructure/Persistence src/main/Infrastructure/Backup src/main/Application src/main/Domain/Tasks src/main/Domain/Publishing src/renderer/vue/publishing/undo.ts src/renderer/vue/series/undo.ts integrations/super-productivity/src
+git log --oneline 3c4e39b.. -- src/main/Infrastructure/Persistence src/main/Infrastructure/Backup src/main/Application src/main/Domain/Tasks src/main/Domain/Publishing src/renderer/vue/publishing/undo.ts src/renderer/vue/series/undo.ts integrations/super-productivity/src
 ```
 
 Move the commit forward only after reading those changes and confirming that the checks and the model still describe the code.
@@ -80,4 +78,4 @@ Move the commit forward only after reading those changes and confirming that the
 - **The model** leaves out unticking in Super Productivity, refusals and deletions (`tasks` covers unticking), and takes one plugin cycle as one step.
 - **Restore on a full disk or a power cut**: a killed process keeps what it wrote, a power cut may not.
 - **Stats imports, imports of song folders and clips, files on disk**: no generated command reaches them. `data` links files but never moves them.
-- **Left out as weak**: the backup scheduler (one job at a time on the queue; a backup overwriting the export being restored needs the 100 ms before the app exits), the 30 kept backups (one pure function, tested), the publishing planner (recomputed, loses nothing), the stats and header parsers (a wrong read is shown before it is imported).
+- **Left out as weak**: the backup scheduler (one job at a time on the queue; a backup overwriting the export being restored needs the 100 ms before the app exits), the 30 kept backups (one pure function, tested), the plan fill (deletes only blank rows, which the data check leaves out), the stats and header parsers (a wrong read is shown before it is imported).

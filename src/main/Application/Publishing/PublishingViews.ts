@@ -87,8 +87,6 @@ export class PublishingViews {
         const { record, step, release } = planned;
         const songId = planned.songId;
         const song = songId === null ? null : this.songOrNull(songId);
-        const generated = planned.key.isStep() || (planned.key.isSlot() && this.plan.generated(planned.key));
-        const open = WorkStatuses.isOpen(planned.status);
         const reliance = songId === null ? null : this.plan.facts.footage.reliesOn(planned.kind, songId, planned.day);
         return {
             key: planned.key.toString(),
@@ -106,14 +104,12 @@ export class PublishingViews {
             progress: planned.progress,
             missed: PlannedPosts.isMissed(planned, this.today),
             late: PlannedPosts.isLate(planned, this.today),
-            moved: planned.moved,
-            plannedDay: planned.plannedDay?.toString() ?? null,
-            outOfPlan: planned.outOfPlan && open,
-            recorded: record !== null,
-            footage: reliance === null || !open ? null : { source: reliance.source, from: reliance.from.toString() },
+            footage:
+                reliance === null || !WorkStatuses.isOpen(planned.status)
+                    ? null
+                    : { source: reliance.source, from: reliance.from.toString() },
             inReleaseWeekOf: planned.inReleaseWeekOf === null ? null : releaseRef(planned.inReleaseWeekOf, this.today),
-            deletable: record !== null && (record.isAdded() || !generated),
-            resettable: record !== null && !record.isAdded() && open && generated,
+            deletable: record?.isAdded() === true,
             clips: this.footage.clipRefs(planned),
             stockLeft: planned.stockLeft,
             clipNote: this.footage.clipNote(planned),

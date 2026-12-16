@@ -11,14 +11,14 @@ import { RowValues } from './RowValues';
 import type { SqliteDatabase } from './SqliteDatabase';
 
 const POST_SELECT =
-    'SELECT id, slot, day, moved, song_id, kind, title, notes, status, completed_at, shot_at, cut_at, shoot_id, series_id, created_at, updated_at FROM posts';
+    'SELECT id, slot, day, blank, song_id, kind, title, notes, status, completed_at, shot_at, cut_at, shoot_id, series_id, created_at, updated_at FROM posts';
 
 const postOf = (row: PostRow): Post =>
     Post.restore({
         id: row.id as Id<'Post'>,
         slot: row.slot === null ? null : PostKey.parse(row.slot),
         day: Day.of(row.day),
-        moved: row.moved === 1,
+        blank: row.blank === 1,
         songId: row.song_id as Id<'Song'> | null,
         kind: row.kind === null ? null : RowValues.oneOf(row.kind, POST_KINDS, 'post kind'),
         title: row.title,
@@ -51,9 +51,9 @@ export class SqlitePostRepository implements PostRepository {
 
     add(post: Post): void {
         this.database.run(
-            `INSERT INTO posts (id, slot, day, moved, song_id, kind, title, notes, status, completed_at, shot_at, cut_at, shoot_id, series_id,
+            `INSERT INTO posts (id, slot, day, moved, blank, song_id, kind, title, notes, status, completed_at, shot_at, cut_at, shoot_id, series_id,
                 created_at, updated_at)
-                VALUES (:id, :slot, :day, :moved, :songId, :kind, :title, :notes, :status, :completedAt, :shotAt, :cutAt, :shootId, :seriesId,
+                VALUES (:id, :slot, :day, 0, :blank, :songId, :kind, :title, :notes, :status, :completedAt, :shotAt, :cutAt, :shootId, :seriesId,
                 :createdAt, :updatedAt)`,
             this.params(post),
         );
@@ -61,7 +61,7 @@ export class SqlitePostRepository implements PostRepository {
 
     save(post: Post): void {
         this.database.run(
-            `UPDATE posts SET slot = :slot, day = :day, moved = :moved, song_id = :songId, kind = :kind, title = :title, notes = :notes,
+            `UPDATE posts SET slot = :slot, day = :day, blank = :blank, song_id = :songId, kind = :kind, title = :title, notes = :notes,
                 status = :status, completed_at = :completedAt, shot_at = :shotAt, cut_at = :cutAt, shoot_id = :shootId,
                 series_id = :seriesId, created_at = :createdAt, updated_at = :updatedAt
                 WHERE id = :id`,
@@ -83,7 +83,7 @@ export class SqlitePostRepository implements PostRepository {
             id: data.id,
             slot: data.slot?.toString() ?? null,
             day: data.day.toString(),
-            moved: data.moved ? 1 : 0,
+            blank: data.blank ? 1 : 0,
             songId: data.songId,
             kind: data.kind,
             title: data.title,

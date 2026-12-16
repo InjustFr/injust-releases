@@ -1,4 +1,5 @@
 import type { FootageView } from '../../../../contract/views';
+import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
 import type { ClipRepository } from '../../../Domain/Publishing/ClipRepository';
 import { ClipPickedElsewhere } from '../../../Domain/Publishing/Exception/ClipPickedElsewhere';
 import { CatalogIndex } from '../../Catalog/CatalogIndex';
@@ -15,6 +16,7 @@ export class SetPostClipsHandler {
     constructor(
         private readonly reader: CatalogReader,
         private readonly clips: ClipRepository,
+        private readonly posts: PostRepository,
         private readonly transaction: Transaction,
         private readonly today: Today,
         private readonly show: ShowFootageHandler,
@@ -41,7 +43,7 @@ export class SetPostClipsHandler {
                     this.clips.save(clip);
                 }
             }
-            pickClips(footage, index, this.clips, command.linkIds, command.postKey, now);
+            pickClips(footage, index, this.clips, this.posts, command.linkIds, command.postKey, now);
         });
         return this.show.handle();
     }

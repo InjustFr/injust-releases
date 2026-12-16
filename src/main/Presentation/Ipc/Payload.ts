@@ -106,16 +106,16 @@ export function httpsUrl() {
 }
 
 export const POST_KEY_PATTERN =
-    /^(e:[0-9A-HJKMNP-TV-Z]{26}:\d{4}-\d{2}-\d{2}|r:\d{4}-\d{2}-\d{2}|w:[0-9A-HJKMNP-TV-Z]{26}:(-1|0|1):[0-2]|[0-9A-HJKMNP-TV-Z]{26})$/;
+    /^(e:[0-9A-HJKMNP-TV-Z]{26}:\d{4}-\d{2}-\d{2}|r:([0-9A-HJKMNP-TV-Z]{26}|\d{4}-\d{2}-\d{2})|w:[0-9A-HJKMNP-TV-Z]{26}:(-1|0|1):[0-2]|[0-9A-HJKMNP-TV-Z]{26})$/;
 export const SLOT_KEY_PATTERN =
-    /^(e:[0-9A-HJKMNP-TV-Z]{26}:\d{4}-\d{2}-\d{2}|r:\d{4}-\d{2}-\d{2}|w:[0-9A-HJKMNP-TV-Z]{26}:(-1|0|1):[0-2])$/;
+    /^(e:[0-9A-HJKMNP-TV-Z]{26}:\d{4}-\d{2}-\d{2}|r:([0-9A-HJKMNP-TV-Z]{26}|\d{4}-\d{2}-\d{2})|w:[0-9A-HJKMNP-TV-Z]{26}:(-1|0|1):[0-2])$/;
 
 export function postKey() {
     return v.pipe(v.string(ValidationKey.InvalidId), v.regex(POST_KEY_PATTERN, ValidationKey.InvalidId));
 }
 
 export const CLIP_POST_KEY_PATTERN =
-    /^(e:[0-9A-HJKMNP-TV-Z]{26}:\d{4}-\d{2}-\d{2}|r:\d{4}-\d{2}-\d{2}|w:[0-9A-HJKMNP-TV-Z]{26}:(-1|0|1):[0-2]|s:[0-9A-HJKMNP-TV-Z]{26}|[0-9A-HJKMNP-TV-Z]{26})$/;
+    /^(e:[0-9A-HJKMNP-TV-Z]{26}:\d{4}-\d{2}-\d{2}|r:([0-9A-HJKMNP-TV-Z]{26}|\d{4}-\d{2}-\d{2})|w:[0-9A-HJKMNP-TV-Z]{26}:(-1|0|1):[0-2]|s:[0-9A-HJKMNP-TV-Z]{26}|[0-9A-HJKMNP-TV-Z]{26})$/;
 
 export function clipPostKey() {
     return v.pipe(v.string(ValidationKey.InvalidId), v.regex(CLIP_POST_KEY_PATTERN, ValidationKey.InvalidId));
@@ -126,7 +126,7 @@ export function slotKey() {
 }
 
 export const ANY_POST_KEY_PATTERN =
-    /^(e:[0-9A-HJKMNP-TV-Z]{26}:\d{4}-\d{2}-\d{2}|r:\d{4}-\d{2}-\d{2}|w:[0-9A-HJKMNP-TV-Z]{26}:(-1|0|1):[0-2]|s:[0-9A-HJKMNP-TV-Z]{26}|[0-9A-HJKMNP-TV-Z]{26})$/;
+    /^(e:[0-9A-HJKMNP-TV-Z]{26}:\d{4}-\d{2}-\d{2}|r:([0-9A-HJKMNP-TV-Z]{26}|\d{4}-\d{2}-\d{2})|w:[0-9A-HJKMNP-TV-Z]{26}:(-1|0|1):[0-2]|s:[0-9A-HJKMNP-TV-Z]{26}|[0-9A-HJKMNP-TV-Z]{26})$/;
 
 export function anyPostKey() {
     return v.pipe(v.string(ValidationKey.InvalidId), v.regex(ANY_POST_KEY_PATTERN, ValidationKey.InvalidId));

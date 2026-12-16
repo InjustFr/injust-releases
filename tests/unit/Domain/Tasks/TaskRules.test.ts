@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { PostKey } from '../../../../src/main/Domain/Publishing/PostKey';
-import { Day } from '../../../../src/main/Domain/Shared/Day';
 import { idOf } from '../../../../src/main/Domain/Shared/Id';
 import { Instant } from '../../../../src/main/Domain/Shared/Instant';
 import { WorkStatus } from '../../../../src/main/Domain/Shared/WorkStatus';
@@ -27,7 +26,7 @@ describe('TaskItemId (T3)', () => {
         expect(TaskItemId.parse(`stage:${STEP}`)?.kind()).toBe(TaskItemKind.Stage);
         const rhythm = TaskItemId.parse('post:r:2027-07-03');
         expect(rhythm?.toString()).toBe('post:r:2027-07-03');
-        expect(rhythm?.ref.kind === TaskItemKind.Post && rhythm.ref.key.equals(PostKey.rhythm(Day.of('2027-07-03')))).toBe(true);
+        expect(rhythm?.ref.kind === TaskItemKind.Post && rhythm.ref.key.equals(PostKey.parse('r:2027-07-03'))).toBe(true);
         expect(TaskItemId.parse(`post:w:${STEP}:0:2`)?.toString()).toBe(`post:w:${STEP}:0:2`);
         expect(TaskItemId.parse(`post:${STEP}`)?.kind()).toBe(TaskItemKind.Post);
     });
@@ -42,7 +41,7 @@ describe('TaskItemId (T3)', () => {
     it('shares the shoot and the cut of a video as their own items, sent as posts', () => {
         const cut = TaskItemId.parse('cut:r:2027-07-03');
         expect([cut?.toString(), cut?.kind(), cut?.wireKind()]).toEqual(['cut:r:2027-07-03', TaskItemKind.Cut, TaskItemKind.Post]);
-        const shoot = TaskItemId.shoot(PostKey.rhythm(Day.of('2027-07-03')));
+        const shoot = TaskItemId.shoot(PostKey.parse('r:2027-07-03'));
         expect([shoot.toString(), TaskItemId.parse(shoot.toString())?.kind(), shoot.wireKind()]).toEqual([
             'shoot:r:2027-07-03',
             TaskItemKind.Shoot,

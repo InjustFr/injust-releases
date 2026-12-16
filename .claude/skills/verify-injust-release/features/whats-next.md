@@ -14,7 +14,7 @@ The home page: what is late, due this week and coming, the videos to post today,
 - `next-open` a row's title opens the release plan (`#/releases/<id>?tab=plan#step-<id>`) or the song.
 - `next-studio` the `In the studio` list: songs in progress with their stage (`Mixing of Life's So Fucked Up`), `Needed <day> for <release>`, and `N ideas in Songs`.
 - `next-unscheduled` `<release> has no release date yet.` with `Set release date`.
-- `next-pilots` `Pilots waiting for a decision`: a series pilot that is out, with `Open`.
+- `next-pilots` `Pilots waiting for a decision`: a series pilot whose three episodes are published, with `Open`.
 - `next-empty` first-run, no-dates and no-studio empty texts.
 - `next-celebration` the release-day dialog (see Releases and release day).
 - `next-add-song` the `Add song` button in the title strip.

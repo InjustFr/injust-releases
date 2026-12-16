@@ -6,7 +6,7 @@ import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
-import { PostRecords } from '../PostRecords';
+import { PostRows } from '../PostRows';
 import type { ShowPublishingHandler } from '../ShowPublishing/ShowPublishingHandler';
 import type { SetPostStatus } from './SetPostStatus';
 
@@ -24,12 +24,12 @@ export class SetPostStatusHandler {
         const today = this.today.date();
         this.transaction.run(() => {
             const plan = new CatalogIndex(this.reader.snapshot()).publishing(today);
-            const resolved = PostRecords.resolve(command.key, plan, this.posts);
+            const resolved = PostRows.resolve(command.key, plan, this.posts);
             if (resolved.record === null && command.status === WorkStatus.Todo) {
                 return;
             }
-            const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
-            PostRecords.store(this.posts, PostRecords.settled(post.withStatus(command.status, now), resolved.slotDay), isNew);
+            const { post, isNew } = PostRows.rowOf(resolved, () => newId<'Post'>(), now);
+            PostRows.store(this.posts, post.withStatus(command.status, now), isNew);
         });
         return this.show.handle();
     }

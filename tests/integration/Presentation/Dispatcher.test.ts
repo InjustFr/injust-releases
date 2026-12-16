@@ -91,7 +91,10 @@ describe('Dispatcher', () => {
         }),
     ];
 
+    let fills: number;
+
     beforeEach(() => {
+        fills = 0;
         logger = new RecordingLogger();
         changes = new RecordingChanges();
         trusted = true;
@@ -103,6 +106,9 @@ describe('Dispatcher', () => {
             new ErrorMapper(logger),
             changes,
             new FrozenClock(),
+            () => {
+                fills += 1;
+            },
         );
         dispatcher.registerAll(registrar, channels());
     });
@@ -168,6 +174,14 @@ describe('Dispatcher', () => {
         await registrar.call('choose-appearance', { appearance: 'dark' });
         await registrar.call('open-external', { url: 'x' });
         expect(changes.noted).toHaveLength(1);
+    });
+
+    it('fills the plan after each successful command, never after a query or a failure', async () => {
+        await registrar.call('choose-language', { language: 'en' });
+        expect(fills).toBe(1);
+        await registrar.call('choose-language', { language: 'de' });
+        await registrar.call('open-external', { url: 'x' });
+        expect(fills).toBe(1);
     });
 });
 

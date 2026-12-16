@@ -1,8 +1,8 @@
 import type { RequestOf } from '../../../contract/channels';
-import type { DayString, PostView, VideoProgress, WorkStatus } from '../../../contract/views';
+import type { DayString, PostChangeView, PostView, VideoProgress, WorkStatus } from '../../../contract/views';
 
 type UndoChannel =
-    | 'reset-post'
+    | 'restore-post-days'
     | 'edit-post'
     | 'delete-post'
     | 'add-post'
@@ -15,9 +15,6 @@ type UndoChannel =
 export type UndoCommand = { [C in UndoChannel]: { channel: C; request: RequestOf<C> } }[UndoChannel];
 
 export function undoPostChange(before: PostView): UndoCommand {
-    if (before.origin !== 'added' && before.step === null && !before.recorded) {
-        return { channel: 'reset-post', request: { key: before.key } };
-    }
     return {
         channel: 'edit-post',
         request: {
@@ -38,11 +35,15 @@ export function undoSwap(first: string, second: string): UndoCommand {
     return { channel: 'swap-posts', request: { first, second } };
 }
 
-export function undoAdd(addedKey: string): UndoCommand {
-    return { channel: 'delete-post', request: { key: addedKey } };
+export function undoMove(change: Pick<PostChangeView, 'days' | 'series'>): UndoCommand {
+    return { channel: 'restore-post-days', request: { days: change.days, remove: null, series: change.series } };
 }
 
-export function undoDelete(deleted: PostView): UndoCommand {
+export function undoAdd(change: Pick<PostChangeView, 'key' | 'days'>): UndoCommand | null {
+    return change.key === null ? null : { channel: 'restore-post-days', request: { days: change.days, remove: change.key, series: null } };
+}
+
+export function undoDelete(deleted: PostView, change: Pick<PostChangeView, 'days'>): UndoCommand {
     return {
         channel: 'add-post',
         request: {
@@ -54,6 +55,7 @@ export function undoDelete(deleted: PostView): UndoCommand {
             status: deleted.status,
             seriesId: deleted.series?.id ?? null,
             ...(deleted.clips.length > 0 ? { clipIds: deleted.clips.map((clip) => clip.linkId) } : {}),
+            days: change.days,
         },
     };
 }
@@ -72,9 +74,4 @@ export function undoStepTick(stepId: string, previous: WorkStatus): UndoCommand 
 
 export function undoProgress(keys: readonly string[], previous: VideoProgress): UndoCommand {
     return { channel: 'set-video-progress', request: { keys: [...keys], progress: previous } };
-}
-
-export function addedKey(before: readonly PostView[], after: readonly PostView[]): string | null {
-    const known = new Set(before.map((post) => post.key));
-    return after.find((post) => post.origin === 'added' && !known.has(post.key))?.key ?? null;
 }

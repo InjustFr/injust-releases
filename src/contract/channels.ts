@@ -23,6 +23,8 @@ import type {
     NextView,
     Platform,
     PlanPhase,
+    PostChangeView,
+    PostDayView,
     PostKind,
     PromotionReviewView,
     PublishingView,
@@ -32,6 +34,7 @@ import type {
     ReleaseType,
     RestoreRequestView,
     SeriesEpisodesView,
+    SeriesFirstDayView,
     SeriesListView,
     SeriesState,
     SavedPluginView,
@@ -159,7 +162,6 @@ export const ROW_MENU_IDS = [
     'mark-cut',
     'mark-unshot',
     'mark-uncut',
-    'back-to-plan',
     'delete-post',
     'open-in-publishing',
     'promote',
@@ -346,7 +348,7 @@ export interface ChannelMap {
         };
         response: PublishingView;
     };
-    'move-post': { request: { key: string; day: DayString }; response: PublishingView };
+    'move-post': { request: { key: string; day: DayString }; response: PostChangeView };
     'swap-posts': { request: { first: string; second: string }; response: PublishingView };
     'add-post': {
         request: {
@@ -358,11 +360,15 @@ export interface ChannelMap {
             status?: WorkStatus;
             clipIds?: string[];
             seriesId?: string | null;
+            days?: PostDayView[];
         };
+        response: PostChangeView;
+    };
+    'delete-post': { request: { key: string }; response: PostChangeView };
+    'restore-post-days': {
+        request: { days: PostDayView[]; remove: string | null; series: SeriesFirstDayView | null };
         response: PublishingView;
     };
-    'delete-post': { request: { key: string }; response: PublishingView };
-    'reset-post': { request: { key: string }; response: PublishingView };
     'configure-publishing': {
         request: { everyDays: number; dayBefore: number; releaseDay: number; dayAfter: number; platforms: Platform[]; shootBatch: number };
         response: SettingsView;
@@ -544,7 +550,7 @@ export const CHANNELS = {
     'swap-posts': 'command',
     'add-post': 'command',
     'delete-post': 'command',
-    'reset-post': 'command',
+    'restore-post-days': 'command',
     'configure-publishing': 'command',
     'configure-task-sharing': 'command',
     'save-sp-plugin': 'action',

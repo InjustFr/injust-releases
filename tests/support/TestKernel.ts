@@ -3,6 +3,7 @@ import type { ChannelName, ResponseOf } from '../../src/contract/channels';
 import type { Envelope } from '../../src/contract/envelope';
 import type { Dispatcher } from '../../src/main/Presentation/Ipc/Dispatcher';
 import type { GuardedEvent } from '../../src/main/Presentation/Ipc/SenderGuard';
+import { Instant } from '../../src/main/Domain/Shared/Instant';
 import { FakeNative } from './FakeNative';
 import { FrozenClock } from './FrozenClock';
 import { RecordingLogger } from './RecordingLogger';
@@ -71,6 +72,17 @@ export class TestKernel {
             throw new Error(`${name} failed: ${JSON.stringify(envelope.error)}`);
         }
         return envelope.data;
+    }
+
+    walkTo(iso: string): void {
+        const target = Instant.of(iso);
+        const step = 28 * 24 * 3_600_000;
+        while (target.epochMs() - this.clock.now().epochMs() > step) {
+            this.clock.advance(step);
+            this.kernel.fillPlan();
+        }
+        this.clock.set(iso);
+        this.kernel.fillPlan();
     }
 
     close(): void {

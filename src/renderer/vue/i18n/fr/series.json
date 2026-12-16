@@ -18,7 +18,7 @@
         "from": "{every} à partir du {day}."
     },
     "state": {
-        "pilot": "Pilote, {made} sur {of}",
+        "pilot": "Pilote, aucun publié sur {of} | Pilote, {made} publié sur {of} | Pilote, {made} publiés sur {of}",
         "active": "Active",
         "paused": "En pause",
         "ended": "Terminée"

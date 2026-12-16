@@ -1,5 +1,6 @@
-import type { PublishingView } from '../../../../contract/views';
+import type { PostChangeView } from '../../../../contract/views';
 import type { ClipRepository } from '../../../Domain/Publishing/ClipRepository';
+import { PlanQueue } from '../../../Domain/Publishing/PlanQueue';
 import { Post } from '../../../Domain/Publishing/Post';
 import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
 import type { SeriesRepository } from '../../../Domain/Publishing/SeriesRepository';
@@ -11,7 +12,9 @@ import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
 import { FootageViews } from '../FootageViews';
 import { pickClips } from '../PickClip/PickClipHandler';
+import { PostShifts } from '../PostShifts';
 import type { ShowPublishingHandler } from '../ShowPublishing/ShowPublishingHandler';
+import type { StepVideos } from '../StepVideos';
 import type { AddPost } from './AddPost';
 
 export class AddPostHandler {
@@ -24,11 +27,14 @@ export class AddPostHandler {
         private readonly reader: CatalogReader,
         private readonly clips: ClipRepository,
         private readonly series: SeriesRepository,
+        private readonly steps: StepVideos,
     ) {}
 
-    handle(command: AddPost): PublishingView {
+    handle(command: AddPost): PostChangeView {
         const now = this.today.now();
         const today = this.today.date();
+        let days: PostChangeView['days'] = [];
+        let key = '';
         this.transaction.run(() => {
             if (command.songId !== null) {
                 this.songs.get(command.songId);
@@ -37,12 +43,32 @@ export class AddPostHandler {
                 this.series.get(command.seriesId);
             }
             const post = Post.added(newId<'Post'>(), command.day, command, command.status, today, now);
+            key = post.key().toString();
+            if (command.days === undefined) {
+                const rows = this.posts.all();
+                const queue = PlanQueue.of(rows, today);
+                const shift = PlanQueue.isInQueue(post, today)
+                    ? PlanQueue.move(queue, null, post.day(), PostShifts.nextOnGrid(this.reader.snapshot().publishing))
+                    : { days: new Map(), deleted: [] };
+                days = PostShifts.apply(this.posts, rows, shift, now);
+            }
             this.posts.add(post);
+            if (command.days !== undefined) {
+                PostShifts.restore(this.posts, this.steps, command.days, now);
+            }
             if (command.clipIds.length > 0) {
                 const index = new CatalogIndex(this.reader.snapshot());
-                pickClips(new FootageViews(index, index.publishing(today), today), index, this.clips, command.clipIds, post.key(), now);
+                pickClips(
+                    new FootageViews(index, index.publishing(today), today),
+                    index,
+                    this.clips,
+                    this.posts,
+                    command.clipIds,
+                    post.key(),
+                    now,
+                );
             }
         });
-        return this.show.handle();
+        return { ...this.show.handle(), key, days, series: null };
     }
 }

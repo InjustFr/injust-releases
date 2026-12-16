@@ -1,11 +1,14 @@
-import type { PublishingView } from '../../../../contract/views';
+import type { PostChangeView, PostDayView } from '../../../../contract/views';
+import { PlanQueue } from '../../../Domain/Publishing/PlanQueue';
 import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
+import type { SeriesRepository } from '../../../Domain/Publishing/SeriesRepository';
 import { newId } from '../../../Domain/Shared/Id';
 import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
-import { PostRecords } from '../PostRecords';
+import { PostRows } from '../PostRows';
+import { PostShifts } from '../PostShifts';
 import type { ShowPublishingHandler } from '../ShowPublishing/ShowPublishingHandler';
 import type { StepVideos } from '../StepVideos';
 import type { MovePost } from './MovePost';
@@ -14,25 +17,47 @@ export class MovePostHandler {
     constructor(
         private readonly reader: CatalogReader,
         private readonly posts: PostRepository,
+        private readonly series: SeriesRepository,
         private readonly transaction: Transaction,
         private readonly today: Today,
         private readonly show: ShowPublishingHandler,
         private readonly steps: StepVideos,
     ) {}
 
-    handle(command: MovePost): PublishingView {
+    handle(command: MovePost): PostChangeView {
         const now = this.today.now();
         const today = this.today.date();
+        const days: PostDayView[] = [];
+        let first: PostChangeView['series'] = null;
         this.transaction.run(() => {
-            const resolved = PostRecords.resolve(command.key, new CatalogIndex(this.reader.snapshot()).publishing(today), this.posts);
+            const index = new CatalogIndex(this.reader.snapshot());
+            const resolved = PostRows.resolve(command.key, index.publishing(today), this.posts);
             const stepId = command.key.stepId();
             if (stepId !== null) {
+                days.push({ key: command.key.toString(), day: (resolved.planned?.day ?? command.day).toString() });
                 this.steps.change(stepId, resolved.planned?.day ?? null, { day: command.day }, now);
                 return;
             }
-            const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
-            PostRecords.store(this.posts, post.movedTo(command.day, resolved.slotDay, today, now), isNew);
+            const { post } = PostRows.rowOf(resolved, () => newId<'Post'>(), now);
+            const moved = post.movedTo(command.day, today, now);
+            const rows = this.posts.all();
+            const queue = PlanQueue.of(rows, today);
+            const shift = queue.some((row) => row.id === post.id())
+                ? PlanQueue.move(queue, post.id(), command.day, PostShifts.nextOnGrid(index.publishingSettings))
+                : { days: new Map(), deleted: [] };
+            this.posts.save(moved);
+            days.push({ key: post.key().toString(), day: post.day().toString() }, ...PostShifts.apply(this.posts, rows, shift, now));
+            const episodeOf = post.slot()?.seriesId() ?? null;
+            if (episodeOf !== null && !command.day.isBefore(today) && episodeOf !== index.rhythmSeriesId) {
+                const series = this.series.get(episodeOf);
+                const before = series.cadence()?.first ?? null;
+                series.reanchor(command.day, today, now);
+                if (before !== null && !before.equals(series.cadence()?.first ?? before)) {
+                    this.series.save(series);
+                    first = { id: series.id(), firstOn: before.toString() };
+                }
+            }
         });
-        return this.show.handle();
+        return { ...this.show.handle(), key: null, days, series: first };
     }
 }

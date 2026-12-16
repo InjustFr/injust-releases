@@ -9,7 +9,7 @@ const REMOVERS = {
     releases: ['delete-release'],
     contributors: ['delete-contributor'],
     series: ['delete-series'],
-    posts: ['delete-post', 'reset-post', 'delete-song'],
+    posts: ['delete-post', 'delete-song'],
     stages: ['delete-song', 'remove-stage'],
     plan_steps: ['delete-release', 'delete-plan-step', 'change-release-type'],
     tracks: ['delete-song', 'delete-release', 'remove-track'],
@@ -23,7 +23,9 @@ const identity = {
     song_writers: (row) => `${row.song_id}/${row.contributor_id}`,
     song_credits: (row) => `${row.song_id}/${row.contributor_id}/${row.role}/${row.instrument}`,
 };
-const namesIn = (tables, table) => new Set(tables[table].map(identity[table] ?? ((row) => row.id)));
+const worked = (table, row) => table !== 'posts' || row.blank === 0;
+const namesIn = (tables, table) =>
+    new Set(tables[table].filter((row) => worked(table, row)).map(identity[table] ?? ((row) => row.id)));
 
 it(`only a deleting command takes data away, a refused one changes nothing, and an export restores exactly (seeds ${String(SEED)} to ${String(SEED + WORLDS - 1)}, ${String(STEPS)} commands each)`, async () => {
     let done = 0;
@@ -62,7 +64,7 @@ it(`only a deleting command takes data away, a refused one changes nothing, and 
         await app.data('create-song', { title: 'Since the export' });
         await app.data('restore-from-export', {});
         const userDataDir = app.kernel.config.userDataDir;
-        const next = TestKernel.boot({ userDataDir });
+        const next = TestKernel.boot({ userDataDir, now: app.clock.now().toString() });
         try {
             const notice = next.kernel.handlers.showSession.handle().bootNotice;
             expect(notice.type, `seed ${seed}: ${JSON.stringify(notice)}`).toBe('restored');

@@ -2,7 +2,7 @@ import { Day } from '../Shared/Day';
 import { isId, type Id } from '../Shared/Id';
 import { PostOrigin } from './PostOrigin';
 
-const RHYTHM = /^r:(\d{4}-\d{2}-\d{2})$/;
+const RHYTHM = /^r:([0-9A-HJKMNP-TV-Z]{26}|\d{4}-\d{2}-\d{2})$/;
 const WEEK = /^w:([0-9A-HJKMNP-TV-Z]{26}):(-1|0|1):([0-2])$/;
 const STEP = /^s:([0-9A-HJKMNP-TV-Z]{26})$/;
 const EPISODE = /^e:([0-9A-HJKMNP-TV-Z]{26}):(\d{4}-\d{2}-\d{2})$/;
@@ -15,8 +15,8 @@ export class PostKey {
         private readonly raw: string,
     ) {}
 
-    static rhythm(day: Day): PostKey {
-        return new PostKey(PostOrigin.Rhythm, `r:${day.toString()}`);
+    static rhythm(postId: Id<'Post'>): PostKey {
+        return new PostKey(PostOrigin.Rhythm, `r:${postId}`);
     }
 
     static week(releaseId: Id<'Release'>, offset: WeekOffset, n: number): PostKey {
@@ -41,7 +41,10 @@ export class PostKey {
     static parse(raw: string): PostKey {
         const rhythm = RHYTHM.exec(raw);
         if (rhythm !== null) {
-            return PostKey.rhythm(Day.of(rhythm[1] ?? ''));
+            if (!isId(rhythm[1] ?? '')) {
+                Day.of(rhythm[1] ?? '');
+            }
+            return new PostKey(PostOrigin.Rhythm, raw);
         }
         const week = WEEK.exec(raw);
         if (week !== null && isId(week[1] ?? '')) {

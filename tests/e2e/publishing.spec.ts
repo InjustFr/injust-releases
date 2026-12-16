@@ -11,6 +11,15 @@ async function post(page: Page, key: string) {
     return [...view.missed, ...view.posts].find((entry) => entry.key === key);
 }
 
+async function rhythm(page: Page, day: string): Promise<string> {
+    const view = await call(page, 'show-publishing', {});
+    const found = [...view.missed, ...view.posts].find((entry) => entry.origin === 'rhythm' && entry.day === day);
+    if (found === undefined) {
+        throw new Error(`No rhythm post on ${day}`);
+    }
+    return found.key;
+}
+
 async function journey(run: (page: Page, ids: DemoIds) => Promise<void>): Promise<void> {
     const sandbox = createSandbox();
     try {
@@ -37,13 +46,14 @@ test('What’s next lists today’s video, and ticking it marks it published wit
         await today.getByRole('checkbox', { name: 'Performance' }).click();
         await expect(toast(page, 'Marked Performance as published.')).toBeVisible();
         await expect(today.getByRole('checkbox', { name: 'Performance' })).toHaveAttribute('aria-checked', 'true');
-        expect((await post(page, 'r:2027-07-01'))?.status).toBe('done');
+        const key = await rhythm(page, '2027-07-01');
+        expect((await post(page, key))?.status).toBe('done');
         await toast(page, 'Marked Performance as published.').getByRole('button', { name: 'Undo' }).click();
-        await expect.poll(async () => (await post(page, 'r:2027-07-01'))?.recorded).toBe(false);
+        await expect.poll(async () => (await post(page, key))?.status).toBe('todo');
     });
 });
 
-test('every generated post can be skipped, started, edited, sent back to the plan and moved; Louis adds and deletes his own (V8–V10)', async () => {
+test('every generated post can be skipped, started, edited and moved, the videos behind it sliding along; Louis adds and deletes his own (V8–V10)', async () => {
     test.setTimeout(120_000);
     await journey(async (page) => {
         await openPage(page, '#/publishing');
@@ -54,19 +64,22 @@ test('every generated post can be skipped, started, edited, sent back to the pla
             'Darkest Memories is in rotation; Life’s So Fucked Up joins on Fri 9 Jul.',
         );
 
-        await line(page, 'r:2027-07-03').focus();
+        const third = await rhythm(page, '2027-07-03');
+        const fifth = await rhythm(page, '2027-07-05');
+        const seventh = await rhythm(page, '2027-07-07');
+        await line(page, third).focus();
         await page.keyboard.press('s');
-        await expect.poll(async () => (await post(page, 'r:2027-07-03'))?.status).toBe('skipped');
+        await expect.poll(async () => (await post(page, third))?.status).toBe('skipped');
         await expect(page.getByTestId('toast').filter({ hasText: /^Skipped /u })).toBeVisible();
-        await line(page, 'r:2027-07-03').focus();
+        await line(page, third).focus();
         await page.keyboard.press('s');
-        await expect.poll(async () => (await post(page, 'r:2027-07-03'))?.status).toBe('todo');
+        await expect.poll(async () => (await post(page, third))?.status).toBe('todo');
 
-        await line(page, 'r:2027-07-05').focus();
+        await line(page, fifth).focus();
         await page.keyboard.press('p');
-        await expect.poll(async () => (await post(page, 'r:2027-07-05'))?.status).toBe('in_progress');
+        await expect.poll(async () => (await post(page, fifth))?.status).toBe('in_progress');
 
-        await line(page, 'r:2027-07-07').focus();
+        await line(page, seventh).focus();
         await page.keyboard.press('Enter');
         const editor = page.getByRole('dialog', { name: 'Edit post' });
         await expect(editor).toContainText('Wed 7 Jul 2027, from the plan.');
@@ -74,24 +87,24 @@ test('every generated post can be skipped, started, edited, sent back to the pla
         await page.getByRole('option', { name: 'Setup and gear' }).click();
         await editor.getByRole('button', { name: 'Save' }).click();
         await expect(toast(page, 'Saved.')).toBeVisible();
-        await expect.poll(async () => (await post(page, 'r:2027-07-07'))?.kind).toBe('gear_setup');
-        expect((await post(page, 'r:2027-07-07'))?.resettable).toBe(true);
+        await expect.poll(async () => (await post(page, seventh))?.kind).toBe('gear_setup');
 
-        await row(page, 'r:2027-07-07').getByRole('button', { name: 'More actions' }).click();
-        await page.getByRole('menuitem', { name: 'Back to the plan' }).click();
-        await expect(toast(page, 'The plan chooses this post again.')).toBeVisible();
-        await expect.poll(async () => (await post(page, 'r:2027-07-07'))?.recorded).toBe(false);
-
-        await line(page, 'r:2027-07-05').focus();
+        await line(page, fifth).focus();
         await page.keyboard.press('m');
         const mover = page.getByRole('dialog', { name: /^Move / });
+        await expect(mover).toContainText('The videos still to post move along to keep your rhythm.');
         await mover.getByRole('button', { name: 'Mon 5 Jul 2027' }).click();
         await page.keyboard.press('ArrowRight');
         await page.keyboard.press('Enter');
         await mover.getByRole('button', { name: 'Move post' }).click();
-        await expect(page.getByTestId('toast').filter({ hasText: /to Tue 6 Jul 2027\./u })).toBeVisible();
-        await expect.poll(async () => (await post(page, 'r:2027-07-05'))?.day).toBe('2027-07-06');
-        expect((await post(page, 'r:2027-07-05'))?.moved).toBe(true);
+        const shifted = page.getByTestId('toast').filter({ hasText: /to Tue 6 Jul 2027\./u });
+        await expect(shifted).toBeVisible();
+        await expect(shifted).toContainText('other videos moved along.');
+        await expect.poll(async () => (await post(page, fifth))?.day).toBe('2027-07-06');
+        expect((await post(page, seventh))?.day).toBe('2027-07-05');
+        await shifted.getByRole('button', { name: 'Undo' }).click();
+        await expect.poll(async () => (await post(page, fifth))?.day).toBe('2027-07-05');
+        expect((await post(page, seventh))?.day).toBe('2027-07-07');
 
         await page.keyboard.press('n');
         const adder = page.getByRole('dialog', { name: 'Add a post' });
@@ -238,15 +251,16 @@ test('the next shoot is marked shot on its day in one go, then videos are cut fr
         await shoot.getByRole('button', { name: 'Mark as shot…' }).click();
         await dialog.getByRole('button', { name: `Mark ${n} as shot` }).click();
         await expect(toast(page, shot)).toBeVisible();
-        await expect(row(page, 'r:2027-07-01').locator('[data-video-progress]')).toHaveText('Shot, to cut.');
+        const first = await rhythm(page, '2027-07-01');
+        await expect(row(page, first).locator('[data-video-progress]')).toHaveText('Shot, to cut.');
         const toCut = page.locator('[data-to-cut]');
         await expect(toCut).toContainText(`${n} videos shot, not cut yet.`);
         const checks = toCut.getByRole('checkbox');
         await checks.nth(0).click();
         await checks.nth(2).click({ modifiers: ['Shift'] });
         await toCut.getByRole('button', { name: 'Mark 3 as cut' }).click();
-        await expect(row(page, 'r:2027-07-01').locator('[data-video-progress]')).toHaveText('Cut, ready to post.');
+        await expect(row(page, first).locator('[data-video-progress]')).toHaveText('Cut, ready to post.');
         await toast(page, 'Marked 3 videos as cut.').getByRole('button', { name: 'Undo' }).click();
-        await expect.poll(async () => (await post(page, 'r:2027-07-01'))?.progress).toBe('shot');
+        await expect.poll(async () => (await post(page, first))?.progress).toBe('shot');
     });
 });

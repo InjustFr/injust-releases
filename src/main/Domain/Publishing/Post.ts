@@ -16,7 +16,7 @@ export interface PostData {
     id: Id<'Post'>;
     slot: PostKey | null;
     day: Day;
-    moved: boolean;
+    blank: boolean;
     songId: Id<'Song'> | null;
     kind: PostKind | null;
     title: string | null;
@@ -79,6 +79,14 @@ export class Post {
     private constructor(private readonly data: PostData) {}
 
     static fromSlot(id: Id<'Post'>, slot: PostKey, planned: PostSource, now: Instant): Post {
+        return Post.planned(id, slot, planned, now, false);
+    }
+
+    static filled(id: Id<'Post'>, slot: PostKey, planned: PostSource, now: Instant): Post {
+        return Post.planned(id, slot, planned, now, true);
+    }
+
+    private static planned(id: Id<'Post'>, slot: PostKey, planned: PostSource, now: Instant, blank: boolean): Post {
         if (!slot.isSlot() && !slot.isStep()) {
             throw new RangeError(`Not a slot: ${slot.toString()}`);
         }
@@ -86,7 +94,7 @@ export class Post {
             id,
             slot,
             day: planned.day,
-            moved: false,
+            blank,
             songId: planned.songId,
             kind: planned.kind,
             title: null,
@@ -108,7 +116,7 @@ export class Post {
             id,
             slot: null,
             day: checkedDay(day, today),
-            moved: false,
+            blank: false,
             ...fields,
             status,
             completedAt: WorkStatuses.isClosed(status) ? now : null,
@@ -144,8 +152,8 @@ export class Post {
         return this.data.day;
     }
 
-    isMoved(): boolean {
-        return this.data.moved;
+    isBlank(): boolean {
+        return this.data.blank;
     }
 
     songId(): Id<'Song'> | null {
@@ -211,15 +219,11 @@ export class Post {
         return this.data.slot === null;
     }
 
-    staysOnItsDay(): boolean {
-        return this.data.slot?.isWeek() === true && !this.data.moved && WorkStatuses.isClosed(this.data.status);
-    }
-
     withStatus(status: WorkStatus, now: Instant): Post {
         if (status === this.data.status) {
             return this;
         }
-        return new Post({ ...this.data, status, completedAt: WorkStatuses.isClosed(status) ? now : null, updatedAt: now });
+        return new Post({ ...this.data, blank: false, status, completedAt: WorkStatuses.isClosed(status) ? now : null, updatedAt: now });
     }
 
     withProgress(progress: VideoProgress, now: Instant): Post {
@@ -229,14 +233,14 @@ export class Post {
         const shotAt = progress === VideoProgress.Unshot ? null : (this.data.shotAt ?? now);
         const cutAt = progress === VideoProgress.Cut ? (this.data.cutAt ?? now) : null;
         const shootId = progress === VideoProgress.Unshot ? null : this.data.shootId;
-        return new Post({ ...this.data, shotAt, cutAt, shootId, updatedAt: now });
+        return new Post({ ...this.data, blank: false, shotAt, cutAt, shootId, updatedAt: now });
     }
 
     shotIn(shootId: Id<'Shoot'>, now: Instant): Post {
         if (this.data.shootId === shootId) {
             return this;
         }
-        return new Post({ ...this.data, shotAt: this.data.shotAt ?? now, shootId, updatedAt: now });
+        return new Post({ ...this.data, blank: false, shotAt: this.data.shotAt ?? now, shootId, updatedAt: now });
     }
 
     inSeries(seriesId: Id<'Series'> | null, now: Instant): Post {
@@ -246,33 +250,51 @@ export class Post {
         if (this.data.slot?.isEpisode() === true) {
             throw new EpisodeSeriesFixed();
         }
-        return new Post({ ...this.data, seriesId, updatedAt: now });
+        return new Post({ ...this.data, blank: false, seriesId, updatedAt: now });
     }
 
     edited(raw: PostContent, now: Instant): Post {
         const seriesId = raw.seriesId === undefined ? this.data.seriesId : this.inSeries(raw.seriesId, now).data.seriesId;
         const fields = content(raw, seriesId);
         const reshoot = this.isOpen() && fields.songId !== this.data.songId;
-        return new Post({ ...this.data, ...fields, ...(reshoot ? { shotAt: null, cutAt: null, shootId: null } : {}), updatedAt: now });
-    }
-
-    movedTo(day: Day, slotDay: Day | null, today: Day, now: Instant): Post {
-        if (day.equals(this.data.day)) {
-            return this;
-        }
-        const checked = checkedDay(day, today);
         return new Post({
             ...this.data,
-            day: checked,
-            moved: this.data.slot !== null && (slotDay === null || !checked.equals(slotDay)),
+            blank: false,
+            ...fields,
+            ...(reshoot ? { shotAt: null, cutAt: null, shootId: null } : {}),
             updatedAt: now,
         });
     }
 
-    onSlotDay(slotDay: Day | null): Post {
-        if (slotDay === null || this.data.slot === null || this.data.moved || this.data.day.equals(slotDay)) {
+    movedTo(day: Day, today: Day, now: Instant): Post {
+        return this.onDay(checkedDay(day, today), false, now);
+    }
+
+    shiftedTo(day: Day, now: Instant): Post {
+        return this.onDay(day, this.data.blank, now);
+    }
+
+    kept(now: Instant): Post {
+        return this.data.blank ? new Post({ ...this.data, blank: false, updatedAt: now }) : this;
+    }
+
+    refilled(fill: PostSource, now: Instant): Post {
+        const seriesId = fill.seriesId ?? null;
+        if (
+            fill.day.equals(this.data.day) &&
+            fill.songId === this.data.songId &&
+            fill.kind === this.data.kind &&
+            seriesId === this.data.seriesId
+        ) {
             return this;
         }
-        return new Post({ ...this.data, day: slotDay });
+        return new Post({ ...this.data, day: fill.day, songId: fill.songId, kind: fill.kind, seriesId, updatedAt: now });
+    }
+
+    private onDay(day: Day, blank: boolean, now: Instant): Post {
+        if (day.equals(this.data.day) && blank === this.data.blank) {
+            return this;
+        }
+        return new Post({ ...this.data, day, blank, updatedAt: now });
     }
 }

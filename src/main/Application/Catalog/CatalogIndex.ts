@@ -11,12 +11,13 @@ import type { ArtistIdentity } from '../../Domain/Preferences/ArtistIdentity';
 import type { PublishingSettings } from '../../Domain/Preferences/PublishingSettings';
 import type { Clip } from '../../Domain/Publishing/Clip';
 import { ClipSources, type ClipFacts, type ClipStep } from '../../Domain/Publishing/ClipSources';
+import type { PlanInput } from '../../Domain/Publishing/PlanFacts';
 import type { Post } from '../../Domain/Publishing/Post';
 import type { Series } from '../../Domain/Publishing/Series';
 import type { Shoot } from '../../Domain/Publishing/Shoot';
 import type { PublishingPlan } from '../../Domain/Publishing/PublishingPlan';
 import { HORIZON_DAYS } from '../../Domain/Publishing/PublishingConstants';
-import { PublishingPlanner } from '../../Domain/Publishing/PublishingPlanner';
+import { PlanReader } from '../../Domain/Publishing/PlanReader';
 import type { SongPromotion } from '../../Domain/Publishing/SongPromotion';
 import type { Day } from '../../Domain/Shared/Day';
 import { NotFound, NotFoundSubject } from '../../Domain/Shared/Exception/NotFound';
@@ -143,24 +144,28 @@ export class CatalogIndex {
         if (cache?.today.equals(today) !== true) {
             cache = {
                 today,
-                plan: PublishingPlanner.plan({
-                    today,
-                    until: today.plus(HORIZON_DAYS),
-                    zone: this.zone,
-                    settings: this.publishingSettings,
-                    releases: this.ordered,
-                    plans: this.plansByRelease,
-                    songs: this.songList,
-                    promotions: this.promotions,
-                    records: this.records,
-                    clips: this.clipFacts(),
-                    series: this.seriesList,
-                    rhythmSeriesId: this.rhythmSeriesId,
-                }),
+                plan: PlanReader.read(this.planInput(today)),
             };
             this.publishingCache = cache;
         }
         return cache.plan;
+    }
+
+    planInput(today: Day): PlanInput {
+        return {
+            today,
+            until: today.plus(HORIZON_DAYS),
+            zone: this.zone,
+            settings: this.publishingSettings,
+            releases: this.ordered,
+            plans: this.plansByRelease,
+            songs: this.songList,
+            promotions: this.promotions,
+            records: this.records,
+            clips: this.clipFacts(),
+            series: this.seriesList,
+            rhythmSeriesId: this.rhythmSeriesId,
+        };
     }
 
     contributors(): readonly Contributor[] {

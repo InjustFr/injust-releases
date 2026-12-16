@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { undoDelete, undoPostChange } from '../../../../src/renderer/vue/publishing/undo';
+import { undoDelete, undoMove, undoPostChange } from '../../../../src/renderer/vue/publishing/undo';
 import { undoEdit, undoState } from '../../../../src/renderer/vue/series/undo';
 import { STEPS, stillBroken, worlds } from './world.mjs';
 
@@ -18,7 +18,7 @@ const POST_ACTIONS = {
     move: {
         offered: (post) => post.step === null,
         command: (post, player) => ['move-post', { key: post.key, day: player.day(0, 50) }],
-        undo: undoPostChange,
+        undo: (_, change) => undoMove(change),
     },
     tick: {
         offered: (post) => post.step === null && open(post),
@@ -30,12 +30,11 @@ const POST_ACTIONS = {
         command: (post) => ['set-post-status', { key: post.key, status: 'skipped' }],
         undo: undoPostChange,
     },
-    reset: {
-        offered: (post) => post.resettable,
-        command: (post) => ['reset-post', { key: post.key }],
-        undo: undoPostChange,
+    delete: {
+        offered: (post) => post.deletable,
+        command: (post) => ['delete-post', { key: post.key }],
+        undo: (post, change) => undoDelete(post, change),
     },
-    delete: { offered: (post) => post.deletable, command: (post) => ['delete-post', { key: post.key }], undo: undoDelete },
 };
 
 const postOf = (post) => ({
@@ -56,17 +55,25 @@ async function tryPost(app, player, name) {
     if (post === undefined) {
         return null;
     }
-    const known = new Set((await player.posts()).map(({ key }) => key));
-    if (!(await app.invoke(...command(post, player))).ok) {
+    const others = new Map((await player.posts()).map((other) => [other.key, other]));
+    const moved = await app.invoke(...command(post, player));
+    if (!moved.ok) {
         return null;
     }
-    const { channel, request } = undo(post);
+    const { channel, request } = undo(post, moved.data);
     const answer = await app.invoke(channel, request);
-    const found = (await player.posts()).find(({ key }) => (name === 'delete' ? !known.has(key) : key === post.key));
+    const posts = await player.posts();
+    const found = posts.find(({ key }) => (name === 'delete' ? !others.has(key) : key === post.key));
     const before = postOf(post);
     const after = found === undefined ? {} : postOf(found);
+    const shifted = posts
+        .filter((other) => other.key !== post.key && others.has(other.key) && others.get(other.key).day !== other.day)
+        .map((other) => `day of ${other.key}`);
+    const lost = [...others.values()]
+        .filter((other) => other.key !== post.key && !open(other) && !posts.some(({ key }) => key === other.key))
+        .map((other) => `${other.key} is gone`);
     const wrong = answer.ok
-        ? Object.keys(before).filter((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]))
+        ? [...Object.keys(before).filter((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field])), ...shifted, ...lost]
         : [answer.error.type];
     const what = wrong.map((field) => (field in before ? `${field} was ${String(before[field])}, is ${String(after[field])}` : field));
     return { name, wrong, how: `${name} ${post.key}, then Undo: ${what.join('; ')}` };
@@ -130,7 +137,6 @@ async function trySeries(app, player, name) {
     return {
         name,
         wrong,
-        earlier: name === 'edit' && request.firstOn < series.firstOn,
         how: `${name} a series starting ${String(series.firstOn)} (${String(request.firstOn ?? 'same')}), then Undo: ${wrong.join(', ')}; new episodes ${extra.join(', ')}`,
     };
 }
@@ -155,9 +161,7 @@ const everything = () =>
         );
     })());
 
-const lostProgress = ({ name, wrong }) => ['delete', 'reset'].includes(name) && wrong.join() === 'progress';
-const refusedReset = ({ name, wrong }) => name === 'reset' && wrong.join() === 'shared.not_found.post';
-const ghostEpisodes = ({ earlier, wrong }) => earlier === true && wrong.join() === 'episodes';
+const lostProgress = ({ name, wrong }) => name === 'delete' && wrong.join() === 'progress';
 const told = (results) => results.filter(({ wrong }) => wrong.length > 0).map(({ how }) => how);
 
 it('Undo puts a post or a series back as it was', async () => {
@@ -165,17 +169,9 @@ it('Undo puts a post or a series back as it was', async () => {
     for (const name of [...Object.keys(POST_ACTIONS), ...Object.keys(SERIES_ACTIONS)]) {
         expect(results.filter((result) => result.name === name).length, `${name} was tried too little`).toBeGreaterThan(20);
     }
-    expect(told(results.filter((result) => !lostProgress(result) && !refusedReset(result) && !ghostEpisodes(result)))).toEqual([]);
+    expect(told(results.filter((result) => !lostProgress(result)))).toEqual([]);
 });
 
-it('KNOWN U1 still there: Undo of Back to the plan is refused and what the post held is gone', async () => {
-    stillBroken('U1', told((await everything()).filter(refusedReset)));
-});
-
-it('KNOWN U2 still there: Undo of Delete post or Back to the plan forgets that the video was shot or cut', async () => {
+it('KNOWN U2 still there: Undo of Delete post forgets that the video was shot or cut', async () => {
     stillBroken('U2', told((await everything()).filter(lostProgress)));
-});
-
-it('KNOWN U3 still there: Undo of a series edit that starts earlier leaves episodes nobody planned', async () => {
-    stillBroken('U3', told((await everything()).filter(ghostEpisodes)));
 });

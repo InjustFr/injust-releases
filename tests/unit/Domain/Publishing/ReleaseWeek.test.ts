@@ -4,7 +4,6 @@ import { Plan } from '../../../../src/main/Domain/Planning/Plan';
 import { PostPlatforms } from '../../../../src/main/Domain/Preferences/PostPlatforms';
 import { PublishingSettings } from '../../../../src/main/Domain/Preferences/PublishingSettings';
 import { ReleaseWeek } from '../../../../src/main/Domain/Publishing/ReleaseWeek';
-import { RhythmGrid } from '../../../../src/main/Domain/Publishing/RhythmGrid';
 import { Day } from '../../../../src/main/Domain/Shared/Day';
 import { Instant } from '../../../../src/main/Domain/Shared/Instant';
 import type { Song } from '../../../../src/main/Domain/Studio/Song';
@@ -105,21 +104,31 @@ describe('ReleaseWeek (V4)', () => {
     });
 });
 
-describe('RhythmGrid (V3, V5)', () => {
+const grid = (from: Day, until: Day, rhythm: PublishingSettings): Day[] => {
+    const days: Day[] = [];
+    for (let day = from; !day.isAfter(until); day = day.plus(1)) {
+        if (rhythm.onGrid(day)) {
+            days.push(day);
+        }
+    }
+    return days;
+};
+
+describe('the rhythm grid (V3, V5)', () => {
     it('puts a rhythm day on every day whose day number is a multiple of N', () => {
         const from = Day.of('2027-07-01');
         for (let n = 1; n <= 7; n += 1) {
-            const days = RhythmGrid.days(from, from.plus(27), every(n));
+            const days = grid(from, from.plus(27), every(n));
             expect(days.every((day) => day.epochDays() % n === 0)).toBe(true);
             expect(days.length, String(n)).toBeGreaterThanOrEqual(Math.floor(28 / n));
         }
-        expect(RhythmGrid.days(from, from.plus(27), every(2))).toHaveLength(14);
-        expect(RhythmGrid.days(from, from.plus(27), every(1))).toHaveLength(28);
+        expect(grid(from, from.plus(27), every(2))).toHaveLength(14);
+        expect(grid(from, from.plus(27), every(1))).toHaveLength(28);
     });
 
     it('keeps the earlier rhythm before the day N changed and starts the new one on that day', () => {
         const changed = every(2).changedOn(Day.of('2027-07-04'), every(3));
-        expect(RhythmGrid.days(Day.of('2027-06-28'), Day.of('2027-07-13'), changed).map(String)).toEqual([
+        expect(grid(Day.of('2027-06-28'), Day.of('2027-07-13'), changed).map(String)).toEqual([
             '2027-06-29',
             '2027-07-01',
             '2027-07-03',
@@ -129,39 +138,5 @@ describe('RhythmGrid (V3, V5)', () => {
             '2027-07-13',
         ]);
         expect([changed.everyOn(Day.of('2027-07-03')), changed.everyOn(Day.of('2027-07-04'))]).toEqual([2, 3]);
-    });
-
-    it('lets each posting step take the first rhythm day within N days from its day, or the next one without a closed record', () => {
-        const grid = RhythmGrid.days(Day.of('2027-07-01'), Day.of('2027-07-31'), every(2));
-        const absorbed = (absorbers: { day: string; position: number; id: string }[], closed: string[] = []): string[] =>
-            [
-                ...RhythmGrid.absorbed(
-                    grid,
-                    absorbers.map((absorber) => ({ ...absorber, day: Day.of(absorber.day) })),
-                    every(2),
-                    (day) => closed.includes(day.toString()),
-                ),
-            ]
-                .sort((a, b) => a - b)
-                .map((epoch) => Day.of('1970-01-01').plus(epoch).toString());
-        expect(absorbed([{ day: '2027-07-09', position: 17, id: 'a' }])).toEqual(['2027-07-09']);
-        expect(absorbed([{ day: '2027-07-10', position: 17, id: 'a' }])).toEqual(['2027-07-11']);
-        expect(
-            absorbed([
-                { day: '2027-07-09', position: 17, id: 'a' },
-                { day: '2027-07-09', position: 19, id: 'b' },
-            ]),
-        ).toEqual(['2027-07-09']);
-        expect(absorbed([{ day: '2027-07-10', position: 17, id: 'a' }], ['2027-07-11'])).toEqual(['2027-07-13']);
-        expect(absorbed([{ day: '2027-07-10', position: 17, id: 'a' }], ['2027-07-11', '2027-07-13'])).toEqual(['2027-07-15']);
-        expect(
-            absorbed(
-                [
-                    { day: '2027-07-10', position: 17, id: 'a' },
-                    { day: '2027-07-12', position: 17, id: 'b' },
-                ],
-                ['2027-07-11'],
-            ),
-        ).toEqual(['2027-07-13']);
     });
 });

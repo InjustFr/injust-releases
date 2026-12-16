@@ -28,6 +28,15 @@ describe('Footage use cases (J1–J12)', () => {
         return found;
     };
 
+    const rk = async (day: string): Promise<string> => {
+        const view = await app.data('show-publishing', {});
+        const found = view.posts.find((candidate) => candidate.origin === 'rhythm' && candidate.day === day);
+        if (found === undefined) {
+            throw new Error(`No rhythm post on ${day}`);
+        }
+        return found.key;
+    };
+
     const post = async (key: string): Promise<PostView> => {
         const view = await app.data('show-publishing', {});
         const found = [...view.missed, ...view.posts].find((candidate) => candidate.key === key);
@@ -400,7 +409,7 @@ describe('Footage use cases (J1–J12)', () => {
         });
 
         it('J12 counts the stock on the posts it governs and the clips on their shoot', async () => {
-            const first = await post('r:2027-08-24');
+            const first = await post(await rk('2027-08-22'));
             expect([first.song?.title, first.kind, first.stockLeft, first.clipNote, first.clips]).toEqual([
                 'She Needs Help',
                 'performance',
@@ -408,8 +417,10 @@ describe('Footage use cases (J1–J12)', () => {
                 'pick',
                 [],
             ]);
-            expect([(await post('r:2027-08-28')).stockLeft, (await post('r:2027-09-01')).clipNote]).toEqual([1, 'none_left']);
-            expect((await post('r:2027-08-22')).stockLeft).toBeNull();
+            expect([(await post(await rk('2027-08-24'))).stockLeft, (await post(await rk('2027-09-01'))).clipNote]).toEqual([
+                1,
+                'none_left',
+            ]);
             const release = await studio.release(ep);
             expect(release.plan.steps.find((step) => step.id === shoot)?.clips).toEqual({ count: 6, ready: 5 });
             expect(release.plan.steps.find((step) => step.templateKey === 'photo_shoot')?.clips).toBeNull();
@@ -418,19 +429,19 @@ describe('Footage use cases (J1–J12)', () => {
         });
 
         it('J6 picks clips for generated, posting-step and added posts, moves them, and refuses unknown posts', async () => {
-            let view = await app.data('pick-clip', { linkId: take1, postKey: 'r:2027-08-24' });
+            let view = await app.data('pick-clip', { linkId: take1, postKey: await rk('2027-08-22') });
             expect(clip(view, 'snh_gtr_take1.mov')).toMatchObject({
                 state: 'picked',
-                pickedFor: { key: 'r:2027-08-24', day: '2027-08-24', kind: 'performance', song: { id: snh }, status: 'todo' },
+                pickedFor: { key: await rk('2027-08-22'), day: '2027-08-22', kind: 'performance', song: { id: snh }, status: 'todo' },
             });
-            const picked = await post('r:2027-08-24');
+            const picked = await post(await rk('2027-08-22'));
             expect([picked.clips, picked.stockLeft, picked.clipNote, picked.progress]).toEqual([
                 [{ linkId: take1, name: 'snh_gtr_take1.mov', missing: false }],
                 1,
                 null,
                 'shot',
             ]);
-            expect((await app.data('show-publishing', {})).nextShoot?.keys).not.toContain('r:2027-08-24');
+            expect((await app.data('show-publishing', {})).nextShoot?.keys).not.toContain(await rk('2027-08-22'));
             const stepPost = (await app.data('show-publishing', {})).posts.find(
                 (candidate) => candidate.kind === 'performance' && candidate.origin === 'step',
             );
@@ -446,7 +457,7 @@ describe('Footage use cases (J1–J12)', () => {
             const addedKey = added.posts.find((candidate) => candidate.origin === 'added')?.key ?? '';
             view = await app.data('pick-clip', { linkId: take1, postKey: addedKey });
             expect(clip(view, 'snh_gtr_take1.mov').pickedFor?.key).toBe(addedKey);
-            expect([(await post('r:2027-08-24')).clips, (await post('r:2027-08-24')).progress]).toEqual([[], 'unshot']);
+            expect([(await post(await rk('2027-08-22'))).clips, (await post(await rk('2027-08-22'))).progress]).toEqual([[], 'unshot']);
             expect(await app.invoke('pick-clip', { linkId: take2, postKey: 'r:2027-09-02' })).toMatchObject(
                 failure('shared.not_found.post', { id: 'r:2027-09-02' }),
             );
@@ -476,23 +487,23 @@ describe('Footage use cases (J1–J12)', () => {
         });
 
         it('J7 a clip is used while its post is done, and never picked again until marked unused', async () => {
-            await app.data('pick-clip', { linkId: take1, postKey: 'r:2027-08-24' });
-            await app.data('set-post-status', { key: 'r:2027-08-24', status: 'done' });
+            await app.data('pick-clip', { linkId: take1, postKey: await rk('2027-08-22') });
+            await app.data('set-post-status', { key: await rk('2027-08-22'), status: 'done' });
             let view = await app.data('show-footage', {});
-            expect(clip(view, 'snh_gtr_take1.mov')).toMatchObject({ state: 'used', usedOn: '2027-08-24', usedByHand: false });
-            expect(await app.invoke('pick-clip', { linkId: take1, postKey: 'r:2027-09-01' })).toMatchObject(
-                failure('clip.used', { day: '2027-08-24' }),
+            expect(clip(view, 'snh_gtr_take1.mov')).toMatchObject({ state: 'used', usedOn: '2027-08-22', usedByHand: false });
+            expect(await app.invoke('pick-clip', { linkId: take1, postKey: await rk('2027-09-01') })).toMatchObject(
+                failure('clip.used', { day: '2027-08-22' }),
             );
-            await app.data('set-post-status', { key: 'r:2027-08-24', status: 'skipped' });
+            await app.data('set-post-status', { key: await rk('2027-08-22'), status: 'skipped' });
             view = await app.data('show-footage', {});
             expect(clip(view, 'snh_gtr_take1.mov').state).toBe('picked');
             expect(await app.invoke('mark-clips-used', { clips: [{ linkId: take1, on: '2027-08-19' }] })).toMatchObject(
-                failure('clip.picked', { day: '2027-08-24' }),
+                failure('clip.picked', { day: '2027-08-22' }),
             );
-            await app.data('set-post-status', { key: 'r:2027-08-24', status: 'todo' });
+            await app.data('set-post-status', { key: await rk('2027-08-22'), status: 'todo' });
             view = await app.data('mark-clips-used', { clips: [{ linkId: take2, on: '2027-08-19' }] });
             expect(clip(view, 'snh_gtr_take2.mov')).toMatchObject({ state: 'used', usedOn: '2027-08-19', usedByHand: true });
-            expect(await app.invoke('pick-clip', { linkId: take2, postKey: 'r:2027-09-01' })).toMatchObject(
+            expect(await app.invoke('pick-clip', { linkId: take2, postKey: await rk('2027-09-01') })).toMatchObject(
                 failure('clip.used', { day: '2027-08-19' }),
             );
             expect(await app.invoke('mark-clips-used', { clips: [{ linkId: take2, on: '2027-08-21' }] })).toMatchObject(
@@ -503,19 +514,19 @@ describe('Footage use cases (J1–J12)', () => {
         });
 
         it('J6 sets a post’s whole list, refusing a clip picked by another post', async () => {
-            await app.data('pick-clip', { linkId: perf, postKey: 'r:2027-08-24' });
-            let view = await app.data('set-post-clips', { postKey: 'r:2027-09-01', linkIds: [take1, take2] });
+            await app.data('pick-clip', { linkId: perf, postKey: await rk('2027-08-22') });
+            let view = await app.data('set-post-clips', { postKey: await rk('2027-09-01'), linkIds: [take1, take2] });
             expect(['snh_gtr_take1.mov', 'snh_gtr_take2.mov'].map((name) => clip(view, name).pickedFor?.key)).toEqual([
-                'r:2027-09-01',
-                'r:2027-09-01',
+                await rk('2027-09-01'),
+                await rk('2027-09-01'),
             ]);
-            expect(await app.invoke('set-post-clips', { postKey: 'r:2027-09-01', linkIds: [take1, perf] })).toMatchObject(
-                failure('clip.picked_elsewhere', { name: 'snh perf chorus.mov', day: '2027-08-24' }),
+            expect(await app.invoke('set-post-clips', { postKey: await rk('2027-09-01'), linkIds: [take1, perf] })).toMatchObject(
+                failure('clip.picked_elsewhere', { name: 'snh perf chorus.mov', day: '2027-08-22' }),
             );
-            view = await app.data('set-post-clips', { postKey: 'r:2027-09-01', linkIds: [take2] });
+            view = await app.data('set-post-clips', { postKey: await rk('2027-09-01'), linkIds: [take2] });
             expect([clip(view, 'snh_gtr_take1.mov').state, clip(view, 'snh_gtr_take2.mov').pickedFor?.key]).toEqual([
                 'ready',
-                'r:2027-09-01',
+                await rk('2027-09-01'),
             ]);
         });
 
@@ -554,14 +565,14 @@ describe('Footage use cases (J1–J12)', () => {
             };
             const item = (id: string): { rev: string; block: string } | undefined => feed().open.find((candidate) => candidate.id === id);
             const lastLine = (id: string): string | undefined => item(id)?.block.split('\n').at(-1);
-            expect(lastLine('post:r:2027-08-24')).toBe('2 clips of She Needs Help ready.');
-            expect(lastLine('post:r:2027-08-28')).toBe('1 clip of She Needs Help ready.');
+            expect(lastLine(`post:${await rk('2027-08-22')}`)).toBe('2 clips of She Needs Help ready.');
+            expect(lastLine(`post:${await rk('2027-08-24')}`)).toBe('1 clip of She Needs Help ready.');
             const videoPosted = await studio.planStep(ep, 'video_posted');
             expect(lastLine(`step:${videoPosted.id}`)).toBe('No clip of She Needs Help left.');
-            const rev = item('post:r:2027-09-01')?.rev;
-            await app.data('pick-clip', { linkId: take1, postKey: 'r:2027-09-01' });
-            expect(lastLine('post:r:2027-09-01')).toBe('Clip: snh_gtr_take1.mov.');
-            expect(item('post:r:2027-09-01')?.rev).not.toBe(rev);
+            const rev = item(`post:${await rk('2027-09-01')}`)?.rev;
+            await app.data('pick-clip', { linkId: take1, postKey: await rk('2027-09-01') });
+            expect(lastLine(`post:${await rk('2027-09-01')}`)).toBe('Clip: snh_gtr_take1.mov.');
+            expect(item(`post:${await rk('2027-09-01')}`)?.rev).not.toBe(rev);
             const instance = feed().instance;
             mkdirSync(app.dir.join('sp-bridge'), { recursive: true });
             writeFileSync(
@@ -574,7 +585,7 @@ describe('Footage use cases (J1–J12)', () => {
                     sp: '17.1.7',
                     writtenAt: '2027-08-20T07:10:00.000Z',
                     feedSeen: { instance, seq: 1, at: '2027-08-20T07:05:00.000Z' },
-                    events: [{ seq: 1, item: 'post:r:2027-09-01', type: 'done', at: '2027-08-20T07:00:00.000Z', instance }],
+                    events: [{ seq: 1, item: `post:${await rk('2027-09-01')}`, type: 'done', at: '2027-08-20T07:00:00.000Z', instance }],
                 }),
             );
             expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });

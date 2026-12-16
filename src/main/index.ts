@@ -240,6 +240,7 @@ function boot(): void {
         mainWindow = null;
     });
     scheduleBackups(kernel);
+    schedulePlanFill(kernel);
     scheduleTaskSharing(kernel);
     logger.info(`Started ${app.getVersion()} with ${userDataDir}`);
 }
@@ -254,6 +255,22 @@ function scheduleBackups(booted: Kernel): void {
             .then((attempt) => {
                 send({ type: 'backup-finished', at: attempt.at.toString(), error: attempt.error });
             });
+    }, BACKUP_CHECK_MS);
+    timer.unref();
+}
+
+function schedulePlanFill(booted: Kernel): void {
+    const today = new Today(booted.config.clock);
+    let filledOn = today.date();
+    const timer = setInterval(() => {
+        const day = today.date();
+        if (kernel !== booted || day.equals(filledOn)) {
+            return;
+        }
+        filledOn = day;
+        void booted.queue.enqueue(() => {
+            booted.fillPlan();
+        });
     }, BACKUP_CHECK_MS);
     timer.unref();
 }
