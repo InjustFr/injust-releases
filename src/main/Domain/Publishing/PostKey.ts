@@ -76,6 +76,11 @@ export class PostKey {
         return this.origin === PostOrigin.Episode ? (this.raw.split(':')[1] as Id<'Series'>) : null;
     }
 
+    rhythmDay(): Day | null {
+        const day = /^r:(\d{4}-\d{2}-\d{2})$/.exec(this.raw)?.[1];
+        return day === undefined ? null : Day.of(day);
+    }
+
     isSlot(): boolean {
         return this.origin === PostOrigin.Rhythm || this.origin === PostOrigin.Week || this.origin === PostOrigin.Episode;
     }

@@ -71,7 +71,7 @@ describe('PlanFill (V2, V3)', () => {
             { name: 'week', slot: { release: 'LS', offset: -1, n: 0 }, day: '2027-07-20', song: 'DM', kind: null, status: WorkStatus.Todo },
             { name: 'added', slot: null, day: '2027-07-07', song: null, kind: null, title: 'Card', status: WorkStatus.Todo },
         ];
-        const world = buildWorld({ ...OPTIONS, records });
+        const world = buildWorld({ ...OPTIONS, records, marks: [{ song: 'SNH', day: '2027-06-01', mark: 'start' }] });
         const before = Object.values(world.records).map((post) => JSON.stringify(post.toState()));
         const rows = fillRows(world.input);
         const after = rows.filter((row) => !row.isBlank()).map((row) => JSON.stringify(row.toState()));
@@ -191,5 +191,43 @@ describe('PlanFill (V2, V3)', () => {
         const b = fillRows(buildWorld(OPTIONS).input).map((row) => [row.day().toString(), row.songId()]);
         expect(a).toEqual(b);
         expect(a.every(([, song]) => song !== null)).toBe(true);
+    });
+
+    it('walks the days forward, so a video Louis already made steers the song of the next blank row', () => {
+        const done = (name: string, day: string, song: 'DM' | 'SNH'): RecordSpec => ({
+            name,
+            slot: { rhythm: day },
+            day,
+            song,
+            kind: null,
+            status: WorkStatus.Done,
+        });
+        const songsOf = (records: RecordSpec[]): (string | null)[] => {
+            const world = buildWorld({ ...OPTIONS, records, marks: [{ song: 'SNH', day: '2027-06-01', mark: 'start' }] });
+            return fillRows(world.input)
+                .filter((row) => row.isBlank() && row.slot()?.origin === PostOrigin.Rhythm)
+                .sort((a, b) => a.day().epochDays() - b.day().epochDays())
+                .slice(0, 3)
+                .map((row) => world.songName(row.songId()));
+        };
+        const afterDm = songsOf([done('a', '2027-07-01', 'DM')]);
+        const afterSnh = songsOf([done('a', '2027-07-01', 'SNH')]);
+        expect(afterDm[0]).not.toBe('DM');
+        expect(afterSnh[0]).not.toBe('SNH');
+        expect(afterDm[1]).not.toBe(afterDm[0]);
+        expect(afterSnh[1]).not.toBe(afterSnh[0]);
+    });
+
+    it('gives a clip picked on a day that has no row a row with that key, not blank, once', () => {
+        const options: WorldOptions = {
+            ...OPTIONS,
+            clips: [{ name: 'c', song: 'DM', kind: null, step: null, ready: '2027-06-01', post: { slot: 'r:2027-07-10' } }],
+        };
+        const { rows, again } = refill(options);
+        const row = rows.filter((one) => one.key().toString() === 'r:2027-07-10');
+        expect(row).toHaveLength(1);
+        expect([row[0]?.isBlank(), row[0]?.day().toString()]).toEqual([false, '2027-07-10']);
+        expect(rows.filter((one) => one.day().toString() === '2027-07-10' && one.slot()?.origin === PostOrigin.Rhythm)).toHaveLength(1);
+        expect(again).toEqual({ create: [], save: [], remove: [] });
     });
 });

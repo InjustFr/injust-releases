@@ -75,7 +75,7 @@ const isStep = (post: Post): boolean => post.slot()?.isStep() === true;
 const seriesOfEpisode = (post: Post): Id<'Series'> | null => post.slot()?.seriesId() ?? null;
 
 const chronological = (a: Post, b: Post): number =>
-    a.day().daysUntil(b.day()) || a.createdAt().epochMs() - b.createdAt().epochMs() || (a.id() < b.id() ? -1 : a.id() > b.id() ? 1 : 0);
+    b.day().daysUntil(a.day()) || a.createdAt().epochMs() - b.createdAt().epochMs() || (a.id() < b.id() ? -1 : a.id() > b.id() ? 1 : 0);
 
 export const PlanFill = {
     run(input: FillInput): FillResult {
@@ -147,6 +147,14 @@ export const PlanFill = {
             }
         }
 
+        for (const clip of input.clips) {
+            const day = clip.postKey?.rhythmDay() ?? null;
+            const key = clip.postKey;
+            if (key !== null && day !== null && inRange(day) && !rows.all().some((post) => post.key().equals(key))) {
+                rows.add(Post.fromSlot(input.newId(), key, fill(day, clip.songId, rhythm), now));
+            }
+        }
+
         const videoDays = new Set(world.stepPosts.map((post) => post.day.epochDays()));
         for (const post of rows.all()) {
             if (!isWeek(post) && !isStep(post) && !(isRhythm(post) && upcoming(post))) {
@@ -203,7 +211,7 @@ export const PlanFill = {
         for (const post of blank) {
             at(post.day()).blank.push(post);
         }
-        for (const entry of [...days.values()].sort((a, b) => a.day.daysUntil(b.day))) {
+        for (const entry of [...days.values()].sort((a, b) => b.day.daysUntil(a.day))) {
             for (const songId of entry.fixed) {
                 rotation.record(entry.day, songId);
             }

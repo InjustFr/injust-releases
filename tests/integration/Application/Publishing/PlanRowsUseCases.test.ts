@@ -76,8 +76,11 @@ describe('The plan stored as rows (V2, V3)', () => {
         const moved = await app.data('move-post', { key: second, day: '2027-07-15' });
         expect(moved.series).toEqual({ id: hour, firstOn: '2027-07-06' });
         const upcoming = (await app.data('show-series-episodes', { seriesId: hour })).upcoming.map((episode) => episode.day);
-        expect(upcoming).toEqual(['2027-07-15', '2027-07-22', '2027-07-29']);
+        expect(upcoming).toEqual(['2027-07-06', '2027-07-15', '2027-07-22']);
         expect(app.kernel.database.get('SELECT first_on FROM series WHERE id = :hour', { hour })).toEqual({ first_on: '2027-07-15' });
+        expect(app.kernel.database.get('SELECT blank FROM posts WHERE slot = :slot', { slot: `e:${hour}:2027-07-06` })).toEqual({
+            blank: 0,
+        });
         await app.data('restore-post-days', { days: moved.days, remove: moved.key, series: moved.series });
         expect(Object.keys(await byDay('episode'))).toEqual(['2027-07-06', '2027-07-13', '2027-07-20']);
         expect(app.kernel.database.get('SELECT first_on FROM series WHERE id = :hour', { hour })).toEqual({ first_on: '2027-07-06' });
@@ -124,7 +127,7 @@ describe('The plan stored as rows (V2, V3)', () => {
         app.close();
         app = TestKernel.boot({ now: '2026-12-01T09:00:00+01:00' });
         dm = await new Studio(app).createSong('Darkest Memories');
-        await app.data('start-promotion', { songId: dm, on: '2026-12-01' });
+        await app.data('start-promotion', { songId: dm, on: '2026-12-16' });
         await app.data('configure-publishing', {
             everyDays: 1,
             dayBefore: 1,
@@ -168,5 +171,78 @@ describe('The plan stored as rows (V2, V3)', () => {
                 .filter((row) => row['series_id'] === hour)
                 .map((row) => row['slot']),
         ).toHaveLength(3);
+    });
+
+    it('keeps the four rows Louis has on 1 Hour / 1 Song as they are and adds no episode', async () => {
+        app.close();
+        app = TestKernel.boot({ now: '2026-12-16T09:00:00+01:00' });
+        dm = await new Studio(app).createSong('Darkest Memories');
+        await app.data('start-promotion', { songId: dm, on: '2026-12-16' });
+        const hour = `01K${'H'.repeat(23)}`;
+        const at = '2026-12-01T09:00:00.000Z';
+        const db = app.kernel.database;
+        db.run(
+            `INSERT INTO series (id, name, state, every_days, first_on, cadence_before, created_at, updated_at)
+                VALUES (:hour, :name, 'pilot', 7, '2026-12-09', '2026-12-08:7:2026-12-15', :at, :at)`,
+            { hour, name: HOUR.name, at },
+        );
+        const episodes: [string, string, string, string | null, string | null][] = [
+            ['2026-12-08', '2026-12-08', 'skipped', at, null],
+            ['2026-12-09', '2026-12-10', 'done', at, null],
+            ['2026-12-15', '2026-12-23', 'todo', null, null],
+            ['2026-12-16', '2026-12-16', 'todo', null, at],
+        ];
+        episodes.forEach(([slot, day, status, completed, shot], index) => {
+            db.run(
+                `INSERT INTO posts (id, slot, day, moved, blank, song_id, status, completed_at, shot_at, series_id, created_at, updated_at)
+                    VALUES (:id, :slot, :day, :moved, 0, NULL, :status, :completed, :shot, :hour, :at, :at)`,
+                {
+                    id: `01KE${String(index).padStart(22, '0')}`,
+                    slot: `e:${hour}:${slot}`,
+                    day,
+                    moved: slot === day ? 0 : 1,
+                    status,
+                    completed,
+                    shot,
+                    hour,
+                    at,
+                },
+            );
+        });
+        const before = rows(app).filter((row) => row['series_id'] === hour);
+        app.kernel.fillPlan();
+        expect(rows(app).filter((row) => row['series_id'] === hour)).toEqual(before);
+        const list = await app.data('show-series-episodes', { seriesId: hour });
+        expect(list.upcoming.map((episode) => [episode.day, episode.series?.number])).toEqual([
+            ['2026-12-16', 2],
+            ['2026-12-23', 3],
+        ]);
+        expect(list.past.find((episode) => episode.day === '2026-12-10')?.series?.number).toBe(1);
+        expect((await app.data('show-next', {})).pilotsDue).toEqual([]);
+        const series = (await app.data('show-series', {})).series.find((one) => one.id === hour);
+        expect(series?.pilot).toMatchObject({ made: 1, decisionDue: false });
+        const days = (await view()).posts.filter((post) => post.day >= '2026-12-16');
+        const episodeDays = new Set(days.filter((post) => post.origin === 'episode').map((post) => post.day));
+        expect(days.filter((post) => post.origin === 'rhythm' && episodeDays.has(post.day))).toEqual([]);
+        expect(rows(app).filter((row) => row['blank'] === 1 && row['series_id'] === hour)).toEqual([]);
+    });
+
+    it('gives a clip picked on a computed rhythm day a row with that key', () => {
+        const at = '2027-07-01T09:00:00.000Z';
+        const db = app.kernel.database;
+        db.run(
+            `INSERT INTO file_links (id, absolute_path, is_directory, kind, song_id, added_at)
+                VALUES ('01KL${'0'.repeat(22)}', '/tmp/injust-orphan-pick.mov', 0, 'other', :dm, :at)`,
+            { dm, at },
+        );
+        db.run(`INSERT INTO clips (link_id, post_key, created_at, updated_at) VALUES ('01KL${'0'.repeat(22)}', 'r:2027-07-10', :at, :at)`, {
+            at,
+        });
+        db.run("DELETE FROM posts WHERE slot IS NOT NULL AND slot GLOB 'r:*' AND day = '2027-07-10'");
+        app.kernel.fillPlan();
+        const stored = rows(app).filter((row) => row['slot'] === 'r:2027-07-10');
+        expect(stored).toHaveLength(1);
+        expect([stored[0]?.['blank'], stored[0]?.['day']]).toEqual([0, '2027-07-10']);
+        expect(rows(app).filter((row) => row['day'] === '2027-07-10' && String(row['slot']).startsWith('r:'))).toHaveLength(1);
     });
 });

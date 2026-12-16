@@ -134,7 +134,7 @@ describe('scenario 5 (§6.4): the footage example', () => {
     it('takes the picked guitar playthrough to the tracklist reveal and counts the rest', () => {
         const list = rows(scenario(SNH_CLIPS));
         expect(at(list, '2027-08-20', 's:EP-cover_reveal')?.slice(2)).toEqual(['SNH', 'cover_reveal', [], 2]);
-        expect(at(list, '2027-09-03', 's:EP-tracklist_reveal')?.slice(2)).toEqual(['SNH', 'tracklist_montage', ['C1'], 0]);
+        expect(at(list, '2027-09-03', 's:EP-tracklist_reveal')?.slice(2)).toEqual(['SNH', 'tracklist_montage', ['C1'], 1]);
     });
 
     it('counts one clip fewer once one is used', () => {

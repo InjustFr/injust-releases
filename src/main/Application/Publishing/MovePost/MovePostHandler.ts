@@ -54,6 +54,22 @@ export class MovePostHandler {
                 series.reanchor(command.day, today, now);
                 if (before !== null && !before.equals(series.cadence()?.first ?? before)) {
                     this.series.save(series);
+                    const earlier = new Set(
+                        rows
+                            .filter(
+                                (row) =>
+                                    row.isBlank() &&
+                                    row.slot()?.seriesId() === episodeOf &&
+                                    !row.day().isBefore(today) &&
+                                    row.day().isBefore(command.day),
+                            )
+                            .map((row) => row.id()),
+                    );
+                    for (const row of this.posts.all()) {
+                        if (earlier.has(row.id())) {
+                            this.posts.save(row.kept(now));
+                        }
+                    }
                     first = { id: series.id(), firstOn: before.toString() };
                 }
             }
