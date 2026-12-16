@@ -33,6 +33,7 @@ export const MainWindow = {
             backgroundColor: options.background,
             titleBarStyle: 'hiddenInset',
             trafficLightPosition: { x: 20, y: 18 },
+            ...(options.e2e ? { enableLargerThanScreen: true } : {}),
             ...(options.hidden ? { opacity: 0, hasShadow: false, hiddenInMissionControl: true } : {}),
             webPreferences: {
                 preload: options.preload,
