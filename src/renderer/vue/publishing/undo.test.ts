@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { postView } from '../testing/fixtures';
-import { addedKey, undoAdd, undoDelete, undoPostChange, undoProgress, undoStart, undoStepTick, undoStop, undoSwap } from './undo';
+import { undoAdd, undoDelete, undoMove, undoPostChange, undoProgress, undoStart, undoStepTick, undoStop, undoSwap } from './undo';
 
 describe('undo of publishing actions (§9.1)', () => {
-    it('resets a generated post that had no record, and restores an existing record field by field', () => {
-        expect(undoPostChange(postView())).toEqual({ channel: 'reset-post', request: { key: 'r:2027-07-01' } });
-        const record = postView({ recorded: true, kind: 'blooper', title: 'Take 3', notes: 'n', status: 'in_progress', day: '2027-07-02' });
+    it('restores a post field by field', () => {
+        const record = postView({ kind: 'blooper', title: 'Take 3', notes: 'n', status: 'in_progress', day: '2027-07-02' });
         expect(undoPostChange(record)).toEqual({
             channel: 'edit-post',
             request: {
@@ -23,9 +22,16 @@ describe('undo of publishing actions (§9.1)', () => {
         expect(undoPostChange(postView({ key: '01J0000000000000000000000A', origin: 'added' })).channel).toBe('edit-post');
     });
 
-    it('deletes an added post, and adds back a deleted one with its status', () => {
-        expect(undoAdd('01J0000000000000000000000A')).toEqual({ channel: 'delete-post', request: { key: '01J0000000000000000000000A' } });
-        expect(undoDelete(postView({ origin: 'added', song: null, status: 'done' }))).toEqual({
+    it('writes the days back for a move, removes an added post, and adds back a deleted one on its day', () => {
+        const days = [{ key: 'r:01J0000000000000000000000C', day: '2027-07-03' }];
+        const series = { id: '01KBY1HOUR1NSP1RAT10N00000', firstOn: '2027-07-01' };
+        expect(undoMove({ days, series })).toEqual({ channel: 'restore-post-days', request: { days, remove: null, series } });
+        expect(undoAdd({ key: '01J0000000000000000000000A', days })).toEqual({
+            channel: 'restore-post-days',
+            request: { days, remove: '01J0000000000000000000000A', series: null },
+        });
+        expect(undoAdd({ key: null, days })).toBeNull();
+        expect(undoDelete(postView({ origin: 'added', song: null, status: 'done' }), { days })).toEqual({
             channel: 'add-post',
             request: {
                 day: '2027-07-01',
@@ -35,28 +41,23 @@ describe('undo of publishing actions (§9.1)', () => {
                 notes: null,
                 status: 'done',
                 seriesId: null,
+                days,
             },
         });
         const picked = postView({ origin: 'added', song: null, clips: [{ linkId: 'clip', name: 'a.mov', missing: false }] });
-        expect(undoDelete(picked).request).toMatchObject({ clipIds: ['clip'] });
+        expect(undoDelete(picked, { days: [] }).request).toMatchObject({ clipIds: ['clip'] });
     });
 
     it('puts a post back in the series it was in, with its record or when added again (Y7)', () => {
         const series = { id: '01KBY1HOUR1NSP1RAT10N00000', name: '1 Hour / 1 Inspiration', number: 2 };
-        expect(undoPostChange(postView({ recorded: true, series })).request).toMatchObject({ seriesId: series.id });
-        expect(undoDelete(postView({ origin: 'added', series })).request).toMatchObject({ seriesId: series.id });
+        expect(undoPostChange(postView({ series })).request).toMatchObject({ seriesId: series.id });
+        expect(undoDelete(postView({ origin: 'added', series }), { days: [] }).request).toMatchObject({ seriesId: series.id });
     });
 
     it('takes back a stop with a start on the same day and the reverse, and a step tick with its status', () => {
         expect(undoStop('dm', '2027-08-16')).toEqual({ channel: 'start-promotion', request: { songId: 'dm', on: '2027-08-16' } });
         expect(undoStart('dm', '2027-07-01')).toEqual({ channel: 'stop-promotion', request: { songId: 'dm', on: '2027-07-01' } });
         expect(undoStepTick('step', 'todo')).toEqual({ channel: 'set-step-status', request: { stepId: 'step', status: 'todo' } });
-    });
-
-    it('finds the key of the post just added', () => {
-        const added = postView({ key: '01J0000000000000000000000B', origin: 'added' });
-        expect(addedKey([postView()], [postView(), added])).toBe('01J0000000000000000000000B');
-        expect(addedKey([postView()], [postView()])).toBeNull();
     });
 
     it('puts videos back to their previous shoot or cut step in one command', () => {

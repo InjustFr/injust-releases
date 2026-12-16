@@ -37,7 +37,7 @@ const everyText = (every: Every): string =>
 
 const stateText = computed(() => {
     const line = stateLine(props.series);
-    return line.key === 'series.state.pilot' ? t(line.key, { made: line.made, of: line.of }) : t(line.key);
+    return line.key === 'series.state.pilot' ? t(line.key, { made: line.made, of: line.of }, line.made) : t(line.key);
 });
 
 const facts = computed(() => {

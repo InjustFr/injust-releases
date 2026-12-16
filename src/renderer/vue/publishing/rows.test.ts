@@ -5,14 +5,11 @@ import { postFootage, postRelease, postState, postTails, postWhen } from './rows
 describe('post rows', () => {
     const single = releaseRef({ id: 'lsfu', title: 'Life’s So Fucked Up', type: 'single', releaseOn: '2027-07-30' });
 
-    it('ends the sub-line with the day around release, the step, a move and a post no longer planned', () => {
+    it('ends the sub-line with the day around release, and the step', () => {
         expect(postTails(postView({ origin: 'week', moment: 'eve', release: single }))).toEqual([{ key: 'publishing.row.dayBefore' }]);
         expect(postTails(postView({ origin: 'week', moment: 'day_after', release: single }))).toEqual([{ key: 'publishing.row.dayAfter' }]);
         expect(postTails(postView({ origin: 'step', release: single }))).toEqual([{ key: 'publishing.row.step' }]);
-        expect(postTails(postView({ moved: true, plannedDay: '2027-07-03', outOfPlan: true }))).toEqual([
-            { key: 'publishing.row.movedFrom', day: '2027-07-03' },
-            { key: 'publishing.row.outOfPlan' },
-        ]);
+        expect(postTails(postView())).toEqual([]);
         expect(postRelease(postView({ release: single }))).toBeNull();
         expect(postRelease(postView({ origin: 'week', release: single }))).toBe(single);
     });

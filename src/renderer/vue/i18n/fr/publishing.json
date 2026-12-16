@@ -23,8 +23,6 @@
         "dayBefore": "La veille.",
         "dayAfter": "Le lendemain.",
         "step": "Tâche {step}.",
-        "movedFrom": "Déplacée du {day}.",
-        "outOfPlan": "N’est plus dans le plan.",
         "published": "Publiée le {day}",
         "footageVideo": "Du tournage vidéo, le {day}.",
         "footagePost": "Du tournage d’après-sortie, le {day}.",
@@ -95,7 +93,6 @@
         "reopen": "Rouvrir la publication",
         "move": "Déplacer à un autre jour…",
         "swap": "Échanger avec une autre vidéo…",
-        "reset": "Revenir au plan",
         "delete": "Supprimer la publication…",
         "openInPlan": "Ouvrir dans le plan",
         "openInPublishing": "Ouvrir dans Publications",
@@ -109,9 +106,7 @@
         "origin": {
             "plan": "{day}, d’après le plan.",
             "week": "{day}, avec la semaine de sortie de {release}.",
-            "moved": "{day}, déplacée du {from}.",
-            "added": "{day}, ajoutée par toi.",
-            "outOfPlan": "{day}, n’est plus dans le plan."
+            "added": "{day}, ajoutée par toi."
         },
         "titleHelp": "Laisse vide pour reprendre « {kind} ».",
         "move": "Déplacer…"
@@ -120,6 +115,7 @@
         "title": "Ajouter une publication"
     },
     "move": {
+        "hint": "Elle prend ce jour. Les vidéos encore à publier se décalent pour garder ton rythme.",
         "title": "Déplacer : {kind}"
     },
     "swap": {
@@ -156,8 +152,8 @@
         "added": "Publication ajoutée le {day} : {kind}.",
         "moved": "Publication déplacée au {dayYear} : {kind}.",
         "swapped": "Vidéos du {first} et du {second} échangées.",
+        "shifted": "{n} autre vidéo s’est décalée. | {n} autres vidéos se sont décalées.",
         "deleted": "Publication du {day} supprimée.",
-        "reset": "Le plan choisit à nouveau cette publication.",
         "skipped": "Publication ignorée : {kind}.",
         "reopened": "Publication rouverte : {kind}.",
         "promoted": "{song} est en rotation à partir du {day}.",

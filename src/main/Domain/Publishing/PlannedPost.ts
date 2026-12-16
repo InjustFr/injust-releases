@@ -26,9 +26,6 @@ export interface PlannedPost {
     readonly completedAt: Instant | null;
     readonly progress: VideoProgress;
     readonly record: Post | null;
-    readonly moved: boolean;
-    readonly plannedDay: Day | null;
-    readonly outOfPlan: boolean;
     readonly inReleaseWeekOf: Release | null;
     readonly clipIds: readonly Id<'FileLink'>[];
     readonly stockLeft: number | null;

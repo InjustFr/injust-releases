@@ -10,7 +10,10 @@ import { Post } from '../../src/main/Domain/Publishing/Post';
 import { PostKey, type WeekOffset } from '../../src/main/Domain/Publishing/PostKey';
 import type { PostKind } from '../../src/main/Domain/Publishing/PostKind';
 import { MarkType, type PromotionMark } from '../../src/main/Domain/Publishing/PromotionMark';
-import type { PlannerInput } from '../../src/main/Domain/Publishing/PublishingPlanner';
+import type { PlanInput } from '../../src/main/Domain/Publishing/PlanFacts';
+import { PlanFill } from '../../src/main/Domain/Publishing/PlanFill';
+import { PlanReader } from '../../src/main/Domain/Publishing/PlanReader';
+import type { PublishingPlan } from '../../src/main/Domain/Publishing/PublishingPlan';
 import { Series } from '../../src/main/Domain/Publishing/Series';
 import { SeriesState } from '../../src/main/Domain/Publishing/SeriesState';
 import { SongPromotion } from '../../src/main/Domain/Publishing/SongPromotion';
@@ -39,7 +42,7 @@ export interface RecordSpec {
     readonly slot: { release: ReleaseName; offset: WeekOffset; n: number } | { rhythm: string } | { episode: string; on: string } | null;
     readonly series?: string | null;
     readonly day: string;
-    readonly moved?: boolean;
+    readonly blank?: boolean;
     readonly song: SongName | null;
     readonly kind: PostKind | null;
     readonly status: WorkStatus;
@@ -85,7 +88,7 @@ export interface WorldOptions {
 }
 
 export interface World {
-    readonly input: PlannerInput;
+    readonly input: PlanInput;
     readonly songs: Readonly<Record<SongName, Song>>;
     readonly releases: Readonly<Record<ReleaseName, Release>>;
     readonly plans: Readonly<Record<ReleaseName, Plan>>;
@@ -200,7 +203,6 @@ export function buildWorld(options: WorldOptions = {}): World {
             state: spec.state ?? SeriesState.Active,
             everyDays: spec.everyDays,
             firstOn: spec.first === null ? null : Day.of(spec.first),
-            before: [],
             stateBeforeRhythm: null,
             createdAt: created,
             updatedAt: created,
@@ -219,7 +221,7 @@ export function buildWorld(options: WorldOptions = {}): World {
             spec.slot === null
                 ? null
                 : 'rhythm' in spec.slot
-                  ? PostKey.rhythm(Day.of(spec.slot.rhythm))
+                  ? PostKey.parse(`r:${spec.slot.rhythm}`)
                   : 'episode' in spec.slot
                     ? PostKey.episode(seriesId(spec.slot.episode), Day.of(spec.slot.on))
                     : PostKey.week(releases[spec.slot.release].id(), spec.slot.offset, spec.slot.n);
@@ -228,7 +230,7 @@ export function buildWorld(options: WorldOptions = {}): World {
             id: fixedId(8, index) as Id<'Post'>,
             slot,
             day: Day.of(spec.day),
-            moved: spec.moved ?? false,
+            blank: spec.blank ?? false,
             songId: spec.song === null ? null : songs[spec.song].id(),
             kind: spec.kind,
             title: spec.title ?? null,
@@ -281,7 +283,7 @@ export function buildWorld(options: WorldOptions = {}): World {
         };
     });
     const today = Day.of(options.today ?? '2027-07-01');
-    const input: PlannerInput = {
+    const input: PlanInput = {
         today,
         until: Day.of(options.until ?? '2027-09-26'),
         zone: ZONE,
@@ -331,3 +333,23 @@ export function buildWorld(options: WorldOptions = {}): World {
 }
 
 export const newPostId = (): Id<'Post'> => newId<'Post'>();
+
+export interface FilledPlan {
+    readonly world: World;
+    readonly rows: readonly Post[];
+    readonly plan: PublishingPlan;
+}
+
+export function fillRows(input: PlanInput, now: Instant = Instant.of('2027-07-01T08:00:00Z')): Post[] {
+    let n = 0;
+    const filled = PlanFill.run({ ...input, now, newId: () => fixedId(6, n++) as Id<'Post'> });
+    const gone = new Set<string>(filled.remove);
+    const saved = new Map(filled.save.map((post) => [post.id(), post]));
+    return [...input.records.filter((post) => !gone.has(post.id())).map((post) => saved.get(post.id()) ?? post), ...filled.create];
+}
+
+export function filledPlan(options: WorldOptions = {}): FilledPlan {
+    const world = buildWorld(options);
+    const rows = fillRows(world.input);
+    return { world, rows, plan: PlanReader.read({ ...world.input, records: rows }) };
+}

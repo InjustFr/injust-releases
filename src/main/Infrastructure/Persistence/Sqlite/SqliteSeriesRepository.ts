@@ -1,6 +1,5 @@
 import { POST_KINDS } from '../../../Domain/Publishing/PostKind';
 import { Series } from '../../../Domain/Publishing/Series';
-import { SeriesCadence } from '../../../Domain/Publishing/SeriesCadence';
 import type { SeriesRepository } from '../../../Domain/Publishing/SeriesRepository';
 import { SERIES_STATES } from '../../../Domain/Publishing/SeriesState';
 import { Day } from '../../../Domain/Shared/Day';
@@ -12,7 +11,7 @@ import { RowValues } from './RowValues';
 import type { SqliteDatabase } from './SqliteDatabase';
 
 const SERIES_SELECT =
-    'SELECT id, name, premise, rules, kind, state, every_days, first_on, cadence_before, state_before_rhythm, created_at, updated_at FROM series';
+    'SELECT id, name, premise, rules, kind, state, every_days, first_on, state_before_rhythm, created_at, updated_at FROM series';
 
 const seriesOf = (row: SeriesRow): Series =>
     Series.restore({
@@ -24,7 +23,6 @@ const seriesOf = (row: SeriesRow): Series =>
         state: RowValues.oneOf(row.state, SERIES_STATES, 'series state'),
         everyDays: row.every_days,
         firstOn: row.first_on === null ? null : Day.of(row.first_on),
-        before: SeriesCadence.parse(row.cadence_before),
         stateBeforeRhythm:
             row.state_before_rhythm === null ? null : RowValues.oneOf(row.state_before_rhythm, SERIES_STATES, 'series state'),
         createdAt: Instant.of(row.created_at),
@@ -50,7 +48,7 @@ export class SqliteSeriesRepository implements SeriesRepository {
         this.database.run(
             `INSERT INTO series (id, name, premise, rules, kind, state, every_days, first_on, cadence_before, state_before_rhythm,
                 created_at, updated_at)
-                VALUES (:id, :name, :premise, :rules, :kind, :state, :everyDays, :firstOn, :cadenceBefore, :stateBeforeRhythm,
+                VALUES (:id, :name, :premise, :rules, :kind, :state, :everyDays, :firstOn, '', :stateBeforeRhythm,
                 :createdAt, :updatedAt)`,
             this.params(series),
         );
@@ -59,7 +57,7 @@ export class SqliteSeriesRepository implements SeriesRepository {
     save(series: Series): void {
         this.database.run(
             `UPDATE series SET name = :name, premise = :premise, rules = :rules, kind = :kind, state = :state,
-                every_days = :everyDays, first_on = :firstOn, cadence_before = :cadenceBefore,
+                every_days = :everyDays, first_on = :firstOn,
                 state_before_rhythm = :stateBeforeRhythm, created_at = :createdAt, updated_at = :updatedAt
                 WHERE id = :id`,
             this.params(series),
@@ -86,7 +84,6 @@ export class SqliteSeriesRepository implements SeriesRepository {
             state: data.state,
             everyDays: data.everyDays,
             firstOn: data.firstOn?.toString() ?? null,
-            cadenceBefore: SeriesCadence.format(data.before),
             stateBeforeRhythm: data.stateBeforeRhythm,
             createdAt: data.createdAt.toString(),
             updatedAt: data.updatedAt.toString(),

@@ -1,0 +1,230 @@
+import type { Day } from '../Shared/Day';
+import type { Id } from '../Shared/Id';
+import type { Instant } from '../Shared/Instant';
+import { PlanFacts, type PlanInput } from './PlanFacts';
+import { Post } from './Post';
+import { PostKey } from './PostKey';
+import { PostOrigin } from './PostOrigin';
+import type { Series } from './Series';
+import { SeriesCadence } from './SeriesCadence';
+import { PILOT_EPISODES } from './SeriesConstants';
+import { SeriesState, SeriesStates } from './SeriesState';
+import { WorkStatus } from '../Shared/WorkStatus';
+
+export interface FillInput extends PlanInput {
+    readonly now: Instant;
+    readonly newId: () => Id<'Post'>;
+}
+
+export interface FillResult {
+    readonly create: readonly Post[];
+    readonly save: readonly Post[];
+    readonly remove: readonly Id<'Post'>[];
+}
+
+class Rows {
+    private readonly byId = new Map<Id<'Post'>, Post>();
+    private readonly created = new Set<Id<'Post'>>();
+    private readonly saved = new Set<Id<'Post'>>();
+    private readonly removed = new Set<Id<'Post'>>();
+
+    constructor(posts: readonly Post[]) {
+        for (const post of posts) {
+            this.byId.set(post.id(), post);
+        }
+    }
+
+    all(): Post[] {
+        return [...this.byId.values()];
+    }
+
+    add(post: Post): void {
+        this.byId.set(post.id(), post);
+        this.created.add(post.id());
+    }
+
+    save(post: Post): void {
+        if (this.byId.get(post.id()) !== post) {
+            this.byId.set(post.id(), post);
+            if (!this.created.has(post.id())) {
+                this.saved.add(post.id());
+            }
+        }
+    }
+
+    remove(post: Post): void {
+        this.byId.delete(post.id());
+        if (!this.created.delete(post.id())) {
+            this.saved.delete(post.id());
+            this.removed.add(post.id());
+        }
+    }
+
+    result(): FillResult {
+        const post = (id: Id<'Post'>): Post[] => {
+            const found = this.byId.get(id);
+            return found === undefined ? [] : [found];
+        };
+        return { create: [...this.created].flatMap(post), save: [...this.saved].flatMap(post), remove: [...this.removed] };
+    }
+}
+
+const isRhythm = (post: Post): boolean => post.slot()?.origin === PostOrigin.Rhythm;
+const isWeek = (post: Post): boolean => post.slot()?.origin === PostOrigin.Week;
+const isStep = (post: Post): boolean => post.slot()?.isStep() === true;
+const seriesOfEpisode = (post: Post): Id<'Series'> | null => post.slot()?.seriesId() ?? null;
+
+const chronological = (a: Post, b: Post): number =>
+    b.day().daysUntil(a.day()) || a.createdAt().epochMs() - b.createdAt().epochMs() || (a.id() < b.id() ? -1 : a.id() > b.id() ? 1 : 0);
+
+export const PlanFill = {
+    run(input: FillInput): FillResult {
+        const { today, until, settings, now } = input;
+        const world = PlanFacts.of(input);
+        const rows = new Rows(input.records);
+        const rhythm = input.series.find((series) => series.id() === input.rhythmSeriesId) ?? null;
+        const upcoming = (post: Post): boolean => post.isBlank() && !post.day().isBefore(today);
+        const inRange = (day: Day): boolean => !day.isBefore(today) && !day.isAfter(until);
+        const fill = (day: Day, songId: Id<'Song'> | null, series: Series | null) => ({
+            day,
+            songId,
+            kind: series?.kind() ?? null,
+            seriesId: series?.id() ?? null,
+        });
+
+        for (const series of input.series) {
+            const cadence = series.cadence();
+            const generates = SeriesStates.generates(series.state()) && cadence !== null && series.id() !== input.rhythmSeriesId;
+            const episodes = rows.all().filter((post) => seriesOfEpisode(post) === series.id());
+            const settled = episodes.filter((post) => !upcoming(post));
+            const settledKeys = new Set(settled.map((post) => post.key().toString()));
+            const settledDays = new Set(settled.map((post) => post.day().epochDays()));
+            let missing =
+                series.state() === SeriesState.Pilot
+                    ? PILOT_EPISODES - settled.filter((post) => post.status() !== WorkStatus.Skipped).length
+                    : Infinity;
+            const wanted = new Map<string, { key: PostKey; slot: Day }>();
+            for (const slot of generates ? SeriesCadence.between(cadence, today, until) : []) {
+                const key = PostKey.episode(series.id(), slot);
+                if (missing > 0 && !settledKeys.has(key.toString()) && !settledDays.has(slot.epochDays())) {
+                    wanted.set(key.toString(), { key, slot });
+                    missing -= 1;
+                }
+            }
+            for (const post of episodes.filter(upcoming)) {
+                if (!wanted.has(post.key().toString())) {
+                    rows.remove(post);
+                }
+            }
+            for (const [name, { key, slot }] of wanted) {
+                const there = rows
+                    .all()
+                    .some((post) => seriesOfEpisode(post) === series.id() && (post.key().toString() === name || post.day().equals(slot)));
+                if (!there) {
+                    rows.add(Post.filled(input.newId(), key, fill(slot, null, series), now));
+                }
+            }
+        }
+
+        const weekWanted = new Map(world.weekPosts.filter((post) => inRange(post.day)).map((post) => [post.key.toString(), post]));
+        for (const post of rows.all().filter((row) => isWeek(row) && upcoming(row))) {
+            const wanted = weekWanted.get(post.key().toString());
+            if (wanted === undefined) {
+                rows.remove(post);
+            } else {
+                rows.save(post.refilled(fill(wanted.day, wanted.songId, rhythm), now));
+            }
+        }
+        const haveWeek = new Set(
+            rows
+                .all()
+                .filter(isWeek)
+                .map((post) => post.key().toString()),
+        );
+        for (const [key, wanted] of weekWanted) {
+            if (!haveWeek.has(key)) {
+                rows.add(Post.filled(input.newId(), wanted.key, fill(wanted.day, wanted.songId, rhythm), now));
+            }
+        }
+
+        for (const clip of input.clips) {
+            const day = clip.postKey?.rhythmDay() ?? null;
+            const key = clip.postKey;
+            if (key !== null && day !== null && inRange(day) && !rows.all().some((post) => post.key().equals(key))) {
+                rows.add(Post.fromSlot(input.newId(), key, fill(day, clip.songId, rhythm), now));
+            }
+        }
+
+        const videoDays = new Set(world.stepPosts.map((post) => post.day.epochDays()));
+        for (const post of rows.all()) {
+            if (!isWeek(post) && !isStep(post) && !(isRhythm(post) && upcoming(post))) {
+                videoDays.add(post.day().epochDays());
+            }
+        }
+        const hasSong = (day: Day): boolean => input.songs.some((song) => world.isActive(song.id(), day));
+        const taken = new Set<number>();
+        for (const post of rows
+            .all()
+            .filter((row) => isRhythm(row) && upcoming(row))
+            .sort(chronological)) {
+            const epoch = post.day().epochDays();
+            if (
+                post.day().isAfter(until) ||
+                !settings.onGrid(post.day()) ||
+                videoDays.has(epoch) ||
+                taken.has(epoch) ||
+                !hasSong(post.day())
+            ) {
+                rows.remove(post);
+            } else {
+                taken.add(epoch);
+            }
+        }
+        for (let day = today; !day.isAfter(until); day = day.plus(1)) {
+            if (settings.onGrid(day) && !videoDays.has(day.epochDays()) && !taken.has(day.epochDays()) && hasSong(day)) {
+                const id = input.newId();
+                rows.add(Post.filled(id, PostKey.rhythm(id), fill(day, null, rhythm), now));
+            }
+        }
+
+        const rotation = world.rotation();
+        const blank = rows.all().filter((post) => isRhythm(post) && upcoming(post));
+        const days = new Map<number, { day: Day; fixed: Id<'Song'>[]; blank: Post[] }>();
+        const at = (day: Day): { day: Day; fixed: Id<'Song'>[]; blank: Post[] } => {
+            const found = days.get(day.epochDays()) ?? { day, fixed: [], blank: [] };
+            days.set(day.epochDays(), found);
+            return found;
+        };
+        for (const post of rows.all()) {
+            const songId = post.songId();
+            if (songId !== null && !blank.includes(post) && !isStep(post)) {
+                at(post.day()).fixed.push(songId);
+            }
+        }
+        for (const stepPost of world.stepPosts) {
+            const record = rows.all().find((post) => post.key().equals(PostKey.step(stepPost.step.id())));
+            const songId = record === undefined ? world.facts.focusOf(stepPost.release) : record.songId();
+            if (songId !== null) {
+                at(stepPost.day).fixed.push(songId);
+            }
+        }
+        for (const post of blank) {
+            at(post.day()).blank.push(post);
+        }
+        for (const entry of [...days.values()].sort((a, b) => b.day.daysUntil(a.day))) {
+            for (const songId of entry.fixed) {
+                rotation.record(entry.day, songId);
+            }
+            for (const post of entry.blank) {
+                const songId = rotation.choose(entry.day);
+                if (songId === null) {
+                    rows.remove(post);
+                    continue;
+                }
+                rotation.record(entry.day, songId);
+                rows.save(post.refilled(fill(entry.day, songId, rhythm), now));
+            }
+        }
+        return rows.result();
+    },
+};

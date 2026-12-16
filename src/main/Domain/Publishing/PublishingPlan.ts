@@ -21,9 +21,7 @@ export class PublishingPlan {
 
     constructor(
         readonly posts: readonly PlannedPost[],
-        private readonly generatedSlots: ReadonlyMap<string, Day>,
         readonly facts: PublishingPlanFacts,
-        private readonly known: ReadonlySet<string> = new Set(),
     ) {
         this.byKey = new Map(posts.map((post) => [post.key.toString(), post]));
     }
@@ -34,18 +32,6 @@ export class PublishingPlan {
 
     episodeOf(key: PostKey): number | null {
         return this.post(key)?.episode ?? null;
-    }
-
-    knows(key: PostKey): boolean {
-        return this.known.has(key.toString()) || this.byKey.has(key.toString());
-    }
-
-    generated(key: PostKey): boolean {
-        return this.generatedSlots.has(key.toString());
-    }
-
-    slotDay(key: PostKey): Day | null {
-        return this.generatedSlots.get(key.toString()) ?? null;
     }
 
     between(from: Day, until: Day): PlannedPost[] {

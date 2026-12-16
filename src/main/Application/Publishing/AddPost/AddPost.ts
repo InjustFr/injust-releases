@@ -1,3 +1,4 @@
+import type { DayOfPost } from '../PostShifts';
 import type { PostKind } from '../../../Domain/Publishing/PostKind';
 import type { Day } from '../../../Domain/Shared/Day';
 import type { Id } from '../../../Domain/Shared/Id';
@@ -12,4 +13,5 @@ export interface AddPost {
     readonly status: WorkStatus;
     readonly clipIds: readonly Id<'FileLink'>[];
     readonly seriesId: Id<'Series'> | null;
+    readonly days?: readonly DayOfPost[];
 }

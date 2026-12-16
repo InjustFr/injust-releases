@@ -13,6 +13,9 @@ const posts = async (page: Page) => {
 
 const keys = async (page: Page): Promise<string[]> => (await posts(page)).map((entry) => entry.key);
 
+const rhythmPosts = async (page: Page): Promise<{ key: string; day: string }[]> =>
+    (await posts(page)).filter((entry) => entry.origin === 'rhythm').map((entry) => ({ key: entry.key, day: entry.day }));
+
 const episodeKey = async (page: Page): Promise<string | undefined> =>
     (await keys(page)).find((key) => key.startsWith('e:') && !key.includes(PERFORMANCE));
 
@@ -24,7 +27,7 @@ test('Louis starts a pilot that takes a rhythm slot, tags a post with a series, 
         const app = await launch(sandbox, { now: DEMO_NOW });
         try {
             const page = await mainWindow(app);
-            const rhythmBefore = (await keys(page)).filter((key) => key.startsWith('r:'));
+            const rhythmBefore = await rhythmPosts(page);
 
             await openPage(page, '#/publishing?tab=series');
             await expect(page.getByRole('tab', { name: 'Series' })).toHaveAttribute('data-state', 'active');
@@ -42,14 +45,13 @@ test('Louis starts a pilot that takes a rhythm slot, tags a post with a series, 
             const key = await episodeKey(page);
             expect(key).toBe(`e:${series?.id ?? ''}:2027-07-02`);
             const after = await keys(page);
-            const rhythmAfter = after.filter((entry) => entry.startsWith('r:'));
+            const rhythmAfter = await rhythmPosts(page);
             const episodeDays = after.filter((entry) => entry.startsWith(`e:${series?.id ?? ''}:`)).map((entry) => entry.slice(-10));
             expect(episodeDays.length).toBeGreaterThan(0);
-            const taken = episodeDays.map((day) => rhythmBefore.find((entry) => entry.slice(2) >= day));
-            const removed = rhythmBefore.filter((entry) => !rhythmAfter.includes(entry));
-            expect(removed[0]).toBe('r:2027-07-03');
-            expect(removed.every((entry) => taken.includes(entry))).toBe(true);
-            expect(rhythmAfter.every((entry) => rhythmBefore.includes(entry))).toBe(true);
+            expect(rhythmAfter.filter((entry) => episodeDays.includes(entry.day))).toEqual([]);
+            expect(
+                rhythmBefore.filter((entry) => !episodeDays.includes(entry.day) && !rhythmAfter.some((kept) => kept.key === entry.key)),
+            ).toEqual([]);
 
             await openPage(page, '#/publishing?tab=plan');
             await expect(
@@ -59,7 +61,7 @@ test('Louis starts a pilot that takes a rhythm slot, tags a post with a series, 
                     .locator('[data-series-tag]'),
             ).toHaveText(`${NAME} · #1`);
 
-            const first = rhythmAfter.find((entry) => entry.slice(2) > '2027-07-02') ?? '';
+            const first = rhythmAfter.find((entry) => entry.day > '2027-07-02')?.key ?? '';
             const seriesOf = async (): Promise<string | null | undefined> => {
                 const post = (await posts(page)).find((entry) => entry.key === first);
                 expect(post).toBeDefined();

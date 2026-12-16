@@ -25,11 +25,12 @@ export class DeleteSeriesHandler {
             if (this.preferences.get().rhythmSeriesId() === series.id()) {
                 throw new SeriesFeedsRhythm();
             }
-            if (
-                this.posts.all().some((post) => post.seriesId() === series.id()) ||
-                this.clips.all().some((clip) => clip.postKey()?.seriesId() === series.id())
-            ) {
+            const named = this.posts.all().filter((post) => post.seriesId() === series.id());
+            if (named.some((post) => !post.isBlank()) || this.clips.all().some((clip) => clip.postKey()?.seriesId() === series.id())) {
                 throw new SeriesHasEpisodes();
+            }
+            for (const post of named) {
+                this.posts.remove(post.id());
             }
             this.series.delete(series.id());
         });

@@ -30,7 +30,7 @@ export interface PostRow {
     id: string;
     slot: string | null;
     day: string;
-    moved: number;
+    blank: number;
     song_id: string | null;
     kind: string | null;
     title: string | null;
@@ -54,7 +54,6 @@ export interface SeriesRow {
     state: string;
     every_days: number;
     first_on: string | null;
-    cadence_before: string;
     state_before_rhythm: string | null;
     created_at: string;
     updated_at: string;

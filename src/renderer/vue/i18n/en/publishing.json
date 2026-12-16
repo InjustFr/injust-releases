@@ -23,8 +23,6 @@
         "dayBefore": "Day before.",
         "dayAfter": "Day after.",
         "step": "Step {step}.",
-        "movedFrom": "Moved from {day}.",
-        "outOfPlan": "No longer in the plan.",
         "published": "Published {day}",
         "footageVideo": "From the video shoot, {day}.",
         "footagePost": "From the post-release shoot, {day}.",
@@ -95,7 +93,6 @@
         "reopen": "Reopen post",
         "move": "Move to another day…",
         "swap": "Swap with another video…",
-        "reset": "Back to the plan",
         "delete": "Delete post…",
         "openInPlan": "Open in the plan",
         "openInPublishing": "Open in Publishing",
@@ -109,9 +106,7 @@
         "origin": {
             "plan": "{day}, from the plan.",
             "week": "{day}, with {release}’s release week.",
-            "moved": "{day}, moved from {from}.",
-            "added": "{day}, added by you.",
-            "outOfPlan": "{day}, no longer in the plan."
+            "added": "{day}, added by you."
         },
         "titleHelp": "Leave it empty to use “{kind}”.",
         "move": "Move…"
@@ -120,6 +115,7 @@
         "title": "Add a post"
     },
     "move": {
+        "hint": "It takes that day. The videos still to post move along to keep your rhythm.",
         "title": "Move {kind}"
     },
     "swap": {
@@ -156,8 +152,8 @@
         "added": "Added {kind} on {day}.",
         "moved": "Moved {kind} to {dayYear}.",
         "swapped": "Swapped the videos of {first} and {second}.",
+        "shifted": "{n} other video moved along. | {n} other videos moved along.",
         "deleted": "Deleted the post of {day}.",
-        "reset": "The plan chooses this post again.",
         "skipped": "Skipped {kind}.",
         "reopened": "Reopened {kind}.",
         "promoted": "{song} is in rotation from {day}.",

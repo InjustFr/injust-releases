@@ -39,6 +39,16 @@ describe('Series use cases (Y1–Y12)', () => {
 
     const episodeKey = (day: string): string => `e:${hour}:${day}`;
 
+    const rhythm = async (day?: string): Promise<PostView> => {
+        const found = (await app.data('show-publishing', {})).posts.find(
+            (candidate) => candidate.origin === 'rhythm' && (day === undefined || candidate.day === day),
+        );
+        if (found === undefined) {
+            throw new Error(`No rhythm post ${day ?? ''}`);
+        }
+        return found;
+    };
+
     beforeEach(async () => {
         app = TestKernel.boot({ now: '2027-07-01T09:00:00+02:00' });
         dm = await new Studio(app).createSong('Darkest Memories');
@@ -103,24 +113,32 @@ describe('Series use cases (Y1–Y12)', () => {
             ['2027-07-13', 2, true, null],
             ['2027-07-20', 3, true, null],
         ]);
-        expect(post(view, 'r:2027-07-07')).toBeUndefined();
-        expect(post(view, 'r:2027-07-05')?.series).toMatchObject({ id: PERFORMANCE_SERIES_ID, name: 'Performance' });
+        const rhythmDays = view.posts.filter((candidate) => candidate.origin === 'rhythm').map((candidate) => candidate.day);
+        expect(rhythmDays.filter((day) => episodes.some((episode) => episode.day === day))).toEqual([]);
+        expect((await rhythm('2027-07-05')).series).toMatchObject({ id: PERFORMANCE_SERIES_ID, name: 'Performance' });
         app.clock.set('2027-07-20T09:00:00+02:00');
+        expect((await app.data('show-next', {})).pilotsDue).toEqual([]);
+        for (const day of ['2027-07-06', '2027-07-13']) {
+            await app.data('set-post-status', { key: episodeKey(day), status: 'done' });
+        }
+        expect((await app.data('show-next', {})).pilotsDue).toEqual([]);
+        await app.data('set-post-status', { key: episodeKey('2027-07-20'), status: 'done' });
         expect((await app.data('show-next', {})).pilotsDue).toEqual([{ id: hour, name: HOUR.name }]);
     });
 
-    it('edit-series renames and changes the cadence from a later day, keeping the earlier slots', async () => {
+    it('edit-series renames and changes the cadence: the planned episodes follow the new first day and every N', async () => {
         const view = await app.data('edit-series', { seriesId: hour, ...FIELDS, name: 'One Hour', everyDays: 3, firstOn: '2027-07-10' });
         expect(named(view, 'One Hour')).toMatchObject({ everyDays: 3, firstOn: '2027-07-10' });
         const days = (await app.data('show-series-episodes', { seriesId: hour })).upcoming.map((episode) => episode.day);
-        expect(days).toEqual(['2027-07-06', '2027-07-10', '2027-07-13']);
+        expect(days).toEqual(['2027-07-10', '2027-07-13', '2027-07-16']);
         expect(await app.invoke('edit-series', { seriesId: hour, ...FIELDS, name: 'performance' })).toEqual(failure('series.name_taken'));
     });
 
     it('set-series-state pauses from today and an Undo with the same cadence brings every episode back', async () => {
         const before = await app.data('show-series-episodes', { seriesId: hour });
         const paused = await app.data('set-series-state', { seriesId: hour, state: 'paused' });
-        expect(named(paused, HOUR.name)).toMatchObject({ state: 'paused', firstOn: null, next: null });
+        expect(named(paused, HOUR.name)).toMatchObject({ state: 'paused', firstOn: null });
+        expect(named(await app.data('show-series', {}), HOUR.name)).toMatchObject({ next: null });
         expect(await app.invoke('set-series-state', { seriesId: hour, state: 'pilot' })).toEqual(failure('series.no_cadence'));
         await app.data('set-series-state', { seriesId: hour, state: 'pilot', firstOn: '2027-07-06', everyDays: 7 });
         expect(await app.data('show-series-episodes', { seriesId: hour })).toEqual(before);
@@ -129,7 +147,7 @@ describe('Series use cases (Y1–Y12)', () => {
         );
     });
 
-    it('delete-series is refused while a post or a picked clip names the series, or the rhythm feeds it', async () => {
+    it('delete-series is refused while Louis worked on a post or picked a clip of the series, or the rhythm feeds it', async () => {
         await app.data('set-post-status', { key: episodeKey('2027-07-06'), status: 'done' });
         expect(await app.invoke('delete-series', { seriesId: hour })).toEqual(failure('series.has_episodes'));
         expect(await app.invoke('delete-series', { seriesId: PERFORMANCE_SERIES_ID })).toEqual(failure('series.feeds_rhythm'));
@@ -139,11 +157,14 @@ describe('Series use cases (Y1–Y12)', () => {
         const linkId = linked.linked[0]?.id ?? '';
         await app.data('pick-clip', { linkId, postKey: `e:${gear}:2027-07-06` });
         expect(await app.invoke('delete-series', { seriesId: gear })).toEqual(failure('series.has_episodes'));
-        await app.data('unpick-clip', { linkId });
-        expect((await app.data('delete-series', { seriesId: gear })).series.map((series) => series.name)).toEqual([
-            'Performance',
-            HOUR.name,
-        ]);
+    });
+
+    it('delete-series removes a series whose planned episodes are all still blank, with those episodes', async () => {
+        const spare = named(await app.data('create-series', { ...HOUR, name: 'Spare' }), 'Spare').id;
+        expect(app.kernel.database.get('SELECT count(*) AS n FROM posts WHERE series_id = :id', { id: spare })).toEqual({ n: 3 });
+        const view = await app.data('delete-series', { seriesId: spare });
+        expect(view.series.map((series) => series.name)).toEqual(['Performance', HOUR.name]);
+        expect(app.kernel.database.get('SELECT count(*) AS n FROM posts WHERE series_id = :id', { id: spare })).toEqual({ n: 0 });
     });
 
     it('choose-rhythm-series feeds another series from today, and choosing the earlier one back restores both exactly', async () => {
@@ -154,14 +175,14 @@ describe('Series use cases (Y1–Y12)', () => {
         const chosen = await app.data('choose-rhythm-series', { seriesId: hour });
         expect(chosen.rhythmSeries).toEqual({ id: hour, name: HOUR.name });
         expect(named(chosen, 'Performance').state).toBe('paused');
-        expect(named(chosen, HOUR.name)).toMatchObject({ state: 'active', feedsRhythm: true, firstOn: null });
-        expect(post(await app.data('show-publishing', {}), 'r:2027-07-03')?.series?.id).toBe(hour);
+        expect(named(chosen, HOUR.name)).toMatchObject({ state: 'active', feedsRhythm: true });
+        expect((await rhythm()).series?.id).toBe(hour);
         await app.data('choose-rhythm-series', { seriesId: PERFORMANCE_SERIES_ID });
         expect(rows()).toEqual(before);
         await app.data('set-series-state', { seriesId: hour, state: 'ended' });
         expect(await app.invoke('choose-rhythm-series', { seriesId: hour })).toEqual(failure('series.ended'));
         const none = await app.data('choose-rhythm-series', { seriesId: null });
-        expect([none.rhythmSeries, post(await app.data('show-publishing', {}), 'r:2027-07-03')?.series]).toEqual([null, null]);
+        expect([none.rhythmSeries, (await rhythm()).series]).toEqual([null, null]);
     });
 
     it('Y12 counts the open episodes from today on that are shot or cut as ready ahead, never a past one', async () => {
@@ -191,15 +212,14 @@ describe('Series use cases (Y1–Y12)', () => {
         );
     });
 
-    it('Y7 edit-post puts a post in a series or none, Back to the plan restores its default, and an episode keeps its series', async () => {
-        const base = { key: 'r:2027-07-03', songId: dm, kind: null, title: null, notes: null };
+    it('Y7 edit-post puts a post in a series or none, and an episode keeps its series', async () => {
+        const key = (await rhythm('2027-07-03')).key;
+        const base = { key, songId: dm, kind: null, title: null, notes: null };
         const assigned = await app.data('edit-post', { ...base, seriesId: hour });
-        expect(post(assigned, 'r:2027-07-03')?.series).toEqual({ id: hour, name: HOUR.name, number: 1 });
+        expect(post(assigned, key)?.series).toEqual({ id: hour, name: HOUR.name, number: 1 });
         expect(post(assigned, episodeKey('2027-07-06'))?.series?.number).toBe(2);
         const none = await app.data('edit-post', { ...base, seriesId: null });
-        expect(post(none, 'r:2027-07-03')?.series).toBeNull();
-        const reset = await app.data('reset-post', { key: 'r:2027-07-03' });
-        expect(post(reset, 'r:2027-07-03')?.series?.id).toBe(PERFORMANCE_SERIES_ID);
+        expect(post(none, key)?.series).toBeNull();
         expect(await app.invoke('edit-post', { ...base, key: episodeKey('2027-07-06'), seriesId: null })).toEqual(
             failure('post.episode_series_fixed'),
         );

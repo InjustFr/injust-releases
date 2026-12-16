@@ -293,9 +293,10 @@ describe('restore at the next start (B5)', () => {
         expect(tables(again)['clips']).toEqual([]);
         expect(tables(again)['shoots']).toEqual([]);
         expect(tables(again)['promotion_marks']).toEqual(original['promotion_marks']);
-        expect(tables(again)['posts']).toEqual(
+        expect((tables(again)['posts'] as Record<string, unknown>[]).filter((row) => row['blank'] === 0)).toEqual(
             (original['posts'] as Record<string, unknown>[]).map((row) => ({
                 ...row,
+                blank: 0,
                 shot_at: null,
                 cut_at: null,
                 shoot_id: null,
@@ -364,12 +365,11 @@ describe('restore at the next start (B5)', () => {
         const document = JSON.parse(readFileSync(exported, 'utf8')) as { tables: Record<string, Record<string, unknown>[]> };
         expect(document.tables['series']?.find((row) => row['id'] === gear)).toMatchObject({
             state: 'active',
-            first_on: null,
+            first_on: today.plus(10).toString(),
             state_before_rhythm: 'pilot',
         });
-        expect(document.tables['series']?.find((row) => row['id'] === gear)?.['cadence_before']).not.toBe('');
         expect(document.tables['preferences']?.[0]?.['rhythm_series_id']).toBe(gear);
-        expect(document.tables['posts']?.map((row) => row['series_id'])).toEqual([gear]);
+        expect(document.tables['posts']?.filter((row) => row['blank'] === 0).map((row) => row['series_id'])).toEqual([gear]);
         pointTo(exported);
         const second = boot();
         expect((await second.data('show-session', {})).bootNotice).toMatchObject({ type: 'restored' });

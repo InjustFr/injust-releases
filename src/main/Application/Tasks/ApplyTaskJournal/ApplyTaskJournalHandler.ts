@@ -24,7 +24,7 @@ import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { Logger } from '../../Logger';
 import type { ShowSessionHandler } from '../../Preferences/ShowSession/ShowSessionHandler';
-import { PostRecords, type ResolvedPost } from '../../Publishing/PostRecords';
+import { PostRows, type ResolvedPost } from '../../Publishing/PostRows';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
 import { TaskText, type CatalogueTitles } from '../CatalogueTitles';
@@ -276,10 +276,10 @@ export class ApplyTaskJournalHandler {
         };
     }
 
-    private postTarget(key: Parameters<typeof PostRecords.resolve>[0], language: Language, now: Instant): Target | null {
+    private postTarget(key: Parameters<typeof PostRows.resolve>[0], language: Language, now: Instant): Target | null {
         const index = new CatalogIndex(this.reader.snapshot());
         const plan = index.publishing(this.today.date());
-        const resolved = PostRecords.resolve(key, plan, this.posts);
+        const resolved = PostRows.resolve(key, plan, this.posts);
         const status = resolved.planned?.status ?? resolved.record?.status() ?? null;
         if (status === null) {
             return null;
@@ -298,19 +298,15 @@ export class ApplyTaskJournalHandler {
                     ? this.titles.text(language, TaskText.TitlePostAlone, { kind })
                     : this.titles.text(language, TaskText.TitlePost, { kind, song: song.title() }),
             apply: (resolution) => {
-                const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
-                PostRecords.store(
-                    this.posts,
-                    PostRecords.settled(post.withStatus(resolution.status, resolution.at), resolved.slotDay),
-                    isNew,
-                );
+                const { post, isNew } = PostRows.rowOf(resolved, () => newId<'Post'>(), now);
+                PostRows.store(this.posts, post.withStatus(resolution.status, resolution.at), isNew);
             },
         };
     }
 
     private cutTarget(key: PostKey, language: Language, now: Instant): Target {
         const index = new CatalogIndex(this.reader.snapshot());
-        const resolved = PostRecords.resolve(key, index.publishing(this.today.date()), this.posts);
+        const resolved = PostRows.resolve(key, index.publishing(this.today.date()), this.posts);
         const cutAt = resolved.record?.cutAt() ?? null;
         const songId = resolved.planned?.songId ?? resolved.record?.songId() ?? null;
         const video =
@@ -332,11 +328,11 @@ export class ApplyTaskJournalHandler {
     }
 
     private cut(resolved: ResolvedPost, at: Instant, now: Instant): void {
-        const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
+        const { post, isNew } = PostRows.rowOf(resolved, () => newId<'Post'>(), now);
         const cut = post.withProgress(VideoProgress.Cut, at);
         const stepId = resolved.key.stepId();
         const started = stepId === null && cut.status() === WorkStatus.Todo ? cut.withStatus(WorkStatus.InProgress, at) : cut;
-        PostRecords.store(this.posts, PostRecords.settled(started, resolved.slotDay), isNew);
+        PostRows.store(this.posts, started, isNew);
         if (stepId !== null && resolved.planned?.status === WorkStatus.Todo) {
             const plan = this.plans.getByStep(stepId);
             plan.setStepStatus(stepId, WorkStatus.InProgress, at);
@@ -348,7 +344,7 @@ export class ApplyTaskJournalHandler {
         const today = this.today.date();
         const index = new CatalogIndex(this.reader.snapshot());
         const plan = index.publishing(today);
-        const resolved = PostRecords.resolve(key, plan, this.posts);
+        const resolved = PostRows.resolve(key, plan, this.posts);
         const shotAt = resolved.record?.shotAt() ?? null;
         const batch = ShootBatch.next(plan.posts, today, index.publishingSettings.shootBatch);
         const shotWith = resolved.planned === null ? [] : ShootBatch.shotWith(plan.posts, resolved.planned);
@@ -374,15 +370,15 @@ export class ApplyTaskJournalHandler {
                     const shoot = Shoot.on(newId<'Shoot'>(), shotOn.isAfter(today) ? today : shotOn, today, now);
                     this.shoots.add(shoot);
                     for (const each of keys) {
-                        const resolved = PostRecords.resolve(each, plan, this.posts);
-                        const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
-                        PostRecords.store(this.posts, PostRecords.settled(post.shotIn(shoot.id(), resolution.at), resolved.slotDay), isNew);
+                        const resolved = PostRows.resolve(each, plan, this.posts);
+                        const { post, isNew } = PostRows.rowOf(resolved, () => newId<'Post'>(), now);
+                        PostRows.store(this.posts, post.shotIn(shoot.id(), resolution.at), isNew);
                     }
                     return;
                 }
                 const progress = resolution.status === WorkStatus.Done ? VideoProgress.Shot : VideoProgress.Unshot;
                 for (const each of keys) {
-                    this.progress(PostRecords.resolve(each, plan, this.posts), progress, resolution.at, now);
+                    this.progress(PostRows.resolve(each, plan, this.posts), progress, resolution.at, now);
                 }
                 this.shoots.removeUnused();
             },
@@ -390,7 +386,7 @@ export class ApplyTaskJournalHandler {
     }
 
     private progress(resolved: ResolvedPost, progress: VideoProgress, at: Instant, now: Instant): void {
-        const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
-        PostRecords.store(this.posts, PostRecords.settled(post.withProgress(progress, at), resolved.slotDay), isNew);
+        const { post, isNew } = PostRows.rowOf(resolved, () => newId<'Post'>(), now);
+        PostRows.store(this.posts, post.withProgress(progress, at), isNew);
     }
 }

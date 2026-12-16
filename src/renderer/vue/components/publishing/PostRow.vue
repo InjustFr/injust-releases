@@ -223,9 +223,6 @@ const menu = computed<MenuEntry[]>(() => {
         });
     }
     entries.push(...clipEntries.value);
-    if (post.resettable) {
-        entries.push({ id: 'back-to-plan', label: t('publishing.menu.reset'), run: () => void actions.reset(post) });
-    }
     if (planLink.value !== null) {
         entries.push({ id: 'open-in-plan', label: t('publishing.menu.openInPlan'), run: openInPlan });
     }
@@ -307,13 +304,7 @@ function onKeydown(event: KeyboardEvent): void {
                         >{{ song !== null || release !== null ? '. ' : ''
                         }}<span v-for="(tail, index) in tails" :key="tail.key"
                             >{{ index > 0 ? ' ' : ''
-                            }}{{
-                                tail.key === 'publishing.row.step'
-                                    ? t(tail.key, { step: stepTitle })
-                                    : tail.key === 'publishing.row.movedFrom'
-                                      ? t(tail.key, { day: format.day(tail.day, today) })
-                                      : t(tail.key)
-                            }}</span
+                            }}{{ tail.key === 'publishing.row.step' ? t(tail.key, { step: stepTitle }) : t(tail.key) }}</span
                         ></template
                     ><template v-if="post.notes !== null"
                         >{{ song !== null || release !== null ? '. ' : '' }}<span class="post-row__notes">{{ post.notes }}</span></template

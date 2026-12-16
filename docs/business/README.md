@@ -25,7 +25,7 @@ Injust Release plans Louis's albums, EPs and singles from the first idea to the 
 | Gate, needed by, single slot | `Gate`, `GateEvaluator`, `NeededBy` | [plan.md](plan.md) |
 | Plan tab: Friday weeks, today rule, release-day row | `src/renderer/vue/plan/{weeks,offsets}.ts`, `components/plan/*` | [plan.md](plan.md) |
 | What's next (agenda), overdue, due soon, catch up | `Application/Planning/ShowNext`, `AgendaWindow`, `Deadlines`, `Plan::catchUp()`, `src/renderer/vue/agenda/*` | [plan.md](plan.md) |
-| Publishing, post, record, kind of video, rhythm, release week, missed | `Domain/Publishing/*`, `PublishingPlanner`, `PlannedPost`, `Post`, `PostKinds`, `RhythmGrid`, `ReleaseWeek` | [publishing.md](publishing.md) |
+| Publishing, post, record, kind of video, rhythm, release week, missed | `Domain/Publishing/*`, `PlanFill`, `PlanQueue`, `PlanReader`, `PlannedPost`, `Post`, `PostKinds`, `ReleaseWeek` | [publishing.md](publishing.md) |
 | Campaign start, in rotation, promote, stop promoting, footage | `Campaigns`, `PromotionTimeline`, `SongPromotion`, `Footage` | [publishing.md](publishing.md) |
 | Clip, footage library, not sorted, ready, picked for, used, source, guess | `Clip`, `ClipSources`, `ClipState`, `ClipGuess`, `FootageViews` | [publishing.md](publishing.md) |
 | Stock (clips left per song), catalogue day | `FootageStock`, `PlannedPost.stockLeft` | [publishing.md](publishing.md) |

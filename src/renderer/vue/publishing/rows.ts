@@ -1,12 +1,7 @@
 import type { DayString, PostView, ReleaseRefView } from '../../../contract/views';
 import { daysBetween, relativeDay, type Relative } from '../dates/days';
 
-export type PostTail =
-    | { key: 'publishing.row.dayBefore' }
-    | { key: 'publishing.row.dayAfter' }
-    | { key: 'publishing.row.step' }
-    | { key: 'publishing.row.movedFrom'; day: DayString }
-    | { key: 'publishing.row.outOfPlan' };
+export type PostTail = { key: 'publishing.row.dayBefore' } | { key: 'publishing.row.dayAfter' } | { key: 'publishing.row.step' };
 
 export type PostState = 'open' | 'in_progress' | 'done' | 'skipped' | 'missed' | 'late';
 
@@ -36,12 +31,6 @@ export function postTails(post: PostView): PostTail[] {
     }
     if (post.origin === 'step') {
         tails.push({ key: 'publishing.row.step' });
-    }
-    if (post.moved && post.plannedDay !== null) {
-        tails.push({ key: 'publishing.row.movedFrom', day: post.plannedDay });
-    }
-    if (post.outOfPlan) {
-        tails.push({ key: 'publishing.row.outOfPlan' });
     }
     return tails;
 }

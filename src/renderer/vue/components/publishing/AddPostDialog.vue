@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { DayString, PostKind, PostView, SongSummaryView } from '../../../../contract/views';
+import type { DayString, PostKind, SongSummaryView } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseModal from '../ui/BaseModal.vue';
@@ -29,7 +29,6 @@ const notes = ref('');
 const saving = ref(false);
 const error = ref<string | null>(null);
 const songs = ref<SongSummaryView[]>([]);
-const before = ref<PostView[]>([]);
 
 const open = computed({
     get: () => dialogs.state.adding,
@@ -55,12 +54,6 @@ watch(open, (value) => {
             songs.value = view.songs.filter((song) => song.state !== 'shelved');
         })
         .catch(() => undefined);
-    void api
-        .get('show-publishing', {})
-        .then((view) => {
-            before.value = [...view.missed, ...view.posts];
-        })
-        .catch(() => undefined);
 });
 
 const blankToNull = (value: string): string | null => (value.trim() === '' ? null : value);
@@ -73,7 +66,7 @@ async function submit(): Promise<void> {
     saving.value = true;
     error.value = null;
     try {
-        await actions.add(before.value, chosen, {
+        await actions.add(chosen, {
             songId: songId.value,
             kind: kind.value,
             title: blankToNull(title.value),

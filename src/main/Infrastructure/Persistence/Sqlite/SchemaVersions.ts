@@ -26,3 +26,5 @@ export const RHYTHM_HISTORY_SCHEMA_VERSION: number = versionOf('rhythm history')
 export const SERIES_SCHEMA_VERSION: number = versionOf('series');
 
 export const DROP_FEATURES_SONGS_SCHEMA_VERSION: number = versionOf('drop features songs');
+
+export const BLANK_POSTS_SCHEMA_VERSION: number = versionOf('blank posts');

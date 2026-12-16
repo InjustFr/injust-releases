@@ -2,10 +2,8 @@ import type { SeriesListView } from '../../../../contract/views';
 import { SeriesNameTaken } from '../../../Domain/Publishing/Exception/SeriesNameTaken';
 import type { SeriesRepository } from '../../../Domain/Publishing/SeriesRepository';
 import type { PreferencesRepository } from '../../../Domain/Preferences/PreferencesRepository';
-import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
-import { SeriesSkips } from '../SeriesViews';
 import type { ShowSeriesHandler } from '../ShowSeries/ShowSeriesHandler';
 import type { EditSeries } from './EditSeries';
 
@@ -13,7 +11,6 @@ export class EditSeriesHandler {
     constructor(
         private readonly series: SeriesRepository,
         private readonly preferences: PreferencesRepository,
-        private readonly posts: PostRepository,
         private readonly transaction: Transaction,
         private readonly today: Today,
         private readonly show: ShowSeriesHandler,
@@ -36,7 +33,6 @@ export class EditSeriesHandler {
                         first: command.firstOn ?? series.cadence()?.first ?? today.plus(1),
                     },
                     today,
-                    SeriesSkips.of(this.posts.all(), series.id()),
                     now,
                 );
             }

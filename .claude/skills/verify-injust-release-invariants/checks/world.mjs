@@ -207,7 +207,10 @@ export class Player {
                 },
             ],
             async () => ['delete-post', { key: (await this.post((post) => post.deletable || random.chance(0.1)))?.key }],
-            async () => ['reset-post', { key: (await this.post((post) => post.recorded))?.key }],
+            async () => {
+                const post = await this.post();
+                return ['restore-post-days', { days: [{ key: post?.key, day: this.day(-10, 60) }], remove: null, series: null }];
+            },
             async () => ['pick-clip', { linkId: clip, postKey: (await this.post())?.key }],
             () => ['unpick-clip', { linkId: clip }],
             () => ['tag-clips', { clips: [{ linkId: clip, songId: maybeSong, kind: random.pick(KINDS) }] }],

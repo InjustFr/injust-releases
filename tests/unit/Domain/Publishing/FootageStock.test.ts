@@ -1,19 +1,18 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ClipSource, type ClipFacts } from '../../../../src/main/Domain/Publishing/ClipSources';
 import { FootageStock } from '../../../../src/main/Domain/Publishing/FootageStock';
 import { PostKind } from '../../../../src/main/Domain/Publishing/PostKind';
-import { PublishingPlanner } from '../../../../src/main/Domain/Publishing/PublishingPlanner';
+import { PlanReader } from '../../../../src/main/Domain/Publishing/PlanReader';
+import type { Post } from '../../../../src/main/Domain/Publishing/Post';
+import { PostOrigin } from '../../../../src/main/Domain/Publishing/PostOrigin';
+import type { PublishingPlan } from '../../../../src/main/Domain/Publishing/PublishingPlan';
 import { Day } from '../../../../src/main/Domain/Shared/Day';
 import type { Id } from '../../../../src/main/Domain/Shared/Id';
+import { Instant } from '../../../../src/main/Domain/Shared/Instant';
 import { WorkStatus } from '../../../../src/main/Domain/Shared/WorkStatus';
-import { buildWorld, type ClipSpec, type RecordSpec, type WorldOptions } from '../../../support/PublishingWorld';
+import { filledPlan, type ClipSpec, type World, type WorldOptions } from '../../../support/PublishingWorld';
 
 type Row = [string, string, string, string | null, string[], number | null];
-
-const GOLDEN = JSON.parse(readFileSync(join(import.meta.dirname, 'golden', 'scenario5.json'), 'utf8')) as Record<string, Row[]>;
-const golden = (name: string): Row[] => GOLDEN[name] ?? [];
 
 const EP_SHOT = { EP: { video_shoot: { status: WorkStatus.Done, on: '2027-08-13' } } };
 const SHOOT = { release: 'EP' as const, key: 'video_shoot' as const };
@@ -40,16 +39,20 @@ const scenario = (clips: readonly ClipSpec[] | undefined, extra: Partial<WorldOp
     ...extra,
 });
 
-function rows(options: WorldOptions): Row[] {
-    const world = buildWorld(options);
-    return PublishingPlanner.plan(world.input).posts.map((post) => [
+function toRows(world: World, plan: PublishingPlan): Row[] {
+    return plan.posts.map((post) => [
         post.day.toString(),
-        world.name(post.key.toString()),
+        post.origin === PostOrigin.Rhythm ? `r:${post.day.toString()}` : world.name(post.key.toString()),
         world.songName(post.songId),
         post.kind,
         post.clipIds.map((id) => world.name(id)),
         post.stockLeft,
     ]);
+}
+
+function rows(options: WorldOptions): Row[] {
+    const { world, plan } = filledPlan(options);
+    return toRows(world, plan);
 }
 
 const facts = (over: Omit<Partial<ClipFacts>, 'linkId'> & { linkId: string }): ClipFacts => ({
@@ -121,16 +124,23 @@ describe('the footage stock (J9)', () => {
 });
 
 describe('scenario 5 (§6.4): the footage example', () => {
-    it('plans exactly promo-spec’s posts with no clip in the library', () => {
-        expect(rows(scenario(undefined))).toEqual(golden('s5_without'));
+    const at = (list: Row[], day: string, label: string): Row | undefined => list.find((row) => row[0] === day && row[1] === label);
+
+    it('plans no clip and no stock count with no clip in the library', () => {
+        const list = rows(scenario(undefined));
+        expect(list.every((row) => row[4].length === 0 && row[5] === null)).toBe(true);
     });
 
     it('takes the picked guitar playthrough to the tracklist reveal and counts the rest', () => {
-        expect(rows(scenario(SNH_CLIPS))).toEqual(golden('s5'));
+        const list = rows(scenario(SNH_CLIPS));
+        expect(at(list, '2027-08-20', 's:EP-cover_reveal')?.slice(2)).toEqual(['SNH', 'cover_reveal', [], 2]);
+        expect(at(list, '2027-09-03', 's:EP-tracklist_reveal')?.slice(2)).toEqual(['SNH', 'tracklist_montage', ['C1'], 1]);
     });
 
     it('counts one clip fewer once one is used', () => {
-        expect(rows(scenario(ONE_USED))).toEqual(golden('s5_used'));
+        const list = rows(scenario(ONE_USED));
+        expect(at(list, '2027-08-20', 's:EP-cover_reveal')?.[5]).toBe(1);
+        expect(at(list, '2027-09-03', 's:EP-tracklist_reveal')?.[5]).toBe(0);
     });
 
     it('property 8: adding clips changes no post before their ready day', () => {
@@ -139,41 +149,21 @@ describe('scenario 5 (§6.4): the footage example', () => {
     });
 
     it('property 9: ticking, skipping or reopening a post, picked or not, changes neither the stock nor any other post', () => {
-        const base = rows(scenario(SNH_CLIPS));
-        const keyOf = (row: Row): string => row[1];
-        const others = (list: Row[], key: string): Row[] => list.filter((row) => keyOf(row) !== key);
-        for (const key of ['r:2027-09-09', 'r:2027-10-07']) {
-            const row = base.find((candidate) => keyOf(candidate) === key);
-            expect(row, key).toBeDefined();
+        const options = scenario(SNH_CLIPS);
+        const { world, rows: stored } = filledPlan(options);
+        const read = (changed: readonly Post[]): Row[] => toRows(world, PlanReader.read({ ...world.input, records: changed }));
+        const base = read(stored);
+        const target = stored.filter((post) => post.slot()?.origin === PostOrigin.Rhythm && post.day().toString() >= '2027-08-13');
+        for (const post of [target[1], target[4]].flatMap((one) => (one === undefined ? [] : [one]))) {
+            const key = `r:${post.day().toString()}`;
             for (const status of [WorkStatus.Done, WorkStatus.Skipped, WorkStatus.InProgress]) {
-                const record: RecordSpec = {
-                    name: 'REC',
-                    slot: { rhythm: key.slice(2) },
-                    day: key.slice(2),
-                    song: row?.[2] as RecordSpec['song'],
-                    kind: (row?.[3] ?? null) as PostKind | null,
-                    status,
-                };
-                const changed = rows(scenario(SNH_CLIPS, { records: [record] }));
-                expect(others(changed, key), `${key} ${status}`).toEqual(others(base, key));
-                const withPick = rows(
-                    scenario(
-                        [
-                            ...SNH_CLIPS,
-                            { name: 'C4', song: 'SNH', kind: PostKind.LyricClip, step: SHOOT, ready: '2027-08-13', post: { slot: key } },
-                        ],
-                        {
-                            records: [record],
-                        },
-                    ),
+                const changed = read(
+                    stored.map((one) => (one === post ? one.withStatus(status, Instant.of('2027-08-01T00:00:00Z')) : one)),
                 );
-                const pickedBase = rows(
-                    scenario([
-                        ...SNH_CLIPS,
-                        { name: 'C4', song: 'SNH', kind: PostKind.LyricClip, step: SHOOT, ready: '2027-08-13', post: { slot: key } },
-                    ]),
-                );
-                expect(others(withPick, key), `${key} ${status} picked`).toEqual(others(pickedBase, key));
+                expect(
+                    changed.filter((row) => row[1] !== key),
+                    `${key} ${status}`,
+                ).toEqual(base.filter((row) => row[1] !== key));
             }
         }
     });

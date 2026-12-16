@@ -6,7 +6,7 @@ import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
-import { PostRecords, type ResolvedPost } from '../PostRecords';
+import { PostRows, type ResolvedPost } from '../PostRows';
 import type { ShowPublishingHandler } from '../ShowPublishing/ShowPublishingHandler';
 import type { StepVideos } from '../StepVideos';
 import type { EditPost } from './EditPost';
@@ -32,24 +32,24 @@ export class EditPostHandler {
             if (command.seriesId !== undefined && command.seriesId !== null) {
                 index.oneSeries(command.seriesId);
             }
-            const resolved = PostRecords.resolve(command.key, index.publishing(today), this.posts);
+            const resolved = PostRows.resolve(command.key, index.publishing(today), this.posts);
             const stepId = command.key.stepId();
             if (stepId !== null) {
                 this.editStepVideo(stepId, command, resolved, now);
                 return;
             }
-            const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
+            const { post, isNew } = PostRows.rowOf(resolved, () => newId<'Post'>(), now);
             let edited = post.edited(command, now);
             if (command.progress !== null) {
                 edited = edited.withProgress(command.progress, now);
             }
             if (command.day !== null) {
-                edited = edited.movedTo(command.day, resolved.slotDay, today, now);
+                edited = edited.movedTo(command.day, today, now);
             }
             if (command.status !== null) {
-                edited = PostRecords.settled(edited.withStatus(command.status, now), resolved.slotDay);
+                edited = edited.withStatus(command.status, now);
             }
-            PostRecords.store(this.posts, edited, isNew);
+            PostRows.store(this.posts, edited, isNew);
         });
         return this.show.handle();
     }
@@ -70,7 +70,7 @@ export class EditPostHandler {
         ) {
             return;
         }
-        const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
+        const { post, isNew } = PostRows.rowOf(resolved, () => newId<'Post'>(), now);
         const video = {
             songId: command.songId,
             kind: command.kind,
@@ -80,6 +80,6 @@ export class EditPostHandler {
         };
         const edited = post.edited(video, now);
         const restored = command.progress === null ? edited : edited.withProgress(command.progress, now);
-        PostRecords.store(this.posts, PostRecords.settled(restored, resolved.slotDay), isNew);
+        PostRows.store(this.posts, restored, isNew);
     }
 }

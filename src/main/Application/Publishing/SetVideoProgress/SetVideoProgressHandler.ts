@@ -7,7 +7,7 @@ import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
-import { PostRecords } from '../PostRecords';
+import { PostRows } from '../PostRows';
 import type { ShowPublishingHandler } from '../ShowPublishing/ShowPublishingHandler';
 import type { SetVideoProgress } from './SetVideoProgress';
 
@@ -27,12 +27,12 @@ export class SetVideoProgressHandler {
         this.transaction.run(() => {
             const plan = new CatalogIndex(this.reader.snapshot()).publishing(today);
             for (const key of command.keys) {
-                const resolved = PostRecords.resolve(key, plan, this.posts);
+                const resolved = PostRows.resolve(key, plan, this.posts);
                 if (resolved.record === null && command.progress === VideoProgress.Unshot) {
                     continue;
                 }
-                const { post, isNew } = PostRecords.recordOf(resolved, () => newId<'Post'>(), now);
-                PostRecords.store(this.posts, PostRecords.settled(post.withProgress(command.progress, now), resolved.slotDay), isNew);
+                const { post, isNew } = PostRows.rowOf(resolved, () => newId<'Post'>(), now);
+                PostRows.store(this.posts, post.withProgress(command.progress, now), isNew);
             }
             this.shoots.removeUnused();
         });

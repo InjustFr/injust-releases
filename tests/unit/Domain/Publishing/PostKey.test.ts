@@ -18,7 +18,7 @@ const SERIES = '01J9ZQ3W4X5Y6Z7A8B9C0D0004' as Id<'Series'>;
 describe('PostKey (V9)', () => {
     it('formats each kind of key and parses it back', () => {
         const keys = [
-            [PostKey.rhythm(Day.of('2027-07-03')), 'r:2027-07-03', PostOrigin.Rhythm],
+            [PostKey.parse('r:2027-07-03'), 'r:2027-07-03', PostOrigin.Rhythm],
             [PostKey.week(RELEASE, -1, 0), `w:${RELEASE}:-1:0`, PostOrigin.Week],
             [PostKey.week(RELEASE, 0, 2), `w:${RELEASE}:0:2`, PostOrigin.Week],
             [PostKey.step(STEP), `s:${STEP}`, PostOrigin.Step],
@@ -32,7 +32,7 @@ describe('PostKey (V9)', () => {
         }
         expect(PostKey.week(RELEASE, 1, 0).releaseId()).toBe(RELEASE);
         expect(PostKey.step(STEP).stepId()).toBe(STEP);
-        expect([PostKey.rhythm(Day.of('2027-07-03')).isSlot(), PostKey.week(RELEASE, 0, 0).isSlot()]).toEqual([true, true]);
+        expect([PostKey.parse('r:2027-07-03').isSlot(), PostKey.week(RELEASE, 0, 0).isSlot()]).toEqual([true, true]);
         expect([PostKey.step(STEP).isSlot(), PostKey.added(POST).isSlot()]).toEqual([false, false]);
     });
 
@@ -64,7 +64,7 @@ describe('PostKey (V9)', () => {
         expect(PostKey.parse(key.toString()).equals(key)).toBe(true);
         expect(PostKey.parse(key.toString()).origin).toBe(PostOrigin.Episode);
         expect([key.seriesId(), key.isEpisode(), key.isSlot(), key.isStep(), key.isWeek()]).toEqual([SERIES, true, true, false, false]);
-        expect([PostKey.rhythm(Day.of('2027-07-06')).seriesId(), PostKey.added(POST).isEpisode()]).toEqual([null, false]);
+        expect([PostKey.parse('r:2027-07-06').seriesId(), PostKey.added(POST).isEpisode()]).toEqual([null, false]);
         expect(() => PostKey.parse(`e:${SERIES}:2027-7-6`)).toThrow();
         expect(() => PostKey.parse('e:01J9ZQ3W4X5Y6Z7A8B9C0D000I:2027-07-06')).toThrow();
         for (const pattern of [POST_KEY_PATTERN, SLOT_KEY_PATTERN, CLIP_POST_KEY_PATTERN, ANY_POST_KEY_PATTERN]) {

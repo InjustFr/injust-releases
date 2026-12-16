@@ -18,7 +18,7 @@
         "from": "{every} from {day}."
     },
     "state": {
-        "pilot": "Pilot, {made} of {of}",
+        "pilot": "Pilot, {made} of {of} published | Pilot, {made} of {of} published | Pilot, {made} of {of} published",
         "active": "Active",
         "paused": "Paused",
         "ended": "Ended"

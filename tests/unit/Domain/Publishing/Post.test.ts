@@ -58,7 +58,7 @@ describe('Post shot and cut (V14)', () => {
 describe('Post (V8)', () => {
     it('records a generated post with its planned day, song and kind, then changes status in place', () => {
         const post = countdown();
-        expect([post.day().toString(), post.songId(), post.kind(), post.status(), post.isMoved(), post.isAdded()]).toEqual([
+        expect([post.day().toString(), post.songId(), post.kind(), post.status(), post.isBlank(), post.isAdded()]).toEqual([
             '2027-07-29',
             SONG,
             'countdown',
@@ -76,37 +76,35 @@ describe('Post (V8)', () => {
         expect(done.withStatus(WorkStatus.Done, NOW)).toBe(done);
     });
 
-    it('a done or skipped release-week post stays on its day; an open one follows its slot', () => {
-        const post = countdown();
-        expect(post.staysOnItsDay()).toBe(false);
-        expect(post.onSlotDay(day('2027-08-05')).day().toString()).toBe('2027-08-05');
-        const done = post.withStatus(WorkStatus.Skipped, NOW);
-        expect(done.staysOnItsDay()).toBe(true);
-        const moved = post.movedTo(day('2027-07-28'), day('2027-07-29'), TODAY, NOW);
-        expect([moved.isMoved(), moved.onSlotDay(day('2027-08-05')).day().toString()]).toEqual([true, '2027-07-28']);
-    });
-
-    it('moving a slot record onto its own slot day is not a move; moving an added post never is', () => {
-        const post = countdown();
-        expect(post.movedTo(day('2027-07-29'), day('2027-07-29'), TODAY, NOW).isMoved()).toBe(false);
-        expect(post.movedTo(day('2027-07-28'), null, TODAY, NOW).isMoved()).toBe(true);
-        const added = Post.added(
-            id(2),
-            day('2027-07-10'),
-            { songId: SONG, kind: PostKind.Milestone, title: null, notes: null },
-            WorkStatus.Todo,
-            TODAY,
+    it('a row the fill made is blank until Louis acts on it, and being shifted keeps it blank', () => {
+        const blank = Post.filled(
+            id(9),
+            PostKey.week(RELEASE, -1, 0),
+            { day: day('2027-07-29'), songId: SONG, kind: PostKind.Countdown },
             NOW,
         );
-        expect(added.movedTo(day('2027-07-12'), null, TODAY, NOW).isMoved()).toBe(false);
+        expect(blank.isBlank()).toBe(true);
+        const shifted = blank.shiftedTo(day('2027-07-30'), LATER);
+        expect([shifted.isBlank(), shifted.day().toString()]).toEqual([true, '2027-07-30']);
+        const refilled = blank.refilled({ day: day('2027-07-31'), songId: OTHER_SONG, kind: null }, LATER);
+        expect([refilled.isBlank(), refilled.day().toString(), refilled.songId()]).toEqual([true, '2027-07-31', OTHER_SONG]);
+        expect(blank.refilled({ day: blank.day(), songId: SONG, kind: PostKind.Countdown }, LATER)).toBe(blank);
+        const touched = [
+            blank.movedTo(day('2027-07-28'), TODAY, LATER),
+            blank.withStatus(WorkStatus.InProgress, LATER),
+            blank.withProgress(VideoProgress.Shot, LATER),
+            blank.shotIn('01J9ZQ3W4X5Y6Z7A8B9C0D0099' as Id<'Shoot'>, LATER),
+            blank.edited({ songId: SONG, kind: null, title: null, notes: null }, LATER),
+            blank.kept(LATER),
+        ];
+        expect(touched.map((post) => post.isBlank())).toEqual([false, false, false, false, false, false]);
+        expect(blank.inSeries('01J9ZQ3W4X5Y6Z7A8B9C0D0050' as Id<'Series'>, LATER).isBlank()).toBe(false);
     });
 
-    it('saving a record on the day it already has leaves it moved or not as it was', () => {
-        const kept = countdown();
-        expect(kept.movedTo(kept.day(), day('2027-08-05'), TODAY, NOW).isMoved()).toBe(false);
-        expect(kept.movedTo(kept.day(), null, TODAY, NOW).isMoved()).toBe(false);
-        const moved = kept.movedTo(day('2027-07-28'), day('2027-07-29'), TODAY, NOW);
-        expect(moved.movedTo(day('2027-07-28'), day('2027-07-29'), TODAY, NOW).isMoved()).toBe(true);
+    it('moving a post to a day within a year of today changes its day, and never to the same day twice', () => {
+        const post = countdown();
+        expect(post.movedTo(day('2027-07-28'), TODAY, NOW).day().toString()).toBe('2027-07-28');
+        expect(post.movedTo(post.day(), TODAY, NOW)).toBe(post);
     });
 
     it('edits song, kind, title and notes, and needs a song or a title', () => {
@@ -135,7 +133,7 @@ describe('Post (V8)', () => {
                 NOW,
             ),
         ).toThrow(PostDayOutOfRange);
-        expect(() => countdown().movedTo(day('2026-06-30'), null, TODAY, NOW)).toThrow(PostDayOutOfRange);
+        expect(() => countdown().movedTo(day('2026-06-30'), TODAY, NOW)).toThrow(PostDayOutOfRange);
         expect(() =>
             Post.added(
                 id(5),

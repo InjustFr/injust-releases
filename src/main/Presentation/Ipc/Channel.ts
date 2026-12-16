@@ -4,6 +4,7 @@ export interface Channel<C extends ChannelName> {
     readonly name: C;
     readonly kind: ChannelKind;
     readonly notesChange: boolean;
+    readonly fillsPlan: boolean;
     handle(payload: unknown): Promise<ResponseOf<C>>;
 }
 

@@ -450,14 +450,9 @@ export interface PostView {
     progress: VideoProgress;
     missed: boolean;
     late: boolean;
-    moved: boolean;
-    plannedDay: DayString | null;
-    outOfPlan: boolean;
-    recorded: boolean;
     footage: { source: FootageSource; from: DayString } | null;
     inReleaseWeekOf: ReleaseRefView | null;
     deletable: boolean;
-    resettable: boolean;
     clips: ClipRefView[];
     stockLeft: number | null;
     clipNote: ClipNote | null;
@@ -541,6 +536,22 @@ export interface ShootView {
     sharedWith: SharedShootView[];
     toFilm: SongRefView[] | null;
     clips: ClipCountView | null;
+}
+
+export interface PostDayView {
+    key: string;
+    day: DayString;
+}
+
+export interface SeriesFirstDayView {
+    id: string;
+    firstOn: DayString | null;
+}
+
+export interface PostChangeView extends PublishingView {
+    key: string | null;
+    days: PostDayView[];
+    series: SeriesFirstDayView | null;
 }
 
 export interface PublishingView {

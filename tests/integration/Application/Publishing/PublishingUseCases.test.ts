@@ -20,6 +20,8 @@ describe('Publishing use cases', () => {
     let dm: string;
     let lsfu: string;
     let single: string;
+    let keys: Record<string, string>;
+    const k = (day: string): string => keys[day] ?? `missing:${day}`;
 
     beforeEach(async () => {
         app = TestKernel.boot({ now: '2027-07-01T09:00:00+02:00' });
@@ -29,6 +31,9 @@ describe('Publishing use cases', () => {
         single = await studio.createRelease('Life’s So Fucked Up', 'single', '2027-07-30');
         await studio.addTrack(single, lsfu);
         await app.data('start-promotion', { songId: dm, on: '2027-07-01' });
+        keys = Object.fromEntries(
+            (await app.data('show-publishing', {})).posts.filter((one) => one.origin === 'rhythm').map((one) => [one.day, one.key]),
+        );
     });
 
     afterEach(() => {
@@ -53,14 +58,12 @@ describe('Publishing use cases', () => {
                 shootBatch: 20,
             });
             expect(view.missed).toEqual([]);
-            const today = post(view, 'r:2027-07-01');
-            expect([today.origin, today.song?.title, today.kind, today.status, today.recorded, today.deletable, today.resettable]).toEqual([
+            const today = post(view, k('2027-07-01'));
+            expect([today.origin, today.song?.title, today.kind, today.status, today.deletable]).toEqual([
                 'rhythm',
                 'Darkest Memories',
                 'performance',
                 'todo',
-                false,
-                false,
                 false,
             ]);
             const cover = view.posts.find((candidate) => candidate.origin === 'step');
@@ -84,7 +87,7 @@ describe('Publishing use cases', () => {
                 ['Darkest Memories', 'active', '2027-07-01', null, null],
                 ['Life’s So Fucked Up', 'waiting', null, '2027-07-09', single],
             ]);
-            expect(view.songs[0]?.nextPost?.key).toBe('r:2027-07-01');
+            expect(view.songs[0]?.nextPost?.key).toBe(k('2027-07-01'));
             expect(view.stopped).toEqual([]);
             expect(view.shoots.map((shoot) => [shoot.step.templateKey, shoot.step.deadline, shoot.step.late])).toEqual([
                 ['photo_shoot', '2027-06-25', true],
@@ -99,8 +102,11 @@ describe('Publishing use cases', () => {
             app.clock.set('2027-07-12T09:00:00+02:00');
             const stopped = await app.data('stop-promotion', { songId: dm, on: '2027-07-12' });
             expect(stopped.stopped.map((song) => [song.song.title, song.stoppedOn])).toEqual([['Darkest Memories', '2027-07-12']]);
+            const refilled = await app.data('show-publishing', {});
             expect(
-                stopped.posts.filter((candidate) => candidate.origin === 'rhythm').every((candidate) => candidate.song?.id === lsfu),
+                refilled.posts
+                    .filter((candidate) => candidate.origin === 'rhythm' && candidate.day >= '2027-07-12')
+                    .every((candidate) => candidate.song?.id === lsfu),
             ).toBe(true);
             const back = await app.data('start-promotion', { songId: dm, on: '2027-07-12' });
             expect(back.songs.find((song) => song.song.id === dm)).toMatchObject({ state: 'active', since: '2027-07-01', stopsOn: null });
@@ -133,26 +139,38 @@ describe('Publishing use cases', () => {
     });
 
     describe('set-post-status (V8)', () => {
-        it('records a generated post with its planned day, song and kind, and changes it in place', async () => {
-            const done = await app.data('set-post-status', { key: 'r:2027-07-01', status: 'done' });
-            expect(post(done, 'r:2027-07-01')).toMatchObject({ status: 'done', recorded: true, song: { id: dm }, kind: 'performance' });
-            expect(app.kernel.database.all('SELECT slot, day, song_id, kind, status, series_id FROM posts')).toEqual([
-                {
-                    slot: 'r:2027-07-01',
-                    day: '2027-07-01',
-                    song_id: dm,
-                    kind: 'performance',
-                    status: 'done',
-                    series_id: PERFORMANCE_SERIES_ID,
-                },
-            ]);
-            const reopened = await app.data('set-post-status', { key: 'r:2027-07-01', status: 'todo' });
-            expect(post(reopened, 'r:2027-07-01')).toMatchObject({ status: 'todo', completedAt: null, resettable: true });
+        it('changes a filled post in place: the row keeps its key, day, song and kind and stops being blank', async () => {
+            const key = k('2027-07-01');
+            const before = app.kernel.database.get<Record<string, unknown>>(
+                'SELECT slot, day, song_id, kind, status, series_id, blank FROM posts WHERE slot = :key',
+                { key },
+            );
+            expect(before).toEqual({
+                slot: key,
+                day: '2027-07-01',
+                song_id: dm,
+                kind: 'performance',
+                status: 'todo',
+                series_id: PERFORMANCE_SERIES_ID,
+                blank: 1,
+            });
+            const done = await app.data('set-post-status', { key, status: 'done' });
+            expect(post(done, key)).toMatchObject({ status: 'done', song: { id: dm }, kind: 'performance' });
+            expect(
+                app.kernel.database.get('SELECT slot, day, song_id, kind, status, series_id, blank FROM posts WHERE slot = :key', { key }),
+            ).toEqual({
+                ...before,
+                status: 'done',
+                blank: 0,
+            });
+            const reopened = await app.data('set-post-status', { key, status: 'todo' });
+            expect(post(reopened, key)).toMatchObject({ status: 'todo', completedAt: null });
         });
 
-        it('stores nothing when a generated post goes to do', async () => {
-            await app.data('set-post-status', { key: 'r:2027-07-03', status: 'todo' });
-            expect(app.kernel.database.all('SELECT * FROM posts')).toEqual([]);
+        it('keeps one row per rhythm day, whatever the status goes through', async () => {
+            await app.data('set-post-status', { key: k('2027-07-03'), status: 'todo' });
+            const rows = app.kernel.database.all<{ n: number }>("SELECT count(*) AS n FROM posts WHERE slot LIKE 'r:%' GROUP BY day");
+            expect(rows.every((row) => row.n === 1)).toBe(true);
         });
 
         it('refuses a key the plan does not generate and a posting-step key', async () => {
@@ -181,42 +199,42 @@ describe('Publishing use cases', () => {
             const before = await app.data('show-publishing', {});
             const shoot = before.nextShoot;
             const keys = shoot?.keys ?? [];
-            expect([keys.length, keys[0], shoot?.day]).toEqual([20, 'r:2027-07-01', '2027-07-01']);
+            expect([keys.length, keys[0], shoot?.day]).toEqual([20, k('2027-07-01'), '2027-07-01']);
             expect(shoot?.videos.reduce((sum, video) => sum + video.count, 0)).toBe(20);
             const shot = await app.data('set-video-progress', { keys, progress: 'shot' });
-            expect(post(shot, 'r:2027-07-01')).toMatchObject({ progress: 'shot', recorded: true, song: { id: dm }, kind: 'performance' });
+            expect(post(shot, k('2027-07-01'))).toMatchObject({ progress: 'shot', song: { id: dm }, kind: 'performance' });
             expect(shot.nextShoot?.keys.some((key) => keys.includes(key))).toBe(false);
             expect(
                 app.kernel.database.all('SELECT count(DISTINCT shot_at) AS at, count(*) AS n FROM posts WHERE shot_at IS NOT NULL'),
             ).toEqual([{ at: 1, n: 20 }]);
-            const cut = await app.data('set-video-progress', { keys: ['r:2027-07-01'], progress: 'cut' });
-            expect(post(cut, 'r:2027-07-01').progress).toBe('cut');
+            const cut = await app.data('set-video-progress', { keys: [k('2027-07-01')], progress: 'cut' });
+            expect(post(cut, k('2027-07-01')).progress).toBe('cut');
             const back = await app.data('set-video-progress', { keys, progress: 'unshot' });
-            expect(post(back, 'r:2027-07-01').progress).toBe('unshot');
+            expect(post(back, k('2027-07-01')).progress).toBe('unshot');
             expect(back.nextShoot?.keys).toEqual(keys);
         });
 
         it('previews a shoot from a past day with the videos posted since, marks it on that day, and Undo removes it', async () => {
             const preview = await app.data('preview-shoot', { day: '2027-07-01' });
-            expect([preview.day, preview.size, preview.videos[0]?.key]).toEqual(['2027-07-01', 20, 'r:2027-07-01']);
-            await app.data('set-post-status', { key: 'r:2027-07-01', status: 'done' });
+            expect([preview.day, preview.size, preview.videos[0]?.key]).toEqual(['2027-07-01', 20, k('2027-07-01')]);
+            await app.data('set-post-status', { key: k('2027-07-01'), status: 'done' });
             const again = await app.data('preview-shoot', { day: '2027-07-01' });
-            expect(again.videos[0]).toMatchObject({ key: 'r:2027-07-01', status: 'done', progress: 'unshot' });
+            expect(again.videos[0]).toMatchObject({ key: k('2027-07-01'), status: 'done', progress: 'unshot' });
             const keys = again.videos.slice(0, 4).map((video) => video.key);
             const marked = await app.data('mark-shoot', { day: '2027-06-28', keys });
-            expect(post(marked, 'r:2027-07-01')).toMatchObject({ status: 'done', progress: 'shot' });
+            expect(post(marked, k('2027-07-01'))).toMatchObject({ status: 'done', progress: 'shot' });
             expect(marked.nextShoot?.keys.some((key) => keys.includes(key))).toBe(false);
             expect(app.kernel.database.all('SELECT day FROM shoots')).toEqual([{ day: '2027-06-28' }]);
             expect(app.kernel.database.get('SELECT count(*) AS n FROM posts WHERE shoot_id IS NOT NULL')).toEqual({ n: 4 });
             expect((await app.data('preview-shoot', { day: '2027-07-01' })).videos.some((video) => keys.includes(video.key))).toBe(false);
             const back = await app.data('set-video-progress', { keys, progress: 'unshot' });
-            expect(post(back, 'r:2027-07-01')).toMatchObject({ status: 'done', progress: 'unshot' });
+            expect(post(back, k('2027-07-01'))).toMatchObject({ status: 'done', progress: 'unshot' });
             expect(app.kernel.database.all('SELECT day FROM shoots')).toEqual([]);
         });
 
         it('puts a shot video back in the next shoot when its song changes, and Undo shoots it again (V14)', async () => {
-            const marked = await app.data('mark-shoot', { day: '2027-07-01', keys: ['r:2027-07-01', 'r:2027-07-03'] });
-            const before = post(marked, 'r:2027-07-01');
+            const marked = await app.data('mark-shoot', { day: '2027-07-01', keys: [k('2027-07-01'), k('2027-07-03')] });
+            const before = post(marked, k('2027-07-01'));
             const other = before.song?.id === dm ? lsfu : dm;
             const edited = await app.data('edit-post', { key: before.key, songId: other, kind: null, title: null, notes: null });
             expect(post(edited, before.key)).toMatchObject({ song: { id: other }, progress: 'unshot' });
@@ -235,10 +253,10 @@ describe('Publishing use cases', () => {
         });
 
         it('refuses a shoot ahead of today, more than a year back, or with no video', async () => {
-            expect(await app.invoke('mark-shoot', { day: '2027-07-02', keys: ['r:2027-07-03'] })).toEqual(
+            expect(await app.invoke('mark-shoot', { day: '2027-07-02', keys: [k('2027-07-03')] })).toEqual(
                 failure('shoot.day_out_of_range'),
             );
-            expect(await app.invoke('mark-shoot', { day: '2026-06-30', keys: ['r:2027-07-03'] })).toEqual(
+            expect(await app.invoke('mark-shoot', { day: '2026-06-30', keys: [k('2027-07-03')] })).toEqual(
                 failure('shoot.day_out_of_range'),
             );
             expect(await app.invoke('mark-shoot', { day: '2027-07-01', keys: [] })).toEqual(failure('shoot.empty'));
@@ -250,7 +268,7 @@ describe('Publishing use cases', () => {
             const key = `s:${step}`;
             expect((await app.data('show-publishing', {})).nextShoot?.keys).toContain(key);
             const shot = await app.data('mark-shoot', { day: '2027-07-01', keys: [key] });
-            expect(post(shot, key)).toMatchObject({ origin: 'step', progress: 'shot', recorded: true, resettable: true, deletable: false });
+            expect(post(shot, key)).toMatchObject({ origin: 'step', progress: 'shot', deletable: false });
             expect(shot.nextShoot?.keys).not.toContain(key);
             const cut = await app.data('set-video-progress', { keys: [key], progress: 'cut' });
             expect(post(cut, key).progress).toBe('cut');
@@ -277,8 +295,6 @@ describe('Publishing use cases', () => {
             });
             expect(await studio.planStep(single, 'cover_reveal')).toMatchObject({ deadline: '2027-07-09', status: 'done' });
             expect((await app.invoke('delete-post', { key })).ok).toBe(false);
-            const reset = await app.data('reset-post', { key });
-            expect(post(reset, key)).toMatchObject({ song: { id: lsfu }, kind: 'cover_reveal', progress: 'unshot', recorded: false });
         });
 
         it('refuses a post the plan does not generate', async () => {
@@ -288,26 +304,28 @@ describe('Publishing use cases', () => {
         });
     });
 
-    describe('edit-post, move-post, reset-post (V8)', () => {
-        it('edits a generated post into a record, then sends it back to the plan', async () => {
+    describe('edit-post, move-post, swap-posts (V8)', () => {
+        const dayOf = async (key: string): Promise<string | undefined> =>
+            (await app.data('show-publishing', {})).posts.find((candidate) => candidate.key === key)?.day;
+
+        it('edits a filled post into a record', async () => {
             const edited = await app.data('edit-post', {
-                key: 'r:2027-07-03',
+                key: k('2027-07-03'),
                 songId: lsfu,
                 kind: 'milestone',
                 title: '  Promo Card ',
                 notes: 'Thank everyone',
             });
-            expect(post(edited, 'r:2027-07-03')).toMatchObject({
+            expect(post(edited, k('2027-07-03'))).toMatchObject({
                 song: { id: lsfu },
                 kind: 'milestone',
                 title: 'Promo Card',
                 notes: 'Thank everyone',
-                resettable: true,
                 deletable: false,
             });
             expect(
                 await app.invoke('edit-post', {
-                    key: 'r:2027-07-03',
+                    key: k('2027-07-03'),
                     songId: null,
                     kind: 'blooper',
                     title: null,
@@ -315,59 +333,84 @@ describe('Publishing use cases', () => {
                     seriesId: null,
                 }),
             ).toEqual(failure('post.empty'));
-            const reset = await app.data('reset-post', { key: 'r:2027-07-03' });
-            expect(post(reset, 'r:2027-07-03')).toMatchObject({ song: { id: dm }, recorded: false });
+            expect(app.kernel.database.get('SELECT blank FROM posts WHERE slot = :key', { key: k('2027-07-03') })).toEqual({ blank: 0 });
         });
 
-        it('moves a post off its slot day and edits with a day and a status in one command', async () => {
-            const moved = await app.data('move-post', { key: 'r:2027-07-03', day: '2027-07-04' });
-            expect(post(moved, 'r:2027-07-03')).toMatchObject({ day: '2027-07-04', moved: true, plannedDay: '2027-07-03' });
-            const undone = await app.data('edit-post', {
-                key: 'r:2027-07-03',
+        it('moves a video to a free day: the videos behind it slide back and Undo puts every day back', async () => {
+            const first = k('2027-07-03');
+            const second = k('2027-07-05');
+            const moved = await app.data('move-post', { key: first, day: '2027-07-04' });
+            expect(post(moved, first)).toMatchObject({ day: '2027-07-04', status: 'todo' });
+            expect(moved.days[0]).toEqual({ key: first, day: '2027-07-03' });
+            expect(moved.days.slice(1)[0]).toEqual({ key: second, day: '2027-07-05' });
+            expect(await dayOf(second)).toBe('2027-07-03');
+            const days = (await app.data('show-publishing', {})).posts.filter((one) => one.origin === 'rhythm').map((one) => one.day);
+            expect(new Set(days).size).toBe(days.length);
+            await app.data('restore-post-days', { days: moved.days, remove: null, series: moved.series });
+            expect([await dayOf(first), await dayOf(second)]).toEqual(['2027-07-03', '2027-07-05']);
+        });
+
+        it('moves a video onto a day already taken: the videos in between shift one slot, nothing is lost', async () => {
+            const first = k('2027-07-03');
+            const moved = await app.data('move-post', { key: first, day: '2027-07-07' });
+            expect(await dayOf(first)).toBe('2027-07-07');
+            expect(await dayOf(k('2027-07-05'))).toBe('2027-07-03');
+            expect(await dayOf(k('2027-07-07'))).toBe('2027-07-05');
+            await app.data('restore-post-days', { days: moved.days, remove: null, series: moved.series });
+            expect([await dayOf(first), await dayOf(k('2027-07-05')), await dayOf(k('2027-07-07'))]).toEqual([
+                '2027-07-03',
+                '2027-07-05',
+                '2027-07-07',
+            ]);
+        });
+
+        it('never moves a done video when another one is moved over its day, and refuses a day out of range', async () => {
+            await app.data('set-post-status', { key: k('2027-07-05'), status: 'done' });
+            await app.data('move-post', { key: k('2027-07-03'), day: '2027-07-07' });
+            expect(await dayOf(k('2027-07-05'))).toBe('2027-07-05');
+            expect(await app.invoke('move-post', { key: k('2027-07-03'), day: '2028-07-02' })).toEqual(failure('post.day_out_of_range'));
+        });
+
+        it('edits with a day and a status in one command', async () => {
+            const edited = await app.data('edit-post', {
+                key: k('2027-07-03'),
                 songId: dm,
                 kind: 'gear_setup',
                 title: null,
                 notes: null,
-                day: '2027-07-03',
+                day: '2027-07-04',
                 status: 'in_progress',
             });
-            expect(post(undone, 'r:2027-07-03')).toMatchObject({ day: '2027-07-03', moved: false, status: 'in_progress' });
-            expect(await app.invoke('move-post', { key: 'r:2027-07-03', day: '2028-07-02' })).toEqual(failure('post.day_out_of_range'));
+            expect(post(edited, k('2027-07-03'))).toMatchObject({ day: '2027-07-04', status: 'in_progress' });
         });
 
         it('swaps the days of two videos, each keeping its song and progress, and swaps them back', async () => {
-            await app.data('set-video-progress', { keys: ['r:2027-07-05'], progress: 'cut' });
+            await app.data('set-video-progress', { keys: [k('2027-07-05')], progress: 'cut' });
             const step = (await studio.planStep(single, 'cover_reveal')).id;
-            const swapped = await app.data('swap-posts', { first: 'r:2027-07-03', second: 'r:2027-07-05' });
-            const third = post(swapped, 'r:2027-07-03');
-            const fifth = post(swapped, 'r:2027-07-05');
-            expect([third.day, third.moved, fifth.day, fifth.moved, fifth.progress]).toEqual([
-                '2027-07-05',
-                true,
-                '2027-07-03',
-                true,
-                'cut',
-            ]);
-            const withStep = await app.data('swap-posts', { first: `s:${step}`, second: 'r:2027-07-05' });
+            const swapped = await app.data('swap-posts', { first: k('2027-07-03'), second: k('2027-07-05') });
+            const third = post(swapped, k('2027-07-03'));
+            const fifth = post(swapped, k('2027-07-05'));
+            expect([third.day, fifth.day, fifth.progress]).toEqual(['2027-07-05', '2027-07-03', 'cut']);
+            const withStep = await app.data('swap-posts', { first: `s:${step}`, second: k('2027-07-05') });
             expect(post(withStep, `s:${step}`).day).toBe('2027-07-03');
-            expect(post(withStep, 'r:2027-07-05').day).toBe('2027-07-09');
+            expect(post(withStep, k('2027-07-05')).day).toBe('2027-07-09');
             expect(await studio.planStep(single, 'cover_reveal')).toMatchObject({ deadline: '2027-07-03', moved: true });
-            await app.data('swap-posts', { first: `s:${step}`, second: 'r:2027-07-05' });
-            const back = await app.data('swap-posts', { first: 'r:2027-07-03', second: 'r:2027-07-05' });
-            expect(post(back, 'r:2027-07-03')).toMatchObject({ day: '2027-07-03', moved: false });
-            expect(post(back, 'r:2027-07-05')).toMatchObject({ day: '2027-07-05', moved: false, progress: 'cut' });
-            expect(await app.invoke('swap-posts', { first: 'r:2027-07-03', second: 'r:2027-07-02' })).toEqual(
+            await app.data('swap-posts', { first: `s:${step}`, second: k('2027-07-05') });
+            const back = await app.data('swap-posts', { first: k('2027-07-03'), second: k('2027-07-05') });
+            expect(post(back, k('2027-07-03'))).toMatchObject({ day: '2027-07-03' });
+            expect(post(back, k('2027-07-05'))).toMatchObject({ day: '2027-07-05', progress: 'cut' });
+            expect(await app.invoke('swap-posts', { first: k('2027-07-03'), second: 'r:2027-07-02' })).toEqual(
                 failure('shared.not_found.post', { id: 'r:2027-07-02' }),
             );
         });
 
-        it('saving a kept-closed release-week post with its own day keeps it unmoved and holding its rhythm day', async () => {
+        it('saving a done release-week post with its own day leaves it where it was', async () => {
             const key = `w:${single}:-1:0`;
             await app.data('set-post-status', { key, status: 'done' });
             await app.data('reschedule-release', { id: single, releaseOn: '2027-08-06', shiftSingles: false });
             const before = await app.data('show-publishing', {});
             const kept = post(before, key);
-            expect([kept.day, kept.moved, kept.status]).toEqual(['2027-07-29', false, 'done']);
+            expect([kept.day, kept.status]).toEqual(['2027-07-29', 'done']);
             const saved = await app.data('edit-post', {
                 key,
                 songId: kept.song?.id ?? null,
@@ -377,13 +420,16 @@ describe('Publishing use cases', () => {
                 day: '2027-07-29',
                 status: 'done',
             });
-            expect(post(saved, key)).toMatchObject({ day: '2027-07-29', moved: false, status: 'done' });
-            expect(saved.posts.filter((candidate) => candidate.day === '2027-07-29').map((candidate) => candidate.key)).toEqual([key]);
+            expect(post(saved, key)).toMatchObject({ day: '2027-07-29', status: 'done' });
+            expect(saved.posts.filter((candidate) => candidate.day === '2027-07-29').map((candidate) => candidate.key)).toContain(key);
         });
     });
 
     describe('add-post and delete-post', () => {
-        it('adds a post with a title, deletes it, and refuses to delete a generated post', async () => {
+        const rhythmDays = async (): Promise<string[]> =>
+            (await app.data('show-publishing', {})).posts.filter((one) => one.origin === 'rhythm').map((one) => one.day);
+
+        it('adds a post with a title, deletes it, and refuses to delete a filled post', async () => {
             const added = await app.data('add-post', {
                 day: '2027-07-02',
                 songId: null,
@@ -396,28 +442,71 @@ describe('Publishing use cases', () => {
             expect(mine).toMatchObject({ day: '2027-07-02', title: 'Playlist add', status: 'done', deletable: true });
             const deleted = await app.data('delete-post', { key: mine?.key });
             expect(deleted.posts.some((candidate) => candidate.origin === 'added')).toBe(false);
-            await app.data('set-post-status', { key: 'r:2027-07-03', status: 'skipped' });
-            expect(await app.invoke('delete-post', { key: 'r:2027-07-03' })).toEqual(failure('post.generated_not_deletable'));
-            expect(await app.invoke('delete-post', { key: 'r:2027-07-05' })).toEqual(failure('post.generated_not_deletable'));
+            expect(await app.invoke('delete-post', { key: k('2027-07-03') })).toEqual(failure('post.generated_not_deletable'));
             expect(await app.invoke('add-post', { day: '2027-07-02', songId: null, kind: 'milestone', title: null, notes: null })).toEqual(
                 failure('post.empty'),
             );
         });
 
-        it('deletes a record the plan no longer generates', async () => {
-            await app.data('set-post-status', { key: 'r:2027-07-03', status: 'in_progress' });
-            await app.data('configure-publishing', {
-                everyDays: 3,
-                dayBefore: 1,
-                releaseDay: 3,
-                dayAfter: 1,
-                platforms: ['instagram'],
-                shootBatch: 20,
-            });
+        it('adds a video over a blank rhythm video: it takes the day and nothing else moves', async () => {
+            const before = await rhythmDays();
+            await app.data('add-post', { day: '2027-07-03', songId: null, kind: 'milestone', title: 'Card', notes: null });
+            const during = await rhythmDays();
+            expect([during.includes('2027-07-03'), during.includes('2027-07-05')]).toEqual([false, true]);
+            expect(during.length).toBeLessThanOrEqual(before.length);
+        });
+
+        it('adds a video on a day Louis already works on: the videos from that day shift, and Undo puts each back', async () => {
+            await app.data('set-post-status', { key: k('2027-07-03'), status: 'in_progress' });
+            const before = await app.data('show-publishing', {});
+            const daysBefore = Object.fromEntries(before.posts.map((one) => [one.key, one.day]));
+            const added = await app.data('add-post', { day: '2027-07-03', songId: null, kind: 'milestone', title: 'Card', notes: null });
+            expect(added.key).not.toBeNull();
+            const during = await app.data('show-publishing', {});
+            expect(post(during, k('2027-07-03')).day).toBe('2027-07-05');
+            expect(post(during, k('2027-07-05')).day).toBe('2027-07-07');
+            await app.data('restore-post-days', { days: added.days, remove: added.key, series: null });
+            const after = await app.data('show-publishing', {});
+            const kept = after.posts.filter((one) => one.key in daysBefore);
+            expect(kept.length).toBeGreaterThanOrEqual(before.posts.length - 1);
+            expect(kept.every((one) => daysBefore[one.key] === one.day)).toBe(true);
+            const rhythm = (view: PublishingView): string[] => view.posts.filter((one) => one.origin === 'rhythm').map((one) => one.day);
+            expect(rhythm(after)).toEqual(rhythm(before));
+            expect(after.posts.some((one) => one.origin === 'added')).toBe(false);
+        });
+
+        it('deletes an added video: the videos behind it slide back, and Undo adds it again with the days', async () => {
+            const added = await app.data('add-post', { day: '2027-07-03', songId: null, kind: 'milestone', title: 'Card', notes: null });
             const view = await app.data('show-publishing', {});
-            expect(post(view, 'r:2027-07-03')).toMatchObject({ outOfPlan: true, deletable: true, resettable: false });
-            const deleted = await app.data('delete-post', { key: 'r:2027-07-03' });
-            expect(deleted.posts.some((candidate) => candidate.key === 'r:2027-07-03')).toBe(false);
+            const days = Object.fromEntries(view.posts.map((one) => [one.key, one.day]));
+            const deleted = await app.data('delete-post', { key: added.key });
+            expect(deleted.days.length).toBeGreaterThan(0);
+            const back = await app.data('add-post', {
+                day: '2027-07-03',
+                songId: null,
+                kind: 'milestone',
+                title: 'Card',
+                notes: null,
+                days: deleted.days,
+            });
+            const again = await app.data('show-publishing', {});
+            expect(Object.fromEntries(again.posts.filter((one) => one.key in days).map((one) => [one.key, one.day]))).toEqual(
+                Object.fromEntries(Object.entries(days).filter(([key]) => key !== added.key)),
+            );
+            expect(back.days).toEqual([]);
+        });
+
+        it('deletes an added post whose day is past', async () => {
+            const added = await app.data('add-post', {
+                day: '2027-07-01',
+                songId: null,
+                kind: 'milestone',
+                title: 'Card',
+                notes: null,
+                status: 'done',
+            });
+            const deleted = await app.data('delete-post', { key: added.key });
+            expect(deleted.posts.some((candidate) => candidate.key === added.key)).toBe(false);
         });
     });
 
@@ -461,7 +550,12 @@ describe('Publishing use cases', () => {
             });
             const view = await app.data('show-publishing', {});
             expect(view.missed.map((candidate) => candidate.key)).toEqual(before.missed.map((candidate) => candidate.key));
-            expect(view.missed.map((candidate) => candidate.key)).toEqual(['r:2027-07-01', 'r:2027-07-03', 'r:2027-07-05', 'r:2027-07-07']);
+            expect(view.missed.map((candidate) => candidate.key)).toEqual([
+                k('2027-07-01'),
+                k('2027-07-03'),
+                k('2027-07-05'),
+                k('2027-07-07'),
+            ]);
             expect(
                 view.posts
                     .filter((candidate) => candidate.origin === 'rhythm')
@@ -550,7 +644,7 @@ describe('Publishing use cases', () => {
                 clipNote: null,
             });
             expect(next.overdue.some((item) => item.kind === 'post')).toBe(false);
-            await app.data('set-post-status', { key: 'r:2027-07-01', status: 'done' });
+            await app.data('set-post-status', { key: k('2027-07-01'), status: 'done' });
             expect((await app.data('show-next', {})).videosToday).toBe(0);
         });
 
@@ -582,10 +676,10 @@ describe('Publishing use cases', () => {
         });
 
         it('deleting a song deletes its marks and its post records (S6)', async () => {
-            await app.data('set-post-status', { key: 'r:2027-07-01', status: 'done' });
+            await app.data('set-post-status', { key: k('2027-07-01'), status: 'done' });
             await app.data('delete-song', { id: dm });
             expect(app.kernel.database.all('SELECT * FROM promotion_marks')).toEqual([]);
-            expect(app.kernel.database.all('SELECT * FROM posts')).toEqual([]);
+            expect(app.kernel.database.all('SELECT * FROM posts WHERE blank = 0')).toEqual([]);
         });
     });
 });

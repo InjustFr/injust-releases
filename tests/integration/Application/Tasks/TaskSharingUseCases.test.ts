@@ -20,6 +20,8 @@ describe('Super Productivity task sharing (T1–T12)', () => {
     let dm: string;
     let lsfu: string;
     let single: string;
+    let keys: Record<string, string>;
+    const k = (day: string): string => keys[day] ?? `missing:${day}`;
 
     const boot = (): TestKernel =>
         TestKernel.boot({
@@ -60,6 +62,9 @@ describe('Super Productivity task sharing (T1–T12)', () => {
         single = await studio.createRelease('Life’s So Fucked Up', 'single', '2027-07-30');
         await studio.addTrack(single, lsfu);
         await app.data('start-promotion', { songId: dm, on: '2027-07-01' });
+        keys = Object.fromEntries(
+            (await app.data('show-publishing', {})).posts.filter((one) => one.origin === 'rhythm').map((one) => [one.day, one.key]),
+        );
         await studio.setStage(dm, 'ideation', 'done');
         await studio.setStage(dm, 'composition', 'done');
     });
@@ -129,7 +134,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
         expect(mixing?.block).toMatch(/^Needed for Final mixes approved \(Life’s So Fucked Up\), .+: 0 of 1 mixed\.$/u);
         const studioStage = file.open.find((item) => item.title === 'Arrangement: Darkest Memories');
         expect(studioStage).toMatchObject({ kind: 'stage', due: null, tags: ['Studio'], block: 'Current stage, 3 of 13.' });
-        const today = file.open.find((item) => item.id === 'post:r:2027-07-01');
+        const today = file.open.find((item) => item.id === `post:${k('2027-07-01')}`);
         expect(today).toMatchObject({
             kind: 'post',
             due: '2027-07-01',
@@ -193,7 +198,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             const lyrics = await studio.stage(dm, 'lyrics');
             writeJournal([
                 { seq: 1, item: `step:${cover.id}`, type: 'done', at: '2027-07-01T06:30:00.000Z' },
-                { seq: 2, item: 'post:r:2027-07-03', type: 'done', at: '2027-07-01T06:40:00.000Z' },
+                { seq: 2, item: `post:${k('2027-07-03')}`, type: 'done', at: '2027-07-01T06:40:00.000Z' },
                 { seq: 3, item: `stage:${lyrics.id}`, type: 'done', at: '2027-07-01T06:50:00.000Z' },
                 { seq: 4, item: `step:${mix.id}`, type: 'done', at: '2027-07-01T06:55:00.000Z' },
                 { seq: 5, item: 'step:01J00000000000000000000000', type: 'done', at: '2027-07-01T06:55:00.000Z' },
@@ -203,8 +208,8 @@ describe('Super Productivity task sharing (T1–T12)', () => {
                 status: 'done',
                 completedAt: '2027-07-01T06:30:00.000Z',
             });
-            expect(app.kernel.database.get('SELECT slot, status, completed_at FROM posts')).toEqual({
-                slot: 'r:2027-07-03',
+            expect(app.kernel.database.get('SELECT slot, status, completed_at FROM posts WHERE blank = 0')).toEqual({
+                slot: k('2027-07-03'),
                 status: 'done',
                 completed_at: '2027-07-01T06:40:00.000Z',
             });
@@ -224,48 +229,50 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             expect(feed().journal).toMatchObject({ epoch: EPOCH, appliedThrough: 5 });
             expect(feed().journal.refused.map((refusal) => refusal.event)).toEqual([3, 4]);
             expect(feed().closed.map((item) => item.id)).toEqual(
-                expect.arrayContaining([`step:${cover.id}`, 'post:r:2027-07-03']) as unknown,
+                expect.arrayContaining([`step:${cover.id}`, `post:${k('2027-07-03')}`]) as unknown,
             );
         });
 
         it('V14 shares the next shoot and the cut of each shot video, and applies their ticks and unticks', async () => {
             await app.kernel.handlers.publishTaskFeed.attempt();
             const shoot = feed().open.find((item) => item.id.startsWith('shoot:'));
-            expect(shoot).toMatchObject({ id: 'shoot:r:2027-07-01', kind: 'post', due: '2027-07-01', tags: ['Shoot'] });
+            expect(shoot).toMatchObject({ id: `shoot:${k('2027-07-01')}`, kind: 'post', due: '2027-07-01', tags: ['Shoot'] });
             const size = Number(/^Shoot (\d+) videos$/u.exec(shoot?.title ?? '')?.[1] ?? 0);
             expect(size).toBeGreaterThan(1);
             expect(shoot?.block.split('\n')).toEqual(expect.arrayContaining(['The first one goes out Thu 1 Jul.']) as unknown);
             expect(feed().open.some((item) => item.id.startsWith('cut:'))).toBe(false);
 
-            writeJournal([{ seq: 1, item: 'shoot:r:2027-07-01', type: 'done', at: '2027-07-01T06:30:00.000Z' }]);
+            writeJournal([{ seq: 1, item: `shoot:${k('2027-07-01')}`, type: 'done', at: '2027-07-01T06:30:00.000Z' }]);
             expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
             const shotAt = (at: string): unknown => app.kernel.database.get('SELECT count(*) AS n FROM posts WHERE shot_at = :at', { at });
             expect(shotAt('2027-07-01T06:30:00.000Z')).toEqual({ n: size });
             expect(app.kernel.database.all('SELECT day FROM shoots')).toEqual([{ day: '2027-07-01' }]);
             expect(app.kernel.database.get('SELECT count(*) AS n FROM posts WHERE shoot_id IS NOT NULL')).toEqual({ n: size });
             await app.kernel.handlers.publishTaskFeed.attempt();
-            expect(feed().open.find((item) => item.id === 'cut:r:2027-07-01')).toMatchObject({
+            expect(feed().open.find((item) => item.id === `cut:${k('2027-07-01')}`)).toMatchObject({
                 kind: 'post',
                 due: '2027-07-01',
                 tags: ['Cut'],
                 title: 'Cut: Performance, Darkest Memories',
             });
-            expect(feed().open.some((item) => item.id === 'shoot:r:2027-07-01')).toBe(false);
-            expect(feed().closed).toContainEqual({ id: 'shoot:r:2027-07-01', status: 'done', at: '2027-07-01T06:30:00.000Z' });
+            expect(feed().open.some((item) => item.id === `shoot:${k('2027-07-01')}`)).toBe(false);
+            expect(feed().closed).toContainEqual({ id: `shoot:${k('2027-07-01')}`, status: 'done', at: '2027-07-01T06:30:00.000Z' });
 
-            writeJournal([{ seq: 2, item: 'cut:r:2027-07-01', type: 'done', at: '2027-07-01T06:45:00.000Z' }]);
+            writeJournal([{ seq: 2, item: `cut:${k('2027-07-01')}`, type: 'done', at: '2027-07-01T06:45:00.000Z' }]);
             expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
             await app.kernel.handlers.publishTaskFeed.attempt();
-            expect(feed().open.some((item) => item.id === 'cut:r:2027-07-01')).toBe(false);
-            expect(feed().closed).toContainEqual({ id: 'cut:r:2027-07-01', status: 'done', at: '2027-07-01T06:45:00.000Z' });
-            expect(app.kernel.database.get("SELECT status FROM posts WHERE slot = 'r:2027-07-01'")).toEqual({ status: 'in_progress' });
+            expect(feed().open.some((item) => item.id === `cut:${k('2027-07-01')}`)).toBe(false);
+            expect(feed().closed).toContainEqual({ id: `cut:${k('2027-07-01')}`, status: 'done', at: '2027-07-01T06:45:00.000Z' });
+            expect(app.kernel.database.get('SELECT status FROM posts WHERE slot = :key', { key: k('2027-07-01') })).toEqual({
+                status: 'in_progress',
+            });
 
-            writeJournal([{ seq: 3, item: 'shoot:r:2027-07-01', type: 'reopened', at: '2027-07-01T06:50:00.000Z' }]);
+            writeJournal([{ seq: 3, item: `shoot:${k('2027-07-01')}`, type: 'reopened', at: '2027-07-01T06:50:00.000Z' }]);
             expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
             expect(shotAt('2027-07-01T06:30:00.000Z')).toEqual({ n: 1 });
             expect(app.kernel.database.all('SELECT day FROM shoots')).toEqual([{ day: '2027-07-01' }]);
             expect(app.kernel.database.get('SELECT slot, cut_at FROM posts WHERE shot_at IS NOT NULL')).toEqual({
-                slot: 'r:2027-07-01',
+                slot: k('2027-07-01'),
                 cut_at: '2027-07-01T06:45:00.000Z',
             });
         });
@@ -427,7 +434,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             dueDay: '2027-07-09',
             isDone: false,
         });
-        expect(api.task(state.items['post:r:2027-07-01']?.task ?? '').title).toBe('Performance: Darkest Memories');
+        expect(api.task(state.items[`post:${k('2027-07-01')}`]?.task ?? '').title).toBe('Performance: Darkest Memories');
         api.tick(mapped?.task ?? '', Date.parse('2027-07-01T06:58:00Z'));
         await bridge.cycle(now + 1000);
         expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });

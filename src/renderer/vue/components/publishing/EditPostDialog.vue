@@ -71,14 +71,8 @@ const origin = computed(() => {
         return '';
     }
     const day = format.value.dayYear(current.day);
-    if (current.outOfPlan) {
-        return t('publishing.edit.origin.outOfPlan', { day });
-    }
     if (current.origin === 'added') {
         return t('publishing.edit.origin.added', { day });
-    }
-    if (current.moved && current.plannedDay !== null) {
-        return t('publishing.edit.origin.moved', { day, from: format.value.dayYear(current.plannedDay) });
     }
     if (current.origin === 'week' && current.release !== null) {
         return t('publishing.edit.origin.week', { day, release: current.release.title });
@@ -128,15 +122,6 @@ function move(): void {
     dialogs.state.editing = null;
     dialogs.move(current);
 }
-
-async function reset(): Promise<void> {
-    const current = post.value;
-    if (current === null) {
-        return;
-    }
-    dialogs.state.editing = null;
-    await actions.reset(current);
-}
 </script>
 
 <template>
@@ -159,9 +144,6 @@ async function reset(): Promise<void> {
             <PostSeriesField v-model="seriesId" :own="post.series" :fixed="post.seriesFixed" />
             <PostChecklist v-if="platforms.length > 0" :platforms="platforms" compact />
         </form>
-        <template v-if="post !== null && post.resettable" #aside>
-            <BaseButton variant="ghost" @click="reset">{{ t('publishing.menu.reset') }}</BaseButton>
-        </template>
         <template #footer>
             <BaseButton @click="open = false">{{ t('common.cancel') }}</BaseButton>
             <BaseButton variant="primary" type="submit" :form="formId" :loading="saving">{{ t('publishing.submit.save') }}</BaseButton>

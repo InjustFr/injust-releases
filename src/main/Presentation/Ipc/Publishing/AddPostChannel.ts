@@ -8,6 +8,8 @@ import type { Channel } from '../Channel';
 import { DayParameter } from '../DayParameter';
 import { defineChannel } from '../defineChannel';
 import { choice, day, id, list, object, text } from '../Payload';
+import { PostKey } from '../../../Domain/Publishing/PostKey';
+import { postDays } from './RestorePostDaysChannel';
 
 export const addPostChannel = (handler: AddPostHandler): Channel<'add-post'> =>
     defineChannel({
@@ -21,6 +23,7 @@ export const addPostChannel = (handler: AddPostHandler): Channel<'add-post'> =>
             status: v.optional(choice(WORK_STATUSES), WorkStatus.Todo),
             clipIds: v.optional(list(id(), POST_CLIPS_MAX), []),
             seriesId: v.optional(v.nullable(id()), null),
+            days: v.optional(postDays()),
         }),
         run: (input) =>
             handler.handle({
@@ -32,5 +35,8 @@ export const addPostChannel = (handler: AddPostHandler): Channel<'add-post'> =>
                 status: input.status,
                 clipIds: input.clipIds.map((clipId) => idOf<'FileLink'>(clipId)),
                 seriesId: input.seriesId === null ? null : idOf<'Series'>(input.seriesId),
+                ...(input.days === undefined
+                    ? {}
+                    : { days: input.days.map((entry) => ({ key: PostKey.parse(entry.key), day: DayParameter.of(entry.day) })) }),
             }),
     });

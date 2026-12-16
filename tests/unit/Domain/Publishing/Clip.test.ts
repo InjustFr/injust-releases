@@ -24,7 +24,7 @@ import { WorkStatus } from '../../../../src/main/Domain/Shared/WorkStatus';
 const NOW = Instant.of('2027-08-16T10:00:00Z');
 const TODAY = Day.of('2027-08-16');
 const SONG = newId<'Song'>();
-const KEY = PostKey.rhythm(Day.of('2027-08-20'));
+const KEY = PostKey.parse('r:2027-08-20');
 
 const clipFacts = (over: Partial<ClipFacts> = {}): ClipFacts => ({
     linkId: newId<'FileLink'>(),
@@ -61,7 +61,7 @@ describe('Clip (J3, J6, J7)', () => {
     it('J6 refuses a pick once used, and moves to the latest post otherwise', () => {
         const clip = Clip.blank(newId<'FileLink'>(), NOW);
         clip.pickFor(KEY, NOW);
-        const other = PostKey.rhythm(Day.of('2027-08-22'));
+        const other = PostKey.parse('r:2027-08-22');
         clip.pickFor(other, NOW);
         expect(clip.postKey()?.toString()).toBe(other.toString());
         clip.unpick(NOW);

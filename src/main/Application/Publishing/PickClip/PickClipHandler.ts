@@ -1,4 +1,5 @@
 import type { FootageView } from '../../../../contract/views';
+import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
 import type { ClipRepository } from '../../../Domain/Publishing/ClipRepository';
 import { ClipState } from '../../../Domain/Publishing/ClipState';
 import { ClipAlreadyUsed } from '../../../Domain/Publishing/Exception/ClipAlreadyUsed';
@@ -18,6 +19,7 @@ export function pickClips(
     footage: FootageViews,
     index: CatalogIndex,
     clips: ClipRepository,
+    posts: PostRepository,
     linkIds: readonly Id<'FileLink'>[],
     key: PostKey,
     now: Instant,
@@ -32,12 +34,17 @@ export function pickClips(
         clip.pickFor(key, now);
         clips.save(clip);
     }
+    const row = key.isSlot() ? posts.bySlot(key) : null;
+    if (row !== null) {
+        posts.save(row.kept(now));
+    }
 }
 
 export class PickClipHandler {
     constructor(
         private readonly reader: CatalogReader,
         private readonly clips: ClipRepository,
+        private readonly posts: PostRepository,
         private readonly transaction: Transaction,
         private readonly today: Today,
         private readonly show: ShowFootageHandler,
@@ -51,7 +58,7 @@ export class PickClipHandler {
             const footage = new FootageViews(index, index.publishing(today), today);
             ClipLinks.video(index, command.linkId);
             ClipLinks.post(footage, command.postKey);
-            pickClips(footage, index, this.clips, [command.linkId], command.postKey, now);
+            pickClips(footage, index, this.clips, this.posts, [command.linkId], command.postKey, now);
         });
         return this.show.handle();
     }
