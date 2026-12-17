@@ -42,6 +42,7 @@ The renderer bundle and the main process ship these packages (checked with a Vit
 | SortableJS (inside vue-draggable-plus) | Sortable | MIT |
 | Valibot (main process) | `valibot` | MIT |
 | ulid (main process) | `ulid` | MIT |
+| Sentry SDK (main process; error reports to the self-hosted GlitchTip, packaged builds only) | `@sentry/electron` | MIT |
 | Electron | `electron`; its licence is bundled as `Resources/licenses/LICENSE.electron.txt` from `node_modules/electron/dist/LICENSE` | MIT |
 | Chromium (inside Electron) | `node_modules/electron/dist/LICENSES.chromium.html`, bundled as `Resources/licenses/LICENSES.chromium.html` | Various, listed in the file |
 | Node.js (inside Electron) | — | MIT |

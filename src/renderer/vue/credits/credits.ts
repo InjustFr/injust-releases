@@ -43,6 +43,7 @@ export const CREDITS: readonly Credit[] = [
     credit('sortable', 'SortableJS', 'mit', ['sortablejs']),
     credit('valibot', 'Valibot', 'mit', ['valibot']),
     credit('ulid', 'ulid', 'mit', ['ulid']),
+    credit('sentry', 'Sentry', 'mit', ['@sentry/', '@sentry-internal/', 'import-in-the-middle', 'require-in-the-middle']),
     credit('electron', 'Electron', 'mit', ['electron'], ['electron', 'chromium']),
     credit('node', 'Node.js', 'mit', []),
     { id: 'sqlite', name: 'SQLite', licence: 'public', url: 'https://sqlite.org/copyright.html', packages: [], bundled: [] },
