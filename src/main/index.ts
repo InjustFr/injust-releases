@@ -1,4 +1,5 @@
 import { app, ipcMain, protocol, session, type BrowserWindow } from 'electron';
+import { init as initErrorReporting, IPCMode } from '@sentry/electron/main';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { EVENT_CHANNEL } from '../contract/channels';
@@ -27,6 +28,7 @@ import { ApplicationMenu } from './Presentation/Window/ApplicationMenu';
 import { MainWindow } from './Presentation/Window/MainWindow';
 import { NavigationGuard } from './Presentation/Window/NavigationGuard';
 import { StartupDialog } from './Presentation/Window/StartupDialog';
+import { errorReportingOptions } from './ErrorReporting';
 import { startupFailureOf } from './StartupFailures';
 
 const unpackaged = !app.isPackaged;
@@ -40,6 +42,11 @@ const env = {
     e2e,
     hidden: e2e && process.env['INJUST_E2E_VISIBLE'] !== '1',
 };
+
+const reporting = errorReportingOptions(app.isPackaged, app.getVersion());
+if (reporting !== null) {
+    initErrorReporting({ ...reporting, ipcMode: IPCMode.Classic });
+}
 
 const userDataDir = env.userDataDir ?? join(app.getPath('appData'), unpackaged ? 'Injust Release (dev)' : 'Injust Release');
 app.setPath('userData', userDataDir);
