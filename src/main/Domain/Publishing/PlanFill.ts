@@ -147,20 +147,28 @@ export const PlanFill = {
             }
         }
 
-        for (const clip of input.clips) {
-            const day = clip.postKey?.rhythmDay() ?? null;
-            const key = clip.postKey;
-            if (key !== null && day !== null && inRange(day) && !rows.all().some((post) => post.key().equals(key))) {
-                rows.add(Post.fromSlot(input.newId(), key, fill(day, clip.songId, rhythm), now));
-            }
-        }
-
         const videoDays = new Set(world.stepPosts.map((post) => post.day.epochDays()));
         for (const post of rows.all()) {
             if (!isWeek(post) && !isStep(post) && !(isRhythm(post) && upcoming(post))) {
                 videoDays.add(post.day().epochDays());
             }
         }
+        for (const clip of input.clips) {
+            const { postKey: key, songId } = clip;
+            const day = key?.rhythmDay() ?? null;
+            if (
+                key !== null &&
+                day !== null &&
+                inRange(day) &&
+                (songId === null || world.isActive(songId, day)) &&
+                !videoDays.has(day.epochDays()) &&
+                !rows.all().some((post) => post.key().equals(key))
+            ) {
+                rows.add(Post.fromSlot(input.newId(), key, fill(day, songId, rhythm), now));
+                videoDays.add(day.epochDays());
+            }
+        }
+
         const hasSong = (day: Day): boolean => input.songs.some((song) => world.isActive(song.id(), day));
         const taken = new Set<number>();
         for (const post of rows

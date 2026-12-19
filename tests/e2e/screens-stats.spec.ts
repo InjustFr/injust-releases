@@ -28,6 +28,7 @@ async function settle(page: Page): Promise<void> {
     await page.evaluate(() =>
         Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))).then(() => undefined),
     );
+    await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
 }
 
 async function checks(page: Page, scope: string): Promise<void> {
