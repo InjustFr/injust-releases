@@ -230,4 +230,22 @@ describe('PlanFill (V2, V3)', () => {
         expect(rows.filter((one) => one.day().toString() === '2027-07-10' && one.slot()?.origin === PostOrigin.Rhythm)).toHaveLength(1);
         expect(again).toEqual({ create: [], save: [], remove: [] });
     });
+
+    it('gives a picked clip no row when its song is stopped or its day already has a video', () => {
+        const clips: WorldOptions['clips'] = [
+            { name: 'c', song: 'DM', kind: null, step: null, ready: '2027-06-01', post: { slot: 'r:2027-07-10' } },
+        ];
+        const keys = (options: WorldOptions): string[] => refill(options).rows.map((row) => row.key().toString());
+        expect(keys({ ...OPTIONS, clips })).toContain('r:2027-07-10');
+        expect(keys({ ...OPTIONS, clips, marks: [{ song: 'DM', day: '2027-07-01', mark: 'stop' }] })).not.toContain('r:2027-07-10');
+        const done: RecordSpec = {
+            name: 'done',
+            slot: { rhythm: '2027-07-09' },
+            day: '2027-07-10',
+            song: 'LSFU',
+            kind: null,
+            status: WorkStatus.Done,
+        };
+        expect(keys({ ...OPTIONS, clips, records: [done] })).not.toContain('r:2027-07-10');
+    });
 });
