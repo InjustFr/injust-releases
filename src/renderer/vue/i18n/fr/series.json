@@ -127,8 +127,7 @@
     },
     "field": {
         "label": "Série",
-        "none": "Aucune série",
-        "fixed": "Un épisode de {name}, selon sa cadence."
+        "none": "Aucune série"
     },
     "shortcuts": {
         "group": "Séries",

@@ -47,7 +47,7 @@ export class MovePostHandler {
                 : { days: new Map(), deleted: [] };
             this.posts.save(moved);
             days.push({ key: post.key().toString(), day: post.day().toString() }, ...PostShifts.apply(this.posts, rows, shift, now));
-            const episodeOf = post.slot()?.seriesId() ?? null;
+            const episodeOf = post.slot()?.seriesId() === post.seriesId() ? post.seriesId() : null;
             if (episodeOf !== null && !command.day.isBefore(today) && episodeOf !== index.rhythmSeriesId) {
                 const series = this.series.get(episodeOf);
                 const before = series.cadence()?.first ?? null;

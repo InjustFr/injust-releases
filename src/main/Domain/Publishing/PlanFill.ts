@@ -101,7 +101,8 @@ export const PlanFill = {
             const settledDays = new Set(settled.map((post) => post.day().epochDays()));
             let missing =
                 series.state() === SeriesState.Pilot
-                    ? PILOT_EPISODES - settled.filter((post) => post.status() !== WorkStatus.Skipped).length
+                    ? PILOT_EPISODES -
+                      settled.filter((post) => post.seriesId() === series.id() && post.status() !== WorkStatus.Skipped).length
                     : Infinity;
             const wanted = new Map<string, { key: PostKey; slot: Day }>();
             for (const slot of generates ? SeriesCadence.between(cadence, today, until) : []) {

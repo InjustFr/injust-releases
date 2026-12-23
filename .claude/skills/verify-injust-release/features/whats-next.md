@@ -10,7 +10,7 @@ The home page: what is late, due this week and coming, the videos to post today,
 - `next-more` `Show N more, until <day>` and `N more after <day>, on each release's plan.`
 - `next-tick` a step's checkbox marks it done with the toast `Marked <step> as done.` and `Undo`; automatic steps (mixed, mastered, single out) have a disabled checkbox that completes itself.
 - `next-post` a video row (`Performance`, `Cover reveal`...) ticks to `Marked <kind> as published.`
-- `next-row-menu` each row's `More actions`: open in the plan, open in Publishing, status changes, edit, link files, move to another day, fix the date.
+- `next-row-menu` each row's `More actions`: open in the plan, open in Publishing, status changes, edit, link files, move to another day, replace with another series (videos), fix the date.
 - `next-open` a row's title opens the release plan (`#/releases/<id>?tab=plan#step-<id>`) or the song.
 - `next-studio` the `In the studio` list: songs in progress with their stage (`Mixing of Life's So Fucked Up`), `Needed <day> for <release>`, and `N ideas in Songs`.
 - `next-unscheduled` `<release> has no release date yet.` with `Set release date`.

@@ -98,7 +98,7 @@ async function submit(): Promise<void> {
                 :footage="null"
                 :error="error"
             />
-            <PostSeriesField v-model="seriesId" :own="null" :fixed="false" />
+            <PostSeriesField v-model="seriesId" :own="null" />
         </form>
         <template #footer>
             <BaseButton @click="open = false">{{ t('common.cancel') }}</BaseButton>

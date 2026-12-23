@@ -119,6 +119,24 @@ describe('PlanFill (V2, V3)', () => {
         ]);
     });
 
+    it('keeps the slot of a replaced episode taken, and does not count it towards the pilot', () => {
+        const replaced: RecordSpec = {
+            name: 'R',
+            slot: { episode: 'Hour', on: '2027-07-02' },
+            day: '2027-07-02',
+            song: 'DM',
+            kind: null,
+            status: WorkStatus.Todo,
+            series: null,
+        };
+        const options: WorldOptions = {
+            ...OPTIONS,
+            series: [{ name: 'Hour', first: '2027-07-02', everyDays: 7, state: SeriesState.Pilot }],
+            records: [replaced],
+        };
+        expect(days(refill(options).rows, PostOrigin.Episode)).toEqual(['2027-07-02', '2027-07-09', '2027-07-16', '2027-07-23']);
+    });
+
     it('removes the blank episodes of a paused series and keeps the ones Louis worked on', () => {
         const options: WorldOptions = { ...OPTIONS, series: [{ name: 'Hour', first: '2027-07-14', everyDays: 7 }] };
         const planned = fillRows(buildWorld(options).input);

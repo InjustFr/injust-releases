@@ -1,5 +1,6 @@
 import type { PublishingView } from '../../../../contract/views';
 import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
+import type { ShootRepository } from '../../../Domain/Publishing/ShootRepository';
 import { newId, type Id } from '../../../Domain/Shared/Id';
 import type { Instant } from '../../../Domain/Shared/Instant';
 import { CatalogIndex } from '../../Catalog/CatalogIndex';
@@ -15,6 +16,7 @@ export class EditPostHandler {
     constructor(
         private readonly reader: CatalogReader,
         private readonly posts: PostRepository,
+        private readonly shoots: ShootRepository,
         private readonly transaction: Transaction,
         private readonly today: Today,
         private readonly show: ShowPublishingHandler,
@@ -50,6 +52,7 @@ export class EditPostHandler {
                 edited = edited.withStatus(command.status, now);
             }
             PostRows.store(this.posts, edited, isNew);
+            this.shoots.removeUnused();
         });
         return this.show.handle();
     }

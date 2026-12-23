@@ -15,7 +15,7 @@ A series is a recurring format of videos: its rules are written once and its epi
 - `series-end` alert `End <name>?` with `End series`; toast `<name> ended.`
 - `series-delete` alert `Delete <name>?` (only a series whose episodes are all still blank) with `Delete series`.
 - `series-episodes` `Upcoming` and `Past` lists of episodes with `Show N more`; `No episodes in the plan yet.`
-- `series-in-posts` a post's series tag `<name> · #N`, the `Series` field of Edit post and Add a post, `An episode of <name>, from its cadence.`
+- `series-in-posts` a post's series tag `<name> · #N`, the `Series` field of Edit post (episodes included) and Add a post, `Replace with another series…` in a post's menu.
 - `series-pilots` What's next lists `Pilots waiting for a decision`.
 
 ## How to get to it (user POV)
@@ -30,6 +30,7 @@ Preconditions: `seedDemo`; one series already exists (the rhythm's `Performance`
 - **Tab.** `#/publishing?tab=series`: buttons `New series…`, `Change…`.
 - **Create.** `New series…` → dialog `New series`: fill `Name`, `Premise`, `Rules`, click `Create series`: text `Riff of the week created.`
 - **Menu.** `[data-series-id]` row › `More actions`: `Edit…`, `Add an episode…`, `Pause`, `Feed the rhythm with it`, `Delete…`.
+- **Replace one episode.** `#/publishing?tab=plan`: `[data-post-key="e:<series id>:<day>"]` › `More actions` › `Replace with another series…` → dialog `/^Replace /`, `Replace video`: toast `<day> is now Performance, <song>.`; `Undo` puts it back.
 - **Rhythm.** `Change…` → dialog `The rhythm feeds…`.
 - **Stored result.** `SELECT * FROM series`; `call(page, 'show-series', {})`.
 

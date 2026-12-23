@@ -93,6 +93,7 @@
         "reopen": "Reopen post",
         "move": "Move to another day…",
         "swap": "Swap with another video…",
+        "replaceSeries": "Replace with another series…",
         "delete": "Delete post…",
         "openInPlan": "Open in the plan",
         "openInPublishing": "Open in Publishing",
@@ -124,6 +125,12 @@
         "help": "Each video keeps its song, its footage and its progress, and takes the other’s day.",
         "none": "No other open video to swap with in the coming weeks."
     },
+    "replace": {
+        "title": "Replace {kind} of {day}",
+        "rotation": "From the rotation",
+        "help": "For this video only. Its title and notes are cleared, and a shot video is to shoot again.",
+        "none": "No other series to replace it with."
+    },
     "field": {
         "kind": "Kind of video",
         "song": "Song",
@@ -144,7 +151,8 @@
         "save": "Save",
         "add": "Add post",
         "move": "Move post",
-        "swap": "Swap videos"
+        "swap": "Swap videos",
+        "replace": "Replace video"
     },
     "toast": {
         "published": "Marked {kind} as published.",
@@ -152,6 +160,8 @@
         "added": "Added {kind} on {day}.",
         "moved": "Moved {kind} to {dayYear}.",
         "swapped": "Swapped the videos of {first} and {second}.",
+        "replaced": "{day} is now {series}.",
+        "replacedSong": "{day} is now {series}, {song}.",
         "shifted": "{n} other video moved along. | {n} other videos moved along.",
         "deleted": "Deleted the post of {day}.",
         "skipped": "Skipped {kind}.",

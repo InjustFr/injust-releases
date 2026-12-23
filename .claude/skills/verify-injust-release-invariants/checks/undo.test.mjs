@@ -8,10 +8,18 @@ const open = (post) => ['todo', 'in_progress'].includes(post.status);
 
 const POST_ACTIONS = {
     edit: {
-        offered: (post) => post.step === null && !post.seriesFixed,
+        offered: (post) => post.step === null,
         command: (post, player) => [
             'edit-post',
             { key: post.key, songId: player.id('songs') ?? null, kind: 'song_story', title: 'Changed', notes: 'Changed' },
+        ],
+        undo: undoPostChange,
+    },
+    replace: {
+        offered: (post) => post.step === null && open(post) && post.clips.length === 0,
+        command: (post, player) => [
+            'replace-post-series',
+            { key: post.key, seriesId: player.id('series', (row) => row.id !== post.series?.id && row.state !== 'ended') },
         ],
         undo: undoPostChange,
     },
