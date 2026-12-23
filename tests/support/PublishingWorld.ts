@@ -240,7 +240,7 @@ export function buildWorld(options: WorldOptions = {}): World {
             shotAt: null,
             cutAt: null,
             shootId: null,
-            seriesId: slot?.seriesId() ?? (spec.series === undefined || spec.series === null ? null : seriesId(spec.series)),
+            seriesId: spec.series === undefined ? (slot?.seriesId() ?? null) : spec.series === null ? null : seriesId(spec.series),
             createdAt: created,
             updatedAt: created,
         });

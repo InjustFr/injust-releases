@@ -457,7 +457,6 @@ export interface PostView {
     stockLeft: number | null;
     clipNote: ClipNote | null;
     series: PostSeriesView | null;
-    seriesFixed: boolean;
 }
 
 export interface SeriesRefView {

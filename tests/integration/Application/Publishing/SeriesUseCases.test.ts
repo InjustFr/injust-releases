@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { TaskFeed, TaskFeedItem } from '../../../../src/contract/taskFeed';
 import type { PostView, PublishingView, SeriesListView, SeriesView } from '../../../../src/contract/views';
 import { PERFORMANCE_SERIES_ID } from '../../../../src/main/Infrastructure/Persistence/Sqlite/SeriesSeed';
 import { Studio } from '../../../support/Studio';
@@ -108,10 +110,10 @@ describe('Series use cases (Y1–Y12)', () => {
     it('Y5 Y6 a pilot plans three episodes in place of rhythm posts, then waits for a decision on What’s next', async () => {
         const view = await app.data('show-publishing', {});
         const episodes = view.posts.filter((candidate) => candidate.origin === 'episode');
-        expect(episodes.map((episode) => [episode.day, episode.series?.number, episode.seriesFixed, episode.song])).toEqual([
-            ['2027-07-06', 1, true, null],
-            ['2027-07-13', 2, true, null],
-            ['2027-07-20', 3, true, null],
+        expect(episodes.map((episode) => [episode.day, episode.series?.number, episode.song])).toEqual([
+            ['2027-07-06', 1, null],
+            ['2027-07-13', 2, null],
+            ['2027-07-20', 3, null],
         ]);
         const rhythmDays = view.posts.filter((candidate) => candidate.origin === 'rhythm').map((candidate) => candidate.day);
         expect(rhythmDays.filter((day) => episodes.some((episode) => episode.day === day))).toEqual([]);
@@ -212,7 +214,7 @@ describe('Series use cases (Y1–Y12)', () => {
         );
     });
 
-    it('Y7 edit-post puts a post in a series or none, and an episode keeps its series', async () => {
+    it('Y7 edit-post puts a post or an episode in a series or none', async () => {
         const key = (await rhythm('2027-07-03')).key;
         const base = { key, songId: dm, kind: null, title: null, notes: null };
         const assigned = await app.data('edit-post', { ...base, seriesId: hour });
@@ -220,9 +222,141 @@ describe('Series use cases (Y1–Y12)', () => {
         expect(post(assigned, episodeKey('2027-07-06'))?.series?.number).toBe(2);
         const none = await app.data('edit-post', { ...base, seriesId: null });
         expect(post(none, key)?.series).toBeNull();
-        expect(await app.invoke('edit-post', { ...base, key: episodeKey('2027-07-06'), seriesId: null })).toEqual(
-            failure('post.episode_series_fixed'),
+        const moved = await app.data('edit-post', { ...base, key: episodeKey('2027-07-06'), seriesId: PERFORMANCE_SERIES_ID });
+        expect(post(moved, episodeKey('2027-07-06'))?.series?.id).toBe(PERFORMANCE_SERIES_ID);
+    });
+
+    it('replace-post-series gives one episode to Performance: same day, song of the rotation, its kind and number', async () => {
+        const key = episodeKey('2027-07-06');
+        const view = await app.data('replace-post-series', { key, seriesId: PERFORMANCE_SERIES_ID });
+        expect(post(view, key)).toMatchObject({
+            day: '2027-07-06',
+            song: { id: dm },
+            kind: 'performance',
+            title: null,
+            notes: null,
+            series: { id: PERFORMANCE_SERIES_ID, name: 'Performance' },
+        });
+        expect(post(view, key)?.series?.number).toBeGreaterThan(1);
+        const after = await app.data('show-publishing', {});
+        expect(after.posts.filter((candidate) => candidate.day === '2027-07-06').map((candidate) => candidate.key)).toEqual([key]);
+        const mine = after.posts.filter((candidate) => candidate.series?.id === hour);
+        expect(mine.map((episode) => [episode.day, episode.series?.number])).toEqual([
+            ['2027-07-13', 1],
+            ['2027-07-20', 2],
+            ['2027-07-27', 3],
+        ]);
+        expect(named(await app.data('show-series', {}), HOUR.name)).toMatchObject({ pilot: { made: 0 }, deletable: false });
+        expect(await app.invoke('delete-series', { seriesId: hour })).toEqual(failure('series.has_episodes'));
+    });
+
+    it('Y6 a replaced pilot episode is not counted, and the three done ones are still needed', async () => {
+        await app.data('set-post-status', { key: episodeKey('2027-07-06'), status: 'done' });
+        await app.data('replace-post-series', { key: episodeKey('2027-07-13'), seriesId: PERFORMANCE_SERIES_ID });
+        await app.data('set-post-status', { key: episodeKey('2027-07-13'), status: 'done' });
+        expect(named(await app.data('show-series', {}), HOUR.name).pilot).toMatchObject({ made: 1, decisionDue: false });
+        const days = (await app.data('show-series-episodes', { seriesId: hour })).upcoming.map((episode) => episode.day);
+        expect(days).toEqual(['2027-07-06', '2027-07-20', '2027-07-27']);
+    });
+
+    it('V8 moving a replaced video does not re-anchor the series it left', async () => {
+        const key = episodeKey('2027-07-06');
+        await app.data('replace-post-series', { key, seriesId: PERFORMANCE_SERIES_ID });
+        const change = await app.data('move-post', { key, day: '2027-07-08' });
+        expect(change.series).toBeNull();
+        expect(named(await app.data('show-series', {}), HOUR.name).firstOn).toBe('2027-07-06');
+    });
+
+    it('Y5 a replaced video moved onto a slot day of the series it left does not take that episode', async () => {
+        const key = episodeKey('2027-07-06');
+        await app.data('replace-post-series', { key, seriesId: PERFORMANCE_SERIES_ID });
+        await app.data('move-post', { key, day: '2027-07-13' });
+        const keys = (await app.data('show-series-episodes', { seriesId: hour })).upcoming.map((episode) => episode.key);
+        expect(keys).toEqual(['2027-07-13', '2027-07-20', '2027-07-27'].map(episodeKey));
+    });
+
+    it('V14 a series change in edit-post reshoots an open posting step video, never a done one', async () => {
+        const studio = new Studio(app);
+        const single = await studio.createRelease('Mr Greedy', 'single', '2027-07-30');
+        await studio.addTrack(single, dm);
+        const stepId = (await studio.planStep(single, 'cover_reveal')).id;
+        const key = `s:${stepId}`;
+        const video = { key, songId: dm, kind: 'cover_reveal', title: null, notes: null } as const;
+        const shoots = (): unknown => app.kernel.database.get('SELECT count(*) AS n FROM shoots');
+        await app.data('mark-shoot', { day: '2027-07-01', keys: [key] });
+        await app.data('set-step-status', { stepId, status: 'done' });
+        const done = await app.data('edit-post', { ...video, seriesId: PERFORMANCE_SERIES_ID });
+        expect(post(done, key)).toMatchObject({ status: 'done', progress: 'shot' });
+        expect(shoots()).toEqual({ n: 1 });
+        await app.data('set-step-status', { stepId, status: 'todo' });
+        const open = await app.data('edit-post', { ...video, seriesId: hour });
+        expect(post(open, key)).toMatchObject({ status: 'todo', progress: 'unshot' });
+        expect(shoots()).toEqual({ n: 0 });
+    });
+
+    it('a replaced shot video is to shoot again, outside its shoot, and one edit-post undoes everything', async () => {
+        const key = episodeKey('2027-07-06');
+        await app.data('edit-post', { key, songId: null, kind: null, title: 'Ambient hour', notes: 'No drums.' });
+        const before = post(await app.data('mark-shoot', { day: '2027-07-01', keys: [key] }), key);
+        expect(before?.progress).toBe('shot');
+        const replaced = await app.data('replace-post-series', { key, seriesId: PERFORMANCE_SERIES_ID, songId: null });
+        expect(post(replaced, key)).toMatchObject({ song: null, title: null, notes: null, progress: 'unshot' });
+        expect(app.kernel.database.get('SELECT count(*) AS n FROM shoots')).toEqual({ n: 0 });
+        const undone = await app.data('edit-post', {
+            key,
+            songId: null,
+            kind: null,
+            title: 'Ambient hour',
+            notes: 'No drums.',
+            day: '2027-07-06',
+            status: 'todo',
+            progress: 'shot',
+            seriesId: hour,
+        });
+        expect(post(undone, key)).toEqual(before);
+    });
+
+    it('replace-post-series refuses a closed video, the same or an ended series, and a picked clip', async () => {
+        const key = episodeKey('2027-07-06');
+        const refused = failure('post.series_not_replaceable');
+        expect(await app.invoke('replace-post-series', { key, seriesId: hour })).toEqual(refused);
+        const take = writeMp4(app.dir.join('Shoot', 'take1.mov'));
+        const linked = await app.data('link-files', { target: { type: 'song', id: dm }, paths: [take], kind: null });
+        await app.data('pick-clip', { linkId: linked.linked[0]?.id ?? '', postKey: key });
+        expect(await app.invoke('replace-post-series', { key, seriesId: PERFORMANCE_SERIES_ID })).toEqual(refused);
+        await app.data('set-post-status', { key: episodeKey('2027-07-13'), status: 'done' });
+        expect(await app.invoke('replace-post-series', { key: episodeKey('2027-07-13'), seriesId: PERFORMANCE_SERIES_ID })).toEqual(
+            refused,
         );
+        await app.data('set-series-state', { seriesId: hour, state: 'ended' });
+        expect(await app.invoke('replace-post-series', { key: (await rhythm()).key, seriesId: hour })).toEqual(failure('series.ended'));
+    });
+
+    it('replace-post-series takes the song V6 gives that day, after the videos before it', async () => {
+        const other = await new Studio(app).createSong('Mr Greedy');
+        await app.data('start-promotion', { songId: other, on: '2027-07-01' });
+        const before = (await rhythm('2027-07-05')).song?.id;
+        const view = await app.data('replace-post-series', { key: episodeKey('2027-07-06'), seriesId: PERFORMANCE_SERIES_ID });
+        expect([dm, other]).toContain(before);
+        expect(post(view, episodeKey('2027-07-06'))?.song?.id).toBe(before === dm ? other : dm);
+    });
+
+    it('T2 the tasks feed keeps the item of a replaced video, under its new series', async () => {
+        const key = episodeKey('2027-07-06');
+        const item = async (): Promise<TaskFeedItem | undefined> => {
+            await app.kernel.handlers.publishTaskFeed.attempt();
+            const path = app.dir.join('userData', 'super-productivity', 'tasks.json');
+            const feed = JSON.parse(readFileSync(path, 'utf8')) as TaskFeed;
+            return feed.open.find((candidate) => candidate.id.endsWith(key));
+        };
+        app.clock.set('2027-07-06T09:00:00+02:00');
+        await app.data('configure-task-sharing', { enabled: true });
+        const before = await item();
+        expect(before?.block).toContain(HOUR.name);
+        await app.data('replace-post-series', { key, seriesId: PERFORMANCE_SERIES_ID });
+        const after = await item();
+        expect(after?.id).toBe(before?.id);
+        expect(after?.block).toContain('Performance, #');
     });
 
     it('Y7 add-post adds an episode by hand, a song-less one kept by its series', async () => {

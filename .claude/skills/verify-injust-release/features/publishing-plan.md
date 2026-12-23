@@ -9,11 +9,12 @@ Publishing is a plan of short videos to post, day by day, eight weeks ahead, sto
 - `pub-posts` the `Posts` list: `N missed in the last 14 days.` with `Show`, `Today, <day>`, `This week, until <Friday>`, `Next week`, `Week of <day>`, release-day rules `Out. <date>, <releases>`, `Show N more, until <day>`, `Nothing planned.`
 - `pub-post-row` a post: checkbox (published), kind (`Performance`, `Cover reveal`, `Teaser`...), song, series tag (`· #13`), day and countdown, `Shot, to cut.` / `Cut, ready to post.`, picked clips.
 - `pub-post-actions` Space published or to do, `p` in progress, `s` skip or reopen, Enter edit, `m` move, `r`, Backspace delete (own posts); toasts `Marked <kind> as published.`, `Skipped <kind>.`, `Reopened <kind>.`, each with Undo.
-- `pub-post-menu` `More actions`: `Edit post…`, `Mark as in progress`, `Skip post`, `Reopen post`, `Move to another day…`, `Swap with another video…`, `Delete post…` (only posts you added; alert `Delete this post?`), `Open in the plan`, `Mark as shot`, `Mark as cut`, `Not shot yet`, `Not cut yet`, `Pick clips…`.
+- `pub-post-menu` `More actions`: `Edit post…`, `Mark as in progress`, `Skip post`, `Reopen post`, `Move to another day…`, `Swap with another video…`, `Replace with another series…` (open videos with no picked clip), `Delete post…` (only posts you added; alert `Delete this post?`), `Open in the plan`, `Mark as shot`, `Mark as cut`, `Not shot yet`, `Not cut yet`, `Pick clips…`.
 - `pub-edit-post` `Edit post`: origin line (`Wed 7 Jul 2027, from the plan.`), `Kind of video` (groups `Usual for this song now`, `Other kinds`, `When something happens`), `Song`, `Day`, `Title`, `Notes`, `Series`, `Move…`, `Save`; toast `Saved.`
 - `pub-add-post` `Add a post` (button, key `n`): kind, song, day, title, notes; toast `Added <kind> on <day>.`
 - `pub-move-post` `Move <kind>`: `New day`, the hint `It takes that day. The videos still to post move along to keep your rhythm.`, `Move post`; toast `Moved <kind> to <day>.` then `N other videos moved along.`; Undo puts every day back.
 - `pub-swap-post` `Swap <kind> of <day>`: `Swap with`, `Swap videos`; toast `Swapped the videos of <a> and <b>.`
+- `pub-replace-series` `Replace <kind> of <day>`: `Series` (not ended, without the current one; the rhythm's preselected), `Song` (`From the rotation`, `No song`, or a song), `Replace video`; toast `<day> is now <series>, <song>.` with Undo.
 - `pub-rotation` the `In rotation` list: each song's phase (`Catalogue, since Mon 7 Jun. Next: today, Performance.`), `Joins <day> with its cover reveal.`, grouped joins (`4 songs of Untitled EP join on Fri 20 Aug.` with `Show`), `Stopped <day>`, `Back on <day> with <release>`.
 - `pub-promote` `Promote a song…` dialog `Promote a song` (state `Out since <month>`, `Idea`, `Stopped <day>`; `Promote`); row menu `Promote now`, `Promote again`.
 - `pub-stop` `Stop promoting on…` dialog `Stop promoting <song>` (day, `Stop promoting`) and `Keep it in rotation`; toasts `<song> is out of rotation.`, `<song> leaves the rotation on <day>.`, `<song> stays in rotation.`
@@ -38,7 +39,7 @@ Preconditions: `seedDemo(sandbox)` then `launch(sandbox, { now: DEMO_NOW })` (cl
 - **Today.** `#/next`: lede `One video to post today.`; `getByRole('group', { name: 'Performance' }).first()` › checkbox `Performance`: toast `Marked Performance as published.`; `Undo` clears it.
 - **Plan.** `#/publishing`: headings `Posts`, `In rotation`, `Next shoot`, `Shoots`, `Every post`; buttons `Add a post`, `Promote a song…`, `Mark as shot…`.
 - **Rows.** `[data-post-key="<key>"]` (rhythm keys are `r:<id>`, read from `show-publishing`) and its `[data-post-row]`; focus it and press `s` (skip), `p`, `Enter`, `m`.
-- **Dialogs.** row menu items above; dialogs `Edit post`, `/^Move /`, `/^Swap /`, `Add a post`, `Promote a song`, `Mark the shoot`, `/^Stop promoting /`.
+- **Dialogs.** row menu items above; dialogs `Edit post`, `/^Move /`, `/^Swap /`, `/^Replace /`, `Add a post`, `Promote a song`, `Mark the shoot`, `/^Stop promoting /`.
 - **Stored result.** `SELECT slot, day, kind, status, blank FROM posts`: the fill makes blank rows, an action on a post makes it non-blank; `call(page, 'show-publishing', {})` lists the posts.
 
 ## Gotchas

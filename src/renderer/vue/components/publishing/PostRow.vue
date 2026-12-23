@@ -222,6 +222,15 @@ const menu = computed<MenuEntry[]>(() => {
             },
         });
     }
+    if (!closed.value && post.step === null && post.clips.length === 0) {
+        entries.push({
+            id: 'replace-series',
+            label: t('publishing.menu.replaceSeries'),
+            run: () => {
+                dialogs.replaceSeries(post);
+            },
+        });
+    }
     entries.push(...clipEntries.value);
     if (planLink.value !== null) {
         entries.push({ id: 'open-in-plan', label: t('publishing.menu.openInPlan'), run: openInPlan });

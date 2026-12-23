@@ -104,7 +104,7 @@ async function save(): Promise<void> {
             kind: kind.value,
             title: blankToNull(title.value),
             notes: blankToNull(notes.value),
-            ...(current.seriesFixed ? {} : { seriesId: seriesId.value }),
+            seriesId: seriesId.value,
         });
         dialogs.state.editing = null;
     } catch (failure) {
@@ -141,7 +141,7 @@ function move(): void {
                 :footage="footage"
                 :error="error"
             />
-            <PostSeriesField v-model="seriesId" :own="post.series" :fixed="post.seriesFixed" />
+            <PostSeriesField v-model="seriesId" :own="post.series" />
             <PostChecklist v-if="platforms.length > 0" :platforms="platforms" compact />
         </form>
         <template #footer>

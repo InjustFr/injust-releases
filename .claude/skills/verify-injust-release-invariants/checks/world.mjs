@@ -194,6 +194,10 @@ export class Player {
             ],
             async () => ['move-post', { key: (await this.post())?.key, day: this.day(-10, 60) }],
             async () => ['swap-posts', { first: (await this.post())?.key, second: (await this.post())?.key }],
+            async () => [
+                'replace-post-series',
+                { key: (await this.post())?.key, seriesId: series, ...(random.chance(0.5) ? { songId: maybeSong } : {}) },
+            ],
             () => [
                 'add-post',
                 {

@@ -100,7 +100,7 @@
         "generated_not_deletable": "Cette publication vient du plan : ignore-la plutôt.",
         "day_out_of_range": "Choisis un jour à moins d’un an d’aujourd’hui.",
         "unknown_kind": "Ce type de vidéo n’existe pas.",
-        "episode_series_fixed": "Un épisode d’une série y reste."
+        "series_not_replaceable": "Cette vidéo ne peut pas changer de série."
     },
     "promotion": {
         "song_shelved": "{song} est mis de côté. Ressors-le pour le promouvoir.",

@@ -5,7 +5,6 @@ import { OptionalText } from '../Shared/OptionalText';
 import { Title } from '../Shared/Title';
 import { WorkStatus, WorkStatuses } from '../Shared/WorkStatus';
 import { EmptyPost } from './Exception/EmptyPost';
-import { EpisodeSeriesFixed } from './Exception/EpisodeSeriesFixed';
 import { PostDayOutOfRange } from './Exception/PostDayOutOfRange';
 import { PostKey } from './PostKey';
 import type { PostKind } from './PostKind';
@@ -219,6 +218,10 @@ export class Post {
         return this.data.slot === null;
     }
 
+    isHistoryOf(seriesId: Id<'Series'>): boolean {
+        return !this.data.blank && (this.data.seriesId === seriesId || this.data.slot?.seriesId() === seriesId);
+    }
+
     withStatus(status: WorkStatus, now: Instant): Post {
         if (status === this.data.status) {
             return this;
@@ -243,20 +246,10 @@ export class Post {
         return new Post({ ...this.data, blank: false, shotAt: this.data.shotAt ?? now, shootId, updatedAt: now });
     }
 
-    inSeries(seriesId: Id<'Series'> | null, now: Instant): Post {
-        if (seriesId === this.data.seriesId) {
-            return this;
-        }
-        if (this.data.slot?.isEpisode() === true) {
-            throw new EpisodeSeriesFixed();
-        }
-        return new Post({ ...this.data, blank: false, seriesId, updatedAt: now });
-    }
-
-    edited(raw: PostContent, now: Instant): Post {
-        const seriesId = raw.seriesId === undefined ? this.data.seriesId : this.inSeries(raw.seriesId, now).data.seriesId;
+    edited(raw: PostContent, now: Instant, open = this.isOpen()): Post {
+        const seriesId = raw.seriesId === undefined ? this.data.seriesId : raw.seriesId;
         const fields = content(raw, seriesId);
-        const reshoot = this.isOpen() && fields.songId !== this.data.songId;
+        const reshoot = open && (fields.songId !== this.data.songId || seriesId !== this.data.seriesId);
         return new Post({
             ...this.data,
             blank: false,

@@ -114,7 +114,6 @@ export class PublishingViews {
             stockLeft: planned.stockLeft,
             clipNote: this.footage.clipNote(planned),
             series: this.seriesOf(planned),
-            seriesFixed: planned.key.isEpisode(),
         };
     }
 

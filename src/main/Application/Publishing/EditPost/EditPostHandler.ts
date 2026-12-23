@@ -1,7 +1,9 @@
 import type { PublishingView } from '../../../../contract/views';
 import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
+import type { ShootRepository } from '../../../Domain/Publishing/ShootRepository';
 import { newId, type Id } from '../../../Domain/Shared/Id';
 import type { Instant } from '../../../Domain/Shared/Instant';
+import { WorkStatuses } from '../../../Domain/Shared/WorkStatus';
 import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { Today } from '../../Today';
@@ -15,6 +17,7 @@ export class EditPostHandler {
     constructor(
         private readonly reader: CatalogReader,
         private readonly posts: PostRepository,
+        private readonly shoots: ShootRepository,
         private readonly transaction: Transaction,
         private readonly today: Today,
         private readonly show: ShowPublishingHandler,
@@ -36,6 +39,7 @@ export class EditPostHandler {
             const stepId = command.key.stepId();
             if (stepId !== null) {
                 this.editStepVideo(stepId, command, resolved, now);
+                this.shoots.removeUnused();
                 return;
             }
             const { post, isNew } = PostRows.rowOf(resolved, () => newId<'Post'>(), now);
@@ -50,6 +54,7 @@ export class EditPostHandler {
                 edited = edited.withStatus(command.status, now);
             }
             PostRows.store(this.posts, edited, isNew);
+            this.shoots.removeUnused();
         });
         return this.show.handle();
     }
@@ -78,7 +83,7 @@ export class EditPostHandler {
             notes: null,
             ...(command.seriesId === undefined ? {} : { seriesId: command.seriesId }),
         };
-        const edited = post.edited(video, now);
+        const edited = post.edited(video, now, planned === null ? undefined : WorkStatuses.isOpen(planned.status));
         const restored = command.progress === null ? edited : edited.withProgress(command.progress, now);
         PostRows.store(this.posts, restored, isNew);
     }

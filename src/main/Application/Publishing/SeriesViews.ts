@@ -72,7 +72,7 @@ export class SeriesViews {
             published: posts.filter((post) => post.status === WorkStatus.Done).length,
             readyAhead: ahead.filter((post) => post.progress !== VideoProgress.Unshot).length,
             pilot: feedsRhythm ? null : this.pilot(series),
-            deletable: !feedsRhythm && !this.index.posts().some((record) => record.seriesId() === series.id() && !record.isBlank()),
+            deletable: !feedsRhythm && !this.index.posts().some((record) => record.isHistoryOf(series.id())),
         };
     }
 

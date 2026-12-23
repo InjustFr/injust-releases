@@ -208,6 +208,15 @@ function postMenu(item: PostItem): MenuEntry[] {
             },
         });
     }
+    if (!closed && item.post.clips.length === 0) {
+        entries.push({
+            id: 'replace-series',
+            label: t('publishing.menu.replaceSeries'),
+            run: () => {
+                publishingDialogs.replaceSeries(item.post);
+            },
+        });
+    }
     entries.push({
         id: 'pick-clip',
         label: t('footage.post.menuPick'),

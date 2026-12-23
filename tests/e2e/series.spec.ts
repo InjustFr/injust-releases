@@ -99,6 +99,39 @@ test('Louis starts a pilot that takes a rhythm slot, tags a post with a series, 
             await toast(page, `${NAME} paused.`).getByRole('button', { name: 'Undo' }).click();
             await expect.poll(() => episodeKey(page)).toBe(key);
 
+            await openPage(page, '#/publishing?tab=plan');
+            const performance = rhythmAfter.find((entry) => entry.day > '2027-07-02' && entry.key !== first)?.key ?? '';
+            await page
+                .locator(`[data-post-key="${performance}"]`)
+                .first()
+                .getByRole('button', { name: /actions/iu })
+                .click();
+            await page.getByRole('menuitem', { name: 'Replace with another series…' }).click();
+            const firstOpen = page.getByRole('dialog', { name: /^Replace /u });
+            await expect(firstOpen.getByRole('combobox', { name: 'Series' })).toContainText(NAME);
+            await expect(firstOpen.getByRole('combobox', { name: 'Song' })).toHaveValue('No song');
+            await firstOpen.getByRole('button', { name: 'Cancel' }).click();
+            await expect(firstOpen).toHaveCount(0);
+
+            const episode = async () => (await posts(page)).find((entry) => entry.key === key);
+            const planned = await episode();
+            await page
+                .locator(`[data-post-key="${key ?? ''}"]`)
+                .first()
+                .getByRole('button', { name: /actions/iu })
+                .click();
+            await page.getByRole('menuitem', { name: 'Replace with another series…' }).click();
+            const replacing = page.getByRole('dialog', { name: /^Replace /u });
+            await expect(replacing.getByRole('combobox', { name: 'Series' })).toContainText('Performance');
+            await replacing.getByRole('button', { name: 'Replace video' }).click();
+            await expect(toast(page, 'is now Performance, ')).toBeVisible();
+            await expect.poll(async () => (await episode())?.series?.name).toBe('Performance');
+            expect(await episode()).toMatchObject({ day: planned?.day, kind: 'performance' });
+            expect((await posts(page)).filter((entry) => entry.day === planned?.day && entry.origin === 'rhythm')).toEqual([]);
+            await toast(page, 'is now Performance, ').getByRole('button', { name: 'Undo' }).click();
+            await expect.poll(async () => (await episode())?.series?.name).toBe(NAME);
+            expect(await episode()).toMatchObject({ day: planned?.day, kind: planned?.kind, song: null });
+
             await call(page, 'choose-rhythm-series', { seriesId: series?.id ?? null });
             expect((await call(page, 'show-series', {})).rhythmSeries?.name).toBe(NAME);
             await call(page, 'choose-rhythm-series', { seriesId: PERFORMANCE });
