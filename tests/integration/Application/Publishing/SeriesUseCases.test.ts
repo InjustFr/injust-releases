@@ -165,17 +165,14 @@ describe('Series use cases (Y1–Y12)', () => {
     it('Y3 delete-series is refused while a stored shoot names the series, without a database error', async () => {
         const spare = named(await app.data('create-series', { ...HOUR, name: 'Spare', videosPerShoot: 3 }), 'Spare');
         expect([spare.videosPerShoot, spare.deletable]).toEqual([3, true]);
-        const key = `e:${spare.id}:2027-07-06`;
-        await app.data('mark-shoot', { day: '2027-07-01', keys: [key] });
-        await app.data('replace-post-series', { key, seriesId: PERFORMANCE_SERIES_ID, songId: null });
-        app.kernel.database.run(
-            `INSERT INTO shoots (id, day, series_id, created_at) VALUES ('01M4FA63FS0000000000000009', '2027-07-01', :id, '2027-07-01T09:00:00.000Z')`,
-            { id: spare.id },
-        );
-        app.kernel.database.run(
-            `INSERT INTO file_links (id, absolute_path, is_directory, kind, added_at, shoot_id)
-                VALUES ('01M4FA63FV0000000000000009', '/rushes', 1, 'folder', '2027-07-01T09:00:00.000Z', '01M4FA63FS0000000000000009')`,
-        );
+        const folder = app.dir.join('Rushes');
+        writeMp4(app.dir.join('Rushes', 'spare_take1.mov'));
+        await app.data('import-clips', {
+            target: { type: 'day', id: '2027-07-01', seriesId: spare.id },
+            folder,
+            linkFolder: false,
+            files: [{ path: 'spare_take1.mov', songId: null, kind: null }],
+        });
         expect(named(await app.data('show-series', {}), 'Spare').deletable).toBe(false);
         expect(await app.invoke('delete-series', { seriesId: spare.id })).toEqual(failure('series.has_episodes'));
     });
