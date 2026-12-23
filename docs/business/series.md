@@ -66,5 +66,4 @@ Pilot of 3 episodes; 3 ready ahead; N from 1 to 28 days; a first day up to 365 d
 
 ## Not in this feature
 
-- Results grouped by series (the series' posts' figures and medians, like N12 by kind).
 - Artwork, hashtags or caption templates per series; series in the Super Productivity tags.

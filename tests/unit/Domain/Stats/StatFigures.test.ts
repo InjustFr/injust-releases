@@ -143,12 +143,114 @@ describe('StatFigures (N10–N12)', () => {
         expect(StatFigures.median([5, 1, 3])).toBe(3);
         expect(StatFigures.median([1, 2, 4, 10])).toBe(3);
         expect(StatFigures.median([1, 2, 3, 4])).toBe(2);
-        const rows = [10, 20, 30].map((views, index) =>
-            snapshot({ externalKey: `k${String(index)}`, postKey: `p${String(index)}`, values: { views, saves: views } }),
-        );
-        const byKind = new StatFigures(rows).byKind((key) => (key === 'none' ? null : 'performance'));
-        expect(byKind.get('performance')).toEqual([
-            { source: 'instagram', posts: 3, medianViews: 20, medianShares: null, medianSaves: 20 },
+    });
+
+    it('counts a video imported in several files once, with its latest figures', () => {
+        const figures = new StatFigures([
+            snapshot({ externalKey: 'a', postKey: 'p', asOf: Day.of('2026-08-01'), values: { views: 100 } }),
+            snapshot({ externalKey: 'a', postKey: 'p', importId: 'I2' as Id<'StatImport'>, values: { views: 300 } }),
         ]);
+        expect(figures.groups(() => 'all').map((group) => [group.videos, group.best?.metrics.get('views')])).toEqual([[1, 300]]);
+        expect(figures.matchedVideos()).toHaveLength(1);
+    });
+
+    it('counts matched and unmatched videos, song-only rows included, never ignored rows or photos', () => {
+        const figures = new StatFigures([
+            snapshot({ externalKey: 'post', postKey: 'p' }),
+            snapshot({ externalKey: 'songOnly', postKey: null, songId: 's' as Id<'Song'> }),
+            snapshot({ externalKey: 'unmatched', match: 'none' }),
+            snapshot({ externalKey: 'ignored', match: 'ignored' }),
+            snapshot({ externalKey: 'photo', match: 'not_video', isVideo: false }),
+        ]);
+        expect(figures.videos().map((row) => row.externalKey)).toEqual(['post', 'songOnly', 'unmatched']);
+        expect(figures.matchedVideos().map((row) => row.externalKey)).toEqual(['post', 'songOnly']);
+    });
+
+    it('groups matched videos per platform, with the median of 3, the best video and the last 28 days against the 28 before', () => {
+        const at = (externalKey: string, day: string, views: number | null, source: StatSnapshot['source'] = 'instagram'): StatSnapshot =>
+            snapshot({ externalKey, day: Day.of(day), source, values: { views }, asOf: Day.of('2026-09-28') });
+        const figures = new StatFigures([
+            at('a', '2026-09-28', 10),
+            at('b', '2026-09-01', 30),
+            at('c', '2026-08-31', 20),
+            at('d', '2026-08-04', 500),
+            at('e', '2026-08-03', null),
+            at('t', '2026-09-20', 7, 'tiktok'),
+        ]);
+        const groups = figures.groups((row) => (row.externalKey === 'e' ? null : 'all'));
+        expect(groups.map((group) => [group.source, group.key, group.videos])).toEqual([
+            ['instagram', 'all', 4],
+            ['instagram', null, 1],
+            ['tiktok', 'all', 1],
+        ]);
+        expect(groups[0]).toMatchObject({
+            views: { median: 25, videos: 4 },
+            recent: { median: null, videos: 2 },
+            previous: { median: null, videos: 2 },
+        });
+        expect(groups[0]?.best?.externalKey).toBe('d');
+        expect(groups[1]).toMatchObject({ best: null, views: { median: null, videos: 0 } });
+        expect(groups[2]?.sharesPer100).toBeNull();
+    });
+
+    it('compares the videos posted in the 28 days ending on a platform’s latest as-of day with the 28 before', () => {
+        const figures = new StatFigures([
+            ...['2026-09-28', '2026-09-10', '2026-09-01'].map((day, index) =>
+                snapshot({ externalKey: day, day: Day.of(day), match: 'none', values: { views: 10 * (index + 1) } }),
+            ),
+            snapshot({ externalKey: 'before', day: Day.of('2026-08-31'), values: { views: 1 } }),
+            snapshot({ externalKey: 'older', day: Day.of('2026-08-03'), values: { views: 1 } }),
+        ]);
+        const [entry] = figures.overview();
+        expect([entry?.asOf.toString(), entry?.now.videos, entry?.now.views.median, entry?.previous.videos]).toEqual([
+            '2026-09-28',
+            3,
+            20,
+            1,
+        ]);
+        expect(new StatFigures([]).overview()).toEqual([]);
+    });
+
+    it('takes the median per month posted over 12 months at most, a month of fewer than 3 videos being thin', () => {
+        const video = (externalKey: string, day: string, views: number): StatSnapshot =>
+            snapshot({ externalKey, day: Day.of(day), values: { views } });
+        const [chart] = new StatFigures([
+            video('old', '2025-09-30', 999),
+            video('first', '2025-10-01', 5),
+            video('a', '2026-08-01', 10),
+            video('b', '2026-08-02', 30),
+            video('c', '2026-08-03', 20),
+        ]).months();
+        expect(chart?.months).toHaveLength(12);
+        expect(chart?.months[0]).toEqual({ month: '2025-10', videos: 1, median: null, views: [5] });
+        expect(chart?.months[1]).toEqual({ month: '2025-11', videos: 0, median: null, views: [] });
+        expect(chart?.months[10]).toEqual({ month: '2026-08', videos: 3, median: 20, views: [] });
+        expect(chart?.months[11]?.month).toBe('2026-09');
+    });
+
+    it('reads the Spotify days, their 28-day totals only when complete, and the latest listeners and followers', () => {
+        const day = (offset: number, values: MetricValues): StatSnapshot =>
+            snapshot({
+                source: 'spotify',
+                grain: 'artist_day',
+                externalKey: 'artist',
+                day: Day.of('2026-07-01').plus(offset),
+                asOf: Day.of('2026-07-01').plus(55),
+                values,
+            });
+        const all = Array.from({ length: 56 }, (_, offset) => day(offset, { streams: offset < 28 ? 1 : 2, followers: 100 + offset }));
+        expect(new StatFigures(all).audienceOverview()).toMatchObject({
+            streams: { now: 56, previous: 28, nowDays: 28, previousDays: 28 },
+            followers: { now: 155, previous: 127 },
+            monthlyListeners: { now: null, previous: null },
+        });
+        const gap = new StatFigures(all.filter((_, offset) => offset !== 30 && offset !== 55));
+        expect(gap.audienceOverview()).toMatchObject({
+            streams: { now: null, previous: 28, nowDays: 26 },
+            followers: { now: 154, previous: 126 },
+        });
+        expect(gap.audience()?.days).toHaveLength(54);
+        expect(new StatFigures([]).audience()).toBeNull();
+        expect(new StatFigures([]).audienceOverview()).toBeNull();
     });
 });

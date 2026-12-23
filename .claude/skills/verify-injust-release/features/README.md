@@ -24,7 +24,7 @@ This map lists every screen, dialog, menu entry, setting and shortcut a user mee
 - [Library](./library.md): Library page, library folders (add, name, rename, change location, remove), missing folder banner, Import song folders wizard and report with Undo, Find files to link suggestions.
 - [Publishing: the plan of videos](./publishing-plan.md): Publishing page, Posts, missed, In rotation, Promote a song, Stop promoting, Next shoot, Mark as shot, To cut, Shoots, Every post checklist, Add a post, Edit post, Move post, Swap videos, Replace with another series, skip, in progress, delete post.
 - [Footage library](./footage.md): Footage tab, Import clips, shoots, tag, pick for a post, Pick clips, mark used, filters (Ready, Picked, Used, Not sorted), bulk selection, Quick Look.
-- [Stats](./stats.md): Stats tab, Import stats files, To match (Song, Post, Ignore), Posted not ticked, By kind of video, Spotify songs, Files and Remove import, Results on releases and songs, Promotion review.
+- [Stats](./stats.md): Stats tab, Import stats files, To match (Song, Post, Ignore), Posted not ticked, Overview, Progression, By series, By song, Videos, By kind of video, Spotify songs, Files and Remove import, Results on releases and songs, Promotion review.
 - [Series](./series.md): Series tab, New series, rhythm feeds, pilot, keep, pause, resume, end, start again, delete, episodes, series tag on posts.
 - [Settings, backups and data](./settings.md): Language, Appearance, Artist, People you credit, Library folders, Publishing rhythm and platforms, Backups (Back up now, automatic, at quit), Tasks (Super Productivity, MossyDew), Export data, Restore from export, About, Open Data Folder, Show Log File.
 

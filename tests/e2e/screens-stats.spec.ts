@@ -107,8 +107,12 @@ test('screens of Stats, its import, the results and the promotion review in ligh
                 document.getElementById('main')?.scrollTo({ top: 0 });
             });
             await shoot('stats', '.stats');
-            await page.getByRole('heading', { name: 'By kind of video' }).scrollIntoViewIfNeeded();
-            await shoot('stats-figures', '.stats');
+            for (const heading of ['Overview', 'Progression', 'By series', 'By song', 'Videos']) {
+                await page.getByRole('heading', { name: heading, exact: true }).evaluate((element) => {
+                    element.scrollIntoView({ block: 'start' });
+                });
+                await shoot(`stats-${heading.toLowerCase().replace(' ', '-')}`, '.stats');
+            }
 
             await page.locator('[data-stat-row]').first().getByRole('button', { name: 'Post…' }).click();
             await expect(page.getByRole('dialog', { name: 'Match to a post' })).toBeVisible();

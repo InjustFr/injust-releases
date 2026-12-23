@@ -125,6 +125,9 @@ function audience(dir: string): string {
     for (let offset = 0; offset <= 111; offset += 1) {
         const day = dayOf('2027-07-01', offset);
         followers += offset % 3 === 0 ? 2 : 1;
+        if (day >= '2027-09-05' && day <= '2027-09-07') {
+            continue;
+        }
         const streams = 80 + ((offset * 53) % 140) + (day >= '2027-07-30' && day <= '2027-08-26' ? 120 : 0);
         lines.push(
             [day, String(40 + (offset % 30)), String(1800 + offset * 4), String(streams), '2', String(offset % 9), String(followers)].join(

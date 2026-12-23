@@ -543,12 +543,81 @@ describe('Stats use cases', () => {
             );
         });
 
-        it('shows the median per kind of video once three posts have figures', async () => {
+        it('gives the overview, the months, the Spotify days and the release days, each with its as-of day', async () => {
             const view = await app.data('show-stats', {});
-            for (const kind of view.byKind) {
-                for (const platform of kind.platforms) {
-                    expect(platform.medianViews === null).toBe(platform.posts < 3);
-                }
+            expect(view.overview.social.map((entry) => entry.source)).toEqual(['instagram', 'tiktok', 'youtube_shorts']);
+            expect(view.overview.social.every((entry) => entry.asOf !== '' && entry.now.videos >= 0)).toBe(true);
+            expect(view.overview.spotify?.asOf).toBe('2026-09-30');
+            expect(view.progression.months.map((chart) => chart.source)).toEqual(['instagram', 'tiktok', 'youtube_shorts']);
+            expect(view.progression.spotify?.releases).toEqual([
+                { day: '2026-05-15', title: 'Rouge Néon' },
+                { day: '2026-07-10', title: 'Les Heures Creuses' },
+            ]);
+        });
+
+        it('counts every matched video once in By series, “No series” included, and follows a video to another series', async () => {
+            const matched = async (source: string): Promise<number> =>
+                (await app.data('show-stats', {})).videos.filter((video) => video.source === source).length;
+            const counts = async (): Promise<Record<string, [string | null, number][]>> =>
+                Object.fromEntries(
+                    (await app.data('show-stats', {})).bySeries.map((table) => [
+                        table.source,
+                        table.rows.map((row): [string | null, number] => [row.name, row.videos]),
+                    ]),
+                );
+            const reel =
+                app.kernel.database.get<{ id: string }>("SELECT id FROM stat_rows WHERE external_key = '18000000000000002'")?.id ?? '';
+            await app.data('match-stat-row', { rowId: reel, to: { type: 'song', songId: songs['rouge'] ?? '' } });
+            for (const [source, rows] of Object.entries(await counts())) {
+                expect(rows.reduce((total, row) => total + row[1], 0)).toBe(await matched(source));
+                expect(rows.at(-1)?.[0]).toBeNull();
+            }
+
+            app.clock.set('2026-04-01T09:00:00+02:00');
+            const create = async (name: string, firstOn: string): Promise<string> =>
+                (
+                    await app.data('create-series', {
+                        name,
+                        premise: null,
+                        rules: null,
+                        kind: null,
+                        everyDays: 1,
+                        firstOn,
+                        state: 'active',
+                    })
+                ).series.find((series) => series.name === name)?.id ?? '';
+            const gear = await create('Gear', '2026-07-10');
+            const lyrics = await create('Lyrics', '2026-07-11');
+            app.walkTo('2026-10-01T09:00:00+02:00');
+            const unsorted = (await counts())['instagram']?.at(-1)?.[1] ?? 0;
+            await app.data('match-stat-row', { rowId: reel, to: { type: 'post', key: `e:${gear}:2026-07-11` } });
+            expect((await counts())['instagram']).toContainEqual(['Gear', 1]);
+            expect((await counts())['instagram']?.at(-1)?.[1]).toBe(unsorted - 1);
+            await app.data('match-stat-row', { rowId: reel, to: { type: 'post', key: `e:${lyrics}:2026-07-11` } });
+            const after = (await counts())['instagram'] ?? [];
+            expect(after).toContainEqual(['Lyrics', 1]);
+            expect(after.map((row) => row[0])).not.toContain('Gear');
+        });
+
+        it('keeps a video’s figures once when a later file holds it again', async () => {
+            const before = (await app.data('show-stats', {})).videos;
+            app.clock.advance(60_000);
+            await importFiles(samplePath(SAMPLE.instagramFr));
+            const after = (await app.data('show-stats', {})).videos;
+            const rouge = after.filter((video) => video.source === 'instagram' && video.song?.id === songs['rouge']);
+            expect(rouge.map((video) => video.metrics.views)).toEqual([5123]);
+            expect(after.filter((video) => video.source === 'tiktok')).toEqual(before.filter((video) => video.source === 'tiktok'));
+        });
+
+        it('gives By song the same columns and By kind only when two kinds have figures', async () => {
+            const view = await app.data('show-stats', {});
+            const instagram = view.bySong.find((table) => table.source === 'instagram');
+            expect(instagram?.rows.map((row) => row.name)).toContain('Rouge Néon');
+            expect(instagram?.rows[0]?.best?.song).toBeNull();
+            const kinds = new Set(view.byKind.flatMap((table) => table.rows.map((row) => row.id)));
+            expect(kinds.size === 0 || kinds.size > 1).toBe(true);
+            for (const row of view.byKind.flatMap((table) => table.rows)) {
+                expect(row.views.median === null).toBe(row.views.videos < 3);
             }
         });
     });

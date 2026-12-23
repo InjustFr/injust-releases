@@ -1,5 +1,5 @@
 import { useI18n } from 'vue-i18n';
-import type { DayString, PostView, StatMetricKey, StatMetricsView, StatPeriod, StatSource } from '../../../contract/views';
+import type { DayString, PostView, StatChangeView, StatMetricKey, StatMetricsView, StatPeriod, StatSource } from '../../../contract/views';
 import { figuresOf } from '../stats/figures';
 import { useDayFormat } from './useDayFormat';
 import { kindNameKey } from '../publishing/kinds';
@@ -22,6 +22,22 @@ export function useStatText() {
     const cell = (value: number | null | undefined, key: StatMetricKey = 'views'): string =>
         value === null || value === undefined ? '—' : number(key, value);
 
+    const rate = (value: number | null | undefined): string =>
+        value === null || value === undefined ? '—' : format.value.percent(value * 100, 1);
+
+    const decimal = (value: number | null | undefined): string =>
+        value === null || value === undefined ? '—' : format.value.number(value, 1);
+
+    function change({ now, previous }: StatChangeView): string {
+        if (now === null || previous === null) {
+            return '—';
+        }
+        const difference = now - previous;
+        return `${difference > 0 ? '+' : ''}${format.value.number(difference)}`;
+    }
+
+    const videos = (n: number): string => t('stats.videos', { n: format.value.number(n) }, n);
+
     const kindName = (post: Pick<PostView, 'kind' | 'title'> & Partial<Pick<PostView, 'song' | 'series'>>): string =>
         post.title ?? postSeriesTitle(post) ?? t(kindNameKey(post.kind));
 
@@ -41,5 +57,5 @@ export function useStatText() {
         );
     }
 
-    return { sourceName, figures, cell, kindName, postText, periodName, periodInline, coverageText };
+    return { sourceName, figures, cell, rate, decimal, change, videos, kindName, postText, periodName, periodInline, coverageText };
 }
