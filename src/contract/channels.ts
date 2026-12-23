@@ -155,6 +155,7 @@ export const ROW_MENU_IDS = [
     'edit-post',
     'move-post',
     'swap-post',
+    'replace-series',
     'skip-post',
     'reopen-post',
     'post-in-progress',
@@ -350,6 +351,7 @@ export interface ChannelMap {
     };
     'move-post': { request: { key: string; day: DayString }; response: PostChangeView };
     'swap-posts': { request: { first: string; second: string }; response: PublishingView };
+    'replace-post-series': { request: { key: string; seriesId: string; songId?: string | null }; response: PublishingView };
     'add-post': {
         request: {
             day: DayString;
@@ -548,6 +550,7 @@ export const CHANNELS = {
     'edit-post': 'command',
     'move-post': 'command',
     'swap-posts': 'command',
+    'replace-post-series': 'command',
     'add-post': 'command',
     'delete-post': 'command',
     'restore-post-days': 'command',

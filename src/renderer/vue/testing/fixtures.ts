@@ -226,7 +226,6 @@ export const postView = (over: Partial<PostView> = {}): PostView => ({
     stockLeft: null,
     clipNote: null,
     series: null,
-    seriesFixed: false,
     ...over,
 });
 

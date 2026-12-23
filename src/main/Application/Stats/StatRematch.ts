@@ -1,4 +1,6 @@
+import type { PostRepository } from '../../Domain/Publishing/PostRepository';
 import type { Day } from '../../Domain/Shared/Day';
+import type { Instant } from '../../Domain/Shared/Instant';
 import { StatAliases } from '../../Domain/Stats/StatAlias';
 import { StatGrain } from '../../Domain/Stats/StatGrain';
 import { StatMatcher, type MatchableRow } from '../../Domain/Stats/StatMatcher';
@@ -7,6 +9,7 @@ import type { StatsRepository } from '../../Domain/Stats/StatsRepository';
 import { ImportOverlay } from '../../Domain/Stats/StatsImportPlanner';
 import { StatValues } from '../../Domain/Stats/StatValues';
 import type { CatalogIndex } from '../Catalog/CatalogIndex';
+import { keepMatchedPosts } from './KeepMatchedPosts';
 import { StatMatching } from './StatMatching';
 
 const groupKey = (row: StatRow): string => {
@@ -31,7 +34,7 @@ const matchable = (row: StatRow): MatchableRow => {
 };
 
 export const StatRematch = {
-    run(rows: readonly StatRow[], index: CatalogIndex, today: Day, stats: StatsRepository): void {
+    run(rows: readonly StatRow[], index: CatalogIndex, today: Day, stats: StatsRepository, posts: PostRepository, now: Instant): void {
         if (rows.length === 0) {
             return;
         }
@@ -57,5 +60,6 @@ export const StatRematch = {
                 stats.saveRow(row);
             }
         });
+        keepMatchedPosts(rows, posts, now);
     },
 };

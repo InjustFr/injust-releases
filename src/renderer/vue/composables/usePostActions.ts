@@ -1,5 +1,13 @@
 import { useI18n } from 'vue-i18n';
-import type { DayString, PostView, PromotedSongView, PublishingView, VideoProgress, WorkStatus } from '../../../contract/views';
+import type {
+    DayString,
+    PostView,
+    PromotedSongView,
+    PublishingView,
+    SeriesRefView,
+    VideoProgress,
+    WorkStatus,
+} from '../../../contract/views';
 import {
     undoAdd,
     undoDelete,
@@ -16,6 +24,7 @@ import { useApi } from './useApi';
 import { useConfirm } from './useConfirm';
 import { useDayFormat } from './useDayFormat';
 import { useToast } from './useToast';
+import { useToday } from './useToday';
 import { kindNameKey } from '../publishing/kinds';
 import { postSeriesTitle } from '../series/list';
 
@@ -32,6 +41,7 @@ export function usePostActions() {
     const toast = useToast();
     const confirm = useConfirm();
     const format = useDayFormat();
+    const today = useToday();
     const { t } = useI18n();
 
     const kindName = (post: Pick<PostView, 'kind' | 'title'> & Partial<Pick<PostView, 'song' | 'series'>>): string =>
@@ -137,6 +147,16 @@ export function usePostActions() {
         );
     }
 
+    async function replaceSeries(post: PostView, series: SeriesRefView, choice: { songId?: string | null }): Promise<void> {
+        const view = await api.change('replace-post-series', { key: post.key, seriesId: series.id, ...choice });
+        const song = [...view.missed, ...view.posts].find((entry) => entry.key === post.key)?.song?.title;
+        const params = { day: format.value.day(post.day, today.value), series: series.name, song };
+        toast.success(
+            t(song === undefined ? 'publishing.toast.replaced' : 'publishing.toast.replacedSong', params),
+            undoAction(undoPostChange(post)),
+        );
+    }
+
     async function add(day: DayString, edit: PostEdit): Promise<void> {
         const change = await api.change('add-post', { day, ...edit });
         toast.success(
@@ -206,5 +226,5 @@ export function usePostActions() {
         }
     }
 
-    return { kindName, setStatus, setProgress, markShoot, cut, save, moveTo, swap, add, remove, promote, stop, keep, fail };
+    return { kindName, setStatus, setProgress, markShoot, cut, save, moveTo, swap, replaceSeries, add, remove, promote, stop, keep, fail };
 }

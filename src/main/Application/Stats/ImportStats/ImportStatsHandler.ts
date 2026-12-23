@@ -1,4 +1,5 @@
 import type { StatsImportReportView } from '../../../../contract/views';
+import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
 import { newId } from '../../../Domain/Shared/Id';
 import { StatsSongNeeded } from '../../../Domain/Stats/Exception/StatsSongNeeded';
 import { UnreadableReason, UnreadableStatsFile } from '../../../Domain/Stats/Exception/UnreadableStatsFile';
@@ -8,6 +9,7 @@ import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
+import { keepMatchedPosts } from '../KeepMatchedPosts';
 import { StatMatching } from '../StatMatching';
 import type { StatsFileReader } from '../StatsFileReader';
 import { StatsFiles, type LoadedEntry } from '../StatsFiles';
@@ -18,6 +20,7 @@ export class ImportStatsHandler {
         private readonly reader: StatsFileReader,
         private readonly catalog: CatalogReader,
         private readonly stats: StatsRepository,
+        private readonly posts: PostRepository,
         private readonly transaction: Transaction,
         private readonly today: Today,
     ) {}
@@ -64,6 +67,7 @@ export class ImportStatsHandler {
             for (const plan of written) {
                 if (plan.statImport !== null) {
                     this.stats.add(plan.statImport);
+                    keepMatchedPosts(plan.statImport.rows(), this.posts, this.today.now());
                 }
             }
             return {

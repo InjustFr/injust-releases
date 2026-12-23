@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { EmptyPost } from '../../../../src/main/Domain/Publishing/Exception/EmptyPost';
-import { EpisodeSeriesFixed } from '../../../../src/main/Domain/Publishing/Exception/EpisodeSeriesFixed';
 import { PostDayOutOfRange } from '../../../../src/main/Domain/Publishing/Exception/PostDayOutOfRange';
 import { Post } from '../../../../src/main/Domain/Publishing/Post';
 import { PostKey } from '../../../../src/main/Domain/Publishing/PostKey';
@@ -98,7 +97,8 @@ describe('Post (V8)', () => {
             blank.kept(LATER),
         ];
         expect(touched.map((post) => post.isBlank())).toEqual([false, false, false, false, false, false]);
-        expect(blank.inSeries('01J9ZQ3W4X5Y6Z7A8B9C0D0050' as Id<'Series'>, LATER).isBlank()).toBe(false);
+        const tagged = { songId: SONG, kind: null, title: null, notes: null, seriesId: '01J9ZQ3W4X5Y6Z7A8B9C0D0050' as Id<'Series'> };
+        expect(blank.edited(tagged, LATER).isBlank()).toBe(false);
     });
 
     it('moving a post to a day within a year of today changes its day, and never to the same day twice', () => {
@@ -167,18 +167,32 @@ describe('Post in a series (Y7, Y9)', () => {
         );
     });
 
-    it('an episode slot keeps the series of its cadence', () => {
+    it('an episode can get another series, which keeps its slot key', () => {
         const episode = Post.fromSlot(
             id(8),
             PostKey.episode(SERIES, TODAY),
             { day: TODAY, songId: null, kind: null, seriesId: SERIES },
             NOW,
         );
-        expect(episode.seriesId()).toBe(SERIES);
-        expect(() => episode.edited({ songId: SONG, kind: null, title: null, notes: null, seriesId: null }, LATER)).toThrow(
-            EpisodeSeriesFixed,
-        );
-        expect(() => episode.inSeries(OTHER_SERIES, LATER)).toThrow(EpisodeSeriesFixed);
+        const other = episode.edited({ songId: null, kind: null, title: null, notes: null, seriesId: OTHER_SERIES }, LATER);
+        expect([other.seriesId(), other.key().seriesId(), other.isBlank()]).toEqual([OTHER_SERIES, SERIES, false]);
         expect(episode.edited({ songId: SONG, kind: null, title: null, notes: null }, LATER).seriesId()).toBe(SERIES);
+    });
+
+    it('another series on an open shot video makes it not shot and takes it out of its shoot; a posted one keeps it (V14)', () => {
+        const shot = countdown().shotIn('01J9ZQ3W4X5Y6Z7A8B9C0F0001' as Id<'Shoot'>, NOW);
+        const video = { songId: SONG, kind: null, title: null, notes: null, seriesId: OTHER_SERIES };
+        const open = shot.edited(video, LATER);
+        expect([open.progress(), open.shootId()]).toEqual([VideoProgress.Unshot, null]);
+        const posted = shot.withStatus(WorkStatus.Done, LATER).edited(video, LATER);
+        expect([posted.progress(), posted.shootId()]).toEqual([VideoProgress.Shot, shot.shootId()]);
+    });
+
+    it('Y3 a replaced episode is history for the series of its slot and for its new one, a blank one for neither', () => {
+        const slot = PostKey.episode(SERIES, TODAY);
+        const planned = { day: TODAY, songId: null, kind: null, seriesId: SERIES };
+        const blank = Post.filled(id(9), slot, planned, NOW);
+        const replaced = blank.edited({ songId: null, kind: null, title: null, notes: null, seriesId: OTHER_SERIES }, LATER);
+        expect([blank.isHistoryOf(SERIES), replaced.isHistoryOf(SERIES), replaced.isHistoryOf(OTHER_SERIES)]).toEqual([false, true, true]);
     });
 });

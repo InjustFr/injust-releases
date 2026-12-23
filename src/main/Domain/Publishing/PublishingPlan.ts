@@ -6,6 +6,7 @@ import type { PlannedPost } from './PlannedPost';
 import type { PostKey } from './PostKey';
 import type { PromotionPhase } from './PromotionPhase';
 import type { PromotionTimeline } from './PromotionTimeline';
+import type { Rotation } from './Rotation';
 
 export interface PublishingPlanFacts {
     readonly footage: Footage;
@@ -36,6 +37,15 @@ export class PublishingPlan {
 
     between(from: Day, until: Day): PlannedPost[] {
         return this.posts.filter((post) => !post.day.isBefore(from) && !post.day.isAfter(until));
+    }
+
+    rotationSong(rotation: Rotation, key: PostKey, day: Day): Id<'Song'> | null {
+        for (const post of this.posts) {
+            if (post.songId !== null && !post.day.isAfter(day) && post.key.toString() !== key.toString()) {
+                rotation.record(post.day, post.songId);
+            }
+        }
+        return rotation.choose(day);
     }
 
     timelineOf(songId: Id<'Song'>): PromotionTimeline | null {

@@ -98,10 +98,11 @@ export const PlanFill = {
             const episodes = rows.all().filter((post) => seriesOfEpisode(post) === series.id());
             const settled = episodes.filter((post) => !upcoming(post));
             const settledKeys = new Set(settled.map((post) => post.key().toString()));
-            const settledDays = new Set(settled.map((post) => post.day().epochDays()));
+            const settledDays = new Set(settled.filter((post) => post.seriesId() === series.id()).map((post) => post.day().epochDays()));
             let missing =
                 series.state() === SeriesState.Pilot
-                    ? PILOT_EPISODES - settled.filter((post) => post.status() !== WorkStatus.Skipped).length
+                    ? PILOT_EPISODES -
+                      settled.filter((post) => post.seriesId() === series.id() && post.status() !== WorkStatus.Skipped).length
                     : Infinity;
             const wanted = new Map<string, { key: PostKey; slot: Day }>();
             for (const slot of generates ? SeriesCadence.between(cadence, today, until) : []) {
@@ -119,7 +120,11 @@ export const PlanFill = {
             for (const [name, { key, slot }] of wanted) {
                 const there = rows
                     .all()
-                    .some((post) => seriesOfEpisode(post) === series.id() && (post.key().toString() === name || post.day().equals(slot)));
+                    .some(
+                        (post) =>
+                            post.key().toString() === name ||
+                            (seriesOfEpisode(post) === series.id() && post.seriesId() === series.id() && post.day().equals(slot)),
+                    );
                 if (!there) {
                     rows.add(Post.filled(input.newId(), key, fill(slot, null, series), now));
                 }

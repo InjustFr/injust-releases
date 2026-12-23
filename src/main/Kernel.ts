@@ -72,6 +72,7 @@ import { DeletePostHandler } from './Application/Publishing/DeletePost/DeletePos
 import { EditPostHandler } from './Application/Publishing/EditPost/EditPostHandler';
 import { MovePostHandler } from './Application/Publishing/MovePost/MovePostHandler';
 import { SwapPostsHandler } from './Application/Publishing/SwapPosts/SwapPostsHandler';
+import { ReplacePostSeriesHandler } from './Application/Publishing/ReplacePostSeries/ReplacePostSeriesHandler';
 import { StepVideos } from './Application/Publishing/StepVideos';
 import { RestorePostDaysHandler } from './Application/Publishing/RestorePostDays/RestorePostDaysHandler';
 import { FillPlanHandler } from './Application/Publishing/FillPlan/FillPlanHandler';
@@ -90,6 +91,7 @@ import { deletePostChannel } from './Presentation/Ipc/Publishing/DeletePostChann
 import { editPostChannel } from './Presentation/Ipc/Publishing/EditPostChannel';
 import { movePostChannel } from './Presentation/Ipc/Publishing/MovePostChannel';
 import { swapPostsChannel } from './Presentation/Ipc/Publishing/SwapPostsChannel';
+import { replacePostSeriesChannel } from './Presentation/Ipc/Publishing/ReplacePostSeriesChannel';
 import { restorePostDaysChannel } from './Presentation/Ipc/Publishing/RestorePostDaysChannel';
 import { setPostStatusChannel } from './Presentation/Ipc/Publishing/SetPostStatusChannel';
 import { setVideoProgressChannel } from './Presentation/Ipc/Publishing/SetVideoProgressChannel';
@@ -434,6 +436,7 @@ export interface KernelHandlers {
     editPost: EditPostHandler;
     movePost: MovePostHandler;
     swapPosts: SwapPostsHandler;
+    replacePostSeries: ReplacePostSeriesHandler;
     addPost: AddPostHandler;
     deletePost: DeletePostHandler;
     restorePostDays: RestorePostDaysHandler;
@@ -738,9 +741,10 @@ export class Kernel {
             setVideoProgress: new SetVideoProgressHandler(catalog, posts, shoots, transaction, today, showPublishing),
             markShoot: new MarkShootHandler(catalog, posts, shoots, transaction, today, showPublishing),
             previewShoot: new PreviewShootHandler(catalog, today),
-            editPost: new EditPostHandler(catalog, posts, transaction, today, showPublishing, stepVideos),
+            editPost: new EditPostHandler(catalog, posts, shoots, transaction, today, showPublishing, stepVideos),
             movePost: new MovePostHandler(catalog, posts, seriesRepository, transaction, today, showPublishing, stepVideos),
             swapPosts: new SwapPostsHandler(catalog, posts, transaction, today, showPublishing, stepVideos),
+            replacePostSeries: new ReplacePostSeriesHandler(catalog, posts, shoots, transaction, today, showPublishing),
             addPost: new AddPostHandler(songs, posts, transaction, today, showPublishing, catalog, clips, seriesRepository, stepVideos),
             deletePost: new DeletePostHandler(catalog, posts, transaction, today, showPublishing, clips),
             restorePostDays: new RestorePostDaysHandler(posts, seriesRepository, clips, stepVideos, transaction, today, showPublishing),
@@ -751,12 +755,12 @@ export class Kernel {
             publishTaskFeed,
             applyTaskJournal,
             previewStatsImport: new PreviewStatsImportHandler(statsFiles, catalog, stats, today),
-            importStats: new ImportStatsHandler(statsFiles, catalog, stats, transaction, today),
+            importStats: new ImportStatsHandler(statsFiles, catalog, stats, posts, transaction, today),
             deleteStatImport: new DeleteStatImportHandler(stats, transaction, showStats),
             showStats,
-            matchStatRow: new MatchStatRowHandler(catalog, stats, transaction, today, showStats),
-            unmatchStatRow: new UnmatchStatRowHandler(catalog, stats, transaction, today, showStats),
-            rematchStatRows: new RematchStatRowsHandler(catalog, stats, transaction, today, showStats),
+            matchStatRow: new MatchStatRowHandler(catalog, stats, posts, transaction, today, showStats),
+            unmatchStatRow: new UnmatchStatRowHandler(catalog, stats, posts, transaction, today, showStats),
+            rematchStatRows: new RematchStatRowsHandler(catalog, stats, posts, transaction, today, showStats),
             showPromotionReview: new ShowPromotionReviewHandler(catalog, stats, today),
             showReleaseSheet,
             saveReleaseSheet: new SaveReleaseSheetHandler(showReleaseSheet, backupStore, showSession, new MessageSheetLabels()),
@@ -875,6 +879,7 @@ export class Kernel {
             editPostChannel(handlers.editPost),
             movePostChannel(handlers.movePost),
             swapPostsChannel(handlers.swapPosts),
+            replacePostSeriesChannel(handlers.replacePostSeries),
             addPostChannel(handlers.addPost),
             deletePostChannel(handlers.deletePost),
             restorePostDaysChannel(handlers.restorePostDays),

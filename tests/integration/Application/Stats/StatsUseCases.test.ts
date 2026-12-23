@@ -441,11 +441,74 @@ describe('Stats use cases', () => {
             expect(episode?.song?.id).toBe(songs['heures']);
             const instagram = async () =>
                 (await studio.release(ep)).results?.platforms.find((platform) => platform.source === 'instagram')?.posts;
-            expect(await instagram()).toBe(3);
+            expect(await instagram()).toBe(4);
             const reel =
                 app.kernel.database.get<{ id: string }>("SELECT id FROM stat_rows WHERE external_key = '18000000000000007'")?.id ?? '';
             await app.data('match-stat-row', { rowId: reel, to: { type: 'post', key } });
-            expect(await instagram()).toBe(4);
+            expect(await instagram()).toBe(5);
+        });
+
+        const matchedPosts = () =>
+            app.kernel.database.all<{ row: string; post: string; blank: number }>(
+                'SELECT s.id AS row, p.id AS post, p.blank FROM stat_rows s JOIN posts p ON p.slot = s.post_key OR p.id = s.post_key ORDER BY s.id',
+            );
+        const blankMatched = () => matchedPosts().filter((match) => match.blank === 1);
+        const dailySeries = (firstOn: string) =>
+            app.data('create-series', {
+                name: 'Gear',
+                premise: null,
+                rules: null,
+                kind: null,
+                everyDays: 1,
+                firstOn,
+                state: 'active',
+            });
+
+        it('N7 keeps matched posts when the clock goes back and a series covers their days', async () => {
+            const instagram = async () =>
+                (await studio.release(ep)).results?.platforms.find((platform) => platform.source === 'instagram')?.posts;
+            const before = matchedPosts().map(({ row, post }) => ({ row, post }));
+            const posts = await instagram();
+            expect(before.length).toBeGreaterThan(0);
+            const imported = blankMatched();
+            app.clock.set('2026-04-01T09:00:00+02:00');
+            await dailySeries('2026-07-10');
+            app.walkTo('2026-10-01T09:00:00+02:00');
+            expect(matchedPosts().map(({ row, post }) => ({ row, post }))).toEqual(before);
+            expect(await instagram()).toBe(posts);
+            expect(imported).toEqual([]);
+        });
+
+        it('N8 keeps an upcoming blank post matched by hand, with its day, song and kind', async () => {
+            const key =
+                app.kernel.database.get<{ slot: string }>(
+                    "SELECT slot FROM posts WHERE blank = 1 AND slot LIKE 'r:%' AND day >= '2026-10-01' ORDER BY day LIMIT 1",
+                )?.slot ?? '';
+            const post = () =>
+                app.kernel.database.get<Record<string, unknown>>(
+                    'SELECT id, day, song_id, kind, status, title, series_id, blank FROM posts WHERE slot = :key',
+                    { key },
+                );
+            const before = post();
+            const reel =
+                app.kernel.database.get<{ id: string }>("SELECT id FROM stat_rows WHERE external_key = '18000000000000007'")?.id ?? '';
+            await app.data('match-stat-row', { rowId: reel, to: { type: 'post', key } });
+            expect(post()).toEqual({ ...before, blank: 0 });
+            await dailySeries('2026-10-01');
+            expect(post()).toEqual({ ...before, blank: 0 });
+        });
+
+        it('N8 keeps the posts matched again by Match again and Unmatch', async () => {
+            const blankAll = () => app.kernel.database.run('UPDATE posts SET blank = 1 WHERE slot IS NOT NULL');
+            const row = matchedPosts()[0]?.row ?? '';
+            blankAll();
+            app.kernel.database.run("UPDATE stat_rows SET match = 'none', post_key = NULL, song_id = NULL WHERE post_key IS NOT NULL");
+            await app.data('rematch-stat-rows', {});
+            expect(matchedPosts().length).toBeGreaterThan(0);
+            expect(blankMatched()).toEqual([]);
+            blankAll();
+            await app.data('unmatch-stat-row', { rowId: row });
+            expect(matchedPosts().find((match) => match.row === row)?.blank).toBe(0);
         });
 
         it('shows a song’s results per platform and on Spotify', async () => {

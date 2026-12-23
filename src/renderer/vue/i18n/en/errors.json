@@ -100,7 +100,7 @@
         "generated_not_deletable": "This post comes from the plan: skip it instead.",
         "day_out_of_range": "Choose a day within a year of today.",
         "unknown_kind": "This kind of video doesn’t exist.",
-        "episode_series_fixed": "An episode of a series stays in it."
+        "series_not_replaceable": "This video can’t get another series."
     },
     "promotion": {
         "song_shelved": "{song} is shelved. Take it off the shelf to promote it.",
