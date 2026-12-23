@@ -231,22 +231,51 @@ test('a posting step past its deadline stays on Publishing, in red with its days
     });
 });
 
+test('each series has its own next shoot, marked shot with its series only (V14)', async () => {
+    test.setTimeout(90_000);
+    await journey(async (page) => {
+        await call(page, 'create-series', {
+            name: '1 Hour / 1 Song',
+            premise: null,
+            rules: null,
+            kind: null,
+            videosPerShoot: 1,
+            everyDays: 7,
+            firstOn: '2027-07-06',
+            state: 'active',
+        });
+        await openPage(page, '#/publishing');
+        const hour = page.locator('[data-next-shoot][aria-label="1 Hour / 1 Song"]');
+        await expect(hour).toContainText('The next video to shoot.');
+        await expect(page.locator('[data-next-shoot][aria-label="Performance"]')).toContainText('The next 20 videos to shoot.');
+        await hour.getByRole('button', { name: 'Mark as shot…' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Mark the shoot: 1 Hour / 1 Song' });
+        await expect(dialog).toContainText('1 video ticked.');
+        await dialog.getByRole('button', { name: 'Mark 1 as shot' }).click();
+        await expect(toast(page, 'Marked 1 video as shot.')).toBeVisible();
+        await openPage(page, '#/publishing?tab=footage');
+        await expect(page.locator('[data-batch-shoot]')).toContainText(', 1 Hour / 1 Song');
+    });
+});
+
 test('the next shoot is marked shot on its day in one go, then videos are cut from the To cut list, each with Undo (V14)', async () => {
     test.setTimeout(90_000);
     await journey(async (page) => {
         await openPage(page, '#/publishing');
-        const shoot = page.locator('[data-next-shoot]');
-        await expect(shoot).toContainText(/^The next \d+ videos to shoot\. The first one goes out Thu 1 Jul\./u);
-        const keys = (await call(page, 'show-publishing', {})).nextShoot?.keys ?? [];
+        const shoot = page.locator('[data-next-shoot][aria-label="Performance"]');
+        const next = async () =>
+            (await call(page, 'show-publishing', {})).nextShoots.find((entry) => entry.series?.name === 'Performance')?.keys ?? [];
+        await expect(shoot).toContainText(/The next \d+ videos to shoot\. The first one goes out Thu 1 Jul\./u);
+        const keys = await next();
         expect(keys.length).toBeGreaterThan(1);
         const n = String(keys.length);
         const shot = `Marked ${n} videos as shot.`;
-        const dialog = page.getByRole('dialog', { name: 'Mark the shoot' });
+        const dialog = page.getByRole('dialog', { name: 'Mark the shoot: Performance' });
         await shoot.getByRole('button', { name: 'Mark as shot…' }).click();
         await expect(dialog).toContainText(`${n} videos ticked. Already posted: 0. To cut: ${n}.`);
         await dialog.getByRole('button', { name: `Mark ${n} as shot` }).click();
         await toast(page, shot).getByRole('button', { name: 'Undo' }).click();
-        await expect.poll(async () => (await call(page, 'show-publishing', {})).nextShoot?.keys).toEqual(keys);
+        await expect.poll(next).toEqual(keys);
 
         await shoot.getByRole('button', { name: 'Mark as shot…' }).click();
         await dialog.getByRole('button', { name: `Mark ${n} as shot` }).click();

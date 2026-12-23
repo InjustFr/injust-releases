@@ -14,6 +14,7 @@ const FIELDS = {
     premise: 'One hour, one idea.',
     rules: null,
     kind: null,
+    videosPerShoot: 1,
 };
 
 const HOUR = {
@@ -159,6 +160,24 @@ describe('Series use cases (Y1–Y12)', () => {
         const linkId = linked.linked[0]?.id ?? '';
         await app.data('pick-clip', { linkId, postKey: `e:${gear}:2027-07-06` });
         expect(await app.invoke('delete-series', { seriesId: gear })).toEqual(failure('series.has_episodes'));
+    });
+
+    it('Y3 delete-series is refused while a stored shoot names the series, without a database error', async () => {
+        const spare = named(await app.data('create-series', { ...HOUR, name: 'Spare', videosPerShoot: 3 }), 'Spare');
+        expect([spare.videosPerShoot, spare.deletable]).toEqual([3, true]);
+        const key = `e:${spare.id}:2027-07-06`;
+        await app.data('mark-shoot', { day: '2027-07-01', keys: [key] });
+        await app.data('replace-post-series', { key, seriesId: PERFORMANCE_SERIES_ID, songId: null });
+        app.kernel.database.run(
+            `INSERT INTO shoots (id, day, series_id, created_at) VALUES ('01M4FA63FS0000000000000009', '2027-07-01', :id, '2027-07-01T09:00:00.000Z')`,
+            { id: spare.id },
+        );
+        app.kernel.database.run(
+            `INSERT INTO file_links (id, absolute_path, is_directory, kind, added_at, shoot_id)
+                VALUES ('01M4FA63FV0000000000000009', '/rushes', 1, 'folder', '2027-07-01T09:00:00.000Z', '01M4FA63FS0000000000000009')`,
+        );
+        expect(named(await app.data('show-series', {}), 'Spare').deletable).toBe(false);
+        expect(await app.invoke('delete-series', { seriesId: spare.id })).toEqual(failure('series.has_episodes'));
     });
 
     it('delete-series removes a series whose planned episodes are all still blank, with those episodes', async () => {

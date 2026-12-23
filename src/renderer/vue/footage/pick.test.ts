@@ -12,7 +12,12 @@ const pickedFor = (key: string, status: 'todo' | 'done' = 'todo') => ({
 });
 
 describe('pick clips for a post (J6)', () => {
-    const target = { key: 'r:2027-08-21', kind: 'guitar_playthrough' as const, song: { id: 'snh', title: 'She Needs Help' } };
+    const target = {
+        key: 'r:2027-08-21',
+        kind: 'guitar_playthrough' as const,
+        song: { id: 'snh', title: 'She Needs Help' },
+        seriesId: 'perf',
+    };
 
     it('puts the song’s clips of the post’s kind first, then other kinds, any song and not sorted; used ones are hidden', () => {
         const groups = pickGroups(
@@ -33,6 +38,11 @@ describe('pick clips for a post (J6)', () => {
         expect(groups.unsorted.map((entry) => entry.link.id)).toEqual(['raw']);
     });
 
+    it('lists the clips shot for the video’s series first', () => {
+        const groups = pickGroups([clip('other'), clip('hour', { seriesId: 'hour' }), clip('mine', { seriesId: 'perf' })], target);
+        expect(groups.ready.map((entry) => entry.link.id)).toEqual(['mine', 'other', 'hour']);
+    });
+
     it('starts from the post’s own picks and sees picks of other posts', () => {
         const clips = [
             clip('a', { state: 'picked', pickedFor: pickedFor('r:2027-08-21') }),
@@ -46,6 +56,7 @@ describe('pick clips for a post (J6)', () => {
             key: 'k',
             kind: 'performance',
             song: null,
+            seriesId: null,
         });
     });
 

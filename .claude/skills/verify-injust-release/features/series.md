@@ -6,8 +6,8 @@ A series is a recurring format of videos: its rules are written once and its epi
 
 - `series-empty` `No series yet. A series is a recurring format of videos: ...`
 - `series-rhythm` `Your rhythm, a video every 2 days, feeds <series>.` with `Change…` opening `The rhythm feeds…` (`Series`, `No series`, `Choose`).
-- `series-new` `New series…` (button, key `n`): dialog `New series` with `Name`, `Premise`, `Rules`, `Kind of video`, `Every` N `days`, `From`, `Start with a pilot of N episodes`, `Fed by your rhythm`, `Create series`; toast `<name> created.`
-- `series-row` a series: name, rhythm text (`Every Friday from <day>.`, `Fed by your rhythm.`), state `Pilot, 1 of 3 published`, `Active`, `Paused`, `Ended`, `Next: <day>, #N, not shot yet.`, `N published.`, `N ready of N.`, `The pilot is out: keep it or end it.`
+- `series-new` `New series…` (button, key `n`): dialog `New series` with `Name`, `Premise`, `Rules`, `Kind of video`, `Videos per shoot` (1 by default), `Every` N `days`, `From`, `Start with a pilot of N episodes`, `Fed by your rhythm`, `Create series`; toast `<name> created.`
+- `series-row` a series: name, rhythm text (`Every Friday from <day>.`, `Fed by your rhythm.`), state `Pilot, 1 of 3 published`, `Active`, `Paused`, `Ended`, `Next: <day>, #N, not shot yet.`, `N videos per shoot.`, `N published.`, `N ready of N.`, `The pilot is out: keep it or end it.`
 - `series-menu` `More actions`: `Edit…`, `Add an episode…`, `Show episodes` / `Hide episodes`, `Keep it…`, `Pause`, `Resume…`, `End…`, `Start again…`, `Feed the rhythm with it`, `Delete…`.
 - `series-edit` `Edit <name>`; toast `<name> saved.`
 - `series-keep` `Keep <name>`: the pilot is out when its third episode is done, `Next episode` day, `Keep it`; toast `<name> kept: next episode <day>.`
@@ -28,7 +28,7 @@ A series is a recurring format of videos: its rules are written once and its epi
 Preconditions: `seedDemo`; one series already exists (the rhythm's `Performance`), fed by the rhythm.
 
 - **Tab.** `#/publishing?tab=series`: buttons `New series…`, `Change…`.
-- **Create.** `New series…` → dialog `New series`: fill `Name`, `Premise`, `Rules`, click `Create series`: text `Riff of the week created.`
+- **Create.** `New series…` → dialog `New series`: fill `Name`, `Premise`, `Rules`, `Videos per shoot`, click `Create series`: text `Riff of the week created.`
 - **Menu.** `[data-series-id]` row › `More actions`: `Edit…`, `Add an episode…`, `Pause`, `Feed the rhythm with it`, `Delete…`.
 - **Replace one episode.** `#/publishing?tab=plan`: `[data-post-key="e:<series id>:<day>"]` › `More actions` › `Replace with another series…` → dialog `/^Replace /`, `Replace video`: toast `<day> is now Performance, <song>.`; `Undo` puts it back.
 - **Rhythm.** `Change…` → dialog `The rhythm feeds…`.

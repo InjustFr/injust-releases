@@ -19,6 +19,7 @@ export const editSeriesChannel = (handler: EditSeriesHandler): Channel<'edit-ser
                     premise: input.premise,
                     rules: input.rules,
                     kind: input.kind,
+                    videosPerShoot: input.videosPerShoot,
                 },
                 everyDays: input.everyDays ?? null,
                 firstOn: input.firstOn === undefined ? null : DayParameter.of(input.firstOn),

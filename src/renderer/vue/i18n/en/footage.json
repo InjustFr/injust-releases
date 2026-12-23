@@ -102,6 +102,7 @@
         "target": "Where do these clips go?",
         "targetHelp": "A shoot or editing step, or a song. The clips are linked to it.",
         "newShootHelp": "For videos the plan doesn’t list. The shoot is made when you import, and goes when you undo it.",
+        "series": "Series",
         "next": "Choose the folder…",
         "song": "Song of {name}",
         "kind": "Kind of {name}",
@@ -117,6 +118,7 @@
         "songs": "Songs",
         "step": "{step}, {release}",
         "shoot": "Shoot of {day}",
+        "shootSeries": "Shoot of {day}, {series}",
         "shoots": "Shoots",
         "newShoot": "New shoot…"
     },

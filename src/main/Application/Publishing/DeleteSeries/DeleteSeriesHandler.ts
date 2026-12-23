@@ -5,6 +5,7 @@ import { SeriesFeedsRhythm } from '../../../Domain/Publishing/Exception/SeriesFe
 import { SeriesHasEpisodes } from '../../../Domain/Publishing/Exception/SeriesHasEpisodes';
 import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
 import type { SeriesRepository } from '../../../Domain/Publishing/SeriesRepository';
+import type { ShootRepository } from '../../../Domain/Publishing/ShootRepository';
 import type { Transaction } from '../../Transaction';
 import type { ShowSeriesHandler } from '../ShowSeries/ShowSeriesHandler';
 import type { DeleteSeries } from './DeleteSeries';
@@ -17,6 +18,7 @@ export class DeleteSeriesHandler {
         private readonly transaction: Transaction,
         private readonly show: ShowSeriesHandler,
         private readonly clips: ClipRepository,
+        private readonly shoots: ShootRepository,
     ) {}
 
     handle(command: DeleteSeries): SeriesListView {
@@ -25,9 +27,11 @@ export class DeleteSeriesHandler {
             if (this.preferences.get().rhythmSeriesId() === series.id()) {
                 throw new SeriesFeedsRhythm();
             }
+            this.shoots.removeUnused();
             const rows = this.posts.all();
             if (
                 rows.some((post) => post.isHistoryOf(series.id())) ||
+                this.shoots.all().some((shoot) => shoot.seriesId() === series.id()) ||
                 this.clips.all().some((clip) => clip.postKey()?.seriesId() === series.id())
             ) {
                 throw new SeriesHasEpisodes();

@@ -8,6 +8,7 @@ const HOUR = {
     premise: null,
     rules: null,
     kind: null,
+    videosPerShoot: 1,
     everyDays: 7,
     firstOn: '2027-07-06',
     state: 'pilot',
@@ -90,7 +91,16 @@ describe('The plan stored as rows (V2, V3)', () => {
         const hour = hourId(await app.data('create-series', HOUR));
         const episodes = await byDay('episode');
         await app.data('set-post-status', { key: episodes['2027-07-13'] ?? '', status: 'in_progress' });
-        const fields = { seriesId: hour, name: HOUR.name, premise: null, rules: null, kind: null, everyDays: 7, firstOn: '2027-07-10' };
+        const fields = {
+            seriesId: hour,
+            name: HOUR.name,
+            premise: null,
+            rules: null,
+            kind: null,
+            videosPerShoot: 1,
+            everyDays: 7,
+            firstOn: '2027-07-10',
+        };
         await app.data('edit-series', fields);
         const after = await byDay('episode');
         expect(Object.keys(after)).toEqual(['2027-07-10', '2027-07-13', '2027-07-17']);

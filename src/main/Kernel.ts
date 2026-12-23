@@ -788,7 +788,7 @@ export class Kernel {
             createSeries: new CreateSeriesHandler(seriesRepository, transaction, today, showSeries),
             editSeries: new EditSeriesHandler(seriesRepository, preferences, transaction, today, showSeries),
             setSeriesState: new SetSeriesStateHandler(seriesRepository, preferences, transaction, today, showSeries),
-            deleteSeries: new DeleteSeriesHandler(seriesRepository, preferences, posts, transaction, showSeries, clips),
+            deleteSeries: new DeleteSeriesHandler(seriesRepository, preferences, posts, transaction, showSeries, clips, shoots),
             chooseRhythmSeries: new ChooseRhythmSeriesHandler(seriesRepository, preferences, transaction, today, showSeries),
         };
 

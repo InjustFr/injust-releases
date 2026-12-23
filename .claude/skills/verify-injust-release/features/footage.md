@@ -6,13 +6,13 @@ Every video Louis shot, by song: imported from a shoot's folder, tagged with a s
 
 - `footage-lede` `Every video you linked, by song. A clip opens in its app: nothing plays here.`
 - `footage-filter` the `Show` filter: `All`, `Ready`, `Picked`, `Used`, `Not sorted`.
-- `footage-shoots` `Shoots`: the shoot and editing steps (`Video shoot`, `Post-release shoot`, `Photo shoot`) and shoots by day with `N clips, N ready.`, `Done <day>`, `Not done yet`, `Skipped`, their folder, `Show N more steps`.
-- `footage-import` `Import clips…` (page, shoot rows, song page, plan steps): `Where do these clips go?` (steps, songs, shoots, `New shoot…`), then `Import clips: <target>`: each video with a guessed song and kind (`Song of <name>`, `Kind of <name>`), `1:12, horizontal`, `Link the folder too`, bulk `For the 5 ticked videos:` song and kind, `Import N clips`; report `Imported N clips. Nothing in your folders was changed.` with `Undo import`, `Show the clips`, `Done`.
+- `footage-shoots` `Shoots`: the shoot and editing steps (`Video shoot`, `Post-release shoot`, `Photo shoot`) and shoots by day and series (`Shoot of <day>, <series>`) with `N clips, N ready.`, `Done <day>`, `Not done yet`, `Skipped`, their folder, `Show N more steps`.
+- `footage-import` `Import clips…` (page, shoot rows, song page, plan steps): `Where do these clips go?` (steps, songs, shoots, `New shoot…` with its `Series` and `Shot on`), then `Import clips: <target>`: each video with a guessed song and kind (`Song of <name>`, `Kind of <name>`), `1:12, horizontal`, `Link the folder too`, bulk `For the 5 ticked videos:` song and kind, `Import N clips`; report `Imported N clips. Nothing in your folders was changed.` with `Undo import`, `Show the clips`, `Done`.
 - `footage-clip-row` a clip: name, duration and orientation (`0:13, vertical`), song, kind, state (`Ready`, `For <day>'s post`, `Used <day>`), source line (`Video shoot, <release>.`), `Missing`.
 - `footage-clip-menu` `More actions`: `Tag…`, `Pick for a post…`, `Unpick`, `Mark as used…`, `Mark as unused`, `Import clips…`, `Quick Look`; keys Enter open, Space Quick Look, `t` tag, `p` pick.
 - `footage-tag` `Tag <name>` / `Tag N clips`: `Song`, `Kind of video`, `Keep each clip's song`, `Save`; toast `Tagged <name>.`
 - `footage-pick-post` `Pick <name> for a post`: the open posts of the next 8 weeks and last 14 days; toast `Picked <name> for <day>'s post.`
-- `footage-pick-clips` from a post: `Pick clips: <kind>, <song>, <day>`: `Ready for this post`, `Other clips of <song>`, `Pick N clips`, `Pick no clip`.
+- `footage-pick-clips` from a post: `Pick clips: <kind>, <song>, <day>`: `Ready for this post`, `Other clips of <song>`, `Pick N clips`, `Pick no clip`; clips shot for the video's series come first.
 - `footage-used` `Mark <name> as used`: `Went out on`; and automatic marking when the picked post is ticked.
 - `footage-bulk` the selection bar `N clips selected.` with `Tag…`, `Mark as used…`; shift-click ranges, `Select all`.
 - `footage-empty` `No video linked yet. Import a shoot's clips from its folder, or drop videos on a shoot step, a song or a stage.`; `No clip here with this filter.`

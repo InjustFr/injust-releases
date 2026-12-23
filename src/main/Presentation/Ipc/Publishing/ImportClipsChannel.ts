@@ -7,7 +7,7 @@ import type { Channel } from '../Channel';
 import { defineChannel } from '../defineChannel';
 import { LibraryPath } from '../../../Domain/Library/LibraryPath';
 import { choice, flag, id, list, object, path, PATH_MAX, ValidationKey } from '../Payload';
-import { clipTarget } from './PreviewClipImportChannel';
+import { clipTarget, clipTargetOf } from './PreviewClipImportChannel';
 
 function relativePath() {
     return v.pipe(
@@ -31,7 +31,7 @@ export const importClipsChannel = (handler: ImportClipsHandler): Channel<'import
         }),
         run: (input) =>
             handler.handle({
-                target: { type: input.target.type, id: input.target.id },
+                target: clipTargetOf(input.target),
                 folder: input.folder,
                 files: input.files.map((file) => ({
                     path: file.path,

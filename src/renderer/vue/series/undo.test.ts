@@ -11,6 +11,7 @@ describe('series undo is one command', () => {
             premise: 'One hour.',
             rules: 'No edit.',
             kind: 'blooper' as const,
+            videosPerShoot: 1,
         };
         expect(undoEdit(series, { seriesId: series.id, ...fields, name: 'New' })).toEqual({
             channel: 'edit-series',
@@ -47,6 +48,7 @@ describe('series undo is one command', () => {
                 premise: 'One hour.',
                 rules: 'No edit.',
                 kind: 'blooper',
+                videosPerShoot: 1,
                 everyDays: 7,
                 firstOn: '2027-07-06',
                 state: 'active',
@@ -58,6 +60,7 @@ describe('series undo is one command', () => {
             premise: 'One hour.',
             rules: 'No edit.',
             kind: 'blooper',
+            videosPerShoot: 1,
             everyDays: 3,
             state: 'paused',
         });

@@ -27,7 +27,7 @@ import type { ShowSessionHandler } from '../../Preferences/ShowSession/ShowSessi
 import { PostRows, type ResolvedPost } from '../../Publishing/PostRows';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
-import { TaskText, type CatalogueTitles } from '../CatalogueTitles';
+import { shootTitle, TaskText, type CatalogueTitles } from '../CatalogueTitles';
 import type { JournalReader } from '../JournalReader';
 
 export const UNEXPECTED_EVENT_ERROR = 'shared.unexpected';
@@ -346,28 +346,32 @@ export class ApplyTaskJournalHandler {
         const plan = index.publishing(today);
         const resolved = PostRows.resolve(key, plan, this.posts);
         const shotAt = resolved.record?.shotAt() ?? null;
-        const batch = ShootBatch.next(plan.posts, today, index.publishingSettings.shootBatch);
+        const batch =
+            ShootBatch.next(plan.posts, today, (seriesId) => index.shootSize(seriesId)).find((candidate) =>
+                candidate.some((planned) => planned.key.toString() === key.toString()),
+            ) ?? null;
+        const videoSeriesId = resolved.planned === null ? (resolved.record?.seriesId() ?? null) : resolved.planned.seriesId;
+        const shotIn = shotAt === null ? null : index.shoots().find((shoot) => shoot.id() === resolved.record?.shootId());
+        const seriesId = shotIn === null || shotIn === undefined ? videoSeriesId : shotIn.seriesId();
+        const series = seriesId === null ? null : index.findSeries(seriesId);
         const shotWith = resolved.planned === null ? [] : ShootBatch.shotWith(plan.posts, resolved.planned);
         const keys =
             shotAt !== null
                 ? shotWith.filter((planned) => planned.progress === VideoProgress.Shot).map((planned) => planned.key)
-                : batch.some((planned) => planned.key.toString() === key.toString())
+                : batch !== null
                   ? batch.map((planned) => planned.key)
                   : [key];
         const count = shotAt === null ? keys.length : Math.max(1, shotWith.length);
         return {
             state: shotAt === null ? { status: WorkStatus.Todo, completedAt: null } : { status: WorkStatus.Done, completedAt: shotAt },
-            title:
-                count === 1
-                    ? this.titles.text(language, TaskText.TitleShootOne)
-                    : this.titles.text(language, TaskText.TitleShoot, { n: count }),
+            title: shootTitle(this.titles, language, count, series?.name() ?? null),
             apply: (resolution) => {
                 if (resolution.status === WorkStatus.Skipped) {
                     return;
                 }
                 if (resolution.status === WorkStatus.Done && shotAt === null) {
                     const shotOn = Day.at(resolution.at, index.zone);
-                    const shoot = Shoot.on(newId<'Shoot'>(), shotOn.isAfter(today) ? today : shotOn, today, now);
+                    const shoot = Shoot.on(newId<'Shoot'>(), shotOn.isAfter(today) ? today : shotOn, videoSeriesId, today, now);
                     this.shoots.add(shoot);
                     for (const each of keys) {
                         const resolved = PostRows.resolve(each, plan, this.posts);

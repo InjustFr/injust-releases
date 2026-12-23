@@ -11,6 +11,7 @@ const fieldsOf = (series: SeriesView) => ({
     premise: series.premise,
     rules: series.rules,
     kind: series.kind,
+    videosPerShoot: series.videosPerShoot,
 });
 
 export function undoEdit(before: SeriesView, request: RequestOf<'edit-series'>): SeriesUndo {

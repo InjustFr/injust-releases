@@ -80,6 +80,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             premise: null,
             rules: null,
             kind: null,
+            videosPerShoot: 1,
             everyDays: 7,
             firstOn: '2027-07-02',
             state: 'pilot',
@@ -237,7 +238,7 @@ describe('Super Productivity task sharing (T1–T12)', () => {
             await app.kernel.handlers.publishTaskFeed.attempt();
             const shoot = feed().open.find((item) => item.id.startsWith('shoot:'));
             expect(shoot).toMatchObject({ id: `shoot:${k('2027-07-01')}`, kind: 'post', due: '2027-07-01', tags: ['Shoot'] });
-            const size = Number(/^Shoot (\d+) videos$/u.exec(shoot?.title ?? '')?.[1] ?? 0);
+            const size = Number(/^Shoot (\d+) videos: Performance$/u.exec(shoot?.title ?? '')?.[1] ?? 0);
             expect(size).toBeGreaterThan(1);
             expect(shoot?.block.split('\n')).toEqual(expect.arrayContaining(['The first one goes out Thu 1 Jul.']) as unknown);
             expect(feed().open.some((item) => item.id.startsWith('cut:'))).toBe(false);
@@ -275,6 +276,34 @@ describe('Super Productivity task sharing (T1–T12)', () => {
                 slot: k('2027-07-01'),
                 cut_at: '2027-07-01T06:45:00.000Z',
             });
+        });
+
+        it('T3 shares one shoot task per series, and a tick marks that series’ videos only', async () => {
+            const created = await app.data('create-series', {
+                name: '1 Hour / 1 Song',
+                premise: null,
+                rules: null,
+                kind: null,
+                videosPerShoot: 1,
+                everyDays: 7,
+                firstOn: '2027-07-06',
+                state: 'active',
+            });
+            const id = created.series.find((series) => series.name === '1 Hour / 1 Song')?.id ?? '';
+            await app.kernel.handlers.publishTaskFeed.attempt();
+            const episode = `e:${id}:2027-07-06`;
+            const shoot = feed().open.find((item) => item.id === `shoot:${episode}`);
+            expect(shoot?.title).toBe('Shoot 1 video: 1 Hour / 1 Song');
+            expect(feed().open.filter((item) => item.id.startsWith('shoot:')).length).toBeGreaterThan(1);
+
+            writeJournal([{ seq: 1, item: `shoot:${episode}`, type: 'done', at: '2027-07-01T06:30:00.000Z' }]);
+            expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
+            expect(app.kernel.database.all('SELECT series_id FROM shoots')).toEqual([{ series_id: id }]);
+            expect(app.kernel.database.all('SELECT slot FROM posts WHERE shot_at IS NOT NULL')).toEqual([{ slot: episode }]);
+
+            writeJournal([{ seq: 2, item: `shoot:${episode}`, type: 'reopened', at: '2027-07-01T06:50:00.000Z' }]);
+            expect(await app.kernel.handlers.applyTaskJournal.handle()).toMatchObject({ applied: 1 });
+            expect(app.kernel.database.all('SELECT slot FROM posts WHERE shot_at IS NOT NULL')).toEqual([]);
         });
 
         it('V5 shares a posting step as its video, gives it a cut task once shot, and applies a tick on that cut', async () => {

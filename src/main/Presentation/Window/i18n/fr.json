@@ -149,6 +149,8 @@
             "postAlone": "{kind}",
             "shoot": "Tourner {n} vidéos",
             "shootOne": "Tourner 1 vidéo",
+            "shootSeries": "Tourner {n} vidéos : {series}",
+            "shootSeriesOne": "Tourner 1 vidéo : {series}",
             "cut": "Monter : {video}"
         },
         "block": {

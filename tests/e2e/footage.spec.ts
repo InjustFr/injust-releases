@@ -38,6 +38,7 @@ test('Louis imports a shoot’s clips, corrects the guesses, picks one for a pos
                 premise: null,
                 rules: null,
                 kind: null,
+                videosPerShoot: 1,
             });
 
             await openPage(page, '#/publishing?tab=footage');

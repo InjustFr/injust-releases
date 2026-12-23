@@ -1,3 +1,4 @@
+import { SHOOT_BATCH_MAX, SHOOT_BATCH_MIN } from '../Preferences/PublishingSettings';
 import type { Day } from '../Shared/Day';
 import type { Id } from '../Shared/Id';
 import type { Instant } from '../Shared/Instant';
@@ -6,6 +7,7 @@ import { Title } from '../Shared/Title';
 import { EmptySeriesName } from './Exception/EmptySeriesName';
 import { SeriesEnded } from './Exception/SeriesEnded';
 import { SeriesDayOutOfRange } from './Exception/SeriesDayOutOfRange';
+import { SeriesShootSizeOutOfRange } from './Exception/SeriesShootSizeOutOfRange';
 import { SeriesWithoutCadence } from './Exception/SeriesWithoutCadence';
 import type { PostKind } from './PostKind';
 import { SeriesCadence, type Cadence } from './SeriesCadence';
@@ -17,6 +19,7 @@ export interface SeriesFields {
     readonly premise: string | null;
     readonly rules: string | null;
     readonly kind: PostKind | null;
+    readonly videosPerShoot: number;
 }
 
 export interface SeriesData {
@@ -25,6 +28,7 @@ export interface SeriesData {
     premise: string | null;
     rules: string | null;
     kind: PostKind | null;
+    videosPerShoot: number;
     state: SeriesState;
     everyDays: number;
     firstOn: Day | null;
@@ -38,12 +42,17 @@ const fieldsOf = (raw: SeriesFields): SeriesFields => {
     if (name === '') {
         throw new EmptySeriesName();
     }
+    const size = raw.videosPerShoot;
+    if (!Number.isInteger(size) || size < SHOOT_BATCH_MIN || size > SHOOT_BATCH_MAX) {
+        throw new SeriesShootSizeOutOfRange();
+    }
     const premise = raw.premise === null ? '' : Title.normalize(raw.premise, SERIES_PREMISE_MAX);
     return {
         name,
         premise: premise === '' ? null : premise,
         rules: OptionalText.of(raw.rules, SERIES_RULES_MAX),
         kind: raw.kind,
+        videosPerShoot: size,
     };
 };
 
@@ -107,6 +116,10 @@ export class Series {
 
     kind(): PostKind | null {
         return this.data.kind;
+    }
+
+    videosPerShoot(): number {
+        return this.data.videosPerShoot;
     }
 
     state(): SeriesState {

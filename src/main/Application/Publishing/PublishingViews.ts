@@ -222,33 +222,38 @@ export class PublishingViews {
                 .filter((view) => view.state === PromotionState.Stopped && view.backOn === null)
                 .sort((a, b) => compareRaw(dayOrNull(b.stoppedOn), dayOrNull(a.stoppedOn)) || byTitle(a, b)),
             shoots: this.shoots(horizon, releases),
-            nextShoot: this.nextShoot(),
+            nextShoots: this.nextShoots(),
             releaseDays: this.releaseDays(horizon),
         };
     }
 
-    shootPreview(day: Day): ShootPreviewView {
+    shootPreview(day: Day, seriesId: Id<'Series'> | null): ShootPreviewView {
         return {
             day: day.toString(),
-            size: this.index.publishingSettings.shootBatch,
-            videos: ShootBatch.from(this.plan.posts, day, SHOOT_BATCH_MAX).map((planned) => this.post(planned)),
+            size: this.index.shootSize(seriesId),
+            videos: ShootBatch.from(this.plan.posts, day, seriesId, SHOOT_BATCH_MAX).map((planned) => this.post(planned)),
         };
     }
 
-    private nextShoot(): NextShootView | null {
-        const batch = ShootBatch.next(this.plan.posts, this.today, this.index.publishingSettings.shootBatch);
-        const first = batch[0];
-        if (first === undefined) {
-            return null;
-        }
-        return {
-            keys: batch.map((planned) => planned.key.toString()),
-            day: first.day.toString(),
-            videos: ShootBatch.bySong(batch, (id) => this.index.findSeries(id)?.name() ?? null).map((group) => {
-                const song = group.songId === null ? null : this.songOrNull(group.songId);
-                return { song: song === null ? null : songRef(song), title: group.title, count: group.count };
-            }),
-        };
+    private nextShoots(): NextShootView[] {
+        return ShootBatch.next(this.plan.posts, this.today, (seriesId) => this.index.shootSize(seriesId)).flatMap((batch) => {
+            const first = batch[0];
+            if (first === undefined) {
+                return [];
+            }
+            const series = first.seriesId === null ? null : this.index.findSeries(first.seriesId);
+            return [
+                {
+                    series: series === null ? null : { id: series.id(), name: series.name() },
+                    keys: batch.map((planned) => planned.key.toString()),
+                    day: first.day.toString(),
+                    videos: ShootBatch.bySong(batch, (id) => this.index.findSeries(id)?.name() ?? null).map((group) => {
+                        const song = group.songId === null ? null : this.songOrNull(group.songId);
+                        return { song: song === null ? null : songRef(song), title: group.title, count: group.count };
+                    }),
+                },
+            ];
+        });
     }
 
     private shoots(horizon: Day, releases: ShootReadings): ShootView[] {

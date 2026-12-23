@@ -1,5 +1,5 @@
 import { reactive } from 'vue';
-import type { PostView, PromotedSongView, PromotionPhase } from '../../../contract/views';
+import type { NextShootView, PostView, PromotedSongView, PromotionPhase } from '../../../contract/views';
 
 interface PublishingDialogsState {
     editing: PostView | null;
@@ -12,7 +12,7 @@ interface PublishingDialogsState {
     promoting: boolean;
     promoteSongId: string | null;
     stopping: PromotedSongView | null;
-    shooting: boolean;
+    shooting: NextShootView | null;
 }
 
 const state = reactive<PublishingDialogsState>({
@@ -26,7 +26,7 @@ const state = reactive<PublishingDialogsState>({
     promoting: false,
     promoteSongId: null,
     stopping: null,
-    shooting: false,
+    shooting: null,
 });
 
 export function usePublishingDialogs() {
@@ -56,8 +56,8 @@ export function usePublishingDialogs() {
         stopOn: (song: PromotedSongView): void => {
             state.stopping = song;
         },
-        markShot: (): void => {
-            state.shooting = true;
+        markShot: (shoot: NextShootView): void => {
+            state.shooting = shoot;
         },
     };
 }

@@ -54,6 +54,7 @@ test('screens of the Series tab, its dialog and a post with its series tag, in l
                 premise: 'One hour to write, one take to film.',
                 rules: null,
                 kind: null,
+                videosPerShoot: 1,
                 everyDays: 7,
                 firstOn: '2027-07-02',
                 state: 'pilot',

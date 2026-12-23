@@ -63,10 +63,7 @@ export type CatchUpStatus = 'done' | 'skipped';
 export type ChoosePathsPurpose =
     'link-files' | 'logic-project' | 'folder' | 'relink' | 'library-root' | 'import-folder' | 'stats-files' | 'footage-folder';
 
-export interface ClipTargetRequest {
-    type: 'step' | 'song' | 'shoot' | 'day';
-    id: string;
-}
+export type ClipTargetRequest = { type: 'step' | 'song' | 'shoot'; id: string } | { type: 'day'; id: string; seriesId: string | null };
 
 export interface ClipImportFileRequest {
     path: string;
@@ -333,7 +330,7 @@ export interface ChannelMap {
     'stop-promotion': { request: { songId: string; on: DayString }; response: PublishingView };
     'set-post-status': { request: { key: string; status: WorkStatus }; response: PublishingView };
     'set-video-progress': { request: { keys: string[]; progress: VideoProgress }; response: PublishingView };
-    'preview-shoot': { request: { day: DayString }; response: ShootPreviewView };
+    'preview-shoot': { request: { day: DayString; seriesId: string | null }; response: ShootPreviewView };
     'mark-shoot': { request: { day: DayString; keys: string[] }; response: PublishingView };
     'edit-post': {
         request: {
@@ -452,6 +449,7 @@ export interface SeriesRequest {
     premise: string | null;
     rules: string | null;
     kind: PostKind | null;
+    videosPerShoot: number;
 }
 
 export interface ContributorRequest {

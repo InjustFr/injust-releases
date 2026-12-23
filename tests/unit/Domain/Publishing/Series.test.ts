@@ -3,6 +3,7 @@ import { EmptySeriesName } from '../../../../src/main/Domain/Publishing/Exceptio
 import { SeriesCadenceOutOfRange } from '../../../../src/main/Domain/Publishing/Exception/SeriesCadenceOutOfRange';
 import { SeriesEnded } from '../../../../src/main/Domain/Publishing/Exception/SeriesEnded';
 import { SeriesDayOutOfRange } from '../../../../src/main/Domain/Publishing/Exception/SeriesDayOutOfRange';
+import { SeriesShootSizeOutOfRange } from '../../../../src/main/Domain/Publishing/Exception/SeriesShootSizeOutOfRange';
 import { SeriesWithoutCadence } from '../../../../src/main/Domain/Publishing/Exception/SeriesWithoutCadence';
 import { PostKind } from '../../../../src/main/Domain/Publishing/PostKind';
 import { Series, type SeriesFields } from '../../../../src/main/Domain/Publishing/Series';
@@ -16,7 +17,7 @@ const ID = '01J9ZQ3W4X5Y6Z7A8B9C0D0050' as Id<'Series'>;
 const NOW = Instant.of('2026-12-07T08:00:00Z');
 const day = (iso: string): Day => Day.of(iso);
 const TODAY = day('2026-12-07');
-const FIELDS: SeriesFields = { name: '1 Hour / 1 Inspiration', premise: null, rules: null, kind: null };
+const FIELDS: SeriesFields = { name: '1 Hour / 1 Inspiration', premise: null, rules: null, kind: null, videosPerShoot: 1 };
 const slots = (series: Series, from: string, until: string): string[] => {
     const cadence = series.cadence();
     return cadence === null ? [] : SeriesCadence.between(cadence, day(from), day(until)).map(String);
@@ -34,6 +35,7 @@ describe('Series fields (Y1)', () => {
                 premise: ' One hour,\n one idea. ',
                 rules: '  ',
                 kind: PostKind.Performance,
+                videosPerShoot: 1,
             },
             { first: TODAY, everyDays: 7 },
             SeriesState.Pilot,
@@ -135,5 +137,16 @@ describe('Series and the rhythm (Y8)', () => {
         expect(() => {
             series.feedFromRhythm(NOW);
         }).toThrow(SeriesEnded);
+    });
+});
+
+describe('Series videos per shoot (V14)', () => {
+    it('takes 1 to 60 videos', () => {
+        const of = (videosPerShoot: number): Series =>
+            Series.create(ID, { ...FIELDS, videosPerShoot }, { first: TODAY, everyDays: 7 }, SeriesState.Active, TODAY, NOW);
+        expect([of(1).videosPerShoot(), of(60).videosPerShoot()]).toEqual([1, 60]);
+        for (const size of [0, 61, 1.5]) {
+            expect(() => of(size)).toThrow(SeriesShootSizeOutOfRange);
+        }
     });
 });

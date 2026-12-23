@@ -173,13 +173,15 @@
     },
     "shoot": {
         "day_out_of_range": "Choisis un jour de l’année passée, aujourd’hui au plus tard.",
-        "empty": "Coche au moins une vidéo."
+        "empty": "Coche au moins une vidéo.",
+        "mixed_series": "Un tournage ne contient que les vidéos d’une seule série."
     },
     "series": {
         "name_taken": "Une autre série porte déjà ce nom.",
         "name_empty": "Donne un nom à la série.",
         "day_out_of_range": "Choisis un premier jour entre aujourd’hui et dans un an.",
         "cadence_out_of_range": "Choisis tous les 1 à 28 jours.",
+        "shoot_size_out_of_range": "Choisis de 1 à 60 vidéos par tournage.",
         "feeds_rhythm": "Ton rythme alimente cette série : elle reste active. Choisis d’abord une autre série pour le rythme.",
         "has_episodes": "Cette série a des épisodes : termine-la plutôt.",
         "no_cadence": "Choisis d’abord le jour du prochain épisode.",

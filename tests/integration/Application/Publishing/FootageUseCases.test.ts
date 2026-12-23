@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TaskFeed } from '../../../../src/contract/taskFeed';
 import type { ClipView, FootageView, PostView } from '../../../../src/contract/views';
+import { PERFORMANCE_SERIES_ID } from '../../../../src/main/Infrastructure/Persistence/Sqlite/SeriesSeed';
 import { Studio } from '../../../support/Studio';
 import { TestKernel } from '../../../support/TestKernel';
 import { writeMp4 } from '../../../support/VideoFixtures';
@@ -232,7 +233,7 @@ describe('Footage use cases (J1–J12)', () => {
         });
 
         it('imports rushes onto a shoot: its songs come first, they are ready from its day, and the shoot stays while it holds them', async () => {
-            const preview = await app.data('preview-shoot', { day: '2027-08-20' });
+            const preview = await app.data('preview-shoot', { day: '2027-08-20', seriesId: PERFORMANCE_SERIES_ID });
             const keys = preview.videos.slice(0, 3).map((video) => video.key);
             await app.data('mark-shoot', { day: '2027-08-15', keys });
             const [shot] = (await app.data('show-footage', {})).batchShoots;
@@ -274,9 +275,13 @@ describe('Footage use cases (J1–J12)', () => {
         });
 
         it('imports rushes of unplanned videos onto the shoot of their day, made by the import, reused after, and gone with its Undo', async () => {
-            const target = { type: 'day', id: '2027-08-10' } as const;
+            const target = { type: 'day', id: '2027-08-10', seriesId: null } as const;
             const rushes = await app.data('preview-clip-import', { target, folder });
-            expect([rushes.target, rushes.folderLinked, rushes.songs.length]).toEqual([{ ...target, label: '2027-08-10' }, false, 2]);
+            expect([rushes.target, rushes.folderLinked, rushes.songs.length]).toEqual([
+                { type: 'day', id: '2027-08-10', label: '2027-08-10' },
+                false,
+                2,
+            ]);
             expect((await app.data('show-footage', {})).batchShoots).toEqual([]);
             const report = await app.data('import-clips', {
                 target,
@@ -298,7 +303,7 @@ describe('Footage use cases (J1–J12)', () => {
             });
             expect((await app.data('show-footage', {})).batchShoots).toMatchObject([{ id: shot?.id, clips: 2 }]);
             const again = await app.data('import-clips', {
-                target: { type: 'day', id: '2027-08-11' },
+                target: { type: 'day', id: '2027-08-11', seriesId: null },
                 folder,
                 linkFolder: false,
                 files: [{ path: 'IMG_4411.MOV', songId: null, kind: null }],
@@ -309,13 +314,38 @@ describe('Footage use cases (J1–J12)', () => {
             const footage = await app.data('show-footage', {});
             await app.data('undo-clip-import', { linkIds: footage.clips.map((entry) => entry.link.id) });
             expect((await app.data('show-footage', {})).batchShoots).toEqual([]);
-            expect(await app.invoke('preview-clip-import', { target: { type: 'day', id: '2027-08-21' }, folder })).toMatchObject(
-                failure('shoot.day_out_of_range'),
-            );
-            expect(await app.invoke('preview-clip-import', { target: { type: 'day', id: snh }, folder })).toMatchObject({
+            expect(
+                await app.invoke('preview-clip-import', { target: { type: 'day', id: '2027-08-21', seriesId: null }, folder }),
+            ).toMatchObject(failure('shoot.day_out_of_range'));
+            expect(await app.invoke('preview-clip-import', { target: { type: 'day', id: snh, seriesId: null }, folder })).toMatchObject({
                 ok: false,
                 error: { type: 'validation' },
             });
+        });
+
+        it('makes one New shoot… per day and series', async () => {
+            const onDay = (seriesId: string | null, path: string) =>
+                app.data('import-clips', {
+                    target: { type: 'day', id: '2027-08-10', seriesId },
+                    folder,
+                    linkFolder: false,
+                    files: [{ path, songId: null, kind: null }],
+                });
+            await onDay(PERFORMANCE_SERIES_ID, 'IMG_4411.MOV');
+            await onDay(null, 'broll_rain.mov');
+            await onDay(PERFORMANCE_SERIES_ID, 'snh_gtr_take1.mov');
+            const { batchShoots, clips } = await app.data('show-footage', {});
+            expect(batchShoots.map((shoot) => [shoot.series?.name ?? null, shoot.clips])).toEqual(
+                expect.arrayContaining([
+                    ['Performance', 2],
+                    [null, 1],
+                ]),
+            );
+            expect(batchShoots).toHaveLength(2);
+            expect(clips.filter((entry) => entry.seriesId === PERFORMANCE_SERIES_ID)).toHaveLength(2);
+            expect(
+                await app.invoke('preview-clip-import', { target: { type: 'day', id: '2027-08-10', seriesId: snh }, folder }),
+            ).toMatchObject({ ok: false, error: { type: 'shared.not_found.series' } });
         });
 
         it('imports onto a song, refuses an unknown target and a missing folder', async () => {
@@ -441,7 +471,7 @@ describe('Footage use cases (J1–J12)', () => {
                 null,
                 'shot',
             ]);
-            expect((await app.data('show-publishing', {})).nextShoot?.keys).not.toContain(await rk('2027-08-24'));
+            expect((await app.data('show-publishing', {})).nextShoots.flatMap((shoot) => shoot.keys)).not.toContain(await rk('2027-08-24'));
             const stepPost = (await app.data('show-publishing', {})).posts.find(
                 (candidate) => candidate.kind === 'performance' && candidate.origin === 'step',
             );

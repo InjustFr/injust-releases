@@ -32,6 +32,7 @@
         "cutUnnumbered": "Prochain : {day}, monté."
     },
     "published": "{n} publié. | {n} publiés.",
+    "perShoot": "{n} vidéo par tournage. | {n} vidéos par tournage.",
     "ready": "Prêts d’avance : {ready} sur {of}.",
     "pilotOut": "Le pilote est sorti : garde-la ou termine-la.",
     "ended": "{n} terminée | {n} terminées",
@@ -56,6 +57,9 @@
         "nameHelp": "Deux à quatre mots se lisent le mieux.",
         "premise": "Principe",
         "premiseHelp": "Une ligne : ce qu’est un épisode.",
+        "perShoot": "Vidéos par tournage",
+        "fewerVideos": "Moins de vidéos par tournage",
+        "moreVideos": "Plus de vidéos par tournage",
         "rules": "Règles",
         "rulesHelp": "La contrainte, la structure, la durée.",
         "kind": "Type de vidéo",

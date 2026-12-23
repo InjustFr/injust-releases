@@ -203,11 +203,13 @@
     "video": "Vidéo",
     "shoot": {
         "title": "Prochain tournage",
+        "noSeries": "Hors série",
         "lede": "La prochaine vidéo à tourner. | Les {n} prochaines vidéos à tourner.",
         "first": "La première sort le {day}.",
         "mark": "Marquer comme tourné…",
         "count": "{n} × {video}",
         "dialogTitle": "Marquer le tournage",
+        "dialogTitleSeries": "Marquer le tournage : {series}",
         "day": "Tourné le",
         "dialogLede": "Coche les vidéos que tu as tournées. La liste part du jour du tournage, avec les vidéos publiées depuis.",
         "none": "Plus aucune vidéo à tourner à partir de ce jour.",

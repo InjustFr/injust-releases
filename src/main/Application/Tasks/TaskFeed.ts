@@ -24,7 +24,7 @@ import { TaskItemId } from '../../Domain/Tasks/TaskItemId';
 import type { CatalogIndex } from '../Catalog/CatalogIndex';
 import { linkName } from '../Publishing/FootageViews';
 import type { ReleaseViews } from '../Catalog/ReleaseViews';
-import { TaskText, type CatalogueTitles } from './CatalogueTitles';
+import { shootTitle, TaskText, type CatalogueTitles } from './CatalogueTitles';
 import type { Digest } from './Digest';
 
 export const CLOSED_SHOWN_DAYS = 30;
@@ -322,30 +322,33 @@ export class TaskFeed {
                 };
                 return [cut, ...posts];
             });
-        const shoot = this.shoot();
-        return shoot === null ? drafts : [shoot, ...drafts];
+        return [...this.shoots(), ...drafts];
     }
 
-    private shoot(): Draft | null {
-        const { index, today } = this.context;
-        const batch = ShootBatch.next(this.plan().posts, today, index.publishingSettings.shootBatch);
-        const first = batch[0];
-        if (first === undefined) {
-            return null;
-        }
-        return {
-            id: TaskItemId.shoot(first.key),
-            title: batch.length === 1 ? this.text(TaskText.TitleShootOne) : this.text(TaskText.TitleShoot, { n: batch.length }),
-            due: first.day,
-            tags: [this.text(TaskText.TagShoot)],
-            lines: [
-                ...ShootBatch.bySong(batch, (id) => index.findSeries(id)?.name() ?? null).map((group) => {
-                    const song = group.songId === null ? null : index.findSong(group.songId);
-                    return this.text(TaskText.BlockShootSong, { n: group.count, video: song?.title() ?? group.title ?? '' });
-                }),
-                this.text(TaskText.BlockShootFirst, { day: this.day(first.day) }),
-            ],
-        };
+    private shoots(): Draft[] {
+        const { index, today, language } = this.context;
+        return ShootBatch.next(this.plan().posts, today, (seriesId) => index.shootSize(seriesId)).flatMap((batch): Draft[] => {
+            const first = batch[0];
+            if (first === undefined) {
+                return [];
+            }
+            const series = first.seriesId === null ? null : index.findSeries(first.seriesId);
+            return [
+                {
+                    id: TaskItemId.shoot(first.key),
+                    title: shootTitle(this.titles, language, batch.length, series?.name() ?? null),
+                    due: first.day,
+                    tags: [this.text(TaskText.TagShoot)],
+                    lines: [
+                        ...ShootBatch.bySong(batch, (id) => index.findSeries(id)?.name() ?? null).map((group) => {
+                            const song = group.songId === null ? null : index.findSong(group.songId);
+                            return this.text(TaskText.BlockShootSong, { n: group.count, video: song?.title() ?? group.title ?? '' });
+                        }),
+                        this.text(TaskText.BlockShootFirst, { day: this.day(first.day) }),
+                    ],
+                },
+            ];
+        });
     }
 
     private clipLine(planned: PlannedPost): string {

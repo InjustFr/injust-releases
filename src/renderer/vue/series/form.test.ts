@@ -11,6 +11,7 @@ describe('the series form', () => {
             premise: null,
             rules: 'One hour.',
             kind: 'blooper',
+            videosPerShoot: 1,
             everyDays: 7,
             firstOn: '2027-07-02',
             state: 'pilot',

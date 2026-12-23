@@ -274,6 +274,15 @@ describe('restore at the next start (B5)', () => {
         expect(custom.every((row) => row.position >= 38)).toBe(true);
     });
 
+    it('B7 restores a v15 export, giving each series its videos per shoot and each shoot its series', async () => {
+        mkdirSync(userData, { recursive: true });
+        pointTo(join(EXPORT_FIXTURES, 'v15.json'));
+        const restored = boot();
+        const { series } = await restored.data('show-series', {});
+        expect(Object.fromEntries(series.map((entry) => [entry.name, entry.videosPerShoot]))).toMatchObject({ Performance: 12, Gear: 1 });
+        expect((await restored.data('show-footage', {})).batchShoots.map((shoot) => shoot.series?.name ?? null)).toContain('Performance');
+    });
+
     it('B7 round-trips an export with promotion marks, posts and publishing settings', async () => {
         mkdirSync(userData, { recursive: true });
         pointTo(join(EXPORT_FIXTURES, 'v3.json'));
@@ -355,7 +364,7 @@ describe('restore at the next start (B5)', () => {
     it('B7 round-trips a created series with its earlier cadence, the rhythm feeding it and a post in it', async () => {
         const first = boot();
         const today = Day.of((await first.data('show-series', {})).today);
-        const fields = { name: 'Gear', premise: 'One pedal.', rules: null, kind: null };
+        const fields = { name: 'Gear', premise: 'One pedal.', rules: null, kind: null, videosPerShoot: 4 };
         const created = await first.data('create-series', { ...fields, everyDays: 7, firstOn: today.plus(1).toString(), state: 'pilot' });
         const gear = created.series.find((series) => series.name === 'Gear')?.id ?? '';
         await first.data('edit-series', { seriesId: gear, ...fields, everyDays: 3, firstOn: today.plus(10).toString() });

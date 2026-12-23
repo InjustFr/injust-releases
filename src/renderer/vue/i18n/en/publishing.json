@@ -203,11 +203,13 @@
     "video": "Video",
     "shoot": {
         "title": "Next shoot",
+        "noSeries": "Outside series",
         "lede": "The next video to shoot. | The next {n} videos to shoot.",
         "first": "The first one goes out {day}.",
         "mark": "Mark as shot…",
         "count": "{n} × {video}",
         "dialogTitle": "Mark the shoot",
+        "dialogTitleSeries": "Mark the shoot: {series}",
         "day": "Shot on",
         "dialogLede": "Tick the videos you shot. The list starts on the day you shot, with the videos posted since.",
         "none": "No video left to shoot from that day.",

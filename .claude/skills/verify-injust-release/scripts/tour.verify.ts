@@ -175,7 +175,7 @@ test('tour 2: seeded catalogue, What’s next, releases, songs, publishing, seri
         await dialog(page, /^Swap /, async () => { await post.getByRole('button', { name: 'More actions' }).click(); await page.getByRole('menuitem', { name: 'Swap with another video…' }).click(); }, 'dialog-swap-post');
         await dialog(page, 'Add a post', () => page.getByRole('button', { name: 'Add a post' }).click(), 'dialog-add-post');
         await dialog(page, 'Promote a song', () => page.getByRole('button', { name: 'Promote a song…' }).click(), 'dialog-promote-song');
-        await dialog(page, 'Mark the shoot', () => page.getByRole('button', { name: 'Mark as shot…' }).click(), 'dialog-mark-shoot');
+        await dialog(page, 'Mark the shoot', () => page.getByRole('button', { name: 'Mark as shot…' }).first().click(), 'dialog-mark-shoot');
         const rotation = page.getByRole('region', { name: 'In rotation' });
         await menu(page, rotation.getByRole('button', { name: 'More actions' }).first(), ['Stop promoting on…'], 'rotation-menu');
         await dialog(page, /^Stop promoting /, async () => { await rotation.getByRole('button', { name: 'More actions' }).first().click(); await page.getByRole('menuitem', { name: 'Stop promoting on…' }).click(); }, 'dialog-stop-promoting');
@@ -275,7 +275,7 @@ test('tour 4: footage library', async () => {
         const page = await mainWindow(app);
         await answerDialogs(app, [world.folder]);
         const performance = (await call(page, 'show-series', {})).series.find((entry) => entry.feedsRhythm);
-        await call(page, 'edit-series', { seriesId: performance?.id ?? '', name: performance?.name ?? '', premise: null, rules: null, kind: null });
+        await call(page, 'edit-series', { seriesId: performance?.id ?? '', name: performance?.name ?? '', premise: null, rules: null, kind: null, videosPerShoot: 20 });
 
         await visit(page, '#/publishing?tab=footage', 'Publishing', 'footage-empty-shoots');
         await see(page, 'footage empty', page.getByText('No video linked yet.', { exact: false }), page.getByRole('button', { name: 'Import clips…' }).first());

@@ -11,10 +11,9 @@ import type { CatalogIndex } from '../Catalog/CatalogIndex';
 import { LinkReader } from '../Library/LinkReader';
 import { ClipSources } from '../../Domain/Publishing/ClipSources';
 
-export interface ClipImportTarget {
-    readonly type: 'step' | 'song' | 'shoot' | 'day';
-    readonly id: string;
-}
+export type ClipImportTarget =
+    | { readonly type: 'step' | 'song' | 'shoot'; readonly id: string }
+    | { readonly type: 'day'; readonly id: string; readonly seriesId: Id<'Series'> | null };
 
 export interface ResolvedClipTarget {
     readonly link: LinkTarget;
@@ -27,11 +26,12 @@ export const ClipImportTargets = {
     resolve(index: CatalogIndex, target: ClipImportTarget, today: Day, now: Instant): ResolvedClipTarget {
         if (target.type === 'day') {
             const day = Day.of(target.id);
-            const shoot = index.shoots().find((candidate) => candidate.day().equals(day));
+            const seriesId = target.seriesId === null ? null : index.oneSeries(target.seriesId).id();
+            const shoot = index.shoots().find((candidate) => candidate.day().equals(day) && candidate.seriesId() === seriesId);
             if (shoot !== undefined) {
                 return ClipImportTargets.resolve(index, { type: 'shoot', id: shoot.id() }, today, now);
             }
-            const created = Shoot.on(newId<'Shoot'>(), day, today, now);
+            const created = Shoot.on(newId<'Shoot'>(), day, seriesId, today, now);
             return { link: { type: LinkTargetType.Shoot, id: created.id() }, label: day.toString(), songs: [], created };
         }
         if (target.type === 'song') {
