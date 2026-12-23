@@ -14,6 +14,8 @@ defineProps<{ label: string }>();
 .stat-frame {
     min-width: 0;
     max-width: 100%;
+    margin: calc(-1 * (var(--focus-width) + var(--focus-offset)));
+    padding: calc(var(--focus-width) + var(--focus-offset));
     overflow-x: auto;
 }
 

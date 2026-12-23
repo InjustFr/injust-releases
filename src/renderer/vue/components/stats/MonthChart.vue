@@ -29,7 +29,10 @@ function point(month: StatMonthView): string {
     if (month.median !== null) {
         return t('stats.progression.monthPoint', { ...params, views: text.cell(month.median) });
     }
-    return month.videos === 0 ? t('stats.progression.monthEmpty', params) : t('stats.progression.monthThin', params);
+    if (month.videos === 0) {
+        return t('stats.progression.monthEmpty', params);
+    }
+    return t('stats.progression.monthThin', { ...params, list: format.value.list(month.views.map((views) => text.cell(views))) });
 }
 
 const caption = computed(() =>
@@ -57,7 +60,6 @@ const readout = computed(() => {
             @pointerleave="pick(null)"
         >
             <svg class="month-chart__svg" aria-hidden="true">
-                <line class="month-chart__base" x1="0" x2="100%" :y1="at(BASE)" :y2="at(BASE)" />
                 <g v-for="(month, index) in months" :key="month.month" @pointerenter="pick(index)">
                     <rect
                         :class="['month-chart__hit', { 'month-chart__hit--active': index === active }]"
@@ -82,6 +84,7 @@ const readout = computed(() => {
                     />
                     <text class="month-chart__count" :x="at((index + 0.5) * slot)" y="97%">{{ month.videos }}</text>
                 </g>
+                <line class="month-chart__base" x1="0" x2="100%" :y1="at(BASE)" :y2="at(BASE)" />
             </svg>
         </div>
         <p class="month-chart__axis tnum" aria-hidden="true">
@@ -149,7 +152,7 @@ const readout = computed(() => {
     fill: transparent;
 }
 
-.month-chart__hit--active {
+.month-chart__plot:is(:hover, :focus) .month-chart__hit--active {
     fill: var(--color-hover);
 }
 

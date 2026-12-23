@@ -249,7 +249,7 @@
         "monthsCaption": "{source}, au {day}",
         "monthsLabel": "{source}, vues médianes par mois. Les flèches lisent chaque mois.",
         "monthPoint": "{month} : médiane de {views} vues, {videos}.",
-        "monthThin": "{month} : {videos}, trop peu pour une médiane.",
+        "monthThin": "{month} : {videos}, trop peu pour une médiane ({list} vues).",
         "monthEmpty": "{month} : aucune vidéo.",
         "upTo": "Jusqu’à {n}"
     },

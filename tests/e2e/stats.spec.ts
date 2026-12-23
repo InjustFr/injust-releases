@@ -135,6 +135,11 @@ test('Louis imports his stats files, matches what is left once, and reads the re
         await expect(bodyRows).toHaveCount(20);
         await videos.getByRole('button', { name: 'Show more' }).click();
         expect(await bodyRows.count()).toBeGreaterThan(20);
+        const more = videos.getByRole('button', { name: 'Show more' });
+        while ((await more.count()) > 0) {
+            await more.press('Enter');
+        }
+        await expect(videos.getByText(/\d+ of \d+ shown/)).toBeFocused();
         await videos.getByRole('combobox', { name: 'Platform' }).click();
         await page.getByRole('option', { name: 'TikTok' }).click();
         await expect(bodyRows).toHaveCount(20);

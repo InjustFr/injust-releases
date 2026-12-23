@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { DayString, StatProgressionView } from '../../../../contract/views';
 import { useChartCursor } from '../../composables/useChartCursor';
@@ -23,6 +23,9 @@ const max = computed(() => summary.value.max ?? 0);
 const path = computed(() => dailyPath(points.value, max.value));
 const span = computed(() => Math.max(1, points.value.length - 1));
 const { active, pick, onKeydown } = useChartCursor(computed(() => points.value.length));
+watch(range, () => {
+    pick(null);
+});
 
 const releases = computed(() => {
     const index = new Map(points.value.map((point, at) => [point.day, at]));

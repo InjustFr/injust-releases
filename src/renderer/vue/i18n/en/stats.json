@@ -249,7 +249,7 @@
         "monthsCaption": "{source}, as of {day}",
         "monthsLabel": "{source}, median views by month. Arrow keys read each month.",
         "monthPoint": "{month}: median {views} views, {videos}.",
-        "monthThin": "{month}: {videos}, too few for a median.",
+        "monthThin": "{month}: {videos}, too few for a median ({list} views).",
         "monthEmpty": "{month}: no video.",
         "upTo": "Up to {n}"
     },

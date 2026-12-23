@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ArrowDown, ArrowUp } from '@lucide/vue';
 import type { DayString, StatSource, StatVideoView } from '../../../../contract/views';
@@ -36,6 +36,7 @@ const series = ref<string | null>(null);
 const song = ref<string | null>(null);
 const sort = ref<VideoSort>({ column: 'day', descending: true });
 const shown = ref(VIDEOS_PAGE);
+const countLine = ref<HTMLElement | null>(null);
 
 watch([source, series, song], () => {
     shown.value = VIDEOS_PAGE;
@@ -72,6 +73,14 @@ const columns = computed<VideoColumn[]>(() => [
 ]);
 const sorted = computed(() => sortVideos(filtered.value, sort.value));
 const rows = computed(() => sorted.value.slice(0, shown.value));
+
+async function showMore(): Promise<void> {
+    shown.value += VIDEOS_PAGE;
+    if (shown.value >= filtered.value.length) {
+        await nextTick();
+        countLine.value?.focus();
+    }
+}
 
 const textClass = (column: VideoColumn): string | undefined => (TEXT_COLUMNS.includes(column) ? 'stat-text' : undefined);
 
@@ -131,12 +140,10 @@ const ariaSort = (column: VideoColumn): 'ascending' | 'descending' | 'none' => {
             </tbody>
         </StatTableFrame>
         <div class="videos__foot">
-            <p class="videos__count tnum" aria-live="polite">
+            <p ref="countLine" class="videos__count tnum" tabindex="-1" aria-live="polite">
                 {{ t('stats.videosTable.shown', { n: format.number(rows.length), total: format.number(filtered.length) }) }}
             </p>
-            <BaseButton v-if="rows.length < filtered.length" size="compact" @click="shown += VIDEOS_PAGE">{{
-                t('stats.videosTable.more')
-            }}</BaseButton>
+            <BaseButton v-if="rows.length < filtered.length" size="compact" @click="showMore">{{ t('stats.videosTable.more') }}</BaseButton>
         </div>
     </div>
 </template>
@@ -166,6 +173,15 @@ const ariaSort = (column: VideoColumn): 'ascending' | 'descending' | 'none' => {
     background: none;
     color: inherit;
     font: inherit;
+}
+
+.videos__sort:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+}
+
+.videos__sort:active {
+    background: var(--color-selected);
 }
 
 .videos__arrow {
