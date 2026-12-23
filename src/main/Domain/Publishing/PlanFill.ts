@@ -98,7 +98,7 @@ export const PlanFill = {
             const episodes = rows.all().filter((post) => seriesOfEpisode(post) === series.id());
             const settled = episodes.filter((post) => !upcoming(post));
             const settledKeys = new Set(settled.map((post) => post.key().toString()));
-            const settledDays = new Set(settled.filter((post) => post.seriesId() === series.id()).map((post) => post.day().epochDays()));
+            const settledDays = new Set(settled.map((post) => post.day().epochDays()));
             let missing =
                 series.state() === SeriesState.Pilot
                     ? PILOT_EPISODES -

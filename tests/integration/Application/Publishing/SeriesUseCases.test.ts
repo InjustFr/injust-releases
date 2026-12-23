@@ -283,12 +283,25 @@ describe('Series use cases (Y1–Y12)', () => {
         expect(named(await app.data('show-series', {}), HOUR.name).firstOn).toBe('2027-07-06');
     });
 
-    it('Y5 a replaced video moved onto a slot day of the series it left does not take that episode', async () => {
+    it('Y5 a replaced video moved onto a slot day of the series it left takes that slot', async () => {
         const key = episodeKey('2027-07-06');
         await app.data('replace-post-series', { key, seriesId: PERFORMANCE_SERIES_ID });
         await app.data('move-post', { key, day: '2027-07-13' });
         const keys = (await app.data('show-series-episodes', { seriesId: hour })).upcoming.map((episode) => episode.key);
-        expect(keys).toEqual(['2027-07-13', '2027-07-20', '2027-07-27'].map(episodeKey));
+        expect(keys).toEqual(['2027-07-20', '2027-07-27', '2027-08-03'].map(episodeKey));
+    });
+
+    it('Y5 replacing an episode moved to another day leaves no new episode of its series on that day', async () => {
+        const key = episodeKey('2027-07-06');
+        await app.data('move-post', { key, day: '2027-07-08' });
+        const days = async (): Promise<string[]> =>
+            (await app.data('show-series-episodes', { seriesId: hour })).upcoming.map((episode) => episode.day);
+        const before = await days();
+        const view = await app.data('replace-post-series', { key, seriesId: PERFORMANCE_SERIES_ID });
+        expect(view.posts.filter((candidate) => candidate.day === '2027-07-08').map((candidate) => candidate.key)).toEqual([key]);
+        expect(await days()).toEqual(['2027-07-15', '2027-07-22', '2027-07-29']);
+        await app.data('edit-post', { key, songId: null, kind: null, title: null, notes: null, seriesId: hour });
+        expect(await days()).toEqual(before);
     });
 
     it('V14 a series change in edit-post reshoots an open posting step video, never a done one', async () => {
