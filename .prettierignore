@@ -11,3 +11,4 @@ graft/
 .claude/settings.local.json
 .claude/
 .verify/
+.impeccable/
