@@ -62,7 +62,6 @@
     "toMatch": {
         "title": "To match",
         "lede": "{n} row not matched yet. Match a row once; the next imports remember it. | {n} rows not matched yet. Match a row once; the next imports remember it.",
-        "none": "Every row is matched.",
         "more": "The {n} newest are listed.",
         "row": "{source}, {day}: {label}"
     },
@@ -82,18 +81,34 @@
         "mark": "Mark as published"
     },
     "byKind": {
-        "title": "By kind of video",
-        "help": "Medians of the latest figures. A median needs 3 videos."
+        "title": "By kind of video"
     },
     "col": {
         "kind": "Kind",
-        "posts": "Posts",
         "views": "Views",
         "shares": "Shares",
         "saves": "Saves",
         "song": "Song",
         "streams": "Streams",
-        "listeners": "Listeners"
+        "listeners": "Listeners",
+        "figure": "Figure",
+        "recent": "Last 28 days",
+        "previous": "28 days before",
+        "change": "Change",
+        "videos": "Videos",
+        "medianViews": "Median views",
+        "best": "Best video",
+        "engagement": "Engagement",
+        "sharesPer100": "Shares per 100 views",
+        "series": "Series",
+        "platform": "Platform",
+        "day": "Day",
+        "reach": "Reach",
+        "likes": "Likes",
+        "comments": "Comments",
+        "follows": "Follows",
+        "watch_hours": "Watch hours",
+        "subscribers": "Subscribers"
     },
     "unknown": "Unknown",
     "spotifySongs": {
@@ -219,5 +234,66 @@
     "foldedTerms": {
         "ignored": "{n} ignored | {n} ignored",
         "photos": "{n} photo or carousel | {n} photos and carousels"
-    }
+    },
+    "overview": {
+        "title": "Overview",
+        "label": "Overview, {source}",
+        "caption": "{source}, the 28 days to {day}",
+        "videos": "Videos posted",
+        "days": "{n} of 28 days in the files",
+        "recent": "Videos posted in the last 28 days against the 28 days before. Recent videos have had less time to collect views."
+    },
+    "progression": {
+        "title": "Progression",
+        "monthsHelp": "Median views per video by month posted. Under each month, its videos; under 3, each video is a dot, with no median.",
+        "monthsCaption": "{source}, as of {day}",
+        "monthsLabel": "{source}, median views by month. Arrow keys read each month.",
+        "monthPoint": "{month}: median {views} views, {videos}.",
+        "monthThin": "{month}: {videos}, too few for a median.",
+        "monthEmpty": "{month}: no video.",
+        "upTo": "Up to {n}"
+    },
+    "daily": {
+        "caption": "Spotify per day, as of {day}",
+        "figure": "Figure",
+        "rangeLabel": "Range",
+        "range": {
+            "28": "28 days",
+            "90": "90 days",
+            "365": "12 months",
+            "all": "All"
+        },
+        "metric": {
+            "streams": "Streams",
+            "monthlyListeners": "Monthly listeners",
+            "followers": "Followers"
+        },
+        "chartLabel": "{figure} per day. Arrow keys read each day.",
+        "point": "{day}: {value}.",
+        "gap": "{day}: not in the files.",
+        "released": "{title} released.",
+        "releaseDays": "Dashed lines are release days: {list}.",
+        "release": "{title} ({day})",
+        "summary": "{figure} per day from {from} to {to}: lowest {min}, highest {max}. Days not in the files: {gaps}."
+    },
+    "bySeries": {
+        "title": "By series",
+        "none": "No series",
+        "help": "A median needs 3 videos. Best is the most viewed video."
+    },
+    "bySong": {
+        "title": "By song"
+    },
+    "videosTable": {
+        "title": "Videos",
+        "allPlatforms": "All platforms",
+        "allSeries": "All series",
+        "allSongs": "All songs",
+        "noSong": "No song",
+        "none": "No video matches these filters.",
+        "shown": "{n} of {total} shown",
+        "more": "Show more"
+    },
+    "tableLabel": "{title}, {source}",
+    "engagementHelp": "Engagement: Instagram, comments, shares and saves ÷ views (the export has no likes); TikTok, likes, comments and shares ÷ views; YouTube Shorts, the average share of the video watched, watch hours ÷ (views × duration). A rate counts only the videos where every figure it needs is known; “—” is unknown."
 }

@@ -26,7 +26,7 @@ async function close(current: StatsWorld): Promise<void> {
 }
 
 test('Louis imports his stats files, matches what is left once, and reads the results per release, song and kind', async () => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const current = await world();
     const { app, page, files, ids } = current;
     try {
@@ -44,7 +44,7 @@ test('Louis imports his stats files, matches what is left once, and reads the re
         await expect(dialog.getByText('Choose CSV when you download from TikTok.')).toBeVisible();
         await expect(dialog.getByText('43 rows: 43 new, 2 to match, 1 photo or carousel.')).toBeVisible();
         await dialog.getByRole('button', { name: 'Import 4 files' }).click();
-        await expect(toast(page, 'Imported 4 files: 200 rows, 3 to match.')).toBeVisible();
+        await expect(toast(page, 'Imported 4 files: 197 rows, 3 to match.')).toBeVisible();
         await expect(dialog).toBeHidden();
         await expect(page.getByRole('heading', { name: 'To match' })).toBeFocused();
 
@@ -98,8 +98,58 @@ test('Louis imports his stats files, matches what is left once, and reads the re
         await marks.first().click();
         await expect(marks).toHaveCount(marked - 1);
 
-        await expect(page.getByRole('heading', { name: 'By kind of video' })).toBeVisible();
-        await expect(page.getByRole('table').filter({ hasText: 'Instagram' }).first()).toBeVisible();
+        for (const name of ['Overview', 'Progression', 'By series', 'By song', 'Videos']) {
+            await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+        }
+        const overview = page.getByRole('region', { name: 'Overview, Spotify' });
+        await expect(overview).toContainText('the 28 days to Wed 20 Oct');
+        await expect(overview.getByRole('row').filter({ hasText: 'Streams' })).toContainText('25 of 28 days in the files');
+        await expect(page.getByRole('region', { name: 'By series, Instagram' })).toContainText('No series');
+        await expect(page.getByRole('region', { name: 'By song, TikTok' })).toBeVisible();
+
+        const months = page.getByRole('group', { name: 'Instagram, median views by month.', exact: false });
+        await months.focus();
+        const monthly = page.locator('figure').filter({ has: months }).locator('[aria-live]');
+        await expect(monthly).toContainText('Oct 2027');
+        await page.keyboard.press('Home');
+        await expect(monthly).not.toContainText('Oct 2027');
+
+        const daily = page.getByRole('group', { name: 'Streams per day.', exact: false });
+        const readout = page.locator('figure').filter({ has: daily }).locator('[aria-live]');
+        await daily.focus();
+        await expect(readout).toContainText('Wed 20 Oct: ');
+        await page.keyboard.press('ArrowLeft');
+        await expect(readout).toContainText('Tue 19 Oct: ');
+        for (let week = 0; week < 6; week += 1) {
+            await page.keyboard.press('PageUp');
+        }
+        await expect(readout).toContainText('Tue 7 Sep: not in the files.');
+        await page.getByRole('combobox', { name: 'Figure' }).click();
+        await page.getByRole('option', { name: 'Followers' }).click();
+        await expect(page.getByRole('group', { name: 'Followers per day.', exact: false })).toBeVisible();
+
+        const videos = page.getByRole('region', { name: 'Videos', exact: true }).first();
+        const table = videos.getByRole('table');
+        await expect(videos).toContainText('Instagram as of Sun 17 Oct');
+        const bodyRows = table.locator('tbody tr');
+        await expect(bodyRows).toHaveCount(20);
+        await videos.getByRole('button', { name: 'Show more' }).click();
+        expect(await bodyRows.count()).toBeGreaterThan(20);
+        await videos.getByRole('combobox', { name: 'Platform' }).click();
+        await page.getByRole('option', { name: 'TikTok' }).click();
+        await expect(bodyRows).toHaveCount(20);
+        await expect(table.getByRole('columnheader', { name: 'Likes' })).toBeVisible();
+        await expect(table.getByRole('columnheader', { name: 'Saves' })).toHaveCount(0);
+        await table.getByRole('button', { name: 'Views' }).click();
+        await expect(table.getByRole('columnheader', { name: 'Views' })).toHaveAttribute('aria-sort', 'descending');
+        const views = async (): Promise<number[]> =>
+            (await bodyRows.locator('td:nth-child(5)').allInnerTexts()).map((value) => Number(value.replaceAll(',', '')));
+        const descending = await views();
+        expect(descending).toEqual([...descending].sort((a, b) => b - a));
+        await table.getByRole('button', { name: 'Views' }).click();
+        const ascending = await views();
+        expect(ascending).toEqual([...ascending].sort((a, b) => a - b));
+        await expect(page.getByText('Engagement: Instagram, comments', { exact: false })).toBeVisible();
         const spotify = page.getByRole('region', { name: 'Spotify, songs' });
         await expect(spotify.getByRole('rowheader', { name: 'Life’s So Fucked Up' })).toBeVisible();
         await expect(spotify.getByRole('row').filter({ hasText: 'Life’s So Fucked Up' })).toContainText('3,412');

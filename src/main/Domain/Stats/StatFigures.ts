@@ -1,12 +1,13 @@
 import type { Day } from '../Shared/Day';
 import type { Id } from '../Shared/Id';
-import { Metrics } from './Metrics';
-import { STAT_MEDIAN_MIN_POSTS } from './StatLimits';
+import { Engagement, type Rate } from './Engagement';
+import { Metrics, type MetricKey } from './Metrics';
+import { STAT_MEDIAN_MIN_POSTS, STAT_MONTHS_SHOWN } from './StatLimits';
 import { StatGrain } from './StatGrain';
 import { StatMatch } from './StatMatch';
 import type { StatPeriod } from './StatPeriod';
 import { StatSnapshots, type StatSnapshot } from './StatSnapshot';
-import { StatSource } from './StatSource';
+import { STAT_SOURCES, StatSource } from './StatSource';
 
 export interface Figures {
     readonly metrics: Metrics;
@@ -27,12 +28,64 @@ export interface WindowFigures {
     readonly covered: boolean;
 }
 
-export interface KindFigures {
+export interface Median {
+    readonly median: number | null;
+    readonly videos: number;
+}
+
+export interface Summary {
+    readonly videos: number;
+    readonly views: Median;
+    readonly engagement: Rate;
+    readonly sharesPer100: Rate | null;
+}
+
+export interface GroupFigures<K> extends Summary {
+    readonly key: K;
     readonly source: StatSource;
-    readonly posts: number;
-    readonly medianViews: number | null;
-    readonly medianShares: number | null;
-    readonly medianSaves: number | null;
+    readonly asOf: Day;
+    readonly best: StatSnapshot | null;
+    readonly recent: Median;
+    readonly previous: Median;
+}
+
+export interface Overview {
+    readonly source: StatSource;
+    readonly asOf: Day;
+    readonly now: Summary;
+    readonly previous: Summary;
+}
+
+export interface MonthFigures {
+    readonly month: string;
+    readonly videos: number;
+    readonly median: number | null;
+    readonly views: readonly number[];
+}
+
+export interface SourceMonths {
+    readonly source: StatSource;
+    readonly asOf: Day;
+    readonly months: readonly MonthFigures[];
+}
+
+export interface AudienceDay {
+    readonly day: Day;
+    readonly streams: number | null;
+    readonly monthlyListeners: number | null;
+    readonly followers: number | null;
+}
+
+export interface Change {
+    readonly now: number | null;
+    readonly previous: number | null;
+}
+
+export interface AudienceOverview {
+    readonly asOf: Day;
+    readonly streams: Change & { readonly nowDays: number; readonly previousDays: number };
+    readonly monthlyListeners: Change;
+    readonly followers: Change;
 }
 
 export const WINDOW_DAYS = 28;
@@ -43,6 +96,32 @@ const isMatched = (row: StatSnapshot): boolean => MATCHED.includes(row.match);
 
 const latestDay = (rows: readonly StatSnapshot[]): Day | null =>
     rows.reduce<Day | null>((best, row) => (best === null || row.asOf.isAfter(best) ? row.asOf : best), null);
+
+const knownViews = (rows: readonly StatSnapshot[]): number[] =>
+    rows.map((row) => row.metrics.get('views')).filter((value): value is number => value !== null);
+
+const postedWithin = (rows: readonly StatSnapshot[], last: Day): StatSnapshot[] => {
+    const first = last.plus(1 - WINDOW_DAYS);
+    return rows.filter((row) => row.day !== null && !row.day.isBefore(first) && !row.day.isAfter(last));
+};
+
+const monthIndex = (day: Day): number => {
+    const [year = 0, month = 0] = day.toString().split('-').map(Number);
+    return year * 12 + month - 1;
+};
+
+const monthOf = (index: number): string => `${String(Math.floor(index / 12))}-${String((index % 12) + 1).padStart(2, '0')}`;
+
+const bestOf = (rows: readonly StatSnapshot[]): StatSnapshot | null =>
+    rows.reduce<StatSnapshot | null>((best, row) => {
+        const views = row.metrics.get('views');
+        if (views === null) {
+            return best;
+        }
+        const held = best?.metrics.get('views') ?? -1;
+        const later = row.day !== null && best?.day !== null && best?.day !== undefined && row.day.isAfter(best.day);
+        return views > held || (views === held && later) ? row : best;
+    }, null);
 
 export class StatFigures {
     private readonly rows: readonly StatSnapshot[];
@@ -65,6 +144,25 @@ export class StatFigures {
         return sorted.length % 2 === 1 ? upper : Math.floor(((sorted[middle - 1] ?? 0) + upper) / 2);
     }
 
+    static viewsMedian(rows: readonly StatSnapshot[]): Median {
+        const views = knownViews(rows);
+        return { median: StatFigures.median(views), videos: views.length };
+    }
+
+    static summary(source: StatSource, rows: readonly StatSnapshot[]): Summary {
+        return {
+            videos: rows.length,
+            views: StatFigures.viewsMedian(rows),
+            engagement: Engagement.of(rows),
+            sharesPer100: source === StatSource.Instagram ? Engagement.sharesPer100(rows) : null,
+        };
+    }
+
+    static songOf(row: StatSnapshot, songOfPost: (key: string) => Id<'Song'> | null | undefined): Id<'Song'> | null {
+        const current = row.postKey === null ? undefined : songOfPost(row.postKey);
+        return current === undefined ? row.songId : current;
+    }
+
     current(): readonly StatSnapshot[] {
         return this.rows;
     }
@@ -73,18 +171,20 @@ export class StatFigures {
         return this.rows.filter((row) => row.grain === StatGrain.Post && isMatched(row) && row.postKey !== null);
     }
 
+    videos(): StatSnapshot[] {
+        return this.rows.filter((row) => row.grain === StatGrain.Post && row.isVideo && (isMatched(row) || row.match === StatMatch.None));
+    }
+
+    matchedVideos(): StatSnapshot[] {
+        return this.videos().filter(isMatched);
+    }
+
     forPost(key: string): StatSnapshot[] {
         return this.postRows().filter((row) => row.postKey === key);
     }
 
     songRows(songId: Id<'Song'>, songOfPost: (key: string) => Id<'Song'> | null | undefined): StatSnapshot[] {
-        return this.rows.filter((row) => {
-            if (row.grain !== StatGrain.Post || !isMatched(row)) {
-                return false;
-            }
-            const current = row.postKey === null ? undefined : songOfPost(row.postKey);
-            return (current === undefined ? row.songId : current) === songId;
-        });
+        return this.rows.filter((row) => row.grain === StatGrain.Post && isMatched(row) && StatFigures.songOf(row, songOfPost) === songId);
     }
 
     bySource(rows: readonly StatSnapshot[]): Map<StatSource, StatSnapshot[]> {
@@ -131,11 +231,7 @@ export class StatFigures {
     }
 
     window(releaseOn: Day): WindowFigures | null {
-        const audience = new Map(
-            this.rows
-                .filter((row) => row.source === StatSource.Spotify && row.grain === StatGrain.ArtistDay && row.day !== null)
-                .map((row) => [row.day?.toString() ?? '', row]),
-        );
+        const audience = this.audienceByDay();
         if (audience.size === 0) {
             return null;
         }
@@ -156,30 +252,128 @@ export class StatFigures {
         };
     }
 
-    byKind<K extends string>(kindOf: (key: string) => K | null): Map<K, KindFigures[]> {
-        const grouped = new Map<K, Map<StatSource, StatSnapshot[]>>();
-        for (const row of this.postRows()) {
-            const kind = kindOf(row.postKey ?? '');
-            if (kind === null) {
-                continue;
-            }
-            const sources = grouped.get(kind) ?? new Map<StatSource, StatSnapshot[]>();
-            sources.set(row.source, [...(sources.get(row.source) ?? []), row]);
-            grouped.set(kind, sources);
+    audience(): { asOf: Day; days: AudienceDay[] } | null {
+        const rows = [...this.audienceByDay().values()];
+        const asOf = latestDay(rows);
+        if (asOf === null) {
+            return null;
         }
-        const known = (rows: readonly StatSnapshot[], key: 'views' | 'shares' | 'saves'): number[] =>
-            rows.map((row) => row.metrics.get(key)).filter((value): value is number => value !== null);
+        const days = rows
+            .flatMap((row) =>
+                row.day === null
+                    ? []
+                    : [
+                          {
+                              day: row.day,
+                              streams: row.metrics.get('streams'),
+                              monthlyListeners: row.metrics.get('monthly_listeners'),
+                              followers: row.metrics.get('followers'),
+                          },
+                      ],
+            )
+            .sort((a, b) => a.day.epochDays() - b.day.epochDays());
+        return { asOf, days };
+    }
+
+    audienceOverview(): AudienceOverview | null {
+        const byDay = this.audienceByDay();
+        const asOf = latestDay([...byDay.values()]);
+        if (asOf === null) {
+            return null;
+        }
+        const value = (day: Day, key: MetricKey): number | null => byDay.get(day.toString())?.metrics.get(key) ?? null;
+        const streams = (last: Day): { total: number | null; days: number } => {
+            const known = Array.from({ length: WINDOW_DAYS }, (_, offset) => value(last.plus(-offset), 'streams')).filter(
+                (entry): entry is number => entry !== null,
+            );
+            return {
+                total: known.length === WINDOW_DAYS ? known.reduce((total, entry) => total + entry, 0) : null,
+                days: known.length,
+            };
+        };
+        const latest = (key: MetricKey): Change => {
+            for (let offset = 0; offset < WINDOW_DAYS; offset += 1) {
+                const day = asOf.plus(-offset);
+                const now = value(day, key);
+                if (now !== null) {
+                    return { now, previous: value(day.plus(-WINDOW_DAYS), key) };
+                }
+            }
+            return { now: null, previous: null };
+        };
+        const now = streams(asOf);
+        const previous = streams(asOf.plus(-WINDOW_DAYS));
+        return {
+            asOf,
+            streams: { now: now.total, previous: previous.total, nowDays: now.days, previousDays: previous.days },
+            monthlyListeners: latest('monthly_listeners'),
+            followers: latest('followers'),
+        };
+    }
+
+    overview(): Overview[] {
+        return this.videosBySource().map(([source, rows, asOf]) => ({
+            source,
+            asOf,
+            now: StatFigures.summary(source, postedWithin(rows, asOf)),
+            previous: StatFigures.summary(source, postedWithin(rows, asOf.plus(-WINDOW_DAYS))),
+        }));
+    }
+
+    months(): SourceMonths[] {
+        return this.videosBySource().flatMap(([source, rows, asOf]) => {
+            const posted = rows.flatMap((row) => (row.day === null ? [] : [{ month: monthIndex(row.day), row }]));
+            const end = monthIndex(asOf);
+            const start = Math.max(end - STAT_MONTHS_SHOWN + 1, Math.min(...posted.map((entry) => entry.month)));
+            if (!Number.isFinite(start) || start > end) {
+                return [];
+            }
+            const months = Array.from({ length: end - start + 1 }, (_, offset) => {
+                const views = knownViews(posted.filter((entry) => entry.month === start + offset).map((entry) => entry.row));
+                const median = StatFigures.median(views);
+                return { month: monthOf(start + offset), videos: views.length, median, views: median === null ? views : [] };
+            });
+            return [{ source, asOf, months }];
+        });
+    }
+
+    groups<K>(keyOf: (row: StatSnapshot) => K | undefined): GroupFigures<K>[] {
+        return this.videosBySource().flatMap(([source, rows, asOf]) => {
+            const grouped = new Map<K, StatSnapshot[]>();
+            for (const row of rows.filter(isMatched)) {
+                const key = keyOf(row);
+                if (key !== undefined) {
+                    const list = grouped.get(key) ?? [];
+                    list.push(row);
+                    grouped.set(key, list);
+                }
+            }
+            return [...grouped].map(([key, list]) => ({
+                key,
+                source,
+                asOf,
+                ...StatFigures.summary(source, list),
+                best: bestOf(list),
+                recent: StatFigures.viewsMedian(postedWithin(list, asOf)),
+                previous: StatFigures.viewsMedian(postedWithin(list, asOf.plus(-WINDOW_DAYS))),
+            }));
+        });
+    }
+
+    private videosBySource(): [StatSource, StatSnapshot[], Day][] {
+        const grouped = this.bySource(this.videos());
+        return STAT_SOURCES.flatMap((source): [StatSource, StatSnapshot[], Day][] => {
+            const rows = grouped.get(source) ?? [];
+            const asOf = latestDay(rows);
+            return asOf === null ? [] : [[source, rows, asOf]];
+        });
+    }
+
+    private audienceByDay(): Map<string, StatSnapshot> {
         return new Map(
-            [...grouped].map(([kind, sources]) => [
-                kind,
-                [...sources].map(([source, rows]) => ({
-                    source,
-                    posts: rows.length,
-                    medianViews: StatFigures.median(known(rows, 'views')),
-                    medianShares: StatFigures.median(known(rows, 'shares')),
-                    medianSaves: source === StatSource.Instagram ? StatFigures.median(known(rows, 'saves')) : null,
-                })),
-            ]),
+            this.rows
+                .filter((row) => row.source === StatSource.Spotify && row.grain === StatGrain.ArtistDay && row.day !== null)
+                .map((row) => [row.day?.toString() ?? '', row]),
         );
     }
 }

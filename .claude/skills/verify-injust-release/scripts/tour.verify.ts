@@ -319,7 +319,7 @@ test('tour 5: stats import, matching and results', async () => {
         await page.getByRole('dialog', { name: 'Import stats files' }).getByRole('button', { name: /^Import \d+ files?$/ }).click();
         await expect.soft(page.getByRole('heading', { name: 'To match' })).toBeVisible();
         await shot(page, 'stats-imported');
-        await see(page, 'stats parts', page.getByRole('heading', { name: 'To match' }), page.getByRole('heading', { name: 'By kind of video' }), page.getByRole('heading', { name: 'Files' }));
+        await see(page, 'stats parts', page.getByRole('heading', { name: 'To match' }), page.getByRole('heading', { name: 'Overview' }), page.getByRole('heading', { name: 'By series' }), page.getByRole('heading', { name: 'Files' }));
         const row = page.locator('[data-stat-row]').first();
         await see(page, 'to-match buttons', row.getByRole('button', { name: 'Song…' }), row.getByRole('button', { name: 'Post…' }), row.getByRole('button', { name: 'Ignore' }));
         await dialog(page, 'Match to a song', () => row.getByRole('button', { name: 'Song…' }).click(), 'dialog-match-song');

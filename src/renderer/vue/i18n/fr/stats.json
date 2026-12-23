@@ -62,7 +62,6 @@
     "toMatch": {
         "title": "À rattacher",
         "lede": "{n} ligne pas encore rattachée. Rattache une ligne une fois ; les prochains imports s’en souviennent. | {n} lignes pas encore rattachées. Rattache une ligne une fois ; les prochains imports s’en souviennent.",
-        "none": "Toutes les lignes sont rattachées.",
         "more": "Les {n} plus récentes sont listées.",
         "row": "{source}, {day} : {label}"
     },
@@ -82,18 +81,34 @@
         "mark": "Marquer comme publiée"
     },
     "byKind": {
-        "title": "Par type de vidéo",
-        "help": "Médianes des derniers chiffres. Une médiane demande 3 vidéos."
+        "title": "Par type de vidéo"
     },
     "col": {
         "kind": "Type",
-        "posts": "Publications",
         "views": "Vues",
         "shares": "Partages",
         "saves": "Sauvegardes",
         "song": "Titre",
         "streams": "Écoutes",
-        "listeners": "Auditeurs"
+        "listeners": "Auditeurs",
+        "figure": "Chiffre",
+        "recent": "28 derniers jours",
+        "previous": "28 jours d’avant",
+        "change": "Écart",
+        "videos": "Vidéos",
+        "medianViews": "Vues médianes",
+        "best": "Meilleure vidéo",
+        "engagement": "Engagement",
+        "sharesPer100": "Partages pour 100 vues",
+        "series": "Série",
+        "platform": "Plateforme",
+        "day": "Jour",
+        "reach": "Comptes touchés",
+        "likes": "J’aime",
+        "comments": "Commentaires",
+        "follows": "Abonnements",
+        "watch_hours": "Heures de visionnage",
+        "subscribers": "Abonnés"
     },
     "unknown": "Inconnu",
     "spotifySongs": {
@@ -219,5 +234,66 @@
     "foldedTerms": {
         "ignored": "{n} ignorée | {n} ignorées",
         "photos": "{n} photo ou carrousel | {n} photos et carrousels"
-    }
+    },
+    "overview": {
+        "title": "Vue d’ensemble",
+        "label": "Vue d’ensemble, {source}",
+        "caption": "{source}, les 28 jours au {day}",
+        "videos": "Vidéos publiées",
+        "days": "{n} jours sur 28 dans les fichiers",
+        "recent": "Les vidéos publiées ces 28 derniers jours face aux 28 jours d’avant. Les vidéos récentes ont eu moins de temps pour faire des vues."
+    },
+    "progression": {
+        "title": "Progression",
+        "monthsHelp": "Vues médianes par vidéo selon le mois de publication. Sous chaque mois, ses vidéos ; en dessous de 3, chaque vidéo est un point, sans médiane.",
+        "monthsCaption": "{source}, au {day}",
+        "monthsLabel": "{source}, vues médianes par mois. Les flèches lisent chaque mois.",
+        "monthPoint": "{month} : médiane de {views} vues, {videos}.",
+        "monthThin": "{month} : {videos}, trop peu pour une médiane.",
+        "monthEmpty": "{month} : aucune vidéo.",
+        "upTo": "Jusqu’à {n}"
+    },
+    "daily": {
+        "caption": "Spotify par jour, au {day}",
+        "figure": "Chiffre",
+        "rangeLabel": "Période",
+        "range": {
+            "28": "28 jours",
+            "90": "90 jours",
+            "365": "12 mois",
+            "all": "Tout"
+        },
+        "metric": {
+            "streams": "Écoutes",
+            "monthlyListeners": "Auditeurs mensuels",
+            "followers": "Abonnés"
+        },
+        "chartLabel": "{figure} par jour. Les flèches lisent chaque jour.",
+        "point": "{day} : {value}.",
+        "gap": "{day} : absent des fichiers.",
+        "released": "Sortie de {title}.",
+        "releaseDays": "Les pointillés marquent les jours de sortie : {list}.",
+        "release": "{title} ({day})",
+        "summary": "{figure} par jour du {from} au {to} : au plus bas {min}, au plus haut {max}. Jours absents des fichiers : {gaps}."
+    },
+    "bySeries": {
+        "title": "Par série",
+        "none": "Sans série",
+        "help": "Une médiane demande 3 vidéos. La meilleure est la vidéo la plus vue."
+    },
+    "bySong": {
+        "title": "Par titre"
+    },
+    "videosTable": {
+        "title": "Vidéos",
+        "allPlatforms": "Toutes les plateformes",
+        "allSeries": "Toutes les séries",
+        "allSongs": "Tous les titres",
+        "noSong": "Sans titre",
+        "none": "Aucune vidéo ne correspond à ces filtres.",
+        "shown": "{n} affichées sur {total}",
+        "more": "Afficher plus"
+    },
+    "tableLabel": "{title}, {source}",
+    "engagementHelp": "Engagement : Instagram, commentaires, partages et sauvegardes ÷ vues (l’export n’a pas les j’aime) ; TikTok, j’aime, commentaires et partages ÷ vues ; YouTube Shorts, la part moyenne de la vidéo regardée, heures de visionnage ÷ (vues × durée). Un taux ne compte que les vidéos dont tous les chiffres nécessaires sont connus ; « — » veut dire inconnu."
 }

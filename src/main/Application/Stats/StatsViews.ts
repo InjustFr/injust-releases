@@ -1,5 +1,4 @@
-import type { KindFiguresView, PostView, SongRefView, StatImportView, StatRowView, StatsView } from '../../../contract/views';
-import { POST_KINDS, type PostKind } from '../../Domain/Publishing/PostKind';
+import type { PostView, SongRefView, StatImportView, StatRowView, StatsView } from '../../../contract/views';
 import type { Day } from '../../Domain/Shared/Day';
 import type { Id } from '../../Domain/Shared/Id';
 import { WorkStatus } from '../../Domain/Shared/WorkStatus';
@@ -16,6 +15,7 @@ import { STAT_SOURCES } from '../../Domain/Stats/StatSource';
 import { StatValues } from '../../Domain/Stats/StatValues';
 import type { CatalogIndex } from '../Catalog/CatalogIndex';
 import type { PublishingViews } from '../Publishing/PublishingViews';
+import { ProgressViews } from './ProgressViews';
 import { metricsView, periodView, type ResultsViews } from './ResultsViews';
 import { StatMatching } from './StatMatching';
 
@@ -58,7 +58,7 @@ export class StatsViews {
             ignoredCount: current.filter((row) => row.match === StatMatch.Ignored).length,
             notVideoCount: current.filter((row) => row.match === StatMatch.NotVideo).length,
             postedNotTicked: this.postedNotTicked(current),
-            byKind: this.byKind(figures),
+            ...new ProgressViews(this.index, this.today, this.results).page(),
             spotifySongs: this.spotifySongs(figures),
             coverage: STAT_SOURCES.map((source) => {
                 const days = current
@@ -140,16 +140,6 @@ export class StatsViews {
                 return [{ post: this.publishing.post(planned), source: row.source, day: (row.day ?? planned.day).toString() }];
             })
             .sort((a, b) => a.day.localeCompare(b.day) || STAT_SOURCES.indexOf(a.source) - STAT_SOURCES.indexOf(b.source));
-    }
-
-    private byKind(figures: StatFigures): KindFiguresView[] {
-        const kinds = figures.byKind<PostKind>((key) => this.results.planned(key)?.kind ?? null);
-        return POST_KINDS.flatMap((kind) => {
-            const platforms = kinds.get(kind);
-            return platforms === undefined
-                ? []
-                : [{ kind, platforms: [...platforms].sort((a, b) => STAT_SOURCES.indexOf(a.source) - STAT_SOURCES.indexOf(b.source)) }];
-        });
     }
 
     private spotifySongs(figures: StatFigures): StatsView['spotifySongs'] {

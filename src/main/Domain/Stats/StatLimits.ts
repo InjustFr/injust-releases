@@ -14,4 +14,5 @@ export const STAT_UNMATCHED_SHOWN = 200;
 export const STAT_SUGGESTIONS_MAX = 3;
 export const STAT_POST_WINDOW_DAYS = 3;
 export const STAT_MEDIAN_MIN_POSTS = 3;
+export const STAT_MONTHS_SHOWN = 12;
 export const SONG_RESULTS_POSTS_SHOWN = 10;

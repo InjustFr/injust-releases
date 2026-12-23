@@ -796,15 +796,80 @@ export interface ReleaseResultsView {
     platforms: PlatformFiguresView[];
 }
 
-export interface KindFiguresView {
-    kind: PostKind;
-    platforms: {
-        source: StatSource;
-        posts: number;
-        medianViews: number | null;
-        medianShares: number | null;
-        medianSaves: number | null;
-    }[];
+export interface StatRateView {
+    rate: number | null;
+    videos: number;
+}
+
+export interface StatMedianView {
+    median: number | null;
+    videos: number;
+}
+
+export interface StatSummaryView {
+    videos: number;
+    views: StatMedianView;
+    engagement: StatRateView;
+    sharesPer100: StatRateView | null;
+}
+
+export interface StatChangeView {
+    now: number | null;
+    previous: number | null;
+}
+
+export interface StatOverviewView {
+    social: { source: StatSource; asOf: DayString; now: StatSummaryView; previous: StatSummaryView }[];
+    spotify: {
+        asOf: DayString;
+        streams: StatChangeView & { nowDays: number; previousDays: number };
+        monthlyListeners: StatChangeView;
+        followers: StatChangeView;
+    } | null;
+}
+
+export interface StatMonthView {
+    month: string;
+    videos: number;
+    median: number | null;
+    views: number[];
+}
+
+export interface StatDayView {
+    day: DayString;
+    streams: number | null;
+    monthlyListeners: number | null;
+    followers: number | null;
+}
+
+export interface StatProgressionView {
+    months: { source: StatSource; asOf: DayString; months: StatMonthView[] }[];
+    spotify: { asOf: DayString; days: StatDayView[]; releases: { day: DayString; title: string }[] } | null;
+}
+
+export interface StatGroupRowView extends StatSummaryView {
+    id: string | null;
+    name: string | null;
+    best: { day: DayString | null; views: number; song: string | null } | null;
+    recent: StatMedianView;
+    previous: StatMedianView;
+}
+
+export interface StatGroupTableView {
+    source: StatSource;
+    asOf: DayString;
+    rows: StatGroupRowView[];
+}
+
+export interface StatVideoView {
+    id: string;
+    source: StatSource;
+    day: DayString | null;
+    song: SongRefView | null;
+    series: { id: string; name: string } | null;
+    engagement: number | null;
+    sharesPer100: number | null;
+    metrics: StatMetricsView;
 }
 
 export interface StatsView {
@@ -815,7 +880,12 @@ export interface StatsView {
     ignoredCount: number;
     notVideoCount: number;
     postedNotTicked: { post: PostView; source: StatSource; day: DayString }[];
-    byKind: KindFiguresView[];
+    overview: StatOverviewView;
+    progression: StatProgressionView;
+    bySeries: StatGroupTableView[];
+    bySong: StatGroupTableView[];
+    videos: StatVideoView[];
+    byKind: StatGroupTableView[];
     spotifySongs: { song: SongRefView | null; label: string; periods: SpotifySongFiguresView[] }[];
     coverage: { source: StatSource; from: DayString | null; to: DayString | null }[];
 }

@@ -109,7 +109,7 @@ export interface DayFormat {
     list: (names: readonly string[]) => string;
     listParts: (names: readonly string[]) => ListPart[];
     number: (value: number, fractionDigits?: number) => string;
-    percent: (value: number) => string;
+    percent: (value: number, fractionDigits?: number) => string;
 }
 
 export interface ListPart {
@@ -173,8 +173,8 @@ export function createDayFormat(language: Language): DayFormat {
             new Intl.NumberFormat(textLocale, { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits })
                 .format(value)
                 .replace(NARROW_SPACE, NO_BREAK_SPACE),
-        percent: (value) =>
-            new Intl.NumberFormat(textLocale, { style: 'percent', maximumFractionDigits: 0 })
+        percent: (value, fractionDigits = 0) =>
+            new Intl.NumberFormat(textLocale, { style: 'percent', maximumFractionDigits: fractionDigits })
                 .format(value / 100)
                 .replace(NARROW_SPACE, NO_BREAK_SPACE),
     };
