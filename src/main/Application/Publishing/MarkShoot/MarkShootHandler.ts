@@ -28,9 +28,15 @@ export class MarkShootHandler {
         }
         const now = this.today.now();
         const today = this.today.date();
-        const shoot = Shoot.on(newId<'Shoot'>(), command.day, today, now);
         this.transaction.run(() => {
             const plan = new CatalogIndex(this.reader.snapshot()).publishing(today);
+            const seriesId = Shoot.seriesOf(
+                command.keys.map((key) => {
+                    const { planned, record } = PostRows.resolve(key, plan, this.posts);
+                    return planned === null ? (record?.seriesId() ?? null) : planned.seriesId;
+                }),
+            );
+            const shoot = Shoot.on(newId<'Shoot'>(), command.day, seriesId, today, now);
             this.shoots.add(shoot);
             for (const key of command.keys) {
                 const resolved = PostRows.resolve(key, plan, this.posts);

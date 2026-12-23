@@ -7,10 +7,15 @@ import { Instant } from '../../../Domain/Shared/Instant';
 import type { ShootRow } from './Rows';
 import type { SqliteDatabase } from './SqliteDatabase';
 
-const SHOOT_SELECT = 'SELECT id, day, created_at FROM shoots';
+const SHOOT_SELECT = 'SELECT id, day, series_id, created_at FROM shoots';
 
 const shootOf = (row: ShootRow): Shoot =>
-    Shoot.restore({ id: row.id as Id<'Shoot'>, day: Day.of(row.day), createdAt: Instant.of(row.created_at) });
+    Shoot.restore({
+        id: row.id as Id<'Shoot'>,
+        day: Day.of(row.day),
+        seriesId: row.series_id as Id<'Series'> | null,
+        createdAt: Instant.of(row.created_at),
+    });
 
 export class SqliteShootRepository implements ShootRepository {
     constructor(private readonly database: SqliteDatabase) {}
@@ -25,9 +30,10 @@ export class SqliteShootRepository implements ShootRepository {
 
     add(shoot: Shoot): void {
         const data = shoot.toState();
-        this.database.run('INSERT INTO shoots (id, day, created_at) VALUES (:id, :day, :createdAt)', {
+        this.database.run('INSERT INTO shoots (id, day, series_id, created_at) VALUES (:id, :day, :seriesId, :createdAt)', {
             id: data.id,
             day: data.day.toString(),
+            seriesId: data.seriesId,
             createdAt: data.createdAt.toString(),
         });
     }

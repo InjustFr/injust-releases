@@ -5,6 +5,7 @@ export interface PickTarget {
     key: string;
     kind: PostKind | null;
     song: { id: string; title: string } | null;
+    seriesId: string | null;
 }
 
 export interface PickGroups {
@@ -29,7 +30,8 @@ function listed(clip: ClipView, key: string): boolean {
 export function pickGroups(clips: readonly ClipView[], post: PickTarget): PickGroups {
     const groups: PickGroups = { ready: [], other: [], any: [], unsorted: [] };
     const songId = post.song?.id ?? null;
-    for (const clip of clips) {
+    const ofSeries = (clip: ClipView): number => Number(post.seriesId !== null && clip.seriesId === post.seriesId);
+    for (const clip of [...clips].sort((a, b) => ofSeries(b) - ofSeries(a))) {
         if (!listed(clip, post.key)) {
             continue;
         }
@@ -51,8 +53,8 @@ export function initialPicks(clips: readonly ClipView[], key: string): string[] 
     return clips.filter((clip) => pickedHere(clip, key)).map((clip) => clip.link.id);
 }
 
-export function pickTargetOf(post: Pick<PostView, 'key' | 'kind' | 'song'>): PickTarget {
-    return { key: post.key, kind: post.kind, song: post.song };
+export function pickTargetOf(post: Pick<PostView, 'key' | 'kind' | 'song'> & Partial<Pick<PostView, 'series'>>): PickTarget {
+    return { key: post.key, kind: post.kind, song: post.song, seriesId: post.series?.id ?? null };
 }
 
 const isOpen = (post: PostView): boolean => post.status === 'todo' || post.status === 'in_progress';

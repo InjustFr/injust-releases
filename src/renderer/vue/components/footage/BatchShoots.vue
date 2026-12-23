@@ -11,7 +11,10 @@ const { t } = useI18n();
 const format = useDayFormat();
 const clipImport = useClipImport();
 
-const titleOf = (shoot: BatchShootView): string => t('footage.target.shoot', { day: format.value.day(shoot.day, props.today) });
+const titleOf = (shoot: BatchShootView): string => {
+    const day = format.value.day(shoot.day, props.today);
+    return shoot.series === null ? t('footage.target.shoot', { day }) : t('footage.target.shootSeries', { day, series: shoot.series.name });
+};
 
 const songsOf = (shoot: BatchShootView): string =>
     format.value.list(shoot.songs.map((entry) => t('publishing.shoot.count', { n: entry.count, video: entry.song.title })));

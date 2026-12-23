@@ -11,15 +11,31 @@ export interface ShootGroup {
 }
 
 export const ShootBatch = {
-    next(posts: readonly PlannedPost[], today: Day, size: number): PlannedPost[] {
-        return posts
-            .filter((post) => WorkStatuses.isOpen(post.status) && !post.day.isBefore(today) && post.progress === VideoProgress.Unshot)
-            .slice(0, size);
+    next(posts: readonly PlannedPost[], today: Day, sizeOf: (seriesId: Id<'Series'> | null) => number): PlannedPost[][] {
+        const batches = new Map<Id<'Series'> | null, PlannedPost[]>();
+        for (const post of posts) {
+            if (!WorkStatuses.isOpen(post.status) || post.day.isBefore(today) || post.progress !== VideoProgress.Unshot) {
+                continue;
+            }
+            const batch = batches.get(post.seriesId);
+            if (batch === undefined) {
+                batches.set(post.seriesId, [post]);
+            } else if (batch.length < sizeOf(post.seriesId)) {
+                batch.push(post);
+            }
+        }
+        return [...batches.values()];
     },
 
-    from(posts: readonly PlannedPost[], day: Day, limit: number): PlannedPost[] {
+    from(posts: readonly PlannedPost[], day: Day, seriesId: Id<'Series'> | null, limit: number): PlannedPost[] {
         return posts
-            .filter((post) => post.status !== WorkStatus.Skipped && !post.day.isBefore(day) && post.progress === VideoProgress.Unshot)
+            .filter(
+                (post) =>
+                    post.seriesId === seriesId &&
+                    post.status !== WorkStatus.Skipped &&
+                    !post.day.isBefore(day) &&
+                    post.progress === VideoProgress.Unshot,
+            )
             .slice(0, limit);
     },
 

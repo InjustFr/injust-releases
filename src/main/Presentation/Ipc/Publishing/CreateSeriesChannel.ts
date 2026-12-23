@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import type { CreateSeriesHandler } from '../../../Application/Publishing/CreateSeries/CreateSeriesHandler';
+import { SHOOT_BATCH_MAX, SHOOT_BATCH_MIN } from '../../../Domain/Preferences/PublishingSettings';
 import { POST_KINDS } from '../../../Domain/Publishing/PostKind';
 import {
     SERIES_EVERY_MAX,
@@ -19,6 +20,7 @@ export const SERIES_FIELDS = {
     premise: v.nullable(text(SERIES_PREMISE_MAX)),
     rules: v.nullable(text(SERIES_RULES_MAX)),
     kind: v.nullable(choice(POST_KINDS)),
+    videosPerShoot: int(SHOOT_BATCH_MIN, SHOOT_BATCH_MAX),
 };
 
 export const seriesEvery = (): ReturnType<typeof int> => int(SERIES_EVERY_MIN, SERIES_EVERY_MAX);
@@ -39,6 +41,7 @@ export const createSeriesChannel = (handler: CreateSeriesHandler): Channel<'crea
                     premise: input.premise,
                     rules: input.rules,
                     kind: input.kind,
+                    videosPerShoot: input.videosPerShoot,
                 },
                 everyDays: input.everyDays,
                 firstOn: input.firstOn === undefined ? null : DayParameter.of(input.firstOn),

@@ -5,6 +5,7 @@ import type { PostKind } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import BaseModal from '../ui/BaseModal.vue';
+import BaseNumberField from '../ui/BaseNumberField.vue';
 import BaseSelect, { type SelectOption } from '../ui/BaseSelect.vue';
 import FormField from '../ui/FormField.vue';
 import NotesInput from '../ui/NotesInput.vue';
@@ -12,6 +13,7 @@ import TextInput from '../ui/TextInput.vue';
 import SeriesCadenceFields from './SeriesCadenceFields.vue';
 import { SERIES_NAME_MAX, SERIES_PREMISE_MAX, SERIES_RULES_MAX } from '../../forms/limits';
 import { kindGroups, kindNameKey } from '../../publishing/kinds';
+import { SHOOT_BATCH_MAX, SHOOT_BATCH_MIN } from '../../publishing/settings';
 import { blankSeriesForm, createRequest, editRequest, seriesFormOf, showsCadence, type SeriesForm } from '../../series/form';
 import { PILOT_EPISODES } from '../../series/rules';
 import { useFieldErrors } from '../../composables/useFieldErrors';
@@ -20,11 +22,12 @@ import { useSeriesDialogs } from '../../composables/useSeriesDialogs';
 import { useToast } from '../../composables/useToast';
 import { useToday } from '../../composables/useToday';
 
-type Field = 'name' | 'premise' | 'rules' | 'everyDays' | 'firstOn';
+type Field = 'name' | 'premise' | 'rules' | 'videosPerShoot' | 'everyDays' | 'firstOn';
 
 const FIELD_OF: Record<string, Field> = {
     'series.name_taken': 'name',
     'series.name_empty': 'name',
+    'series.shoot_size_out_of_range': 'videosPerShoot',
     'series.day_out_of_range': 'firstOn',
     'series.cadence_out_of_range': 'everyDays',
 };
@@ -81,7 +84,7 @@ async function submit(): Promise<void> {
     }
     const current = editing.value;
     const created = current === null ? createRequest(form.value) : null;
-    if (cadenceMissing.value || (current === null && created === null)) {
+    if (form.value.videosPerShoot === null || cadenceMissing.value || (current === null && created === null)) {
         return;
     }
     saving.value = true;
@@ -139,6 +142,19 @@ async function submit(): Promise<void> {
                     :aria-describedby="describedBy"
                 />
             </FormField>
+            <FormField v-slot="{ id, describedBy, invalid }" :label="t('series.dialog.perShoot')" :error="fields.of('videosPerShoot')">
+                <BaseNumberField
+                    :id="id"
+                    v-model="form.videosPerShoot"
+                    field="videosPerShoot"
+                    :min="SHOOT_BATCH_MIN"
+                    :max="SHOOT_BATCH_MAX"
+                    :invalid="invalid"
+                    :described-by="describedBy"
+                    :decrement-label="t('series.dialog.fewerVideos')"
+                    :increment-label="t('series.dialog.moreVideos')"
+                />
+            </FormField>
             <p v-if="rhythm" class="series-dialog__rhythm">
                 {{ t('series.dialog.rhythm', { n: dialogs.state.rhythmEveryDays }, dialogs.state.rhythmEveryDays) }}
             </p>
@@ -157,9 +173,14 @@ async function submit(): Promise<void> {
         </form>
         <template #footer>
             <BaseButton @click="open = false">{{ t('common.cancel') }}</BaseButton>
-            <BaseButton variant="primary" type="submit" :form="formId" :loading="saving" :disabled="cadenceMissing">{{
-                editing === null ? t('series.dialog.create') : t('series.dialog.save')
-            }}</BaseButton>
+            <BaseButton
+                variant="primary"
+                type="submit"
+                :form="formId"
+                :loading="saving"
+                :disabled="cadenceMissing || form.videosPerShoot === null"
+                >{{ editing === null ? t('series.dialog.create') : t('series.dialog.save') }}</BaseButton
+            >
         </template>
     </BaseModal>
 </template>

@@ -1,4 +1,5 @@
 import type { SeriesEpisodesView, SeriesListView, SeriesRefView, SeriesView } from '../../../contract/views';
+import { LinkTargetType } from '../../Domain/Library/LinkTarget';
 import type { PlannedPost } from '../../Domain/Publishing/PlannedPost';
 import type { Series } from '../../Domain/Publishing/Series';
 import { PILOT_EPISODES } from '../../Domain/Publishing/SeriesConstants';
@@ -61,6 +62,7 @@ export class SeriesViews {
             premise: series.premise(),
             rules: series.rules(),
             kind: series.kind(),
+            videosPerShoot: series.videosPerShoot(),
             state: series.state(),
             feedsRhythm,
             everyDays: series.everyDays(),
@@ -72,8 +74,19 @@ export class SeriesViews {
             published: posts.filter((post) => post.status === WorkStatus.Done).length,
             readyAhead: ahead.filter((post) => post.progress !== VideoProgress.Unshot).length,
             pilot: feedsRhythm ? null : this.pilot(series),
-            deletable: !feedsRhythm && !this.index.posts().some((record) => record.isHistoryOf(series.id())),
+            deletable: !feedsRhythm && !this.index.posts().some((record) => record.isHistoryOf(series.id())) && !this.hasShoot(series),
         };
+    }
+
+    private hasShoot(series: Series): boolean {
+        return this.index
+            .shoots()
+            .some(
+                (shoot) =>
+                    shoot.seriesId() === series.id() &&
+                    (this.index.posts().some((post) => post.shootId() === shoot.id()) ||
+                        this.index.linksOf({ type: LinkTargetType.Shoot, id: shoot.id() }).length > 0),
+            );
     }
 
     static ref(series: Series): SeriesRefView {

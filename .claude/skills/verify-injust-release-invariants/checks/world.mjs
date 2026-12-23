@@ -240,12 +240,13 @@ export class Player {
                     premise: text,
                     rules: text,
                     kind: random.pick(KINDS),
+                    videosPerShoot: random.int(1, 4),
                     everyDays: random.int(1, 21),
                     firstOn: this.day(0, 20),
                     state: random.pick(['pilot', 'active', 'paused']),
                 },
             ],
-            () => ['edit-series', { seriesId: series, name: this.title('Series'), premise: text, rules: null, kind: random.pick(KINDS) }],
+            () => ['edit-series', { seriesId: series, name: this.title('Series'), premise: text, rules: null, kind: random.pick(KINDS), videosPerShoot: random.int(1, 4) }],
             () => [
                 'set-series-state',
                 {

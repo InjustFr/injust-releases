@@ -16,6 +16,8 @@ export const TaskText = {
     NameVideo: 'name.video',
     TitleShoot: 'title.shoot',
     TitleShootOne: 'title.shootOne',
+    TitleShootSeries: 'title.shootSeries',
+    TitleShootSeriesOne: 'title.shootSeriesOne',
     TitleCut: 'title.cut',
     BlockDue: 'block.due',
     BlockDueAlone: 'block.dueAlone',
@@ -48,4 +50,11 @@ export interface CatalogueTitles {
     day(language: Language, day: Day): string;
     list(language: Language, items: readonly string[]): string;
     text(language: Language, key: TaskText, params?: Readonly<Record<string, string | number>>): string;
+}
+
+export function shootTitle(titles: CatalogueTitles, language: Language, n: number, series: string | null): string {
+    if (series === null) {
+        return titles.text(language, n === 1 ? TaskText.TitleShootOne : TaskText.TitleShoot, { n });
+    }
+    return titles.text(language, n === 1 ? TaskText.TitleShootSeriesOne : TaskText.TitleShootSeries, { n, series });
 }

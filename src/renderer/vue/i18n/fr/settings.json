@@ -68,7 +68,7 @@
         "first": "Publier d’abord sur",
         "help": "Les vidéos sont prévues au jour, pas à l’heure, huit semaines à l’avance. Les vidéos de la semaine de sortie s’ajoutent au rythme habituel. Un changement reprévoit les publications que tu n’as pas touchées.",
         "saved": "Réglages de publication enregistrés.",
-        "shoot": "Vidéos par tournage",
+        "shoot": "Vidéos par tournage, hors série",
         "shootCount": "{n} vidéo | {n} vidéos"
     }
 }

@@ -13,13 +13,15 @@ const format = useDayFormat();
 const dialogs = usePublishingDialogs();
 
 const n = computed(() => props.shoot.keys.length);
+const name = computed(() => props.shoot.series?.name ?? t('publishing.shoot.noSeries'));
 const lines = computed(() =>
     props.shoot.videos.map((video) => t('publishing.shoot.count', { n: video.count, video: video.song?.title ?? video.title ?? '' })),
 );
 </script>
 
 <template>
-    <div class="next-shoot" data-next-shoot>
+    <div class="next-shoot" role="group" :aria-label="name" data-next-shoot>
+        <h3 class="next-shoot__series">{{ name }}</h3>
         <p class="next-shoot__lede">
             {{ t('publishing.shoot.lede', { n }, n) }} {{ t('publishing.shoot.first', { day: format.day(shoot.day, today) }) }}
         </p>
@@ -27,7 +29,7 @@ const lines = computed(() =>
             <li v-for="(line, index) in lines" :key="index">{{ line }}</li>
         </ul>
         <div>
-            <BaseButton size="compact" @click="dialogs.markShot()">{{ t('publishing.shoot.mark') }}</BaseButton>
+            <BaseButton size="compact" @click="dialogs.markShot(shoot)">{{ t('publishing.shoot.mark') }}</BaseButton>
         </div>
     </div>
 </template>
@@ -37,6 +39,11 @@ const lines = computed(() =>
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+}
+
+.next-shoot__series {
+    font: 600 var(--text-ui) / 1.4 var(--font-sleeve);
+    overflow-wrap: anywhere;
 }
 
 .next-shoot__lede {

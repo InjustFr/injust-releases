@@ -173,13 +173,15 @@
     },
     "shoot": {
         "day_out_of_range": "Pick a day from the last year, today at the latest.",
-        "empty": "Tick at least one video."
+        "empty": "Tick at least one video.",
+        "mixed_series": "One shoot holds the videos of one series only."
     },
     "series": {
         "name_taken": "Another series already has this name.",
         "name_empty": "Give the series a name.",
         "day_out_of_range": "Choose a first day from today to a year ahead.",
         "cadence_out_of_range": "Choose every 1 to 28 days.",
+        "shoot_size_out_of_range": "Choose 1 to 60 videos per shoot.",
         "feeds_rhythm": "Your rhythm feeds this series: it stays active. Choose another series for the rhythm first.",
         "has_episodes": "This series has episodes: end it instead.",
         "no_cadence": "Choose the next episode’s day first.",

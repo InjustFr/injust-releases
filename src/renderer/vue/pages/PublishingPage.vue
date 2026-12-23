@@ -222,9 +222,11 @@ onBeforeUnmount(() => {
                             <h2 id="publishing-rotation" class="publishing-page__heading">{{ t('publishing.rotation.title') }}</h2>
                             <RotationList :view="view" :inks="inks" />
                         </section>
-                        <section v-if="view.nextShoot !== null" aria-labelledby="publishing-next-shoot">
+                        <section v-if="view.nextShoots.length > 0" aria-labelledby="publishing-next-shoot">
                             <h2 id="publishing-next-shoot" class="publishing-page__heading">{{ t('publishing.shoot.title') }}</h2>
-                            <NextShoot :shoot="view.nextShoot" :today="today" />
+                            <div class="publishing-page__next-shoots">
+                                <NextShoot v-for="shoot in view.nextShoots" :key="shoot.series?.id ?? ''" :shoot="shoot" :today="today" />
+                            </div>
                         </section>
                         <section v-if="cutList.length > 0" aria-labelledby="publishing-to-cut">
                             <h2 id="publishing-to-cut" class="publishing-page__heading">{{ t('publishing.toCut.title') }}</h2>
@@ -282,6 +284,12 @@ onBeforeUnmount(() => {
 
 .publishing-page__side {
     gap: var(--space-7);
+}
+
+.publishing-page__next-shoots {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
 }
 
 .publishing-page__heading {

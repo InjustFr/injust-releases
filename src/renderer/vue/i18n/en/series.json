@@ -32,6 +32,7 @@
         "cutUnnumbered": "Next: {day}, cut."
     },
     "published": "{n} published. | {n} published.",
+    "perShoot": "{n} video per shoot. | {n} videos per shoot.",
     "ready": "{ready} ready of {of}.",
     "pilotOut": "The pilot is out: keep it or end it.",
     "ended": "{n} ended | {n} ended",
@@ -56,6 +57,9 @@
         "nameHelp": "Two to four words read best.",
         "premise": "Premise",
         "premiseHelp": "One line: what an episode is.",
+        "perShoot": "Videos per shoot",
+        "fewerVideos": "Fewer videos per shoot",
+        "moreVideos": "More videos per shoot",
         "rules": "Rules",
         "rulesHelp": "The constraint, the structure, the length.",
         "kind": "Kind of video",

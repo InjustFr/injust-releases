@@ -51,6 +51,7 @@ export interface SeriesRow {
     premise: string | null;
     rules: string | null;
     kind: string | null;
+    videos_per_shoot: number;
     state: string;
     every_days: number;
     first_on: string | null;
@@ -62,6 +63,7 @@ export interface SeriesRow {
 export interface ShootRow {
     id: string;
     day: string;
+    series_id: string | null;
     created_at: string;
 }
 

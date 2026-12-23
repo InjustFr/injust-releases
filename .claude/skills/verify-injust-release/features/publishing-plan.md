@@ -18,8 +18,8 @@ Publishing is a plan of short videos to post, day by day, eight weeks ahead, sto
 - `pub-rotation` the `In rotation` list: each song's phase (`Catalogue, since Mon 7 Jun. Next: today, Performance.`), `Joins <day> with its cover reveal.`, grouped joins (`4 songs of Untitled EP join on Fri 20 Aug.` with `Show`), `Stopped <day>`, `Back on <day> with <release>`.
 - `pub-promote` `Promote a song…` dialog `Promote a song` (state `Out since <month>`, `Idea`, `Stopped <day>`; `Promote`); row menu `Promote now`, `Promote again`.
 - `pub-stop` `Stop promoting on…` dialog `Stop promoting <song>` (day, `Stop promoting`) and `Keep it in rotation`; toasts `<song> is out of rotation.`, `<song> leaves the rotation on <day>.`, `<song> stays in rotation.`
-- `pub-next-shoot` `Next shoot`: `The next 20 videos to shoot.`, `9 × Darkest Memories`, `Mark as shot…`.
-- `pub-mark-shoot` the `Mark the shoot` dialog: `Shot on`, the videos to tick (`Posted`, `Missed`), `Select all`, `Mark N as shot`; toast `Marked N videos as shot.`
+- `pub-next-shoot` `Next shoot`: one group per series with a video to shoot (`Performance`, `Outside series`, …), listed by first day: `The next 20 videos to shoot.`, `9 × Darkest Memories`, `Mark as shot…`.
+- `pub-mark-shoot` the `Mark the shoot: <series>` dialog (`Mark the shoot` outside series): `Shot on`, the videos of that series to tick (`Posted`, `Missed`), `Select all`, `Mark N as shot`; toast `Marked N videos as shot.`
 - `pub-to-cut` `To cut`: `N videos shot, not cut yet.`, `Mark as cut`.
 - `pub-shoots` `Shoots`: the shoot steps of releases with their status.
 - `pub-checklist` `Every post`: the 9 checks (clean 9:16 file, post order, original audio, hook in two seconds, 7 to 30 seconds, caption, comments, pinned posts, release day times).
@@ -37,9 +37,9 @@ Publishing is a plan of short videos to post, day by day, eight weeks ahead, sto
 Preconditions: `seedDemo(sandbox)` then `launch(sandbox, { now: DEMO_NOW })` (clock 2027-07-01, 90 s timeout; seeding runs the app three times).
 
 - **Today.** `#/next`: lede `One video to post today.`; `getByRole('group', { name: 'Performance' }).first()` › checkbox `Performance`: toast `Marked Performance as published.`; `Undo` clears it.
-- **Plan.** `#/publishing`: headings `Posts`, `In rotation`, `Next shoot`, `Shoots`, `Every post`; buttons `Add a post`, `Promote a song…`, `Mark as shot…`.
+- **Plan.** `#/publishing`: headings `Posts`, `In rotation`, `Next shoot`, `Shoots`, `Every post`; buttons `Add a post`, `Promote a song…`, `Mark as shot…` (one per next shoot: scope with `getByRole('group', { name: 'Performance' })` inside the `Next shoot` region).
 - **Rows.** `[data-post-key="<key>"]` (rhythm keys are `r:<id>`, read from `show-publishing`) and its `[data-post-row]`; focus it and press `s` (skip), `p`, `Enter`, `m`.
-- **Dialogs.** row menu items above; dialogs `Edit post`, `/^Move /`, `/^Swap /`, `/^Replace /`, `Add a post`, `Promote a song`, `Mark the shoot`, `/^Stop promoting /`.
+- **Dialogs.** row menu items above; dialogs `Edit post`, `/^Move /`, `/^Swap /`, `/^Replace /`, `Add a post`, `Promote a song`, `/^Mark the shoot/`, `/^Stop promoting /`.
 - **Stored result.** `SELECT slot, day, kind, status, blank FROM posts`: the fill makes blank rows, an action on a post makes it non-blank; `call(page, 'show-publishing', {})` lists the posts.
 
 ## Gotchas

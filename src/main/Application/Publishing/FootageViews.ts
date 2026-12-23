@@ -171,6 +171,11 @@ export class FootageViews {
         return { count: clips.length, ready: clips.filter((clip) => this.reading(clip).state === ClipState.Ready).length };
     }
 
+    private seriesRefOf(seriesId: Id<'Series'> | null): BatchShootView['series'] {
+        const series = seriesId === null ? null : this.index.findSeries(seriesId);
+        return series === null ? null : { id: series.id(), name: series.name() };
+    }
+
     private songRefOf(songId: Id<'Song'> | null): SongRefView | null {
         const song = songId === null ? null : this.index.findSong(songId);
         return song === null ? null : songRef(song);
@@ -184,6 +189,7 @@ export class FootageViews {
             song: this.songRefOf(clip.songId),
             kind: clip.kind,
             source: clip.source,
+            seriesId: clip.shootId === null ? null : this.index.shoot(clip.shootId).seriesId(),
             origin: this.originOf(link),
             readyOn: clip.readyOn.toString(),
             state: reading.state,
@@ -296,6 +302,7 @@ export class FootageViews {
                 {
                     id: shoot.id(),
                     day: shoot.day().toString(),
+                    series: this.seriesRefOf(shoot.seriesId()),
                     videos: videos.length,
                     posted: videos.filter((post) => post.status() === WorkStatus.Done).length,
                     cut: videos.filter((post) => post.isOpen() && post.progress() === VideoProgress.Cut).length,

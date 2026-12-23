@@ -489,6 +489,7 @@ export interface SeriesView {
     premise: string | null;
     rules: string | null;
     kind: PostKind | null;
+    videosPerShoot: number;
     state: SeriesState;
     feedsRhythm: boolean;
     everyDays: number;
@@ -565,11 +566,12 @@ export interface PublishingView {
     songs: PromotedSongView[];
     stopped: PromotedSongView[];
     shoots: ShootView[];
-    nextShoot: NextShootView | null;
+    nextShoots: NextShootView[];
     releaseDays: { day: DayString; releases: ReleaseRefView[] }[];
 }
 
 export interface NextShootView {
+    series: SeriesRefView | null;
     keys: string[];
     day: DayString;
     videos: { song: SongRefView | null; title: string | null; count: number }[];
@@ -1027,6 +1029,7 @@ export interface ClipView {
     song: SongRefView | null;
     kind: PostKind | null;
     source: ClipSource;
+    seriesId: string | null;
     origin:
         | { release: ReleaseRefView; step: { id: string; title: string | null; templateKey: string | null } }
         | { song: SongRefView }
@@ -1056,6 +1059,7 @@ export interface FootageShootView {
 export interface BatchShootView {
     id: string;
     day: DayString;
+    series: SeriesRefView | null;
     videos: number;
     posted: number;
     cut: number;

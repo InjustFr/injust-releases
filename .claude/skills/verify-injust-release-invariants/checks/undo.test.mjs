@@ -108,6 +108,7 @@ const SERIES_ACTIONS = {
                 premise: 'changed',
                 rules: null,
                 kind: null,
+                videosPerShoot: player.random.int(1, 60),
                 everyDays: player.random.int(1, 14),
                 firstOn: player.day(1, 20),
             },

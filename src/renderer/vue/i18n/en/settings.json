@@ -68,7 +68,7 @@
         "first": "Post first on",
         "help": "Videos are planned by day, not by hour, eight weeks ahead. Release-week videos come on top of the usual rhythm. A change re-plans the posts you haven’t touched.",
         "saved": "Publishing settings saved.",
-        "shoot": "Videos per shoot",
+        "shoot": "Videos per shoot, outside series",
         "shootCount": "{n} video | {n} videos"
     }
 }

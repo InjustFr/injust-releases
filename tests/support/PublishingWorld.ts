@@ -195,6 +195,7 @@ export function buildWorld(options: WorldOptions = {}): World {
     (options.series ?? []).forEach((spec, index) => {
         const created = Instant.ofEpochMs(1_700_200_000_000 + index);
         series[spec.name] = Series.restore({
+            videosPerShoot: 1,
             id: fixedId(10, index) as Id<'Series'>,
             name: spec.name,
             premise: null,

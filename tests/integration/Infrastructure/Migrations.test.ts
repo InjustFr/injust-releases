@@ -15,6 +15,7 @@ import {
     RELEASE_SHEET_SCHEMA_VERSION,
     RHYTHM_HISTORY_SCHEMA_VERSION,
     SERIES_SCHEMA_VERSION,
+    SHOOT_SERIES_SCHEMA_VERSION,
     SHOOTS_SCHEMA_VERSION,
     VIDEO_STEPS_SCHEMA_VERSION,
 } from '../../../src/main/Infrastructure/Persistence/Sqlite/SchemaVersions';
@@ -139,6 +140,7 @@ describe('Migrator', () => {
             { version: 13, name: 'series', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 14, name: 'drop features songs', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 15, name: 'blank posts', applied_at: '2026-10-08T07:00:00.000Z' },
+            { version: 16, name: 'shoot series', applied_at: '2026-10-08T07:00:00.000Z' },
         ]);
         expect(database.get('SELECT language, appearance, backup_enabled FROM preferences WHERE id = 1')).toEqual({
             language: null,
@@ -342,8 +344,28 @@ const seriesDefaults = (table: string, row: Record<string, unknown>): Record<str
 const withoutFeaturesSongs = (row: Record<string, unknown>): Record<string, unknown> =>
     Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'features_songs'));
 
-const withDefaults = (table: string, rows: readonly Record<string, unknown>[] | undefined, version: number): Record<string, unknown>[] =>
-    (rows ?? []).map((row) => ({
+const shootSeriesDefaults = (
+    table: string,
+    row: Record<string, unknown>,
+    before: Record<string, Record<string, unknown>[]>,
+    version: number,
+): Record<string, unknown> => {
+    const preferences = before['preferences']?.[0];
+    if (table === 'series') {
+        const rhythm = preferences?.['rhythm_series_id'] ?? PERFORMANCE_SERIES_ID;
+        return { videos_per_shoot: row['id'] === rhythm ? (preferences?.['shoot_batch'] ?? 20) : 1 };
+    }
+    if (table !== 'shoots') {
+        return {};
+    }
+    const series = (before['posts'] ?? [])
+        .filter((post) => post['shoot_id'] === row['id'])
+        .map((post) => ({ ...(version < SERIES_SCHEMA_VERSION ? seriesDefaults('posts', post) : {}), ...post })['series_id']);
+    return { series_id: new Set(series).size === 1 ? series[0] : null };
+};
+
+const withDefaults = (table: string, before: Record<string, Record<string, unknown>[]>, version: number): Record<string, unknown>[] =>
+    (before[table] ?? []).map((row) => ({
         ...(version < DROP_FEATURES_SONGS_SCHEMA_VERSION ? withoutFeaturesSongs(row) : row),
         ...(version < SERIES_SCHEMA_VERSION ? seriesDefaults(table, row) : {}),
         ...(version < RELEASE_SHEET_SCHEMA_VERSION ? RELEASE_SHEET_DEFAULTS[table] : {}),
@@ -351,6 +373,7 @@ const withDefaults = (table: string, rows: readonly Record<string, unknown>[] | 
         ...(version < SHOOTS_SCHEMA_VERSION ? SHOOTS_DEFAULTS[table] : {}),
         ...(version < RHYTHM_HISTORY_SCHEMA_VERSION ? RHYTHM_HISTORY_DEFAULTS[table] : {}),
         ...(version < BLANK_POSTS_SCHEMA_VERSION ? BLANK_POSTS_DEFAULTS[table] : {}),
+        ...(version < SHOOT_SERIES_SCHEMA_VERSION ? shootSeriesDefaults(table, row, before, version) : {}),
     }));
 
 const stepRows = (rows: Record<string, Record<string, unknown>[]>): StepRow[] => (rows['plan_steps'] ?? []) as unknown as StepRow[];
@@ -374,6 +397,30 @@ describe('Migrator on populated databases (B6, P10)', () => {
         dir.dispose();
     });
 
+    it('0016 gives the rhythm’s series the setting, others 1, and a shoot the series all its videos share', () => {
+        const document = exportFixture('v15.json');
+        const migrator = new Migrator(clock, new Snapshots(dir.join('snapshots'), clock));
+        migrator.migrate(database, SCHEMA_MIGRATIONS, document.schemaVersion);
+        loadExport(database, document);
+        migrator.migrate(database, SCHEMA_MIGRATIONS);
+        expect(database.all('SELECT name, videos_per_shoot FROM series ORDER BY name')).toEqual([
+            { name: '1 Hour / 1 Inspiration', videos_per_shoot: 1 },
+            { name: 'Gear', videos_per_shoot: 1 },
+            { name: 'Performance', videos_per_shoot: 12 },
+            { name: 'Tease', videos_per_shoot: 1 },
+        ]);
+        expect(
+            database.all('SELECT shoots.day, series.name FROM shoots LEFT JOIN series ON series.id = shoots.series_id ORDER BY day'),
+        ).toEqual([
+            { day: '2026-10-12', name: 'Performance' },
+            { day: '2026-12-05', name: null },
+            { day: '2026-12-07', name: null },
+            { day: '2026-12-08', name: '1 Hour / 1 Inspiration' },
+            { day: '2026-12-09', name: null },
+        ]);
+        expect(database.get('SELECT count(*) AS n FROM posts WHERE shoot_id IS NOT NULL')).toEqual({ n: 6 });
+    });
+
     it.each([
         ['v1.json', 9],
         ['v2.json', 0],
@@ -389,6 +436,7 @@ describe('Migrator on populated databases (B6, P10)', () => {
         ['v12.json', 0],
         ['v13.json', 0],
         ['v14.json', 0],
+        ['v15.json', 0],
     ])(
         'migrates %s to the latest version: every row kept, template steps at their catalogue positions, custom steps %i places up and still after them',
         (name, shift) => {
@@ -416,7 +464,7 @@ describe('Migrator on populated databases (B6, P10)', () => {
             const after = tableRows(database, LATEST_SCHEMA_VERSION);
             const kept = ExportTables.at(document.schemaVersion);
             for (const table of kept.filter((candidate) => candidate !== 'plan_steps' && candidate !== 'preferences')) {
-                expect(after[table], table).toEqual(withDefaults(table, before[table], document.schemaVersion));
+                expect(after[table], table).toEqual(withDefaults(table, before, document.schemaVersion));
             }
             for (const table of EXPORT_TABLES.filter((candidate) => !kept.includes(candidate) && candidate !== 'series')) {
                 expect(after[table], table).toEqual([]);
@@ -439,10 +487,14 @@ describe('Migrator on populated databases (B6, P10)', () => {
                     state_before_rhythm: null,
                     created_at: null,
                     updated_at: null,
+                    videos_per_shoot:
+                        after['preferences']?.[0]?.['rhythm_series_id'] === PERFORMANCE_SERIES_ID
+                            ? after['preferences'][0]['shoot_batch']
+                            : 1,
                 },
             ]);
             expect(after['preferences']).toEqual(
-                withDefaults('preferences', before['preferences'], document.schemaVersion).map((row) =>
+                withDefaults('preferences', before, document.schemaVersion).map((row) =>
                     document.schemaVersion < PUBLISHING_SCHEMA_VERSION ? { ...row, ...PUBLISHING_DEFAULTS } : row,
                 ),
             );

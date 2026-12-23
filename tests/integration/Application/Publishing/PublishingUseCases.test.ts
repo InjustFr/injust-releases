@@ -14,6 +14,8 @@ const post = (view: PublishingView, key: string): PostView => {
     return found;
 };
 
+const nextKeys = (view: PublishingView): string[] => view.nextShoots.flatMap((shoot) => shoot.keys);
+
 describe('Publishing use cases', () => {
     let app: TestKernel;
     let studio: Studio;
@@ -197,13 +199,13 @@ describe('Publishing use cases', () => {
     describe('set-video-progress (V14)', () => {
         it('marks the next shoot shot in one command, cuts a video, and goes back', async () => {
             const before = await app.data('show-publishing', {});
-            const shoot = before.nextShoot;
+            const shoot = before.nextShoots[0];
             const keys = shoot?.keys ?? [];
             expect([keys.length, keys[0], shoot?.day]).toEqual([20, k('2027-07-01'), '2027-07-01']);
             expect(shoot?.videos.reduce((sum, video) => sum + video.count, 0)).toBe(20);
             const shot = await app.data('set-video-progress', { keys, progress: 'shot' });
             expect(post(shot, k('2027-07-01'))).toMatchObject({ progress: 'shot', song: { id: dm }, kind: 'performance' });
-            expect(shot.nextShoot?.keys.some((key) => keys.includes(key))).toBe(false);
+            expect(nextKeys(shot).some((key) => keys.includes(key))).toBe(false);
             expect(
                 app.kernel.database.all('SELECT count(DISTINCT shot_at) AS at, count(*) AS n FROM posts WHERE shot_at IS NOT NULL'),
             ).toEqual([{ at: 1, n: 20 }]);
@@ -211,22 +213,26 @@ describe('Publishing use cases', () => {
             expect(post(cut, k('2027-07-01')).progress).toBe('cut');
             const back = await app.data('set-video-progress', { keys, progress: 'unshot' });
             expect(post(back, k('2027-07-01')).progress).toBe('unshot');
-            expect(back.nextShoot?.keys).toEqual(keys);
+            expect(back.nextShoots[0]?.keys).toEqual(keys);
         });
 
         it('previews a shoot from a past day with the videos posted since, marks it on that day, and Undo removes it', async () => {
-            const preview = await app.data('preview-shoot', { day: '2027-07-01' });
+            const preview = await app.data('preview-shoot', { day: '2027-07-01', seriesId: PERFORMANCE_SERIES_ID });
             expect([preview.day, preview.size, preview.videos[0]?.key]).toEqual(['2027-07-01', 20, k('2027-07-01')]);
             await app.data('set-post-status', { key: k('2027-07-01'), status: 'done' });
-            const again = await app.data('preview-shoot', { day: '2027-07-01' });
+            const again = await app.data('preview-shoot', { day: '2027-07-01', seriesId: PERFORMANCE_SERIES_ID });
             expect(again.videos[0]).toMatchObject({ key: k('2027-07-01'), status: 'done', progress: 'unshot' });
             const keys = again.videos.slice(0, 4).map((video) => video.key);
             const marked = await app.data('mark-shoot', { day: '2027-06-28', keys });
             expect(post(marked, k('2027-07-01'))).toMatchObject({ status: 'done', progress: 'shot' });
-            expect(marked.nextShoot?.keys.some((key) => keys.includes(key))).toBe(false);
+            expect(nextKeys(marked).some((key) => keys.includes(key))).toBe(false);
             expect(app.kernel.database.all('SELECT day FROM shoots')).toEqual([{ day: '2027-06-28' }]);
             expect(app.kernel.database.get('SELECT count(*) AS n FROM posts WHERE shoot_id IS NOT NULL')).toEqual({ n: 4 });
-            expect((await app.data('preview-shoot', { day: '2027-07-01' })).videos.some((video) => keys.includes(video.key))).toBe(false);
+            expect(
+                (await app.data('preview-shoot', { day: '2027-07-01', seriesId: PERFORMANCE_SERIES_ID })).videos.some((video) =>
+                    keys.includes(video.key),
+                ),
+            ).toBe(false);
             const back = await app.data('set-video-progress', { keys, progress: 'unshot' });
             expect(post(back, k('2027-07-01'))).toMatchObject({ status: 'done', progress: 'unshot' });
             expect(app.kernel.database.all('SELECT day FROM shoots')).toEqual([]);
@@ -238,7 +244,7 @@ describe('Publishing use cases', () => {
             const other = before.song?.id === dm ? lsfu : dm;
             const edited = await app.data('edit-post', { key: before.key, songId: other, kind: null, title: null, notes: null });
             expect(post(edited, before.key)).toMatchObject({ song: { id: other }, progress: 'unshot' });
-            expect(edited.nextShoot?.keys).toContain(before.key);
+            expect(nextKeys(edited)).toContain(before.key);
             expect(app.kernel.database.get('SELECT count(*) AS n FROM posts WHERE shoot_id IS NOT NULL')).toEqual({ n: 1 });
             const undone = await app.data('edit-post', {
                 key: before.key,
@@ -249,7 +255,49 @@ describe('Publishing use cases', () => {
                 progress: 'shot',
             });
             expect(post(undone, before.key)).toMatchObject({ song: before.song, progress: 'shot' });
-            expect(undone.nextShoot?.keys).not.toContain(before.key);
+            expect(nextKeys(undone)).not.toContain(before.key);
+        });
+
+        it('keeps one next shoot per series, each with its own number, and refuses to mix them', async () => {
+            const hourSeries = (
+                await app.data('create-series', {
+                    name: '1 Hour / 1 Song',
+                    premise: null,
+                    rules: null,
+                    kind: null,
+                    videosPerShoot: 1,
+                    everyDays: 7,
+                    firstOn: '2027-07-06',
+                    state: 'active',
+                })
+            ).series.find((series) => series.name === '1 Hour / 1 Song');
+            const id = hourSeries?.id ?? '';
+            const before = await app.data('show-publishing', {});
+            const byName = (view: typeof before): unknown =>
+                Object.fromEntries(view.nextShoots.map((shoot) => [shoot.series?.name ?? '', shoot.keys.length]));
+            expect(byName(before)).toMatchObject({ Performance: 20, '1 Hour / 1 Song': 1 });
+            const days = before.nextShoots.map((shoot) => shoot.day);
+            expect(days).toEqual([...days].sort());
+            const edited = await app.data('edit-series', {
+                seriesId: id,
+                name: '1 Hour / 1 Song',
+                premise: null,
+                rules: null,
+                kind: null,
+                videosPerShoot: 2,
+            });
+            expect(edited.series.find((series) => series.id === id)?.videosPerShoot).toBe(2);
+            const view = await app.data('show-publishing', {});
+            expect(byName(view)).toMatchObject({ Performance: 20, '1 Hour / 1 Song': 2 });
+            const hourKey = view.nextShoots.find((shoot) => shoot.series?.id === id)?.keys[0] ?? '';
+            const rows = app.kernel.database.all('SELECT * FROM posts ORDER BY id');
+            expect(await app.invoke('mark-shoot', { day: '2027-07-01', keys: [k('2027-07-01'), hourKey] })).toEqual(
+                failure('shoot.mixed_series'),
+            );
+            expect(app.kernel.database.all('SELECT * FROM shoots')).toEqual([]);
+            expect(app.kernel.database.all('SELECT * FROM posts ORDER BY id')).toEqual(rows);
+            await app.data('mark-shoot', { day: '2027-07-01', keys: [hourKey] });
+            expect(app.kernel.database.all('SELECT series_id FROM shoots')).toEqual([{ series_id: id }]);
         });
 
         it('refuses a shoot ahead of today, more than a year back, or with no video', async () => {
@@ -266,10 +314,10 @@ describe('Publishing use cases', () => {
         it('shoots, cuts, edits and moves a posting step’s video like any video, its step keeping status, title and day', async () => {
             const step = (await studio.planStep(single, 'cover_reveal')).id;
             const key = `s:${step}`;
-            expect((await app.data('show-publishing', {})).nextShoot?.keys).toContain(key);
+            expect(nextKeys(await app.data('show-publishing', {}))).toContain(key);
             const shot = await app.data('mark-shoot', { day: '2027-07-01', keys: [key] });
             expect(post(shot, key)).toMatchObject({ origin: 'step', progress: 'shot', deletable: false });
-            expect(shot.nextShoot?.keys).not.toContain(key);
+            expect(nextKeys(shot)).not.toContain(key);
             const cut = await app.data('set-video-progress', { keys: [key], progress: 'cut' });
             expect(post(cut, key).progress).toBe('cut');
             const edited = await app.data('edit-post', {
@@ -534,7 +582,7 @@ describe('Publishing use cases', () => {
                 'evening',
             ]);
             expect((await app.data('show-settings', {})).publishing.everyDays).toBe(3);
-            expect(view.nextShoot?.keys).toHaveLength(12);
+            expect(view.nextShoots.map((shoot) => [shoot.series?.name ?? null, shoot.keys.length])).toContainEqual(['Performance', 20]);
         });
 
         it('starts a new rhythm on the day it changes and keeps the earlier one on the days before (A5, V3)', async () => {

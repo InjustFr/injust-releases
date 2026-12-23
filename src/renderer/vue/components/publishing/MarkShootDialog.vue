@@ -34,10 +34,20 @@ const ticked = useSelection(() => videos.value.map((video) => video.key));
 const counts = computed(() => shootCounts(videos.value, new Set(ticked.keys.value)));
 
 const open = computed({
-    get: () => dialogs.state.shooting,
+    get: () => dialogs.state.shooting !== null,
     set: (value: boolean) => {
-        dialogs.state.shooting = value;
+        if (!value) {
+            dialogs.state.shooting = null;
+        }
     },
+});
+
+const seriesId = computed(() => dialogs.state.shooting?.series?.id ?? null);
+const title = computed(() => {
+    const series = dialogs.state.shooting?.series;
+    return series === null || series === undefined
+        ? t('publishing.shoot.dialogTitle')
+        : t('publishing.shoot.dialogTitleSeries', { series: series.name });
 });
 
 const message = (failure: unknown): string =>
@@ -67,7 +77,7 @@ async function load(chosen: DayString | null): Promise<void> {
     }
     error.value = null;
     try {
-        const found = await api.get('preview-shoot', { day: chosen });
+        const found = await api.get('preview-shoot', { day: chosen, seriesId: seriesId.value });
         if (mine === run) {
             preview.value = found;
             ticked.replace([...initialShoot(found.videos, found.size)]);
@@ -105,7 +115,7 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-    <BaseModal v-model:open="open" width="large" :title="t('publishing.shoot.dialogTitle')">
+    <BaseModal v-model:open="open" width="large" :title="title">
         <form :id="formId" class="mark-shoot" novalidate @submit.prevent="submit">
             <FormField v-slot="{ id, describedBy, invalid }" :label="t('publishing.shoot.day')" :error="error">
                 <BaseDatePicker :id="id" v-model="day" :invalid="invalid" :described-by="describedBy" />

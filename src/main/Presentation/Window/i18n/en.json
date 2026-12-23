@@ -149,6 +149,8 @@
             "postAlone": "{kind}",
             "shoot": "Shoot {n} videos",
             "shootOne": "Shoot 1 video",
+            "shootSeries": "Shoot {n} videos: {series}",
+            "shootSeriesOne": "Shoot 1 video: {series}",
             "cut": "Cut: {video}"
         },
         "block": {

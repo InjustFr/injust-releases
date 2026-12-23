@@ -232,6 +232,11 @@ export class CatalogIndex {
         return series;
     }
 
+    shootSize(seriesId: Id<'Series'> | null): number {
+        const series = seriesId === null ? null : this.findSeries(seriesId);
+        return series?.videosPerShoot() ?? this.publishingSettings.shootBatch;
+    }
+
     shoots(): readonly Shoot[] {
         return this.shootList;
     }

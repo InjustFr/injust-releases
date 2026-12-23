@@ -53,6 +53,7 @@ const facts = computed(() => {
     if (next !== null) {
         parts.push(t(next.key, { day: day(next.day), n: next.n ?? '' }));
     }
+    parts.push(t('series.perShoot', { n: series.videosPerShoot }, series.videosPerShoot));
     if (series.published > 0) {
         parts.push(t('series.published', { n: series.published }, series.published));
     }

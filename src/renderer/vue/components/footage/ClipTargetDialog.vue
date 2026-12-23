@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { BatchShootView, DayString, FootageShootView, SongSummaryView } from '../../../../contract/views';
+import type { BatchShootView, DayString, FootageShootView, SeriesRefView, SongSummaryView } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCombobox, { type ComboOption } from '../ui/BaseCombobox.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseModal from '../ui/BaseModal.vue';
+import BaseSelect, { type SelectOption } from '../ui/BaseSelect.vue';
 import FormField from '../ui/FormField.vue';
 import { useApi } from '../../composables/useApi';
 import { useClipImport } from '../../composables/useClipImport';
@@ -26,6 +27,8 @@ const songs = ref<SongSummaryView[]>([]);
 const choice = ref<string | null>(null);
 const day = ref<DayString | null>(null);
 const NEW_SHOOT = 'day:new';
+const series = ref<SeriesRefView[]>([]);
+const seriesId = ref<string | null>(null);
 
 const open = computed({
     get: () => dialogs.state.choosingTarget,
@@ -34,7 +37,15 @@ const open = computed({
     },
 });
 
-const shootLabel = (shoot: { day: DayString }): string => t('footage.target.shoot', { day: format.value.day(shoot.day, today.value) });
+const shootLabel = (shoot: { day: DayString; series: SeriesRefView | null }): string => {
+    const day = format.value.day(shoot.day, today.value);
+    return shoot.series === null ? t('footage.target.shoot', { day }) : t('footage.target.shootSeries', { day, series: shoot.series.name });
+};
+
+const seriesOptions = computed<SelectOption<string | null>[]>(() => [
+    { value: null, label: t('publishing.shoot.noSeries') },
+    ...series.value.map((entry) => ({ value: entry.id, label: entry.name })),
+]);
 
 const options = computed<ComboOption[]>(() => [
     ...batches.value.map((shoot) => ({ value: `shoot:${shoot.id}`, label: shootLabel(shoot), hint: t('footage.target.shoots') })),
@@ -52,7 +63,13 @@ watch(open, async (value) => {
         return;
     }
     choice.value = null;
-    const [footage, list] = await Promise.all([api.get('show-footage', {}).catch(() => null), api.get('list-songs', {}).catch(() => null)]);
+    const [footage, list, shown] = await Promise.all([
+        api.get('show-footage', {}).catch(() => null),
+        api.get('list-songs', {}).catch(() => null),
+        api.get('show-series', {}).catch(() => null),
+    ]);
+    series.value = shown?.series.map((entry) => ({ id: entry.id, name: entry.name })) ?? [];
+    seriesId.value = shown?.rhythmSeries?.id ?? null;
     batches.value = footage?.batchShoots ?? [];
     today.value = footage?.today ?? '';
     day.value = footage?.today ?? null;
@@ -79,7 +96,12 @@ async function submit(): Promise<void> {
     if (value === NEW_SHOOT) {
         if (day.value !== null) {
             dialogs.state.choosingTarget = false;
-            dialogs.importInto({ type: 'day', id: day.value }, shootLabel({ day: day.value }), null);
+            const chosen = series.value.find((entry) => entry.id === seriesId.value) ?? null;
+            dialogs.importInto(
+                { type: 'day', id: day.value, seriesId: seriesId.value },
+                shootLabel({ day: day.value, series: chosen }),
+                null,
+            );
         }
         return;
     }
@@ -114,6 +136,15 @@ async function submit(): Promise<void> {
                     :label="t('footage.import.target')"
                     :invalid="invalid"
                     :described-by="describedBy"
+                />
+            </FormField>
+            <FormField v-if="choice === NEW_SHOOT" v-slot="{ id, describedBy }" :label="t('footage.import.series')">
+                <BaseSelect
+                    :id="id"
+                    v-model="seriesId"
+                    :options="seriesOptions"
+                    :label="t('footage.import.series')"
+                    :aria-describedby="describedBy"
                 />
             </FormField>
             <FormField
