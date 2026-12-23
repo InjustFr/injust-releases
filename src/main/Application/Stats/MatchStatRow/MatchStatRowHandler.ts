@@ -1,5 +1,6 @@
 import type { StatsView } from '../../../../contract/views';
 import { PostKey } from '../../../Domain/Publishing/PostKey';
+import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
 import { NotFound, NotFoundSubject } from '../../../Domain/Shared/Exception/NotFound';
 import type { Id } from '../../../Domain/Shared/Id';
 import { StatRowNotMatchable } from '../../../Domain/Stats/Exception/StatRowNotMatchable';
@@ -11,6 +12,7 @@ import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
+import { keepMatchedPosts } from '../KeepMatchedPosts';
 import type { ShowStatsHandler } from '../ShowStats/ShowStatsHandler';
 import type { MatchStatRow } from './MatchStatRow';
 
@@ -26,6 +28,7 @@ export class MatchStatRowHandler {
     constructor(
         private readonly catalog: CatalogReader,
         private readonly stats: StatsRepository,
+        private readonly posts: PostRepository,
         private readonly transaction: Transaction,
         private readonly today: Today,
         private readonly show: ShowStatsHandler,
@@ -59,6 +62,7 @@ export class MatchStatRowHandler {
             }
             if (target.type === 'post') {
                 this.release(row, target.key);
+                keepMatchedPosts(this.stats.rowsWithKey(row.source(), row.externalKey()), this.posts, this.today.now());
             }
         });
         return this.show.handle();
