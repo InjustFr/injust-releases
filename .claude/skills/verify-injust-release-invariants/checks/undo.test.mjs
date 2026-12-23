@@ -181,5 +181,11 @@ it('Undo puts a post or a series back as it was', async () => {
 });
 
 it('KNOWN U2 still there: Undo of Delete post forgets that the video was shot or cut', async () => {
-    stillBroken('U2', told((await everything()).filter(lostProgress)));
+    const results = [];
+    await worlds(1, async (app, player) => {
+        const { key } = await app.data('add-post', { day: player.today, songId: null, kind: null, title: 'Shot', notes: null });
+        await app.data('set-video-progress', { keys: [key], progress: 'shot' });
+        results.push(await tryPost(app, player, 'delete'));
+    });
+    stillBroken('U2', told(results.filter(lostProgress)));
 });
