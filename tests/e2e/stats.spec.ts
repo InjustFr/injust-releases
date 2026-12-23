@@ -207,12 +207,12 @@ test('File › Import Stats Files… opens Publishing › Stats and its file dia
         await expect(page.getByRole('heading', { level: 1, name: 'Songs' })).toBeVisible();
         await answerDialogs(app, [files.songs]);
         await clickMenuLabel(app, 'Import Stats Files…');
-        await expect(page.getByRole('heading', { level: 1, name: 'Publishing' })).toBeVisible();
         const dialog = page.getByRole('dialog', { name: 'Import stats files' });
         await expect(dialog.getByText('1 file. Nothing in it is changed.')).toBeVisible();
         await expect(dialog.getByText('Spotify songs table')).toBeVisible();
         await page.keyboard.press('Escape');
         await expect(dialog).toBeHidden();
+        await expect(page.getByRole('heading', { level: 1, name: 'Publishing' })).toBeVisible();
         await expect(page.getByRole('tab', { name: 'Stats' })).toHaveAttribute('aria-selected', 'true');
         await page.keyboard.press('Meta+Alt+1');
         await expect(page.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');
