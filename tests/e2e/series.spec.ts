@@ -100,6 +100,19 @@ test('Louis starts a pilot that takes a rhythm slot, tags a post with a series, 
             await expect.poll(() => episodeKey(page)).toBe(key);
 
             await openPage(page, '#/publishing?tab=plan');
+            const performance = rhythmAfter.find((entry) => entry.day > '2027-07-02' && entry.key !== first)?.key ?? '';
+            await page
+                .locator(`[data-post-key="${performance}"]`)
+                .first()
+                .getByRole('button', { name: /actions/iu })
+                .click();
+            await page.getByRole('menuitem', { name: 'Replace with another series…' }).click();
+            const firstOpen = page.getByRole('dialog', { name: /^Replace /u });
+            await expect(firstOpen.getByRole('combobox', { name: 'Series' })).toContainText(NAME);
+            await expect(firstOpen.getByRole('combobox', { name: 'Song' })).toHaveValue('No song');
+            await firstOpen.getByRole('button', { name: 'Cancel' }).click();
+            await expect(firstOpen).toHaveCount(0);
+
             const episode = async () => (await posts(page)).find((entry) => entry.key === key);
             const planned = await episode();
             await page

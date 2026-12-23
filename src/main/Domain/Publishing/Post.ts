@@ -246,10 +246,10 @@ export class Post {
         return new Post({ ...this.data, blank: false, shotAt: this.data.shotAt ?? now, shootId, updatedAt: now });
     }
 
-    edited(raw: PostContent, now: Instant): Post {
+    edited(raw: PostContent, now: Instant, open = this.isOpen()): Post {
         const seriesId = raw.seriesId === undefined ? this.data.seriesId : raw.seriesId;
         const fields = content(raw, seriesId);
-        const reshoot = this.isOpen() && (fields.songId !== this.data.songId || seriesId !== this.data.seriesId);
+        const reshoot = open && (fields.songId !== this.data.songId || seriesId !== this.data.seriesId);
         return new Post({
             ...this.data,
             blank: false,

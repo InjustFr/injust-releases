@@ -267,6 +267,33 @@ describe('Series use cases (Y1–Y12)', () => {
         expect(named(await app.data('show-series', {}), HOUR.name).firstOn).toBe('2027-07-06');
     });
 
+    it('Y5 a replaced video moved onto a slot day of the series it left does not take that episode', async () => {
+        const key = episodeKey('2027-07-06');
+        await app.data('replace-post-series', { key, seriesId: PERFORMANCE_SERIES_ID });
+        await app.data('move-post', { key, day: '2027-07-13' });
+        const keys = (await app.data('show-series-episodes', { seriesId: hour })).upcoming.map((episode) => episode.key);
+        expect(keys).toEqual(['2027-07-13', '2027-07-20', '2027-07-27'].map(episodeKey));
+    });
+
+    it('V14 a series change in edit-post reshoots an open posting step video, never a done one', async () => {
+        const studio = new Studio(app);
+        const single = await studio.createRelease('Mr Greedy', 'single', '2027-07-30');
+        await studio.addTrack(single, dm);
+        const stepId = (await studio.planStep(single, 'cover_reveal')).id;
+        const key = `s:${stepId}`;
+        const video = { key, songId: dm, kind: 'cover_reveal', title: null, notes: null } as const;
+        const shoots = (): unknown => app.kernel.database.get('SELECT count(*) AS n FROM shoots');
+        await app.data('mark-shoot', { day: '2027-07-01', keys: [key] });
+        await app.data('set-step-status', { stepId, status: 'done' });
+        const done = await app.data('edit-post', { ...video, seriesId: PERFORMANCE_SERIES_ID });
+        expect(post(done, key)).toMatchObject({ status: 'done', progress: 'shot' });
+        expect(shoots()).toEqual({ n: 1 });
+        await app.data('set-step-status', { stepId, status: 'todo' });
+        const open = await app.data('edit-post', { ...video, seriesId: hour });
+        expect(post(open, key)).toMatchObject({ status: 'todo', progress: 'unshot' });
+        expect(shoots()).toEqual({ n: 0 });
+    });
+
     it('a replaced shot video is to shoot again, outside its shoot, and one edit-post undoes everything', async () => {
         const key = episodeKey('2027-07-06');
         await app.data('edit-post', { key, songId: null, kind: null, title: 'Ambient hour', notes: 'No drums.' });

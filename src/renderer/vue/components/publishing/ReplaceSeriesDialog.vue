@@ -77,7 +77,7 @@ const seriesOptions = computed<SelectOption<string | null>[]>(() =>
 
 const songOptions = computed<ComboOption[]>(() => [
     { value: ROTATION, label: t('publishing.replace.rotation') },
-    ...(seriesId.value === rhythmId.value ? [] : [{ value: null, label: t('publishing.field.noSong') }]),
+    ...(series.value !== null && seriesId.value === rhythmId.value ? [] : [{ value: null, label: t('publishing.field.noSong') }]),
     ...songs.value.map((song) => ({ value: song.id, label: song.title })),
 ]);
 
