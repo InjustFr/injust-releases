@@ -26,15 +26,14 @@ const figure = ref<Figure>('views');
 const figures = computed(() => (Object.keys(FIGURES) as Figure[]).map((value) => ({ value, label: t(FIGURES[value].label) })));
 const figureName = computed(() => t(FIGURES[figure.value].label));
 const word = (value: number | null): string => (figure.value === 'engagement' ? text.rate(value) : text.cell(value));
-const actionsOnly = computed(() => figure.value === 'interactions' || figure.value === 'engagement');
 
 const bars = computed<MonthBar[]>(() =>
     props.all.months.map((month) => {
         const name = format.value.monthYear(`${month.month}-01`);
         const value = FIGURES[figure.value].of(month.total);
-        const parts = month.parts
-            .filter((part) => !actionsOnly.value || part.source !== 'youtube_shorts')
-            .map((part) => t('stats.all.part', { source: text.sourceName(part.source), value: word(FIGURES[figure.value].of(part)) }));
+        const parts = month.parts.map((part) =>
+            t('stats.all.part', { source: text.sourceName(part.source), value: word(FIGURES[figure.value].of(part)) }),
+        );
         return {
             key: month.month,
             name,

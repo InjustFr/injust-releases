@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import type { ElectronApplication, Page } from '@playwright/test';
 import { createSandbox, expect, test, type Sandbox } from './support/app';
 import { answerDialogs, call, toast } from './support/helpers';
@@ -364,6 +365,27 @@ test('at the minimum window, the import and review dialogs keep their buttons on
         await openPage(page, `#/releases/${ids.single}?tab=plan`);
         await page.getByRole('button', { name: 'Faire le bilan des titres…' }).click();
         await within('Bilan de promotion', ['Fermer']);
+    } finally {
+        await close(current);
+    }
+});
+
+test('a YouTube Shorts only catalogue reads “—” for interactions, never zero', async () => {
+    test.setTimeout(90_000);
+    const current = await world();
+    const { app, page } = current;
+    try {
+        await openPage(page, '#/publishing?tab=stats');
+        await answerDialogs(app, [join(process.cwd(), 'tests/support/stats/youtube/Table data.csv')]);
+        await page.getByRole('button', { name: 'Import stats files…' }).first().click();
+        await page.getByRole('dialog', { name: 'Import stats files' }).getByRole('button', { name: 'Import 1 file' }).click();
+        await statsTab(page, 'All platforms').click();
+        await page.getByRole('combobox', { name: 'Figure' }).click();
+        await page.getByRole('option', { name: 'Interactions' }).click();
+        const chart = page.getByRole('group', { name: 'Interactions by month posted', exact: false });
+        const figure = page.locator('figure').filter({ has: chart });
+        await expect(figure.locator('[aria-live]')).toContainText(': — combined. YouTube Shorts —.');
+        await expect(figure).not.toContainText('Up to');
     } finally {
         await close(current);
     }

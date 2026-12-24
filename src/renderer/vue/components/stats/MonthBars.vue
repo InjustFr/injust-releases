@@ -22,6 +22,7 @@ const BASE = 82;
 
 const { active, pick, onKeydown } = useChartCursor(computed(() => props.bars.length));
 const max = computed(() => Math.max(0, ...props.bars.flatMap((month) => [month.bar ?? 0, ...month.dots])));
+const known = computed(() => props.bars.some((month) => month.bar !== null || month.dots.length > 0));
 const slot = computed(() => 100 / props.bars.length);
 
 const ends = computed(() => [...new Set([...props.bars.slice(0, 1), ...props.bars.slice(-1)])]);
@@ -35,7 +36,7 @@ const readout = computed(() => props.bars[active.value]?.text ?? '');
     <figure class="month-chart">
         <figcaption class="month-chart__caption">{{ caption }}</figcaption>
         <slot />
-        <p class="month-chart__scale tnum" aria-hidden="true">{{ t('stats.progression.upTo', { n: scale(max) }) }}</p>
+        <p v-if="known" class="month-chart__scale tnum" aria-hidden="true">{{ t('stats.progression.upTo', { n: scale(max) }) }}</p>
         <div class="month-chart__plot" role="group" tabindex="0" :aria-label="label" @keydown="onKeydown" @pointerleave="pick(null)">
             <svg class="month-chart__svg" aria-hidden="true">
                 <g v-for="(month, index) in bars" :key="month.key" @pointerenter="pick(index)">
