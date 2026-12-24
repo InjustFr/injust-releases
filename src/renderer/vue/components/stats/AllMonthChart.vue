@@ -19,7 +19,7 @@ const FIGURES: Readonly<Record<Figure, { label: string; of: (entry: StatCombined
     views: { label: 'stats.all.totalViews', of: (entry) => entry.views.total },
     interactions: { label: 'stats.all.interactions', of: (entry) => entry.interactions.total },
     engagement: { label: 'stats.col.engagement', of: (entry) => entry.engagement.rate },
-    videos: { label: 'stats.col.videos', of: (entry) => entry.videos },
+    videos: { label: 'stats.overview.videos', of: (entry) => entry.videos },
 };
 
 const figure = ref<Figure>('views');
