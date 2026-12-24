@@ -1,6 +1,6 @@
 ---
 name: verify-injust-release-invariants
-description: Checks the promises that protect Louis's data in Injust Release - restore from an export, what commands may delete, Undo, and task sharing with Super Productivity or MossyDew. Run it before finishing any change to SqliteRestorer, ExportTables, Migrator, Snapshots, SqliteTransaction, a delete or remove command, publishing/undo.ts, series/undo.ts, TaskSharing, ApplyTaskJournalHandler, PublishTaskFeedHandler or the Super Productivity plugin's core.ts.
+description: Checks the promises that protect Louis's data in Injust Release - restore from an export, what commands may delete, Undo, and task sharing with Super Productivity or MossyDew. Run it before finishing any change to SqliteRestorer, ExportTables, Migrator, Snapshots, SqliteTransaction, a delete or remove command, publishing/undo.ts, series/undo.ts, TaskSharing, ApplyTaskJournalHandler, PublishTaskFeedHandler, SyncMossyDewHandler, MossyDewDifference or the Super Productivity plugin's core.ts.
 ---
 
 # Verify Injust Release's invariants
@@ -17,11 +17,11 @@ Every check runs the app's own code on Electron's Node, in temporary folders: no
 
 | Run | Promise | Covers | How far |
 | --- | --- | --- | --- |
-| `restore` | A restore stopped anywhere leaves the old data or the export, and this install's backup and sharing settings. If not, Louis opens an empty app. | `SqliteRestorer.applyPending()`, `JsonPendingRestore`, `Snapshots`, `Kernel.boot()` | Kills (SIGKILL) or fails each of the 75 file and SQL steps of one restore, with the export kept or gone at the next start: 300 runs of the real start |
+| `restore` | A restore stopped anywhere leaves the old data or the export, and this install’s backup and sharing settings (MossyDew’s links included). If not, Louis opens an empty app. | `SqliteRestorer.applyPending()`, `JsonPendingRestore`, `Snapshots`, `Kernel.boot()` | Kills (SIGKILL) or fails each of the 79 file and SQL steps of one restore, with the export kept or gone at the next start: 316 runs of the real start |
 | `data` | Only a command that deletes takes something away, a refused command changes nothing, and an export restores exactly. If not, songs, posts or lyrics disappear unseen. | the command handlers wired in `Kernel.ts`, `SqliteTransaction`, `ExportTables`, `SqliteDataDump`, `SqliteRestorer`, the migrations' `ON DELETE` clauses | 80 generated databases, 45 commands each, over about 55 of the commands |
 | `undo` | Undo puts a post or a series back as it was. If not, the work Undo promised to keep is gone. | `src/renderer/vue/publishing/undo.ts`, `src/renderer/vue/series/undo.ts`, `PostRows`, `PostShifts`, `PlanQueue`, the post and series handlers, `Series` | Five post actions and three series actions tried after each of 45 commands in 20 generated databases |
-| `tasks` | A tick in Super Productivity or Injust Release reaches the other once. | `Bridge` in `integrations/super-productivity/src/core.ts`, `ApplyTaskJournalHandler`, `PublishTaskFeedHandler`, `TaskSharing`, `EventResolution`, `NodeJournalReader` | 100 generated days of 25 steps, the real plugin core against the real handlers |
-| `model` | Each tick closes its step at most once, and no tick is lost, in every order of ticks, cycles, restarts and switches of target. | the same files, as `model/TaskSharing.tla` | Two steps, three ticks, in every order. The code as it is (`code-*.cfg`): with one switch to MossyDew and back, no restart, and no reopening for "at most once" (T1 to T3 break it beyond that). With the three bugs fixed in the model (`fixed.cfg`): also two restarts and two reopenings |
+| `tasks` | A tick in Super Productivity, MossyDew or Injust Release reaches the other once. | `Bridge` in `integrations/super-productivity/src/core.ts`, `ApplyTaskJournalHandler`, `PublishTaskFeedHandler`, `TaskSharing`, `EventResolution`, `NodeJournalReader`, `SyncMossyDewHandler`, `MossyDewDifference`, `HttpMossyDewApi` | 100 generated days of 25 steps, the real plugin core against the real handlers; 30 generated runs of 12 ticks and unticks against `tests/support/FakeMossyDew.ts`, each with one request dropped before or after MossyDew acts; one switch to MossyDew and back |
+| `model` | Each tick closes its step at most once, and no tick is lost, in every order of ticks, cycles, restarts and switches of target. | the same files, as `model/TaskSharing.tla` | Two steps, three ticks, in every order. The code as it is (`code-*.cfg`): with one switch to MossyDew and back, no restart, and no reopening for "at most once" (T1 and T2 break it beyond that; `code-switch.cfg` reopens once with T1 fixed). With both bugs fixed in the model (`fixed.cfg`): also two restarts and two reopenings |
 
 The seeds are fixed and printed in the test names. `SEED=500 run.sh data` tries other ones. Ids are random ULIDs, so a seed repeats the commands, not the ids.
 
@@ -31,7 +31,6 @@ The app breaks these promises today. Each has a check that passes while the bug 
 
 - **T1** A step ticked anywhere, then reopened in Injust Release, is closed again: the plugin sees its task still done with no event left, takes it for a new tick, and journals `done` (`Bridge.reconcileOpen()`, `mapped.event === null`). Breaks T7 of `docs/business/tasks.md`.
 - **T2** The plugin writes the journal, then saves its state 2 seconds later (`adapter.ts` `persist()`). If Super Productivity quits in between, the next tick reuses a sequence number Injust Release already counted: it is ignored, and the plugin unticks it.
-- **T3** `TaskSharing` remembers one journal count. Switching to MossyDew and back forgets the count of Super Productivity's journal, so an event still in `journal.json` applies a second time. Breaks T6.
 - **R1** `SqliteRestorer.applyPending()` removes the live database, then renames the new one. An error between the two opens an empty app and says the restore failed; a crash there loses the backup and sharing settings, and the data too if the export can no longer be read. The old data is only in `snapshots/`. Breaks B5.
 - **R2** `installBackup()` and `installTaskSharing()` swallow any error, so one failed read turns backups or sharing off without a word.
 - **R3** A database that does not open is renamed `injust-releases.corrupt-…`, but its `-wal` file, which holds the last saves, is deleted.
@@ -51,7 +50,7 @@ The app breaks these promises today. Each has a check that passes while the bug 
 
 - A new table: the `data` check sees it by itself. A new command: add it to `Player.next()` in `checks/world.mjs`, and to `REMOVERS` if it deletes.
 - A new Undo: add it to `POST_ACTIONS` or `SERIES_ACTIONS`, with `offered` copying when the interface offers it.
-- A change to the sharing protocol: change `TaskSharing.tla` in step (the table below says which code each part stands for), then run `known-T1.cfg` to `known-T3.cfg` again: the bugs of the code must still be bugs of the model. `fixed.cfg` sets the three constants that stand for a fix.
+- A change to the sharing protocol: change `TaskSharing.tla` in step (the table below says which code each part stands for), then run `known-T1.cfg` and `known-T2.cfg` again: the bugs of the code must still be bugs of the model. `fixed.cfg` sets the two constants that stand for a fix.
 
 | In `TaskSharing.tla` | In the code |
 | --- | --- |
@@ -62,7 +61,8 @@ The app breaks these promises today. Each has a check that passes while the bug 
 | `Reopened`, `Unticks`, `Queues`, `Done` | `Bridge.reconcileOpen()` and `reconcileClosed()`, for one item |
 | `PluginSaves` | `persist()` in `adapter.ts`, 2 seconds after a cycle |
 | `InjustAppliesAnEvent` | `ApplyTaskJournalHandler.handle()`: the first event not applied yet, in one transaction |
-| `SavesFirst`, `CountsPerJournal`, `UnticksReopened` | Not what the code does: each stands for a fix, TRUE only in `fixed.cfg` (and `UnticksReopened` in `known-T3.cfg`) |
+| `MossyDewClosesAStep` | `SyncMossyDewHandler`: an event from MossyDew closes its item and leaves the journal count alone |
+| `SavesFirst`, `UnticksReopened` | Not what the code does: each stands for a fix, TRUE only in `fixed.cfg` (and `UnticksReopened` in `code-switch.cfg`) |
 
 Last confirmed against commit `3c4e39b`. Before you trust a pass, look at what moved since:
 

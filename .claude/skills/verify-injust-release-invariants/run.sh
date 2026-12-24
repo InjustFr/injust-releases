@@ -44,10 +44,10 @@ if [ -z "$only" ] || [ "$only" = model ]; then
     ok='Model checking completed. No error has been found.'
     model code-once "$ok"
     model code-lost "$ok"
+    model code-switch "$ok"
     model fixed "$ok"
     model known-T1 'Invariant EachTickAppliesOnce is violated.'
     model known-T2 'Invariant NoTickIsLost is violated.'
-    model known-T3 'Invariant EachTickAppliesOnce is violated.'
 fi
 if [ "$only" != model ]; then
     cd "$repo"

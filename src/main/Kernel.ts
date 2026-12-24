@@ -105,16 +105,15 @@ import { ConfigureTaskSharingHandler } from './Application/Tasks/ConfigureTaskSh
 import { PublishTaskFeedHandler } from './Application/Tasks/PublishTaskFeed/PublishTaskFeedHandler';
 import { SaveSuperProductivityPluginHandler } from './Application/Tasks/SaveSuperProductivityPlugin/SaveSuperProductivityPluginHandler';
 import { TaskSharingScheduler } from './Application/Tasks/TaskSharingScheduler';
-import type { JournalReader } from './Application/Tasks/JournalReader';
-import type { TaskFeedStore } from './Application/Tasks/TaskFeedStore';
+import { SyncMossyDewHandler } from './Application/Tasks/SyncMossyDew/SyncMossyDewHandler';
+import { TaskSync } from './Application/Tasks/TaskSync';
 import { TaskSharingViews } from './Application/Tasks/TaskSharingViews';
 import { LibraryPath } from './Domain/Library/LibraryPath';
 import type { Instant } from './Domain/Shared/Instant';
-import { TaskTarget } from './Domain/Tasks/TaskTarget';
+import { SqliteMossyDewLinkRepository } from './Infrastructure/Persistence/Sqlite/SqliteMossyDewLinkRepository';
 import { SqliteTaskSharingRepository } from './Infrastructure/Persistence/Sqlite/SqliteTaskSharingRepository';
 import { BundledPluginArchive } from './Infrastructure/System/BundledPluginArchive';
-import { HttpJournalReader } from './Infrastructure/Http/HttpJournalReader';
-import { HttpTaskFeedStore } from './Infrastructure/Http/HttpTaskFeedStore';
+import { HttpMossyDewApi } from './Infrastructure/Http/HttpMossyDewApi';
 import type { MossyDewEndpoint } from './Infrastructure/Http/MossyDewRequest';
 import { NodeJournalReader } from './Infrastructure/System/NodeJournalReader';
 import { NodeTaskFeedStore } from './Infrastructure/System/NodeTaskFeedStore';
@@ -446,6 +445,7 @@ export interface KernelHandlers {
     saveSuperProductivityPlugin: SaveSuperProductivityPluginHandler;
     publishTaskFeed: PublishTaskFeedHandler;
     applyTaskJournal: ApplyTaskJournalHandler;
+    taskSync: TaskSync;
     previewStatsImport: PreviewStatsImportHandler;
     importStats: ImportStatsHandler;
     deleteStatImport: DeleteStatImportHandler;
@@ -602,16 +602,8 @@ export class Kernel {
             const token = endpoint === null ? null : native.secrets.open(endpoint.token);
             return endpoint === null || token === null ? null : { url: endpoint.url, token };
         };
-        const onMossyDew = (): boolean => sharing.find()?.target() === TaskTarget.MossyDew;
-        const fileStore = new NodeTaskFeedStore(config.userDataDir);
-        const httpStore = new HttpTaskFeedStore(mossydew);
-        const feedStore: TaskFeedStore = {
-            write: (json) => (onMossyDew() ? httpStore : fileStore).write(json),
-            path: () => (onMossyDew() ? httpStore : fileStore).path(),
-        };
-        const fileJournal = new NodeJournalReader(config.spBridgeDir);
-        const httpJournal = new HttpJournalReader(mossydew);
-        const journalReader: JournalReader = { read: () => (onMossyDew() ? httpJournal : fileJournal).read() };
+        const feedStore = new NodeTaskFeedStore(config.userDataDir);
+        const journalReader = new NodeJournalReader(config.spBridgeDir);
         const pluginArchive = new BundledPluginArchive(config.pluginArchive);
         const publishTaskFeed = new PublishTaskFeedHandler(
             sharing,
@@ -641,6 +633,20 @@ export class Kernel {
             changes,
             config.logger,
         );
+        const mossydewLinks = new SqliteMossyDewLinkRepository(database);
+        const syncMossyDew = new SyncMossyDewHandler(
+            sharing,
+            mossydewLinks,
+            new HttpMossyDewApi(mossydew),
+            publishTaskFeed,
+            applyTaskJournal,
+            transaction,
+            today,
+            taskScheduler,
+            changes,
+            config.logger,
+        );
+        const taskSync = new TaskSync(sharing, publishTaskFeed, applyTaskJournal, syncMossyDew);
         const taskSharingViews = new TaskSharingViews(sharing, feedStore, pluginArchive, applyTaskJournal, (path) =>
             LibraryPath.display(path, config.home),
         );
@@ -750,10 +756,11 @@ export class Kernel {
             restorePostDays: new RestorePostDaysHandler(posts, seriesRepository, clips, stepVideos, transaction, today, showPublishing),
             fillPlan: new FillPlanHandler(catalog, posts, transaction, today),
             configurePublishing: new ConfigurePublishingHandler(preferences, transaction, showSettings, today),
-            configureTaskSharing: new ConfigureTaskSharingHandler(sharing, publishTaskFeed, transaction, showSettings),
+            configureTaskSharing: new ConfigureTaskSharingHandler(sharing, mossydewLinks, taskSync, transaction, showSettings),
             saveSuperProductivityPlugin: new SaveSuperProductivityPluginHandler(pluginArchive, backupStore, showSession, titles),
             publishTaskFeed,
             applyTaskJournal,
+            taskSync,
             previewStatsImport: new PreviewStatsImportHandler(statsFiles, catalog, stats, today),
             importStats: new ImportStatsHandler(statsFiles, catalog, stats, posts, transaction, today),
             deleteStatImport: new DeleteStatImportHandler(stats, transaction, showStats),

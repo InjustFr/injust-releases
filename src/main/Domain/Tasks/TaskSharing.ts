@@ -35,6 +35,7 @@ export interface TaskSharingData {
     readonly target: TaskTarget;
     readonly mossydewUrl: string | null;
     readonly mossydewToken: string | null;
+    readonly mossydewCursor: string | null;
 }
 
 export class TaskSharing {
@@ -59,6 +60,7 @@ export class TaskSharing {
             target: TaskTarget.SuperProductivity,
             mossydewUrl: null,
             mossydewToken: null,
+            mossydewCursor: null,
         });
     }
 
@@ -119,7 +121,21 @@ export class TaskSharing {
         if (target === TaskTarget.MossyDew && mossydewToken === null) {
             throw new MossyDewTokenMissing();
         }
-        this.data = { ...this.data, target, mossydewUrl, mossydewToken };
+        const moved = mossydewUrl !== this.data.mossydewUrl || sealedToken !== null;
+        const mossydewCursor = moved ? null : this.data.mossydewCursor;
+        this.data = { ...this.data, target, mossydewUrl, mossydewToken, mossydewCursor };
+    }
+
+    mossydewCursor(): string | null {
+        return this.data.mossydewCursor;
+    }
+
+    readUpTo(cursor: string): void {
+        this.data = { ...this.data, mossydewCursor: cursor };
+    }
+
+    synced(at: Instant): void {
+        this.data = { ...this.data, lastFeedAt: at, lastSeenAt: at, lastError: null };
     }
 
     enable(): void {
@@ -128,6 +144,12 @@ export class TaskSharing {
 
     pause(): void {
         this.data = { ...this.data, enabled: false };
+    }
+
+    forgetMossyDewFailure(): void {
+        if (this.data.target === TaskTarget.MossyDew) {
+            this.data = { ...this.data, lastError: null };
+        }
     }
 
     nextSeq(): number {

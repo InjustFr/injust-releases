@@ -26,20 +26,12 @@
         "url": "Adresse de MossyDew",
         "urlPlaceholder": "https://mossydew.mossyleaf.studio",
         "token": "Jeton",
-        "tokenHint": "Crée-le dans les réglages de MossyDew. Il est enregistré chiffré sur ce Mac et envoyé seulement à cette adresse.",
+        "tokenHint": "Crée un jeton nommé exactement Injust Release dans MossyDew › Réglages › Accès à l’API. Il est enregistré chiffré sur ce Mac et envoyé seulement à cette adresse.",
         "tokenStored": "Un jeton est enregistré. Colles-en un nouveau pour le remplacer.",
         "apply": "Appliquer",
-        "seen": "MossyDew a lu les tâches {when}.",
-        "never": "MossyDew n’a pas encore lu les tâches.",
+        "seen": "Dernière synchronisation avec MossyDew {when}.",
+        "never": "Pas encore de synchronisation avec MossyDew.",
         "applied": "{n} changement venu de MossyDew appliqué {when}. | {n} changements venus de MossyDew appliqués {when}.",
-        "failed": "MossyDew n’a pas pu être mis à jour le {day} à {time} : {reason}",
-        "journal": {
-            "unreadable": "La réponse de MossyDew n’a pas pu être lue. Elle est relue dans 30 secondes.",
-            "unknown_format": "MossyDew a répondu quelque chose qu’Injust Release ne connaît pas. Vérifie l’adresse.",
-            "newer_version": "MossyDew parle une version plus récente. Mets à jour Injust Release.",
-            "other_instance": "MossyDew lit les tâches d’une autre copie d’Injust Release.",
-            "token_refused": "MossyDew a refusé le jeton. Colles-en un nouveau.",
-            "unreachable": "MossyDew est injoignable. Nouvel essai dans 30 secondes."
-        }
+        "failed": "MossyDew n’a pas pu être mis à jour le {day} à {time} : {reason}"
     }
 }

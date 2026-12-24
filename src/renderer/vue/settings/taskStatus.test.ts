@@ -75,7 +75,6 @@ describe('task sharing status in Settings (T8, §11.8)', () => {
                 target: 'mossydew',
                 lastError: 'tasks.mossydew_token_refused',
                 lastSeenAt: '2027-07-01T07:05:00.000Z',
-                journalIssue: 'token_refused',
             }),
             { ...translator, te: () => true },
             clock,
@@ -86,7 +85,6 @@ describe('task sharing status in Settings (T8, §11.8)', () => {
                 false,
             ],
             ['taskSharing.mossydew.seen{"when":"when(2027-07-01T07:05:00.000Z)"}', false],
-            ['taskSharing.mossydew.journal.token_refused', false],
         ]);
     });
 });

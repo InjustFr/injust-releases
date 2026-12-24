@@ -116,7 +116,7 @@
         "closed_later_in_injust": "It was closed in Injust Release after you reopened it.",
         "invalid_mossydew_url": "Enter MossyDew’s address, starting with https://.",
         "mossydew_token_missing": "Paste the token from MossyDew’s settings.",
-        "mossydew_token_refused": "MossyDew refused the token. Paste a new one from MossyDew’s settings.",
+        "mossydew_token_refused": "MossyDew refused the token. Create a new one named Injust Release in MossyDew › Settings › API access and paste it here.",
         "mossydew_unreachable": "MossyDew can’t be reached. Check the address and the connection."
     },
     "stats": {

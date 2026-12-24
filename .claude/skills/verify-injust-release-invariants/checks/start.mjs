@@ -68,7 +68,7 @@ try {
     const kernel = boot();
     const tables = everyTable(kernel.database);
     const notice = kernel.handlers.showSession.handle().bootNotice;
-    found = { steps: [...steps], errors, tables, sharing: kernel.database.all('SELECT * FROM task_sharing'), notice };
+    found = { steps: [...steps], errors, tables, sharing: [...kernel.database.all('SELECT * FROM task_sharing'), ...kernel.database.all('SELECT * FROM mossydew_links')], notice };
     kernel.close();
 } catch (error) {
     found = { steps, errors, refused: error.constructor.name, message: error.message };

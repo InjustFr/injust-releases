@@ -405,6 +405,25 @@ describe('restore at the next start (B5)', () => {
         expect((await second.data('show-settings', {})).taskSharing.enabled).toBe(true);
     });
 
+    it('B5 and T11 keep this install’s MossyDew links and cursor through a restore, and an export never carries them', async () => {
+        const first = boot();
+        await first.data('configure-task-sharing', { enabled: true });
+        first.kernel.database.exec(
+            "INSERT INTO mossydew_links VALUES ('step:kept', 'task-kept', 'abcd1234', 1, NULL); UPDATE task_sharing SET mossydew_cursor = '2027-07-01T07:00:00+00:00'",
+        );
+        const exported = await exportNow(first, 'export.json');
+        expect(readFileSync(exported, 'utf8')).not.toContain('task-kept');
+        pointTo(exported);
+        const second = boot();
+        expect((await second.data('show-session', {})).bootNotice).toMatchObject({ type: 'restored' });
+        expect(second.kernel.database.all('SELECT * FROM mossydew_links')).toEqual([
+            { item: 'step:kept', task_id: 'task-kept', revision: 'abcd1234', done: 1, pending: null },
+        ]);
+        expect(second.kernel.database.get('SELECT mossydew_cursor FROM task_sharing')).toEqual({
+            mossydew_cursor: '2027-07-01T07:00:00+00:00',
+        });
+    });
+
     it('B5 restores into a fresh install without a task sharing row', async () => {
         mkdirSync(userData, { recursive: true });
         pointTo(join(EXPORT_FIXTURES, 'v4.json'));

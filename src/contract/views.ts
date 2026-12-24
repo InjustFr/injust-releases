@@ -106,7 +106,7 @@ export interface SettingsView extends SessionView {
     dataFolder: string;
 }
 
-export type JournalIssue = 'unreadable' | 'unknown_format' | 'newer_version' | 'other_instance' | 'token_refused' | 'unreachable';
+export type JournalIssue = 'unreadable' | 'unknown_format' | 'newer_version' | 'other_instance';
 
 export type TaskTargetName = 'super_productivity' | 'mossydew';
 

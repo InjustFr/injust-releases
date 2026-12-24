@@ -3,12 +3,10 @@ export interface MossyDewEndpoint {
     readonly token: string;
 }
 
-export const MOSSYDEW_FEED_PATH = '/integrations/injust/feed';
-export const MOSSYDEW_JOURNAL_PATH = '/integrations/injust/journal';
 export const MOSSYDEW_TIMEOUT_MS = 10_000;
 
 export const MossyDewRequest = {
-    send(endpoint: MossyDewEndpoint, path: string, init: { method: 'GET' | 'PUT'; body?: string }): Promise<Response> {
+    send(endpoint: MossyDewEndpoint, path: string, init: { method: 'GET' | 'POST'; body?: string }): Promise<Response> {
         return fetch(`${endpoint.url}${path}`, {
             method: init.method,
             body: init.body ?? null,
