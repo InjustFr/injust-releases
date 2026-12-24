@@ -549,6 +549,18 @@ describe('Stats use cases', () => {
             const view = await app.data('show-stats', {});
             expect(view.overview.social.map((entry) => entry.source)).toEqual(['instagram', 'tiktok', 'youtube_shorts']);
             expect(view.overview.social.every((entry) => entry.asOf !== '' && entry.now.videos >= 0)).toBe(true);
+            expect(view.all?.platforms).toEqual(view.overview.social.map(({ source, asOf }) => ({ source, asOf })));
+            for (const side of ['now', 'previous'] as const) {
+                expect(view.all?.[side].videos).toBe(view.overview.social.reduce((total, entry) => total + entry[side].videos, 0));
+                expect(view.all?.[side].engagement.videos).toBeLessThanOrEqual(view.all?.[side].interactions.videos ?? 0);
+            }
+            expect(view.all?.months.length).toBeGreaterThan(0);
+            for (const month of view.all?.months ?? []) {
+                expect(month.parts.reduce((total, part) => total + (part.views.total ?? 0), 0)).toBe(month.total.views.total ?? 0);
+                expect(month.parts.reduce((total, part) => total + (part.interactions.total ?? 0), 0)).toBe(
+                    month.total.interactions.total ?? 0,
+                );
+            }
             expect(view.overview.spotify?.asOf).toBe('2026-09-30');
             expect(view.progression.months.map((chart) => chart.source)).toEqual(['instagram', 'tiktok', 'youtube_shorts']);
             expect(view.progression.spotify?.releases).toEqual([

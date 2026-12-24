@@ -836,6 +836,32 @@ export interface StatMonthView {
     views: number[];
 }
 
+export interface StatTotalView {
+    total: number | null;
+    videos: number;
+}
+
+export interface StatCombinedView {
+    videos: number;
+    views: StatTotalView;
+    median: number | null;
+    interactions: StatTotalView;
+    engagement: StatRateView;
+}
+
+export interface StatAllMonthView {
+    month: string;
+    total: StatCombinedView;
+    parts: (StatCombinedView & { source: StatSource })[];
+}
+
+export interface StatAllView {
+    platforms: { source: StatSource; asOf: DayString }[];
+    now: StatCombinedView;
+    previous: StatCombinedView;
+    months: StatAllMonthView[];
+}
+
 export interface StatDayView {
     day: DayString;
     streams: number | null;
@@ -881,6 +907,7 @@ export interface StatsView {
     ignoredCount: number;
     notVideoCount: number;
     postedNotTicked: { post: PostView; source: StatSource; day: DayString }[];
+    all: StatAllView | null;
     overview: StatOverviewView;
     progression: StatProgressionView;
     bySeries: StatGroupTableView[];
