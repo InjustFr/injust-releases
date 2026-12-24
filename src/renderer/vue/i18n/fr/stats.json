@@ -3,6 +3,7 @@
     "tabCount": "{n} à rattacher",
     "views": {
         "label": "Vues des statistiques",
+        "all": "Toutes les plateformes",
         "platforms": "Par plateforme",
         "videos": "Vidéos",
         "spotify": "Spotify",
@@ -241,6 +242,22 @@
     "foldedTerms": {
         "ignored": "{n} ignorée | {n} ignorées",
         "photos": "{n} photo ou carrousel | {n} photos et carrousels"
+    },
+    "all": {
+        "title": "28 derniers jours",
+        "label": "28 derniers jours, toutes les plateformes",
+        "caption": "Toutes les plateformes ensemble, chacune sur ses propres 28 jours : {list}.",
+        "totalViews": "Vues totales",
+        "interactions": "Interactions",
+        "points": "{n} pt",
+        "actionsHelp": "Interactions : Instagram, commentaires, partages et sauvegardes (l’export n’a pas les j’aime) ; TikTok, j’aime, commentaires et partages. L’engagement, ce sont elles ÷ les vues, sur les vidéos Instagram et TikTok dont tous les chiffres sont connus. YouTube Shorts ne compte que dans les vidéos et les vues, jamais dans les interactions ni l’engagement : son export n’a ni j’aime, ni commentaires, ni partages, et la part moyenne regardée est une autre mesure.",
+        "monthsTitle": "Par mois de publication",
+        "monthsHelp": "Les vues faites à ce jour par les vidéos publiées chaque mois, et leurs autres chiffres. Les vidéos récentes ont eu moins de temps. Un mois ne contient que ce qui est dans les fichiers. Sous chaque mois, ses vidéos. YouTube Shorts n’est ni dans les interactions ni dans l’engagement.",
+        "figure": "Chiffre",
+        "monthsCaption": "Toutes les plateformes par mois de publication : {list}.",
+        "chartLabel": "{figure} par mois de publication, toutes les plateformes. Les flèches lisent chaque mois.",
+        "point": "{month}, {figure} : {value} au total. {parts}.",
+        "part": "{source} {value}"
     },
     "overview": {
         "title": "Vue d’ensemble",

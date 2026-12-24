@@ -8,6 +8,8 @@ import BaseButton from '../ui/BaseButton.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import RowMenu from '../ui/RowMenu.vue';
 import StatusCheck from '../ui/StatusCheck.vue';
+import AllMonthChart from './AllMonthChart.vue';
+import AllTable from './AllTable.vue';
 import DailyChart from './DailyChart.vue';
 import GroupTables from './GroupTables.vue';
 import MatchPostDialog from './MatchPostDialog.vue';
@@ -257,6 +259,22 @@ watch(
 
         <TabsRoot v-if="view !== null && !empty" v-model="tab" class="stats__views" activation-mode="manual" :unmount-on-hide="true">
             <StatsTabs :tabs="shown" :to-match="view.unmatchedCount" />
+            <TabsContent v-if="view.all !== null" value="all" class="stats__panel" tabindex="-1">
+                <section class="stats__section" aria-labelledby="stats-all">
+                    <h3 id="stats-all" class="stats__heading" tabindex="-1">{{ t('stats.all.title') }}</h3>
+                    <p class="stats__help">{{ t('stats.overview.recent') }}</p>
+                    <AllTable :all="view.all" :today="today" />
+                    <p class="stats__help">{{ t('stats.all.actionsHelp') }}</p>
+                </section>
+
+                <section v-if="view.all.months.length > 0" class="stats__section" aria-labelledby="stats-all-months">
+                    <h3 id="stats-all-months" class="stats__heading" tabindex="-1">{{ t('stats.all.monthsTitle') }}</h3>
+                    <p class="stats__help">{{ t('stats.all.monthsHelp') }}</p>
+                    <div class="stats__charts">
+                        <AllMonthChart :all="view.all" :today="today" />
+                    </div>
+                </section>
+            </TabsContent>
             <TabsContent value="platforms" class="stats__panel" tabindex="-1">
                 <section v-if="view.overview.social.length > 0" class="stats__section" aria-labelledby="stats-overview">
                     <h3 id="stats-overview" class="stats__heading" tabindex="-1">{{ t('stats.overview.title') }}</h3>

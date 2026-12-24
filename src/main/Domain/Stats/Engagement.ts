@@ -7,6 +7,11 @@ export interface Rate {
     readonly videos: number;
 }
 
+export interface Total {
+    readonly total: number | null;
+    readonly videos: number;
+}
+
 type Terms = readonly [actions: number, base: number];
 
 const sumOf = (row: StatSnapshot, keys: readonly MetricKey[]): number | null =>
@@ -20,6 +25,11 @@ const ACTIONS: Readonly<Partial<Record<StatSource, readonly MetricKey[]>>> = {
     [StatSource.TikTok]: ['likes', 'comments', 'shares'],
 };
 
+const actionsOf = (row: StatSnapshot): number | null => {
+    const keys = ACTIONS[row.source];
+    return keys === undefined ? null : sumOf(row, keys);
+};
+
 function engagementTerms(row: StatSnapshot): Terms | null {
     const views = row.metrics.get('views');
     if (views === null) {
@@ -30,8 +40,7 @@ function engagementTerms(row: StatSnapshot): Terms | null {
         const duration = row.metrics.get('duration_seconds');
         return hours === null || duration === null ? null : [hours * 3600, views * duration];
     }
-    const keys = ACTIONS[row.source];
-    const actions = keys === undefined ? null : sumOf(row, keys);
+    const actions = actionsOf(row);
     return actions === null ? null : [actions, views];
 }
 
@@ -45,6 +54,18 @@ function ratio(rows: readonly StatSnapshot[], termsOf: (row: StatSnapshot) => Te
 export const Engagement = {
     of(rows: readonly StatSnapshot[]): Rate {
         return ratio(rows, engagementTerms);
+    },
+
+    pooled(rows: readonly StatSnapshot[]): Rate {
+        return ratio(
+            rows.filter((row) => row.source in ACTIONS),
+            engagementTerms,
+        );
+    },
+
+    interactions(rows: readonly StatSnapshot[]): Total {
+        const known = rows.map(actionsOf).filter((value): value is number => value !== null);
+        return { total: known.length === 0 ? null : known.reduce((total, value) => total + value, 0), videos: known.length };
     },
 
     sharesPer100(rows: readonly StatSnapshot[]): Rate {

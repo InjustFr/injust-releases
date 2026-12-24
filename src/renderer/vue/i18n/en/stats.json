@@ -3,6 +3,7 @@
     "tabCount": "{n} to match",
     "views": {
         "label": "Stats views",
+        "all": "All platforms",
         "platforms": "By platform",
         "videos": "Videos",
         "spotify": "Spotify",
@@ -241,6 +242,22 @@
     "foldedTerms": {
         "ignored": "{n} ignored | {n} ignored",
         "photos": "{n} photo or carousel | {n} photos and carousels"
+    },
+    "all": {
+        "title": "Last 28 days",
+        "label": "Last 28 days, all platforms",
+        "caption": "All platforms together, each over its own 28 days: {list}.",
+        "totalViews": "Total views",
+        "interactions": "Interactions",
+        "points": "{n} pts",
+        "actionsHelp": "Interactions: Instagram, comments, shares and saves (the export has no likes); TikTok, likes, comments and shares. Engagement is those ÷ views, over the Instagram and TikTok videos where every figure is known. YouTube Shorts counts in videos and views only, never in interactions or engagement: its export has no likes, comments or shares, and its average share watched is another measure.",
+        "monthsTitle": "By month posted",
+        "monthsHelp": "The views collected so far by the videos posted each month, and their other figures. Recent videos have had less time. A month holds only what the files contain. Under each month, its videos. YouTube Shorts is not in interactions or engagement.",
+        "figure": "Figure",
+        "monthsCaption": "All platforms by month posted: {list}.",
+        "chartLabel": "{figure} by month posted, all platforms. Arrow keys read each month.",
+        "point": "{month}, {figure}: {value} combined. {parts}.",
+        "part": "{source} {value}"
     },
     "overview": {
         "title": "Overview",

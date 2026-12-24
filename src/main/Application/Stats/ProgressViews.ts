@@ -1,5 +1,6 @@
 import type {
     SongRefView,
+    StatAllView,
     StatGroupTableView,
     StatOverviewView,
     StatProgressionView,
@@ -18,7 +19,7 @@ import type { CatalogIndex } from '../Catalog/CatalogIndex';
 import { releaseRef } from '../Catalog/ReleaseRef';
 import { metricsView, type ResultsViews } from './ResultsViews';
 
-type Progress = Pick<StatsView, 'overview' | 'progression' | 'bySeries' | 'bySong' | 'videos' | 'byKind'>;
+type Progress = Pick<StatsView, 'all' | 'overview' | 'progression' | 'bySeries' | 'bySong' | 'videos' | 'byKind'>;
 
 export class ProgressViews {
     private readonly figures: StatFigures;
@@ -34,6 +35,7 @@ export class ProgressViews {
     page(): Progress {
         const kinds = this.figures.groups<PostKind>((row) => this.planned(row)?.kind ?? undefined);
         return {
+            all: this.all(),
             overview: this.overview(),
             progression: this.progression(),
             bySeries: this.bySeries(),
@@ -41,6 +43,18 @@ export class ProgressViews {
             videos: this.videos(),
             byKind: new Set(kinds.map((group) => group.key)).size < 2 ? [] : this.tables(kinds, POST_KINDS, () => null, true),
         };
+    }
+
+    private all(): StatAllView | null {
+        const overview = this.figures.allOverview();
+        return overview === null
+            ? null
+            : {
+                  platforms: overview.platforms.map((entry) => ({ source: entry.source, asOf: entry.asOf.toString() })),
+                  now: overview.now,
+                  previous: overview.previous,
+                  months: this.figures.allMonths().map((month) => ({ ...month, parts: [...month.parts] })),
+              };
     }
 
     private overview(): StatOverviewView {

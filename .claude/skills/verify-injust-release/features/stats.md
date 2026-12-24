@@ -5,7 +5,7 @@ Figures from the files Louis downloads from Spotify for Artists, Meta Business S
 ## Sub-features
 
 - `stats-lede` `Figures from the files you download. Nothing is fetched or sent.`
-- `stats-views` inner tabs (`Stats views`) under the import button and coverage: `By platform` (social `Overview`, `Progression` by month), `Videos` (`By series`, `By song`, `By kind of video`, `Videos`, engagement line), `Spotify` (`Overview`, `Spotify per day`, `Spotify, songs`), `Files` (`To match`, `Posted, not ticked`, `Files`; the trigger shows `N to match`). A tab with nothing to show is left out, `Files` never; the default is the first shown. Changing tab keeps the scroll position.
+- `stats-views` inner tabs (`Stats views`) under the import button and coverage: `All platforms` (`Last 28 days`, `By month posted`; only with social videos), `By platform` (social `Overview`, `Progression` by month), `Videos` (`By series`, `By song`, `By kind of video`, `Videos`, engagement line), `Spotify` (`Overview`, `Spotify per day`, `Spotify, songs`), `Files` (`To match`, `Posted, not ticked`, `Files`; the trigger shows `N to match`). A tab with nothing to show is left out, `Files` never; the default is the first shown. Changing tab keeps the scroll position.
 - `stats-howto` `Where to download them`: the steps for Spotify, Instagram, TikTok and YouTube.
 - `stats-import` `Import stats files…` (Stats tab, File › Import Stats Files…): a native chooser, then the `Import stats files` dialog.
 - `stats-import-dialog` per file: format (`Spotify audience timeline`, `Spotify songs table`, `Spotify song timeline`, `Instagram posts`, `TikTok content`, `TikTok overview`, `YouTube table`), `As of`, `Period` (7 days, 28 days, 12 months, All time), `Song` for a song timeline, counts (`44 rows: 44 new, 2 to match, 1 photo or carousel.`), notices (`Already imported on <date>.`, `Read as Western (Windows) text`, `Dates read as day/month.`, `Choose CSV when you download from TikTok.`), `Import N files`; toast `Imported N files: N rows, N to match.` with Undo.
@@ -13,6 +13,7 @@ Figures from the files Louis downloads from Spotify for Artists, Meta Business S
 - `stats-to-match` `To match`: rows not matched yet, with `Song…`, `Post…`, `Ignore`, `Suggested: <post>.`, `Match again`, `Unmatch`; the section is gone once every row is matched.
 - `stats-match-song` `Match to a song` (search, `Suggested`, `Match`); `stats-match-post` `Match to a post` (posts within three days, `Match`); toast `Matched to <target>.`; keys `s`, `o`, `i`.
 - `stats-posted-not-ticked` `Posted, not ticked`: videos the files show as posted, with `Mark as published`.
+- `stats-all` `All platforms`: `Last 28 days` table (`Videos posted`, `Total views`, `Median views`, `Interactions`, `Engagement`, `Change`; the caption names each platform and its as-of day), the interactions and YouTube Shorts line, then `By month posted` with the `Figure` list (`Total views`, `Interactions`, `Engagement`, `Videos posted`); a month's total and each platform's part on hover and with the arrows, Home, End.
 - `stats-overview` `Overview`: per platform, `Last 28 days` against `28 days before` (`Videos posted`, `Median views`, `Engagement`, `Shares per 100 views`); Spotify `Streams` (`N of 28 days in the files`), `Monthly listeners`, `Followers`, `Change`.
 - `stats-progression` `Progression`: one month chart per platform, and `Spotify per day` with the `Figure` and `Range` lists, release days dashed; values on hover and with the arrows, Home, End, Page Up and Down.
 - `stats-by-series` `By series` (`No series` last) and `stats-by-song` `By song`: `Videos`, `Median views`, `Best video`, `Engagement`, `Last 28 days`, `28 days before`.
@@ -28,7 +29,7 @@ Figures from the files Louis downloads from Spotify for Artists, Meta Business S
 ## How to get to it (user POV)
 
 - Publishing › `Stats` tab (⌘⌥3, `?tab=stats`); the tab shows `N to match`.
-- A Stats view: its inner tab, or `?tab=stats&view=platforms|videos|spotify|files` (default omitted); `#row-<id>` opens `Files` on that row.
+- A Stats view: its inner tab, or `?tab=stats&view=all|platforms|videos|spotify|files` (default omitted); `#row-<id>` opens `Files` on that row.
 - Import: the tab button, File › Import Stats Files…, dropping stats files on the tab (`Preview N stats files`).
 - Results: a release's Overview, a song page, the plan step of the promotion review.
 
@@ -38,7 +39,8 @@ Preconditions: `writeStatsFiles(sandbox, await plannedVideos(sandbox))` after `s
 
 - **Empty.** `#/publishing?tab=stats`: `No stats imported yet.`, `Where to download them`, no inner tabs.
 - **Import.** `Import stats files…` → dialog `Import stats files` → `Import 4 files`: toast `Imported 4 files: 197 rows, 3 to match.`; focus lands on the `To match` heading, in the `Files` tab.
-- **Views.** Tablist `Stats views`: click `By platform`, `Videos`, `Spotify`, `Files`; the URL holds `view=`. Only the Spotify songs file gives `Spotify` and `Files`; only the TikTok file gives `By platform`, `Videos` and `Files`.
+- **Views.** Tablist `Stats views`: click `All platforms`, `By platform`, `Videos`, `Spotify`, `Files`; the URL holds `view=`. Only the Spotify songs file gives `Spotify` and `Files`; only the TikTok file gives `All platforms`, `By platform`, `Videos` and `Files`.
+- **All platforms.** Region `Last 28 days, all platforms`; the chart is the group `Total views by month posted, all platforms. …` (focus, arrows, or hover a month), its value in the figure's `aria-live` line (`Oct 2027, Total views: …`); the `Figure` combobox changes it.
 - **Figures.** Regions `Overview, Spotify` (Spotify tab), `By series, Instagram`, `By song, TikTok`, `Videos` (Videos tab; the section, `.first()`); charts (month charts on `By platform`, per day on `Spotify`) are groups `Instagram, median views by month. …` and `Streams per day. …` (focus, arrows; the value is in the figure's `aria-live` line: `Tue 7 Sep: not in the files.`).
 - **Match.** `[data-stat-row]` with `Song…`, `Post…`, `Ignore`; dialogs `Match to a song`, `Match to a post`.
 - **Remove.** `Files` tab: `#stats-files` section row › `More actions` › `Remove import…` → alert `Remove this import?`.

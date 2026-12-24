@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import type { ElectronApplication, Page } from '@playwright/test';
 import { createSandbox, expect, test, type Sandbox } from './support/app';
 import { answerDialogs, call, toast } from './support/helpers';
@@ -105,6 +106,7 @@ test('Louis imports his stats files, matches what is left once, and reads the re
         await expect(marks).toHaveCount(marked - 1);
 
         for (const [tab, headings] of [
+            ['All platforms', ['Last 28 days', 'By month posted']],
             ['By platform', ['Overview', 'Progression']],
             ['Videos', ['By series', 'By song', 'Videos']],
             ['Spotify', ['Overview', 'Progression', 'Spotify, songs']],
@@ -122,8 +124,25 @@ test('Louis imports his stats files, matches what is left once, and reads the re
         await expect(page.getByRole('region', { name: 'By series, Instagram' })).toContainText('No series');
         await expect(page.getByRole('region', { name: 'By song, TikTok' })).toBeVisible();
 
-        await statsTab(page, 'By platform').click();
+        await statsTab(page, 'All platforms').click();
         await expect(page).not.toHaveURL(/view=/u);
+        const together = page.getByRole('region', { name: 'Last 28 days, all platforms' });
+        await expect(together).toContainText('TikTok as of');
+        await expect(together.getByRole('row').filter({ hasText: 'Total views' })).toBeVisible();
+        const combined = page.getByRole('group', { name: 'Total views by month posted', exact: false });
+        const total = page.locator('figure').filter({ has: combined }).locator('[aria-live]');
+        await combined.focus();
+        await expect(total).toContainText('Oct 2027, Total views:');
+        await expect(total).toContainText('TikTok');
+        await page.keyboard.press('Home');
+        await expect(total).not.toContainText('Oct 2027');
+        await page.getByRole('combobox', { name: 'Figure' }).click();
+        await page.getByRole('option', { name: 'Engagement' }).click();
+        const rates = page.getByRole('group', { name: 'Engagement by month posted', exact: false });
+        await rates.locator('svg g').last().hover();
+        await expect(page.locator('figure').filter({ has: rates }).locator('[aria-live]')).toContainText('Oct 2027, Engagement:');
+
+        await statsTab(page, 'By platform').click();
         const months = page.getByRole('group', { name: 'Instagram, median views by month.', exact: false });
         await months.focus();
         const monthly = page.locator('figure').filter({ has: months }).locator('[aria-live]');
@@ -267,9 +286,9 @@ test('the Stats tabs leave out what has nothing to show, keep the tab in the URL
         await answerDialogs(app, [files.tiktok]);
         await clickMenuLabel(app, 'Import Stats Files…');
         await page.getByRole('dialog', { name: 'Import stats files' }).getByRole('button', { name: 'Import 1 file' }).click();
-        await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeFocused();
-        await expect(tabs).toHaveText([/^By platform$/u, /^Videos$/u, /^Files$/u]);
-        await expect(statsTab(page, 'By platform')).toHaveAttribute('aria-selected', 'true');
+        await expect(page.getByRole('heading', { name: 'Last 28 days', exact: true })).toBeFocused();
+        await expect(tabs).toHaveText([/^All platforms$/u, /^By platform$/u, /^Videos$/u, /^Files$/u]);
+        await expect(statsTab(page, 'All platforms')).toHaveAttribute('aria-selected', 'true');
 
         await app.evaluate(({ BrowserWindow }) => {
             BrowserWindow.getAllWindows()[0]?.setSize(720, 560);
@@ -346,6 +365,27 @@ test('at the minimum window, the import and review dialogs keep their buttons on
         await openPage(page, `#/releases/${ids.single}?tab=plan`);
         await page.getByRole('button', { name: 'Faire le bilan des titres…' }).click();
         await within('Bilan de promotion', ['Fermer']);
+    } finally {
+        await close(current);
+    }
+});
+
+test('a YouTube Shorts only catalogue reads “—” for interactions, never zero', async () => {
+    test.setTimeout(90_000);
+    const current = await world();
+    const { app, page } = current;
+    try {
+        await openPage(page, '#/publishing?tab=stats');
+        await answerDialogs(app, [join(process.cwd(), 'tests/support/stats/youtube/Table data.csv')]);
+        await page.getByRole('button', { name: 'Import stats files…' }).first().click();
+        await page.getByRole('dialog', { name: 'Import stats files' }).getByRole('button', { name: 'Import 1 file' }).click();
+        await statsTab(page, 'All platforms').click();
+        await page.getByRole('combobox', { name: 'Figure' }).click();
+        await page.getByRole('option', { name: 'Interactions' }).click();
+        const chart = page.getByRole('group', { name: 'Interactions by month posted', exact: false });
+        const figure = page.locator('figure').filter({ has: chart });
+        await expect(figure.locator('[aria-live]')).toContainText(': — combined. YouTube Shorts —.');
+        await expect(figure).not.toContainText('Up to');
     } finally {
         await close(current);
     }

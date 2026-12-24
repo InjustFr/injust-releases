@@ -1,6 +1,6 @@
 import type { Day } from '../Shared/Day';
 import type { Id } from '../Shared/Id';
-import { Engagement, type Rate } from './Engagement';
+import { Engagement, type Rate, type Total } from './Engagement';
 import { Metrics, type MetricKey } from './Metrics';
 import { STAT_MEDIAN_MIN_POSTS, STAT_MONTHS_SHOWN } from './StatLimits';
 import { StatGrain } from './StatGrain';
@@ -69,6 +69,31 @@ export interface SourceMonths {
     readonly months: readonly MonthFigures[];
 }
 
+export interface Combined {
+    readonly videos: number;
+    readonly views: Total;
+    readonly median: number | null;
+    readonly interactions: Total;
+    readonly engagement: Rate;
+}
+
+export interface SourceAsOf {
+    readonly source: StatSource;
+    readonly asOf: Day;
+}
+
+export interface AllOverview {
+    readonly platforms: readonly SourceAsOf[];
+    readonly now: Combined;
+    readonly previous: Combined;
+}
+
+export interface AllMonth {
+    readonly month: string;
+    readonly total: Combined;
+    readonly parts: readonly (Combined & { readonly source: StatSource })[];
+}
+
 export interface AudienceDay {
     readonly day: Day;
     readonly streams: number | null;
@@ -111,6 +136,15 @@ const monthIndex = (day: Day): number => {
 };
 
 const monthOf = (index: number): string => `${String(Math.floor(index / 12))}-${String((index % 12) + 1).padStart(2, '0')}`;
+
+const postedByMonth = (rows: readonly StatSnapshot[]): { month: number; row: StatSnapshot }[] =>
+    rows.flatMap((row) => (row.day === null ? [] : [{ month: monthIndex(row.day), row }]));
+
+const monthsShown = (posted: readonly { month: number }[], asOf: Day): number[] => {
+    const end = monthIndex(asOf);
+    const start = Math.max(end - STAT_MONTHS_SHOWN + 1, Math.min(...posted.map((entry) => entry.month)));
+    return !Number.isFinite(start) || start > end ? [] : Array.from({ length: end - start + 1 }, (_, offset) => start + offset);
+};
 
 const bestOf = (rows: readonly StatSnapshot[]): StatSnapshot | null =>
     rows.reduce<StatSnapshot | null>((best, row) => {
@@ -155,6 +189,17 @@ export class StatFigures {
             views: StatFigures.viewsMedian(rows),
             engagement: Engagement.of(rows),
             sharesPer100: source === StatSource.Instagram ? Engagement.sharesPer100(rows) : null,
+        };
+    }
+
+    static combined(rows: readonly StatSnapshot[]): Combined {
+        const views = knownViews(rows);
+        return {
+            videos: rows.length,
+            views: { total: views.length === 0 ? null : views.reduce((total, value) => total + value, 0), videos: views.length },
+            median: StatFigures.median(views),
+            interactions: Engagement.interactions(rows),
+            engagement: Engagement.pooled(rows),
         };
     }
 
@@ -322,18 +367,45 @@ export class StatFigures {
 
     months(): SourceMonths[] {
         return this.videosBySource().flatMap(([source, rows, asOf]) => {
-            const posted = rows.flatMap((row) => (row.day === null ? [] : [{ month: monthIndex(row.day), row }]));
-            const end = monthIndex(asOf);
-            const start = Math.max(end - STAT_MONTHS_SHOWN + 1, Math.min(...posted.map((entry) => entry.month)));
-            if (!Number.isFinite(start) || start > end) {
-                return [];
-            }
-            const months = Array.from({ length: end - start + 1 }, (_, offset) => {
-                const views = knownViews(posted.filter((entry) => entry.month === start + offset).map((entry) => entry.row));
+            const posted = postedByMonth(rows);
+            const months = monthsShown(posted, asOf).map((index) => {
+                const views = knownViews(posted.filter((entry) => entry.month === index).map((entry) => entry.row));
                 const median = StatFigures.median(views);
-                return { month: monthOf(start + offset), videos: views.length, median, views: median === null ? views : [] };
+                return { month: monthOf(index), videos: views.length, median, views: median === null ? views : [] };
             });
-            return [{ source, asOf, months }];
+            return months.length === 0 ? [] : [{ source, asOf, months }];
+        });
+    }
+
+    allOverview(): AllOverview | null {
+        const sources = this.videosBySource();
+        if (sources.length === 0) {
+            return null;
+        }
+        const now = sources.flatMap(([, rows, asOf]) => postedWithin(rows, asOf));
+        const previous = sources.flatMap(([, rows, asOf]) => postedWithin(rows, asOf.plus(-WINDOW_DAYS)));
+        return {
+            platforms: sources.map(([source, , asOf]) => ({ source, asOf })),
+            now: StatFigures.combined(now),
+            previous: StatFigures.combined(previous),
+        };
+    }
+
+    allMonths(): AllMonth[] {
+        const sources = this.videosBySource();
+        const rows = sources.flatMap(([, list]) => list);
+        const asOf = latestDay(rows);
+        if (asOf === null) {
+            return [];
+        }
+        const posted = postedByMonth(rows);
+        return monthsShown(posted, asOf).map((index) => {
+            const month = posted.filter((entry) => entry.month === index).map((entry) => entry.row);
+            return {
+                month: monthOf(index),
+                total: StatFigures.combined(month),
+                parts: sources.map(([source]) => ({ source, ...StatFigures.combined(month.filter((row) => row.source === source)) })),
+            };
         });
     }
 
