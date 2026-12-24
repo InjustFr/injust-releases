@@ -228,6 +228,69 @@ describe('StatFigures (N10–N12)', () => {
         expect(chart?.months[11]?.month).toBe('2026-09');
     });
 
+    it('pools the platforms, each over its own 28 days ending on its own as-of day, unknown never 0', () => {
+        const video = (source: StatSnapshot['source'], day: string, asOf: string, values: MetricValues): StatSnapshot =>
+            snapshot({ source, externalKey: `${source}-${day}`, day: Day.of(day), asOf: Day.of(asOf), values });
+        const actions = { comments: 1, shares: 2, saves: 3, likes: 4 };
+        const figures = new StatFigures([
+            video('instagram', '2026-09-28', '2026-09-28', { views: 100, ...actions }),
+            video('instagram', '2026-08-31', '2026-09-28', { views: 50, ...actions }),
+            video('tiktok', '2026-08-20', '2026-08-31', { views: 300, ...actions }),
+            video('tiktok', '2026-08-21', '2026-08-31', { views: null, ...actions }),
+            video('youtube_shorts', '2026-08-25', '2026-08-31', { views: 1000, watch_hours: 1, duration_seconds: 30 }),
+        ]);
+        const all = figures.allOverview();
+        expect(all?.platforms.map((entry) => [entry.source, entry.asOf.toString()])).toEqual([
+            ['instagram', '2026-09-28'],
+            ['tiktok', '2026-08-31'],
+            ['youtube_shorts', '2026-08-31'],
+        ]);
+        expect(all?.now).toEqual({
+            videos: 4,
+            views: { total: 1400, videos: 3 },
+            median: 300,
+            interactions: { total: 20, videos: 3 },
+            engagement: { rate: 13 / 400, videos: 2 },
+        });
+        expect(all?.previous).toMatchObject({ videos: 1, views: { total: 50, videos: 1 }, median: null });
+        expect(all?.now.videos).toBe(figures.overview().reduce((total, entry) => total + entry.now.videos, 0));
+    });
+
+    it('gives a YouTube-only catalogue views, and no interactions or engagement', () => {
+        const recent = new StatFigures([
+            snapshot({ source: 'youtube_shorts', day: Day.of('2026-09-20'), values: { views: 10 } }),
+        ]).allOverview();
+        expect(recent?.now).toMatchObject({
+            views: { total: 10, videos: 1 },
+            interactions: { total: null, videos: 0 },
+            engagement: { rate: null, videos: 0 },
+        });
+        expect(recent?.previous.views).toEqual({ total: null, videos: 0 });
+        expect(new StatFigures([]).allOverview()).toBeNull();
+        expect(new StatFigures([]).allMonths()).toEqual([]);
+    });
+
+    it('splits every platform by month posted, ending on the latest as-of month, from the first video', () => {
+        const video = (source: StatSnapshot['source'], day: string, asOf: string, views: number): StatSnapshot =>
+            snapshot({ source, externalKey: day, day: Day.of(day), asOf: Day.of(asOf), values: { views } });
+        const months = new StatFigures([
+            video('tiktok', '2026-07-02', '2026-07-31', 5),
+            video('instagram', '2026-09-03', '2026-09-28', 7),
+        ]).allMonths();
+        expect(months.map((month) => [month.month, month.total.videos, month.total.views.total])).toEqual([
+            ['2026-07', 1, 5],
+            ['2026-08', 0, null],
+            ['2026-09', 1, 7],
+        ]);
+        expect(months[0]?.parts.map((part) => [part.source, part.views.total])).toEqual([
+            ['instagram', null],
+            ['tiktok', 5],
+        ]);
+        const long = new StatFigures([video('tiktok', '2025-01-01', '2026-09-28', 1), video('instagram', '2026-09-01', '2026-09-28', 1)]);
+        expect(long.allMonths().map((month) => month.month)).toHaveLength(12);
+        expect(long.allMonths()[0]?.month).toBe('2025-10');
+    });
+
     it('reads the Spotify days, their 28-day totals only when complete, and the latest listeners and followers', () => {
         const day = (offset: number, values: MetricValues): StatSnapshot =>
             snapshot({

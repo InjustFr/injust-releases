@@ -321,7 +321,7 @@ test('tour 5: stats import, matching and results', async () => {
         await shot(page, 'stats-imported');
         await see(page, 'stats parts', page.getByRole('heading', { name: 'To match' }), page.getByRole('heading', { name: 'Files' }));
         const view = (name: string) => page.getByRole('tablist', { name: 'Stats views' }).getByRole('tab', { name: new RegExp(`^${name}`) });
-        for (const [tab, heading] of [['By platform', 'Overview'], ['Videos', 'By series'], ['Spotify', 'Spotify, songs']] as const) {
+        for (const [tab, heading] of [['All platforms', 'Last 28 days'], ['By platform', 'Overview'], ['Videos', 'By series'], ['Spotify', 'Spotify, songs']] as const) {
             await view(tab).click();
             await see(page, `stats ${tab}`, page.getByRole('heading', { name: heading, exact: true }));
             await shot(page, `stats-${tab.toLowerCase().replace(' ', '-')}`);

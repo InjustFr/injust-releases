@@ -110,6 +110,7 @@ test('screens of Stats, its import, the results and the promotion review in ligh
             const view = (name: string) =>
                 page.getByRole('tablist', { name: 'Stats views' }).getByRole('tab', { name: new RegExp(`^${name}`, 'u') });
             for (const [tab, headings] of [
+                ['All platforms', ['Last 28 days', 'By month posted']],
                 ['By platform', ['Overview', 'Progression']],
                 ['Videos', ['By series', 'By song', 'Videos']],
                 ['Spotify', ['Progression', 'Spotify, songs']],
