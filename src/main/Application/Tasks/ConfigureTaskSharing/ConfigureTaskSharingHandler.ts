@@ -67,6 +67,7 @@ export class ConfigureTaskSharingHandler {
                 return false;
             }
             sharing.pause();
+            sharing.forgetMossyDewFailure();
             this.sharing.save(sharing);
             return true;
         });

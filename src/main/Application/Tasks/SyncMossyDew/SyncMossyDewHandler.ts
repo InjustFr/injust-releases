@@ -130,9 +130,9 @@ export class SyncMossyDewHandler {
         const remove = (): void => {
             this.links.remove(link.item);
         };
-        if (deletion.completedAt !== null && !link.done) {
+        if (deletion.completedAt !== null && !link.done && link.pending !== 'complete') {
             this.apply(run, link.item, JournalEventType.Done, deletion.completedAt, remove);
-        } else if (deletion.completedAt === null && !link.deleting) {
+        } else if (deletion.completedAt === null && link.pending !== 'delete') {
             this.apply(run, link.item, JournalEventType.Skipped, deletion.deletedAt, remove);
         } else {
             this.transaction.run(remove);
@@ -145,17 +145,19 @@ export class SyncMossyDewHandler {
         if (item === null) {
             return;
         }
+        const pending = known?.pending ?? null;
+        const ours = pending === (task.done ? 'complete' : 'reopen');
         const link: MossyDewLink = {
             item,
             taskId: task.id,
             revision: task.externalId === null ? (known?.revision ?? null) : task.externalRevision,
             done: task.done,
-            deleting: !task.done && known?.deleting === true,
+            pending: ours || (task.done && pending === 'delete') ? null : pending,
         };
         const save = (): void => {
             this.links.save(link);
         };
-        if (task.done === (known?.done ?? false)) {
+        if (ours || task.done === (known?.done ?? false)) {
             this.transaction.run(save);
         } else if (task.done) {
             this.apply(run, item, JournalEventType.Done, task.completedAt ?? task.updatedAt, save);
@@ -180,11 +182,8 @@ export class SyncMossyDewHandler {
         }
         const difference = mossyDewDifference(this.feed.document(sharing, sharing.feedSeq(), run.now), this.links.all());
         this.transaction.run(() => {
-            for (const link of difference.revived) {
-                this.links.save({ ...link, deleting: false });
-            }
-            for (const link of difference.doomed) {
-                this.links.save({ ...link, deleting: true });
+            for (const link of difference.marked) {
+                this.links.save(link);
             }
         });
         const operations = [...difference.operations];
@@ -211,7 +210,7 @@ export class SyncMossyDewHandler {
 
     private settle(run: Run, { item, operation }: PlannedOperation, { status, task }: MossyDewResult): void {
         const ok = status >= 200 && status < 300;
-        const already = status === 422 && (operation.op === 'complete' || operation.op === 'reopen');
+        const already = status === 422 && operation.op === 'reopen';
         if (operation.op === 'create' && ok && task !== null) {
             this.observe(run, { ...task, externalId: item });
             return;
@@ -223,7 +222,7 @@ export class SyncMossyDewHandler {
             return;
         }
         if (!ok && !already) {
-            if (status !== 404) {
+            if (status !== 404 && !(status === 422 && operation.op === 'complete')) {
                 this.logger.error(`MossyDew refused to ${operation.op} ${item}: ${String(status)}`);
             }
             return;
@@ -236,7 +235,7 @@ export class SyncMossyDewHandler {
             if (operation.op === 'edit') {
                 this.links.save({ ...link, revision: operation.externalRevision });
             } else {
-                this.links.save({ ...link, done: operation.op === 'complete' });
+                this.links.save({ ...link, done: operation.op === 'complete', pending: null });
             }
         });
     }

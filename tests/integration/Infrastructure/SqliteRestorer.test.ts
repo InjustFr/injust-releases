@@ -409,7 +409,7 @@ describe('restore at the next start (B5)', () => {
         const first = boot();
         await first.data('configure-task-sharing', { enabled: true });
         first.kernel.database.exec(
-            "INSERT INTO mossydew_links VALUES ('step:kept', 'task-kept', 'abcd1234', 1, 0); UPDATE task_sharing SET mossydew_cursor = '2027-07-01T07:00:00+00:00'",
+            "INSERT INTO mossydew_links VALUES ('step:kept', 'task-kept', 'abcd1234', 1, NULL); UPDATE task_sharing SET mossydew_cursor = '2027-07-01T07:00:00+00:00'",
         );
         const exported = await exportNow(first, 'export.json');
         expect(readFileSync(exported, 'utf8')).not.toContain('task-kept');
@@ -417,7 +417,7 @@ describe('restore at the next start (B5)', () => {
         const second = boot();
         expect((await second.data('show-session', {})).bootNotice).toMatchObject({ type: 'restored' });
         expect(second.kernel.database.all('SELECT * FROM mossydew_links')).toEqual([
-            { item: 'step:kept', task_id: 'task-kept', revision: 'abcd1234', done: 1, deleting: 0 },
+            { item: 'step:kept', task_id: 'task-kept', revision: 'abcd1234', done: 1, pending: null },
         ]);
         expect(second.kernel.database.get('SELECT mossydew_cursor FROM task_sharing')).toEqual({
             mossydew_cursor: '2027-07-01T07:00:00+00:00',

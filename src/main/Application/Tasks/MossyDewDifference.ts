@@ -1,6 +1,6 @@
 import type { TaskFeed as TaskFeedDocument, TaskFeedItem } from '../../../contract/taskFeed';
 import { Day } from '../../Domain/Shared/Day';
-import type { MossyDewLink } from '../../Domain/Tasks/MossyDewLink';
+import type { MossyDewLink, MossyDewPending } from '../../Domain/Tasks/MossyDewLink';
 import type { MossyDewContent, MossyDewOperation } from './MossyDewApi';
 
 export const MOSSYDEW_WINDOW_DAYS = 14;
@@ -14,8 +14,7 @@ export interface PlannedOperation {
 export interface MossyDewDifference {
     readonly creates: readonly TaskFeedItem[];
     readonly operations: readonly PlannedOperation[];
-    readonly revived: readonly MossyDewLink[];
-    readonly doomed: readonly MossyDewLink[];
+    readonly marked: readonly MossyDewLink[];
 }
 
 export function mossyDewContent(item: TaskFeedItem): MossyDewContent {
@@ -38,30 +37,27 @@ export function mossyDewDifference(
     const wanted = new Map(feed.open.filter((item) => item.due === null || item.due <= last).map((item) => [item.id, item]));
     const done = new Set(feed.closed.filter((closed) => closed.status === 'done').map((closed) => closed.id));
     const operations: PlannedOperation[] = [];
-    const revived: MossyDewLink[] = [];
-    const doomed: MossyDewLink[] = [];
+    const marked: MossyDewLink[] = [];
     for (const link of links) {
         const item = wanted.get(link.item);
-        const plan = (operation: MossyDewOperation): void => {
-            operations.push({ item: link.item, operation });
-        };
-        if (link.deleting && (item !== undefined || done.has(link.item))) {
-            revived.push(link);
-        }
+        let pending: MossyDewPending | null = null;
         if (item !== undefined) {
             if (link.revision !== item.rev) {
-                plan({ op: 'edit', id: link.taskId, ...mossyDewContent(item) });
+                operations.push({ item: link.item, operation: { op: 'edit', id: link.taskId, ...mossyDewContent(item) } });
             }
             if (link.done) {
-                plan({ op: 'reopen', id: link.taskId });
+                pending = 'reopen';
             }
-        } else if (!link.done && done.has(link.item)) {
-            plan({ op: 'complete', id: link.taskId });
         } else if (!link.done) {
-            doomed.push(link);
-            plan({ op: 'delete', id: link.taskId });
+            pending = done.has(link.item) ? 'complete' : 'delete';
+        }
+        if (pending !== null) {
+            operations.push({ item: link.item, operation: { op: pending, id: link.taskId } });
+        }
+        if (pending !== link.pending) {
+            marked.push({ ...link, pending });
         }
     }
     const linked = new Set(links.map((link) => link.item));
-    return { creates: [...wanted.values()].filter((item) => !linked.has(item.id)), operations, revived, doomed };
+    return { creates: [...wanted.values()].filter((item) => !linked.has(item.id)), operations, marked };
 }

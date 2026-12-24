@@ -1,3 +1,5 @@
+import type { MossyDewPending } from '../../../Domain/Tasks/MossyDewLink';
+
 export interface PreferencesRow {
     language: string | null;
     appearance: string;
@@ -206,7 +208,7 @@ export interface MossyDewLinkRow {
     task_id: string;
     revision: string | null;
     done: number;
-    deleting: number;
+    pending: MossyDewPending | null;
 }
 
 export interface ContributorRow {

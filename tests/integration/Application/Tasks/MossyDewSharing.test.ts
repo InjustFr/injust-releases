@@ -177,6 +177,56 @@ describe('MossyDew task sharing over its API (T14–T17)', () => {
         expect((await view()).refusals.map((refusal) => refusal.error.type)).toEqual(['tasks.closed_later_in_injust']);
     });
 
+    it('T16b never reads its own complete or reopen, whose answer was lost, as a change made in MossyDew', async () => {
+        await switchOn();
+        const close = async (status: 'done' | 'todo'): Promise<void> => {
+            app.clock.advance(1000);
+            await studio.setStep(single, 'cover_reveal', status);
+        };
+        const lost = async (status: 'done' | 'todo'): Promise<void> => {
+            await close(status);
+            mossydew.faults.set('batch', 'drop-after');
+            await sync();
+            mossydew.faults.clear();
+        };
+        await lost('done');
+        expect(mossydew.must(cover).done).toBe(true);
+        await close('todo');
+        expect(await sync()).toMatchObject({ applied: 0, refused: 0 });
+        expect([await coverStatus(), mossydew.must(cover).done]).toEqual(['todo', false]);
+        await close('done');
+        await sync();
+        await lost('todo');
+        expect(mossydew.must(cover).done).toBe(false);
+        await close('done');
+        expect(await sync()).toMatchObject({ applied: 0, refused: 0 });
+        expect([await coverStatus(), mossydew.must(cover).done]).toEqual(['done', true]);
+        await close('todo');
+        await sync();
+        await lost('done');
+        mossydew.remove(cover);
+        await close('todo');
+        expect(await sync()).toMatchObject({ applied: 0, refused: 0 });
+        expect([await coverStatus(), mossydew.must(cover).done]).toEqual(['todo', false]);
+        expect((await view()).refusals).toEqual([]);
+    });
+
+    it('T16b keeps a task with open subtasks open and tries again, never reopening its finished item', async () => {
+        await switchOn();
+        mossydew.subtasked.add(cover);
+        await studio.setStep(single, 'cover_reveal', 'done');
+        expect((await sync()).error).toBeNull();
+        expect(links()).toContainEqual(expect.objectContaining({ item: cover, done: 0 }) as unknown);
+        app.clock.advance(1000);
+        mossydew.must(cover).updatedAt = app.clock.now().toString();
+        expect(await sync()).toMatchObject({ applied: 0, refused: 0 });
+        expect(await coverStatus()).toBe('done');
+        expect(app.logger.errors).toEqual([]);
+        mossydew.subtasked.clear();
+        await sync();
+        expect(mossydew.must(cover).done).toBe(true);
+    });
+
     it('T16 deletes the open task of a skipped item, never a done one', async () => {
         await switchOn();
         await studio.setStep(single, 'cover_reveal', 'skipped');
@@ -321,7 +371,7 @@ describe('MossyDew task sharing over its API (T14–T17)', () => {
         await studio.setStep(single, 'cover_reveal', 'done');
     });
 
-    it('T17 one refused operation never stops the others; 404 waits for the next read and 422 on complete is done', async () => {
+    it('T17 one refused operation never stops the others; 404 waits for the next read and 422 on complete is retried', async () => {
         mossydew.refuseOperation = (operation) => (operation.externalId === cover ? 500 : null);
         expect((await switchOn()).ok).toBe(true);
         expect(mossydew.of(cover)).toBeNull();
@@ -334,6 +384,9 @@ describe('MossyDew task sharing over its API (T14–T17)', () => {
         expect(links()).toContainEqual(expect.objectContaining({ item: cover, done: 0 }) as unknown);
         mossydew.refuseOperation = (operation) => (operation.op === 'complete' ? 422 : null);
         expect((await sync()).error).toBeNull();
+        expect(links()).toContainEqual(expect.objectContaining({ item: cover, done: 0 }) as unknown);
+        mossydew.refuseOperation = () => null;
+        await sync();
         expect(links()).toContainEqual(expect.objectContaining({ item: cover, done: 1 }) as unknown);
     });
 
@@ -351,7 +404,7 @@ describe('MossyDew task sharing over its API (T14–T17)', () => {
         await switchOn();
         app.kernel.database.exec(
             `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 250)
-                INSERT INTO mossydew_links SELECT 'gone:' || i, 'gone-' || i, NULL, 0, 0 FROM n`,
+                INSERT INTO mossydew_links SELECT 'gone:' || i, 'gone-' || i, NULL, 0, NULL FROM n`,
         );
         const before = mossydew.received.length;
         await Promise.all([app.kernel.handlers.taskSync.read(), app.kernel.handlers.taskSync.publish()]);
@@ -370,8 +423,12 @@ describe('MossyDew task sharing over its API (T14–T17)', () => {
         await switchOn();
         expect(file()).toMatchObject({ state: 'paused' });
         const count = mossydew.tasks.size;
+        mossydew.faults.set('changes', { status: 500 });
+        await sync();
+        mossydew.faults.clear();
         const sent = mossydew.received.length;
         await app.data('configure-task-sharing', { enabled: false });
+        expect(await view()).toMatchObject({ enabled: false, lastError: null });
         await app.data('configure-task-sharing', { enabled: true, target: 'super_productivity' });
         expect(file()).toMatchObject({ state: 'on' });
         expect(mossydew.received).toHaveLength(sent);

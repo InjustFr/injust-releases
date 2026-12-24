@@ -146,6 +146,12 @@ export class TaskSharing {
         this.data = { ...this.data, enabled: false };
     }
 
+    forgetMossyDewFailure(): void {
+        if (this.data.target === TaskTarget.MossyDew) {
+            this.data = { ...this.data, lastError: null };
+        }
+    }
+
     nextSeq(): number {
         return this.data.feedSeq + 1;
     }

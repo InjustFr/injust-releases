@@ -2,14 +2,14 @@ import type { MossyDewLink, MossyDewLinkRepository } from '../../../Domain/Tasks
 import type { MossyDewLinkRow } from './Rows';
 import type { SqliteDatabase } from './SqliteDatabase';
 
-const SELECT = 'SELECT item, task_id, revision, done, deleting FROM mossydew_links';
+const SELECT = 'SELECT item, task_id, revision, done, pending FROM mossydew_links';
 
 const linkOf = (row: MossyDewLinkRow): MossyDewLink => ({
     item: row.item,
     taskId: row.task_id,
     revision: row.revision,
     done: row.done === 1,
-    deleting: row.deleting === 1,
+    pending: row.pending,
 });
 
 export class SqliteMossyDewLinkRepository implements MossyDewLinkRepository {
@@ -31,9 +31,9 @@ export class SqliteMossyDewLinkRepository implements MossyDewLinkRepository {
 
     save(link: MossyDewLink): void {
         this.write(
-            `INSERT OR REPLACE INTO mossydew_links (item, task_id, revision, done, deleting)
-                VALUES (:item, :taskId, :revision, :done, :deleting)`,
-            { ...link, done: link.done ? 1 : 0, deleting: link.deleting ? 1 : 0 },
+            `INSERT OR REPLACE INTO mossydew_links (item, task_id, revision, done, pending)
+                VALUES (:item, :taskId, :revision, :done, :pending)`,
+            { ...link, done: link.done ? 1 : 0 },
         );
     }
 

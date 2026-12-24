@@ -57,7 +57,7 @@ beforeAll(async () => {
     app.native.dialogs.answerOpen([dir.join('backups')]);
     await app.data('choose-backup-folder', {});
     await app.data('configure-task-sharing', { enabled: true });
-    app.kernel.database.exec("INSERT INTO mossydew_links VALUES ('step:linked', 'task-linked', 'abcd1234', 0, 0)");
+    app.kernel.database.exec("INSERT INTO mossydew_links VALUES ('step:linked', 'task-linked', 'abcd1234', 0, NULL)");
     await app.data('create-song', { title: 'Since the export' });
     app.kernel.database.checkpoint();
     const { id } = await app.data('create-song', { title: 'Saved just before the damage' });

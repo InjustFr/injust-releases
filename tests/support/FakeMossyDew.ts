@@ -51,6 +51,7 @@ export class FakeMossyDew {
     readonly projects: { id: string; name: string; color: string }[] = [];
     readonly faults = new Map<Kind, Fault>();
     refuseOperation: (operation: Operation) => number | null = () => null;
+    readonly subtasked = new Set<string>();
     overlapMs = OVERLAP_MS;
     private readonly server: Server;
     private made = 0;
@@ -238,7 +239,7 @@ export class FakeMossyDew {
             return { status: 204, task: null };
         }
         if (op === 'complete') {
-            if (task.done) {
+            if (task.done || this.subtasked.has(task.externalId ?? '')) {
                 return { status: 422 };
             }
             Object.assign(task, { done: true, completedAt: this.now() });

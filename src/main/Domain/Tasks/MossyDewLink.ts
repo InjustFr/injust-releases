@@ -1,9 +1,11 @@
+export type MossyDewPending = 'complete' | 'reopen' | 'delete';
+
 export interface MossyDewLink {
     readonly item: string;
     readonly taskId: string;
     readonly revision: string | null;
     readonly done: boolean;
-    readonly deleting: boolean;
+    readonly pending: MossyDewPending | null;
 }
 
 export interface MossyDewLinkRepository {
