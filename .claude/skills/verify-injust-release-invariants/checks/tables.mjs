@@ -1,4 +1,4 @@
-const NOT_DATA = ['schema_migrations', 'task_sharing'];
+const NOT_DATA = ['schema_migrations', 'task_sharing', 'mossydew_links'];
 
 export function everyTable(database) {
     const names = database

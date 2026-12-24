@@ -10,7 +10,7 @@ import { DatabaseDamaged } from './Sqlite/Exception/DatabaseDamaged';
 import { RestoreBrokeIntegrity } from './Sqlite/Exception/RestoreBrokeIntegrity';
 import { EXPORT_SHAPE, ExportTables } from './Sqlite/ExportTables';
 import { Migrator } from './Sqlite/Migrator';
-import type { TaskSharingRow } from './Sqlite/Rows';
+import type { MossyDewLinkRow, TaskSharingRow } from './Sqlite/Rows';
 import { SCHEMA_MIGRATIONS } from './Sqlite/SchemaMigrations';
 import { Snapshots } from './Sqlite/Snapshots';
 import { SqliteDatabase } from './Sqlite/SqliteDatabase';
@@ -24,6 +24,11 @@ interface InstallBackup {
     readonly folder: string | null;
     readonly lastBackupAt: string | null;
     readonly lastBackupError: string | null;
+}
+
+interface InstallTaskSharing {
+    readonly row: TaskSharingRow | null;
+    readonly links: readonly MossyDewLinkRow[];
 }
 
 const NO_BACKUP: InstallBackup = { enabled: 0, folder: null, lastBackupAt: null, lastBackupError: null };
@@ -100,20 +105,24 @@ export class SqliteRestorer {
         }
     }
 
-    private installTaskSharing(): TaskSharingRow | null {
+    private installTaskSharing(): InstallTaskSharing {
+        const none: InstallTaskSharing = { row: null, links: [] };
         if (!existsSync(this.databasePath)) {
-            return null;
+            return none;
         }
         try {
             const live = SqliteDatabase.open(this.databasePath);
             try {
-                const table = live.get<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'task_sharing'");
-                return table === undefined ? null : (live.get<TaskSharingRow>('SELECT * FROM task_sharing WHERE id = 1') ?? null);
+                const rows = <T>(table: string): T[] =>
+                    live.get('SELECT name FROM sqlite_master WHERE type = :type AND name = :table', { type: 'table', table }) === undefined
+                        ? []
+                        : live.all<T>(`SELECT * FROM ${table}`);
+                return { row: rows<TaskSharingRow>('task_sharing')[0] ?? null, links: rows<MossyDewLinkRow>('mossydew_links') };
             } finally {
                 live.close();
             }
         } catch {
-            return null;
+            return none;
         }
     }
 
@@ -139,7 +148,7 @@ export class SqliteRestorer {
         }
     }
 
-    private build(path: string, document: ExportDocument, fileName: string, backup: InstallBackup, sharing: TaskSharingRow | null): void {
+    private build(path: string, document: ExportDocument, fileName: string, backup: InstallBackup, sharing: InstallTaskSharing): void {
         const database = SqliteDatabase.open(path);
         try {
             const migrator = new Migrator(this.clock, null);
@@ -167,15 +176,21 @@ export class SqliteRestorer {
         );
     }
 
-    private keepInstallTaskSharing(database: SqliteDatabase, sharing: TaskSharingRow | null): void {
+    private keepInstallTaskSharing(database: SqliteDatabase, sharing: InstallTaskSharing): void {
         database.exec('DELETE FROM task_sharing');
-        if (sharing === null) {
-            return;
+        database.exec('DELETE FROM mossydew_links');
+        const insert = (table: string, row: TaskSharingRow | MossyDewLinkRow): void => {
+            const columns = Object.keys(row);
+            database.run(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((column) => `:${column}`).join(', ')})`, {
+                ...row,
+            });
+        };
+        if (sharing.row !== null) {
+            insert('task_sharing', sharing.row);
         }
-        const columns = Object.keys(sharing);
-        database.run(`INSERT INTO task_sharing (${columns.join(', ')}) VALUES (${columns.map((column) => `:${column}`).join(', ')})`, {
-            ...sharing,
-        });
+        for (const link of sharing.links) {
+            insert('mossydew_links', link);
+        }
     }
 
     private load(database: SqliteDatabase, document: ExportDocument, fileName: string): void {

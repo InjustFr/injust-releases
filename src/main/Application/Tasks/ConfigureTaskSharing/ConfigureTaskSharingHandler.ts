@@ -1,17 +1,19 @@
 import type { SettingsView } from '../../../../contract/views';
 import { newId } from '../../../Domain/Shared/Id';
+import type { MossyDewLinkRepository } from '../../../Domain/Tasks/MossyDewLink';
 import { MossyDewUrl } from '../../../Domain/Tasks/MossyDewUrl';
 import { TaskSharing } from '../../../Domain/Tasks/TaskSharing';
 import type { TaskSharingRepository } from '../../../Domain/Tasks/TaskSharingRepository';
 import type { ShowSettingsHandler } from '../../Preferences/ShowSettings/ShowSettingsHandler';
 import type { Transaction } from '../../Transaction';
-import type { PublishTaskFeedHandler } from '../PublishTaskFeed/PublishTaskFeedHandler';
+import type { TaskSync } from '../TaskSync';
 import type { ConfigureTaskSharing } from './ConfigureTaskSharing';
 
 export class ConfigureTaskSharingHandler {
     constructor(
         private readonly sharing: TaskSharingRepository,
-        private readonly publish: PublishTaskFeedHandler,
+        private readonly links: MossyDewLinkRepository,
+        private readonly tasks: Pick<TaskSync, 'publish'>,
         private readonly transaction: Transaction,
         private readonly show: ShowSettingsHandler,
     ) {}
@@ -39,11 +41,14 @@ export class ConfigureTaskSharingHandler {
             if (target !== null) {
                 sharing.retarget(target, url, command.sealedToken);
             }
+            if (sharing.mossydewCursor() === null) {
+                this.links.clear();
+            }
             sharing.enable();
             this.sharing.save(sharing);
         });
-        const attempt = await this.publish.attempt();
-        if (attempt !== null && attempt.error !== null) {
+        const share = await this.tasks.publish();
+        if (share !== null && share.error !== null) {
             this.transaction.run(() => {
                 const sharing = this.sharing.find();
                 if (sharing !== null) {
@@ -51,7 +56,7 @@ export class ConfigureTaskSharingHandler {
                     this.sharing.save(sharing);
                 }
             });
-            throw attempt.error;
+            throw share.error;
         }
     }
 
@@ -66,7 +71,7 @@ export class ConfigureTaskSharingHandler {
             return true;
         });
         if (changed) {
-            await this.publish.attempt();
+            await this.tasks.publish();
         }
     }
 }

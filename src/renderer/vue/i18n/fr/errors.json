@@ -116,7 +116,7 @@
         "closed_later_in_injust": "Elle a été fermée dans Injust Release après que tu l’as rouverte.",
         "invalid_mossydew_url": "Saisis l’adresse de MossyDew, qui commence par https://.",
         "mossydew_token_missing": "Colle le jeton des réglages de MossyDew.",
-        "mossydew_token_refused": "MossyDew a refusé le jeton. Colles-en un nouveau depuis les réglages de MossyDew.",
+        "mossydew_token_refused": "MossyDew a refusé le jeton. Crées-en un nouveau nommé Injust Release dans MossyDew › Réglages › Accès à l’API et colle-le ici.",
         "mossydew_unreachable": "MossyDew est injoignable. Vérifie l’adresse et la connexion."
     },
     "stats": {

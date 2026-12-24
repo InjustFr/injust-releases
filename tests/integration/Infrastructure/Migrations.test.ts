@@ -141,6 +141,7 @@ describe('Migrator', () => {
             { version: 14, name: 'drop features songs', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 15, name: 'blank posts', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 16, name: 'shoot series', applied_at: '2026-10-08T07:00:00.000Z' },
+            { version: 17, name: 'mossydew links', applied_at: '2026-10-08T07:00:00.000Z' },
         ]);
         expect(database.get('SELECT language, appearance, backup_enabled FROM preferences WHERE id = 1')).toEqual({
             language: null,
@@ -437,6 +438,7 @@ describe('Migrator on populated databases (B6, P10)', () => {
         ['v13.json', 0],
         ['v14.json', 0],
         ['v15.json', 0],
+        ['v16.json', 0],
     ])(
         'migrates %s to the latest version: every row kept, template steps at their catalogue positions, custom steps %i places up and still after them',
         (name, shift) => {

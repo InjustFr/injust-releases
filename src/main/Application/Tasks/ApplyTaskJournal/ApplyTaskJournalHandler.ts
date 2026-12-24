@@ -80,10 +80,6 @@ export class ApplyTaskJournalHandler {
         if (read.type === 'unchanged') {
             return NOTHING;
         }
-        if (read.type === 'failed') {
-            this.problem = read.issue;
-            return NOTHING;
-        }
         if (read.type === 'missing') {
             this.problem = null;
             return NOTHING;
@@ -126,7 +122,9 @@ export class ApplyTaskJournalHandler {
         let applied = 0;
         let refused = 0;
         for (const event of events) {
-            const outcome = this.applyOne(epoch, event, now);
+            const outcome = this.apply(epoch, event, now, (current) => {
+                current.applied(epoch, event.seq);
+            });
             applied += outcome === 'applied' ? 1 : 0;
             refused += outcome === 'refused' ? 1 : 0;
         }
@@ -160,7 +158,7 @@ export class ApplyTaskJournalHandler {
         }
     }
 
-    private applyOne(epoch: string, event: JournalEvent, now: Instant): 'applied' | 'refused' | 'none' {
+    apply(epoch: string, event: JournalEvent, now: Instant, record: (sharing: TaskSharing) => void): 'applied' | 'refused' | 'none' {
         const language = this.session.handle().language;
         try {
             return this.transaction.run(() => {
@@ -183,16 +181,16 @@ export class ApplyTaskJournalHandler {
                     this.refuse(sharing, epoch, event, target.title, resolution.error.key, resolution.error.params, now);
                     outcome = 'refused';
                 }
-                sharing.applied(epoch, event.seq);
+                record(sharing);
                 this.sharing.save(sharing);
                 return outcome;
             });
         } catch (error) {
-            this.logger.error(`Super Productivity event ${String(event.seq)} failed`, error);
+            this.logger.error(`Task event ${String(event.seq)} failed`, error);
             this.transaction.run(() => {
                 const sharing = this.mustFind();
                 this.refuse(sharing, epoch, event, event.rawItem, UNEXPECTED_EVENT_ERROR, {}, now);
-                sharing.applied(epoch, event.seq);
+                record(sharing);
                 this.sharing.save(sharing);
             });
             return 'refused';

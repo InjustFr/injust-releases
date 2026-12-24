@@ -1,9 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { expect, it } from 'vitest';
 import { COPY } from '../../../../integrations/super-productivity/src/copy';
 import { Bridge, freshState, stateFrom } from '../../../../integrations/super-productivity/src/core';
+import { FakeMossyDew } from '../../../../tests/support/FakeMossyDew';
 import { FakePluginApi, FakeUi } from '../../../../tests/support/FakePluginApi';
 import { TestKernel } from '../../../../tests/support/TestKernel';
 import { SEED, randomFrom, rowsOf, stillBroken } from './world.mjs';
@@ -222,46 +222,80 @@ it('KNOWN T2 still there: Super Productivity quitting before the plugin saves it
     });
 });
 
-async function fakeMossyDew(events) {
-    let instance = '';
-    const server = createServer(async (request, response) => {
-        const chunks = [];
-        for await (const chunk of request) {
-            chunks.push(chunk);
-        }
-        if (request.method === 'PUT') {
-            instance = JSON.parse(Buffer.concat(chunks).toString()).instance;
-            response.writeHead(204).end();
-            return;
-        }
-        const journal = { format: 'injust-releases/sp-journal', version: 1, epoch: 'epochDew', plugin: 'mossydew' };
-        response.writeHead(200).end(JSON.stringify({ ...journal, events: events.map((event) => ({ ...event, instance })) }));
-    });
-    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-    return { url: `http://127.0.0.1:${String(server.address().port)}`, stop: () => new Promise((resolve) => server.close(resolve)) };
-}
+const TOKEN = 'token';
+const RUNS = 30;
+const FAULTS = ['changes', 'project', 'batch'].flatMap((kind) => ['drop-before', 'drop-after'].map((fault) => [kind, fault]));
 
-it('KNOWN T3 still there: an event applied before a switch to MossyDew applies again after the switch back', async () => {
-    await atDesk(async (desk, [first, second]) => {
-        const dew = await fakeMossyDew([{ seq: 1, item: second, type: 'done', at: '2027-07-01T08:00:00.000Z' }]);
+async function atMossyDew(use) {
+    await atDesk(async (desk, items) => {
+        const dew = new FakeMossyDew(TOKEN, () => desk.app.clock.now().toString());
+        const url = await dew.start();
+        const switchTo = (target) =>
+            desk.app.data('configure-task-sharing', { enabled: true, target, ...(target === 'mossydew' ? { url, token: TOKEN } : {}) });
+        const sync = async () => {
+            desk.pass();
+            await desk.kernel.handlers.taskSync.read();
+        };
         try {
-            desk.tick(first);
-            await desk.pluginCycle();
-            desk.pluginSaves();
-            await desk.injustReads();
-            expect(desk.inInjust(first)).toBe('done');
-            await desk.setInInjust(first, 'todo');
-            await desk.app.data('configure-task-sharing', { enabled: true, target: 'mossydew', url: dew.url, token: 'token' });
-            await desk.injustReads();
-            expect(desk.inInjust(second)).toBe('done');
-            desk.pass(24 * 60 * MINUTE);
-            await desk.app.data('configure-task-sharing', { enabled: true, target: 'super_productivity' });
-            expect(desk.inInjust(first)).toBe('todo');
-            desk.restartInjust();
-            await desk.injustReads();
-            stillBroken('T3', desk.inInjust(first) === 'done' ? ['reopened in Injust, closed again by the event already applied'] : []);
+            await use({ desk, items, dew, switchTo, sync });
         } finally {
             await dew.stop();
         }
+    });
+}
+
+it(`a tick made in MossyDew or Injust Release reaches the other once, whatever request fails (seeds ${String(SEED)} to ${String(SEED + RUNS - 1)})`, async () => {
+    for (let seed = SEED; seed < SEED + RUNS; seed += 1) {
+        await atMossyDew(async ({ desk, items, dew, switchTo, sync }) => {
+            const random = randomFrom(seed);
+            await switchTo('mossydew');
+            const some = items.filter((item) => dew.of(item) !== null).slice(0, 3);
+            const log = [];
+            for (let step = 0; step < 12; step += 1) {
+                const item = random.pick(some);
+                const done = desk.inInjust(item) === 'done';
+                const where = random.pick(['MossyDew', 'Injust Release']);
+                const [kind, fault] = random.pick(FAULTS);
+                desk.pass();
+                if (where === 'Injust Release') {
+                    await desk.setInInjust(item, done ? 'todo' : 'done');
+                } else if (done) {
+                    dew.untick(item);
+                } else {
+                    dew.tick(item);
+                }
+                log.push(`${done ? 'untick' : 'tick'} ${item} in ${where}, ${kind} ${fault}`);
+                dew.faults.set(kind, fault);
+                await sync();
+                dew.faults.clear();
+                await sync();
+                await sync();
+                const wanted = !done;
+                expect(
+                    { here: desk.inInjust(item), there: dew.of(item)?.done },
+                    `seed ${String(seed)}\n${log.join('\n')}`,
+                ).toEqual({ here: wanted ? 'done' : 'todo', there: wanted });
+            }
+        });
+    }
+});
+
+it('an event applied from Super Productivity’s journal stays applied once across a switch to MossyDew and back', async () => {
+    await atMossyDew(async ({ desk, items: [first, second], dew, switchTo, sync }) => {
+        desk.tick(first);
+        await desk.pluginCycle();
+        desk.pluginSaves();
+        await desk.injustReads();
+        expect(desk.inInjust(first)).toBe('done');
+        await desk.setInInjust(first, 'todo');
+        await switchTo('mossydew');
+        dew.tick(second);
+        await sync();
+        expect(desk.inInjust(second)).toBe('done');
+        desk.pass(24 * 60 * MINUTE);
+        await switchTo('super_productivity');
+        desk.restartInjust();
+        await desk.injustReads();
+        expect(desk.inInjust(first)).toBe('todo');
     });
 });

@@ -35,7 +35,7 @@ export class TaskSharingViews {
                 }))
                 .reverse(),
             lastError: state?.lastError ?? null,
-            journalIssue: state?.enabled === true ? this.journal.issue() : null,
+            journalIssue: state?.enabled === true && state.target === TaskTarget.SuperProductivity ? this.journal.issue() : null,
         };
     }
 }

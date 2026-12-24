@@ -12,6 +12,7 @@ import { FileLogger } from './Infrastructure/System/FileLogger';
 import { JsonDialogFolderStore } from './Infrastructure/System/JsonDialogFolderStore';
 import { OffsetClock } from './Infrastructure/System/OffsetClock';
 import { SystemClock } from './Infrastructure/System/SystemClock';
+import type { TaskShare } from './Application/Tasks/TaskShare';
 import { Kernel, type KernelConfig } from './Kernel';
 import { SenderGuard } from './Presentation/Ipc/SenderGuard';
 import { ElectronAppearance } from './Presentation/Native/ElectronAppearance';
@@ -299,11 +300,14 @@ function runTaskWork(booted: Kernel, work: () => Promise<void>): void {
 function readTaskJournal(booted: Kernel): void {
     runTaskWork(booted, async () => {
         booted.taskScheduler.journalRead(booted.config.clock.now());
-        const outcome = await booted.handlers.applyTaskJournal.handle();
-        if (outcome.applied + outcome.refused > 0) {
-            send({ type: 'tasks-applied', count: outcome.applied });
-        }
+        announceApplied(await booted.handlers.taskSync.read());
     });
+}
+
+function announceApplied(share: TaskShare | null): void {
+    if (share !== null && share.applied + share.refused > 0) {
+        send({ type: 'tasks-applied', count: share.applied });
+    }
 }
 
 function scheduleTaskSharing(booted: Kernel): void {
@@ -318,7 +322,7 @@ function scheduleTaskSharing(booted: Kernel): void {
         booted.taskScheduler.dayChanged(today.date());
         if (booted.taskScheduler.publishDue(now)) {
             runTaskWork(booted, async () => {
-                await booted.handlers.publishTaskFeed.attempt();
+                announceApplied(await booted.handlers.taskSync.publish());
             });
         } else if (booted.taskScheduler.journalDue(now)) {
             readTaskJournal(booted);
@@ -334,10 +338,10 @@ function publishBeforeQuit(): void {
     quitPublishTried = true;
     if (kernel.taskScheduler.pending()) {
         const logger = kernel.config.logger;
-        void kernel.handlers.publishTaskFeed.attempt().then(
-            (attempt) => {
-                if (attempt !== null && attempt.error !== null) {
-                    logger.error(`Quit task file failed: ${attempt.error.key}`, null);
+        void kernel.handlers.taskSync.publish().then(
+            (share) => {
+                if (share !== null && share.error !== null) {
+                    logger.error(`Quit task file failed: ${share.error.key}`, null);
                 }
             },
             () => undefined,

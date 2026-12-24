@@ -198,6 +198,15 @@ export interface TaskSharingRow {
     target: string;
     mossydew_url: string | null;
     mossydew_token: string | null;
+    mossydew_cursor: string | null;
+}
+
+export interface MossyDewLinkRow {
+    item: string;
+    task_id: string;
+    revision: string | null;
+    done: number;
+    deleting: number;
 }
 
 export interface ContributorRow {

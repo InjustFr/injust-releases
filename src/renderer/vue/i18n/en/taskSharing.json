@@ -26,20 +26,12 @@
         "url": "MossyDew address",
         "urlPlaceholder": "https://mossydew.mossyleaf.studio",
         "token": "Token",
-        "tokenHint": "Create it in MossyDew’s settings. It is stored encrypted on this Mac and sent only to this address.",
+        "tokenHint": "Create a token named exactly Injust Release in MossyDew › Settings › API access. It is stored encrypted on this Mac and sent only to this address.",
         "tokenStored": "A token is saved. Paste a new one to replace it.",
         "apply": "Apply",
-        "seen": "MossyDew read the tasks {when}.",
-        "never": "MossyDew hasn’t read the tasks yet.",
+        "seen": "Last synced with MossyDew {when}.",
+        "never": "Not synced with MossyDew yet.",
         "applied": "{n} change from MossyDew applied {when}. | {n} changes from MossyDew applied {when}.",
-        "failed": "MossyDew couldn’t be updated on {day} at {time}: {reason}",
-        "journal": {
-            "unreadable": "MossyDew’s answer couldn’t be read. It is read again in 30 seconds.",
-            "unknown_format": "MossyDew answered with something Injust Release doesn’t know. Check the address.",
-            "newer_version": "MossyDew speaks a newer version. Update Injust Release.",
-            "other_instance": "MossyDew is reading the tasks of another copy of Injust Release.",
-            "token_refused": "MossyDew refused the token. Paste a new one.",
-            "unreachable": "MossyDew can’t be reached. It is tried again in 30 seconds."
-        }
+        "failed": "MossyDew couldn’t be updated on {day} at {time}: {reason}"
     }
 }

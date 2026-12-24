@@ -8,7 +8,6 @@ CONSTANTS
     MaxSwitches,
     MaxReopens,
     SavesFirst,
-    CountsPerJournal,
     UnticksReopened
 
 VARIABLES
@@ -19,14 +18,13 @@ VARIABLES
     feed,
     open,
     count,
-    other,
     target,
     closedBy,
     readTicks,
     lost,
     ticks, quits, switches, reopens
 
-vars == <<tick, plugin, saved, journal, feed, open, count, other, target, closedBy, readTicks, lost, ticks, quits, switches, reopens>>
+vars == <<tick, plugin, saved, journal, feed, open, count, target, closedBy, readTicks, lost, ticks, quits, switches, reopens>>
 
 None == [seq |-> 0, tick |-> 0, acked |-> FALSE]
 Fresh == [nextSeq |-> 1, pending |-> {}, event |-> [i \in Items |-> None], done |-> [i \in Items |-> FALSE]]
@@ -37,7 +35,6 @@ Init ==
     /\ journal = {}
     /\ open = Items
     /\ count = [epoch |-> "none", through |-> 0]
-    /\ other = 0
     /\ feed = [on |-> TRUE, epoch |-> "none", through |-> 0, open |-> Items]
     /\ target = "sp"
     /\ closedBy = [t \in 1..MaxTicks |-> 0]
@@ -49,7 +46,7 @@ YouTickInSuperProductivity(i) ==
     /\ tick[i] = 0
     /\ ticks' = ticks + 1
     /\ tick' = [tick EXCEPT ![i] = ticks']
-    /\ UNCHANGED <<plugin, saved, journal, feed, open, count, other, target, closedBy, readTicks, lost, quits, switches, reopens>>
+    /\ UNCHANGED <<plugin, saved, journal, feed, open, count, target, closedBy, readTicks, lost, quits, switches, reopens>>
 
 Acknowledged(p) ==
     IF feed.epoch # "sp" THEN p
@@ -86,21 +83,21 @@ PluginCycle ==
           /\ lost' = lost \cup {heard.event[i].tick : i \in {x \in Items : heard.event[x].acked /\ heard.event[x].tick \notin readTicks}}
           /\ saved' = IF SavesFirst THEN next ELSE saved
           /\ plugin' # plugin \/ tick' # tick
-    /\ UNCHANGED <<feed, open, count, other, target, closedBy, readTicks, ticks, quits, switches, reopens>>
+    /\ UNCHANGED <<feed, open, count, target, closedBy, readTicks, ticks, quits, switches, reopens>>
 
 PluginSaves ==
     /\ saved # plugin
     /\ saved' = plugin
-    /\ UNCHANGED <<tick, plugin, journal, feed, open, count, other, target, closedBy, readTicks, lost, ticks, quits, switches, reopens>>
+    /\ UNCHANGED <<tick, plugin, journal, feed, open, count, target, closedBy, readTicks, lost, ticks, quits, switches, reopens>>
 
 SuperProductivityRestarts ==
     /\ quits < MaxQuits
     /\ saved # plugin
     /\ quits' = quits + 1
     /\ plugin' = saved
-    /\ UNCHANGED <<tick, saved, journal, feed, open, count, other, target, closedBy, readTicks, lost, ticks, switches, reopens>>
+    /\ UNCHANGED <<tick, saved, journal, feed, open, count, target, closedBy, readTicks, lost, ticks, switches, reopens>>
 
-Expects == IF count.epoch = "sp" THEN count.through ELSE IF CountsPerJournal THEN other ELSE 0
+Expects == IF count.epoch = "sp" THEN count.through ELSE 0
 
 InjustAppliesAnEvent ==
     /\ target = "sp"
@@ -111,7 +108,6 @@ InjustAppliesAnEvent ==
         /\ closedBy' = IF e.item \in open THEN [closedBy EXCEPT ![e.tick] = @ + 1] ELSE closedBy
         /\ readTicks' = readTicks \cup {e.tick}
         /\ count' = [epoch |-> "sp", through |-> e.seq]
-        /\ other' = IF count.epoch = "sp" THEN other ELSE count.through
     /\ UNCHANGED <<tick, plugin, saved, journal, feed, target, lost, ticks, quits, switches, reopens>>
 
 Feed == [on |-> TRUE, epoch |-> count.epoch, through |-> count.through, open |-> open]
@@ -120,14 +116,14 @@ InjustPublishes ==
     /\ target = "sp"
     /\ feed # Feed
     /\ feed' = Feed
-    /\ UNCHANGED <<tick, plugin, saved, journal, open, count, other, target, closedBy, readTicks, lost, ticks, quits, switches, reopens>>
+    /\ UNCHANGED <<tick, plugin, saved, journal, open, count, target, closedBy, readTicks, lost, ticks, quits, switches, reopens>>
 
 YouReopenInInjust(i) ==
     /\ reopens < MaxReopens
     /\ i \notin open
     /\ reopens' = reopens + 1
     /\ open' = open \cup {i}
-    /\ UNCHANGED <<tick, plugin, saved, journal, feed, count, other, target, closedBy, readTicks, lost, ticks, quits, switches>>
+    /\ UNCHANGED <<tick, plugin, saved, journal, feed, count, target, closedBy, readTicks, lost, ticks, quits, switches>>
 
 YouSwitchToMossyDew ==
     /\ target = "sp"
@@ -135,20 +131,19 @@ YouSwitchToMossyDew ==
     /\ switches' = switches + 1
     /\ target' = "mossydew"
     /\ feed' = [Feed EXCEPT !.on = FALSE, !.open = {}]
-    /\ UNCHANGED <<tick, plugin, saved, journal, open, count, other, closedBy, readTicks, lost, ticks, quits, reopens>>
+    /\ UNCHANGED <<tick, plugin, saved, journal, open, count, closedBy, readTicks, lost, ticks, quits, reopens>>
 
-InjustAppliesAMossyDewEvent ==
+MossyDewClosesAStep(i) ==
     /\ target = "mossydew"
-    /\ count.epoch # "mossydew"
-    /\ other' = IF count.epoch = "sp" THEN count.through ELSE other
-    /\ count' = [epoch |-> "mossydew", through |-> 1]
-    /\ UNCHANGED <<tick, plugin, saved, journal, feed, open, target, closedBy, readTicks, lost, ticks, quits, switches, reopens>>
+    /\ i \in open
+    /\ open' = open \ {i}
+    /\ UNCHANGED <<tick, plugin, saved, journal, feed, count, target, closedBy, readTicks, lost, ticks, quits, switches, reopens>>
 
 YouSwitchBack ==
     /\ target = "mossydew"
     /\ target' = "sp"
     /\ feed' = Feed
-    /\ UNCHANGED <<tick, plugin, saved, journal, open, count, other, closedBy, readTicks, lost, ticks, quits, switches, reopens>>
+    /\ UNCHANGED <<tick, plugin, saved, journal, open, count, closedBy, readTicks, lost, ticks, quits, switches, reopens>>
 
 Next ==
     \/ \E i \in Items : YouTickInSuperProductivity(i)
@@ -159,7 +154,7 @@ Next ==
     \/ InjustAppliesAnEvent
     \/ InjustPublishes
     \/ YouSwitchToMossyDew
-    \/ InjustAppliesAMossyDewEvent
+    \/ \E i \in Items : MossyDewClosesAStep(i)
     \/ YouSwitchBack
 
 Spec == Init /\ [][Next]_vars
