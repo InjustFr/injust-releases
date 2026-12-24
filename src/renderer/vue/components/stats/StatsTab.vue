@@ -296,11 +296,6 @@ watch(
                     />
                 </section>
 
-                <section v-if="view.videos.length > 0" class="stats__section" aria-labelledby="stats-videos">
-                    <h3 id="stats-videos" class="stats__heading" tabindex="-1">{{ t('stats.videosTable.title') }}</h3>
-                    <VideosTable :videos="view.videos" :coverage="view.bySeries" :today="today" />
-                </section>
-
                 <section v-if="view.byKind.length > 0" class="stats__section" aria-labelledby="stats-by-kind">
                     <h3 id="stats-by-kind" class="stats__heading" tabindex="-1">{{ t('stats.byKind.title') }}</h3>
                     <GroupTables
@@ -310,6 +305,11 @@ watch(
                         :name-of="kindName"
                         :today="today"
                     />
+                </section>
+
+                <section v-if="view.videos.length > 0" class="stats__section" aria-labelledby="stats-videos">
+                    <h3 id="stats-videos" class="stats__heading" tabindex="-1">{{ t('stats.videosTable.title') }}</h3>
+                    <VideosTable :videos="view.videos" :coverage="view.bySeries" :today="today" />
                 </section>
 
                 <p v-if="view.videos.length > 0" class="stats__help">{{ t('stats.engagementHelp') }}</p>

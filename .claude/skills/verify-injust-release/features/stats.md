@@ -5,7 +5,7 @@ Figures from the files Louis downloads from Spotify for Artists, Meta Business S
 ## Sub-features
 
 - `stats-lede` `Figures from the files you download. Nothing is fetched or sent.`
-- `stats-views` inner tabs (`Stats views`) under the import button and coverage: `By platform` (social `Overview`, `Progression` by month), `Videos` (`By series`, `By song`, `Videos`, `By kind of video`, engagement line), `Spotify` (`Overview`, `Spotify per day`, `Spotify, songs`), `Files` (`To match`, `Posted, not ticked`, `Files`; the trigger shows `N to match`). A tab with nothing to show is left out, `Files` never; the default is the first shown.
+- `stats-views` inner tabs (`Stats views`) under the import button and coverage: `By platform` (social `Overview`, `Progression` by month), `Videos` (`By series`, `By song`, `By kind of video`, `Videos`, engagement line), `Spotify` (`Overview`, `Spotify per day`, `Spotify, songs`), `Files` (`To match`, `Posted, not ticked`, `Files`; the trigger shows `N to match`). A tab with nothing to show is left out, `Files` never; the default is the first shown. Changing tab keeps the scroll position.
 - `stats-howto` `Where to download them`: the steps for Spotify, Instagram, TikTok and YouTube.
 - `stats-import` `Import stats files…` (Stats tab, File › Import Stats Files…): a native chooser, then the `Import stats files` dialog.
 - `stats-import-dialog` per file: format (`Spotify audience timeline`, `Spotify songs table`, `Spotify song timeline`, `Instagram posts`, `TikTok content`, `TikTok overview`, `YouTube table`), `As of`, `Period` (7 days, 28 days, 12 months, All time), `Song` for a song timeline, counts (`44 rows: 44 new, 2 to match, 1 photo or carousel.`), notices (`Already imported on <date>.`, `Read as Western (Windows) text`, `Dates read as day/month.`, `Choose CSV when you download from TikTok.`), `Import N files`; toast `Imported N files: N rows, N to match.` with Undo.
@@ -16,8 +16,8 @@ Figures from the files Louis downloads from Spotify for Artists, Meta Business S
 - `stats-overview` `Overview`: per platform, `Last 28 days` against `28 days before` (`Videos posted`, `Median views`, `Engagement`, `Shares per 100 views`); Spotify `Streams` (`N of 28 days in the files`), `Monthly listeners`, `Followers`, `Change`.
 - `stats-progression` `Progression`: one month chart per platform, and `Spotify per day` with the `Figure` and `Range` lists, release days dashed; values on hover and with the arrows, Home, End, Page Up and Down.
 - `stats-by-series` `By series` (`No series` last) and `stats-by-song` `By song`: `Videos`, `Median views`, `Best video`, `Engagement`, `Last 28 days`, `28 days before`.
-- `stats-videos` `Videos`: sortable column headers, lists `Platform`, `Series`, `Song`, `N of M shown`, `Show more` (the last page moves focus to `N of M shown`).
-- `stats-by-kind` `By kind of video`: the same columns as By series, only when two kinds have videos. The engagement line comes after it (after `Videos` when it is hidden).
+- `stats-by-kind` `By kind of video`: the same columns as By series, only when two kinds have videos.
+- `stats-videos` `Videos`: sortable column headers, lists `Platform`, `Series`, `Song`, `N of M shown`, `Show more` (the last page moves focus to `N of M shown`). The engagement line comes after it.
 - `stats-spotify-songs` `Spotify, songs`: streams and listeners per song (`Counted on two rows of the table, summed.`).
 - `stats-files` `Files`: each import with its format, day and rows; row menu `Remove import…` (alert `Remove this import?`, `Remove import`); above the list, the count of ignored rows and photos (`N ignored`, `N photos and carousels`).
 - `stats-release-results` `Results` on a released release's Overview (`Spotify, 28 days as of <day>: ...`, `First four weeks: N streams and N new followers.`, platform lines, `No <sources> file covers this release yet.`, `Open Stats`).

@@ -270,6 +270,21 @@ test('the Stats tabs leave out what has nothing to show, keep the tab in the URL
         await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeFocused();
         await expect(tabs).toHaveText([/^By platform$/u, /^Videos$/u, /^Files$/u]);
         await expect(statsTab(page, 'By platform')).toHaveAttribute('aria-selected', 'true');
+
+        await app.evaluate(({ BrowserWindow }) => {
+            BrowserWindow.getAllWindows()[0]?.setSize(720, 560);
+        });
+        await expect.poll(() => page.evaluate(() => window.innerWidth)).toBeLessThanOrEqual(720);
+        const tabList = page.getByRole('tablist', { name: 'Stats views' });
+        const top = async (): Promise<number> => (await tabList.boundingBox())?.y ?? Number.POSITIVE_INFINITY;
+        await tabList.evaluate((element) => {
+            element.scrollIntoView({ block: 'start' });
+        });
+        const scrolled = await top();
+        expect(scrolled).toBeLessThan(150);
+        await statsTab(page, 'Videos').click();
+        await expect(page.getByRole('heading', { name: 'By series' })).toBeVisible();
+        expect(await top()).toBeCloseTo(scrolled, 0);
     } finally {
         await close(current);
     }
