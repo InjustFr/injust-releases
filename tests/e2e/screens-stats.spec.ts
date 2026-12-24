@@ -101,18 +101,28 @@ test('screens of Stats, its import, the results and the promotion review in ligh
             await page.reload();
             await page.emulateMedia({ reducedMotion: 'reduce' });
 
-            await openPage(page, '#/publishing?tab=stats');
+            await openPage(page, '#/publishing?tab=stats&view=files');
             await expect(page.locator('[data-stat-row]').first()).toBeVisible();
             await page.evaluate(() => {
                 document.getElementById('main')?.scrollTo({ top: 0 });
             });
             await shoot('stats', '.stats');
-            for (const heading of ['Overview', 'Progression', 'By series', 'By song', 'Videos']) {
-                await page.getByRole('heading', { name: heading, exact: true }).evaluate((element) => {
-                    element.scrollIntoView({ block: 'start' });
-                });
-                await shoot(`stats-${heading.toLowerCase().replace(' ', '-')}`, '.stats');
+            const view = (name: string) =>
+                page.getByRole('tablist', { name: 'Stats views' }).getByRole('tab', { name: new RegExp(`^${name}`, 'u') });
+            for (const [tab, headings] of [
+                ['By platform', ['Overview', 'Progression']],
+                ['Videos', ['By series', 'By song', 'Videos']],
+                ['Spotify', ['Progression', 'Spotify, songs']],
+            ] as const) {
+                await view(tab).click();
+                for (const heading of headings) {
+                    await page.getByRole('heading', { name: heading, exact: true }).evaluate((element) => {
+                        element.scrollIntoView({ block: 'start' });
+                    });
+                    await shoot(`stats-${tab}-${heading}`.toLowerCase().replaceAll(/[ ,]+/gu, '-'), '.stats');
+                }
             }
+            await view('Files').click();
 
             await page.locator('[data-stat-row]').first().getByRole('button', { name: 'Post…' }).click();
             await expect(page.getByRole('dialog', { name: 'Match to a post' })).toBeVisible();

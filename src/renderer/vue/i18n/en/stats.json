@@ -1,6 +1,13 @@
 {
     "tab": "Stats",
     "tabCount": "{n} to match",
+    "views": {
+        "label": "Stats views",
+        "platforms": "By platform",
+        "videos": "Videos",
+        "spotify": "Spotify",
+        "files": "Files"
+    },
     "lede": "Figures from the files you download. Nothing is fetched or sent.",
     "import": "Import stats files…",
     "howTo": {

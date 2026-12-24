@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
+import { TabsContent, TabsRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import type { SongsView, StatGroupRowView, StatImportView, StatRowView, StatsView } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
@@ -16,9 +17,11 @@ import OverviewTables from './OverviewTables.vue';
 import SpotifySongsTable from './SpotifySongsTable.vue';
 import StatRowItem from './StatRowItem.vue';
 import StatsHowTo from './StatsHowTo.vue';
+import StatsTabs from './StatsTabs.vue';
 import VideosTable from './VideosTable.vue';
 import { coverageOf } from '../../stats/figures';
 import { postedNotTicked } from '../../stats/posted';
+import { statsTabOf, statsTabs, type StatsTabId } from '../../stats/tabs';
 import { inkOf, type Ink } from '../../songs/ink';
 import { rovingTarget } from '../../ui/roving';
 import type { MenuEntry } from '../../ui/menu';
@@ -35,6 +38,7 @@ import { useToast } from '../../composables/useToast';
 const { t } = useI18n();
 const api = useApi();
 const route = useRoute();
+const router = useRouter();
 const toast = useToast();
 const format = useDayFormat();
 const text = useStatText();
@@ -79,8 +83,17 @@ const foldedLine = computed(() => {
     return t('stats.folded', { terms: terms.join(', ') });
 });
 const posted = computed(() => postedNotTicked(view.value?.postedNotTicked ?? []));
-const hasOverview = computed(() => (view.value?.overview.social.length ?? 0) > 0 || view.value?.overview.spotify != null);
-const hasProgression = computed(() => (view.value?.progression.months.length ?? 0) > 0 || view.value?.progression.spotify != null);
+const shown = computed(() => (view.value === null ? [] : statsTabs(view.value)));
+const tab = computed<StatsTabId>({
+    get: () => (route.hash.startsWith('#row-') ? 'files' : statsTabOf(route.query['view'], shown.value)),
+    set: (value) => void openTab(value),
+});
+
+function openTab(value: StatsTabId): ReturnType<typeof router.replace> {
+    return router.replace({ query: { ...route.query, view: value === shown.value[0] ? undefined : value }, hash: '' });
+}
+
+const panelRendered = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
 
 const seriesName = (row: StatGroupRowView): string => row.name ?? t('stats.bySeries.none');
 const songName = (row: StatGroupRowView): string => row.name ?? t('stats.unknown');
@@ -195,7 +208,7 @@ async function focusRow(): Promise<void> {
     if (hash === null || view.value === null) {
         return;
     }
-    await nextTick();
+    await panelRendered();
     const row = document.getElementById(hash);
     if (row !== null) {
         row.scrollIntoView({ block: 'center' });
@@ -212,13 +225,19 @@ watch(
 );
 
 watch(
-    () => statsImport.state.imported,
-    async () => {
-        await nextTick();
+    () => statsImport.state.imported && view.value !== null,
+    async (arrived) => {
+        if (!arrived) {
+            return;
+        }
+        statsImport.landed();
+        await openTab(statsTabOf((view.value?.unmatched.length ?? 0) > 0 ? 'files' : undefined, shown.value));
+        await panelRendered();
         const heading = firstHeading();
         heading?.closest('section')?.scrollIntoView({ block: 'start' });
         heading?.focus({ preventScroll: true });
     },
+    { immediate: true },
 );
 </script>
 
@@ -236,148 +255,161 @@ watch(
             <p v-if="!empty && coverageText !== ''" class="stats__coverage tnum">{{ coverageText }}</p>
         </div>
 
-        <template v-if="view !== null && !empty">
-            <section v-if="view.unmatched.length > 0" id="to-match" class="stats__section" aria-labelledby="stats-to-match">
-                <header class="stats__section-head">
-                    <h3 id="stats-to-match" class="stats__heading" tabindex="-1">{{ t('stats.toMatch.title') }}</h3>
-                    <BaseButton size="compact" variant="ghost" @click="actions.rematch()">{{ t('stats.matchAgain') }}</BaseButton>
-                </header>
-                <p class="stats__help">
-                    {{ t('stats.toMatch.lede', { n: format.number(view.unmatchedCount) }, view.unmatchedCount) }}
-                    <template v-if="view.unmatched.length < view.unmatchedCount">
-                        {{ t('stats.toMatch.more', { n: format.number(view.unmatched.length) }) }}</template
-                    >
-                </p>
-                <ul ref="list" class="stats__rows" role="list" @keydown="onListKeydown">
-                    <StatRowItem
-                        v-for="(row, index) in view.unmatched"
-                        :key="row.id"
-                        :row="row"
-                        :today="today"
-                        :focusable="index === focused"
-                        @focused="focused = index"
-                        @song="openSong(row)"
-                        @post="openPost(row)"
-                        @ignore="ignore(row)"
-                    />
-                </ul>
-            </section>
+        <TabsRoot v-if="view !== null && !empty" v-model="tab" class="stats__views" activation-mode="manual" :unmount-on-hide="true">
+            <StatsTabs :tabs="shown" :to-match="view.unmatchedCount" />
+            <TabsContent value="platforms" class="stats__panel" tabindex="-1">
+                <section v-if="view.overview.social.length > 0" class="stats__section" aria-labelledby="stats-overview">
+                    <h3 id="stats-overview" class="stats__heading" tabindex="-1">{{ t('stats.overview.title') }}</h3>
+                    <p class="stats__help">{{ t('stats.overview.recent') }}</p>
+                    <OverviewTables :overview="{ social: view.overview.social, spotify: null }" :today="today" />
+                </section>
 
-            <section v-if="posted.length > 0" class="stats__section" aria-labelledby="stats-posted">
-                <h3 id="stats-posted" class="stats__heading" tabindex="-1">{{ t('stats.postedNotTicked.title') }}</h3>
-                <ul class="stats__posted" role="list">
-                    <li
-                        v-for="entry in posted"
-                        :key="entry.post.key"
-                        class="stats__posted-row"
-                        @contextmenu="
-                            contextMenu.open($event, [
-                                {
-                                    id: 'mark-done',
-                                    label: t('stats.postedNotTicked.mark'),
-                                    run: () => void postActions.setStatus(entry.post, 'done'),
-                                },
-                            ])
-                        "
-                    >
-                        <StatusCheck
-                            :status="entry.post.status"
-                            :label="text.postText(entry.post, today)"
-                            @toggle="postActions.setStatus(entry.post, 'done')"
-                        />
-                        <span class="stats__posted-text">{{
-                            t('stats.postedNotTicked.line', {
-                                post: text.postText(entry.post, today),
-                                platforms: format.list(entry.sources.map(text.sourceName)),
-                            })
-                        }}</span>
-                        <BaseButton size="compact" @click="postActions.setStatus(entry.post, 'done')">{{
-                            t('stats.postedNotTicked.mark')
-                        }}</BaseButton>
-                    </li>
-                </ul>
-            </section>
-
-            <section v-if="hasOverview" class="stats__section" aria-labelledby="stats-overview">
-                <h3 id="stats-overview" class="stats__heading" tabindex="-1">{{ t('stats.overview.title') }}</h3>
-                <p v-if="view.overview.social.length > 0" class="stats__help">{{ t('stats.overview.recent') }}</p>
-                <OverviewTables :overview="view.overview" :today="today" />
-            </section>
-
-            <section v-if="hasProgression" class="stats__section" aria-labelledby="stats-progression">
-                <h3 id="stats-progression" class="stats__heading" tabindex="-1">{{ t('stats.progression.title') }}</h3>
-                <template v-if="view.progression.months.length > 0">
+                <section v-if="view.progression.months.length > 0" class="stats__section" aria-labelledby="stats-progression">
+                    <h3 id="stats-progression" class="stats__heading" tabindex="-1">{{ t('stats.progression.title') }}</h3>
                     <p class="stats__help">{{ t('stats.progression.monthsHelp') }}</p>
                     <div class="stats__charts">
                         <MonthChart v-for="chart in view.progression.months" :key="chart.source" :chart="chart" :today="today" />
                     </div>
-                </template>
-                <DailyChart v-if="view.progression.spotify !== null" :spotify="view.progression.spotify" :today="today" />
-            </section>
+                </section>
+            </TabsContent>
+            <TabsContent value="videos" class="stats__panel" tabindex="-1">
+                <section v-if="view.bySeries.length > 0" class="stats__section" aria-labelledby="stats-by-series">
+                    <h3 id="stats-by-series" class="stats__heading" tabindex="-1">{{ t('stats.bySeries.title') }}</h3>
+                    <p class="stats__help">{{ t('stats.bySeries.help') }}</p>
+                    <GroupTables
+                        :tables="view.bySeries"
+                        :title="t('stats.bySeries.title')"
+                        :column="t('stats.col.series')"
+                        :name-of="seriesName"
+                        :today="today"
+                    />
+                </section>
 
-            <section v-if="view.bySeries.length > 0" class="stats__section" aria-labelledby="stats-by-series">
-                <h3 id="stats-by-series" class="stats__heading" tabindex="-1">{{ t('stats.bySeries.title') }}</h3>
-                <p class="stats__help">{{ t('stats.bySeries.help') }}</p>
-                <GroupTables
-                    :tables="view.bySeries"
-                    :title="t('stats.bySeries.title')"
-                    :column="t('stats.col.series')"
-                    :name-of="seriesName"
-                    :today="today"
-                />
-            </section>
+                <section v-if="view.bySong.length > 0" class="stats__section" aria-labelledby="stats-by-song">
+                    <h3 id="stats-by-song" class="stats__heading" tabindex="-1">{{ t('stats.bySong.title') }}</h3>
+                    <GroupTables
+                        :tables="view.bySong"
+                        :title="t('stats.bySong.title')"
+                        :column="t('stats.col.song')"
+                        :name-of="songName"
+                        :today="today"
+                    />
+                </section>
 
-            <section v-if="view.bySong.length > 0" class="stats__section" aria-labelledby="stats-by-song">
-                <h3 id="stats-by-song" class="stats__heading" tabindex="-1">{{ t('stats.bySong.title') }}</h3>
-                <GroupTables
-                    :tables="view.bySong"
-                    :title="t('stats.bySong.title')"
-                    :column="t('stats.col.song')"
-                    :name-of="songName"
-                    :today="today"
-                />
-            </section>
+                <section v-if="view.byKind.length > 0" class="stats__section" aria-labelledby="stats-by-kind">
+                    <h3 id="stats-by-kind" class="stats__heading" tabindex="-1">{{ t('stats.byKind.title') }}</h3>
+                    <GroupTables
+                        :tables="view.byKind"
+                        :title="t('stats.byKind.title')"
+                        :column="t('stats.col.kind')"
+                        :name-of="kindName"
+                        :today="today"
+                    />
+                </section>
 
-            <section v-if="view.videos.length > 0" class="stats__section" aria-labelledby="stats-videos">
-                <h3 id="stats-videos" class="stats__heading" tabindex="-1">{{ t('stats.videosTable.title') }}</h3>
-                <VideosTable :videos="view.videos" :coverage="view.bySeries" :today="today" />
-            </section>
+                <section v-if="view.videos.length > 0" class="stats__section" aria-labelledby="stats-videos">
+                    <h3 id="stats-videos" class="stats__heading" tabindex="-1">{{ t('stats.videosTable.title') }}</h3>
+                    <VideosTable :videos="view.videos" :coverage="view.bySeries" :today="today" />
+                </section>
 
-            <section v-if="view.byKind.length > 0" class="stats__section" aria-labelledby="stats-by-kind">
-                <h3 id="stats-by-kind" class="stats__heading" tabindex="-1">{{ t('stats.byKind.title') }}</h3>
-                <GroupTables
-                    :tables="view.byKind"
-                    :title="t('stats.byKind.title')"
-                    :column="t('stats.col.kind')"
-                    :name-of="kindName"
-                    :today="today"
-                />
-            </section>
+                <p v-if="view.videos.length > 0" class="stats__help">{{ t('stats.engagementHelp') }}</p>
+            </TabsContent>
+            <TabsContent value="spotify" class="stats__panel" tabindex="-1">
+                <section v-if="view.overview.spotify !== null" class="stats__section" aria-labelledby="stats-overview">
+                    <h3 id="stats-overview" class="stats__heading" tabindex="-1">{{ t('stats.overview.title') }}</h3>
+                    <OverviewTables :overview="{ social: [], spotify: view.overview.spotify }" :today="today" />
+                </section>
 
-            <p v-if="view.videos.length > 0" class="stats__help">{{ t('stats.engagementHelp') }}</p>
+                <section v-if="view.progression.spotify !== null" class="stats__section" aria-labelledby="stats-progression">
+                    <h3 id="stats-progression" class="stats__heading" tabindex="-1">{{ t('stats.progression.title') }}</h3>
+                    <DailyChart :spotify="view.progression.spotify" :today="today" />
+                </section>
 
-            <section v-if="view.spotifySongs.length > 0" class="stats__section" aria-labelledby="stats-spotify">
-                <h3 id="stats-spotify" class="stats__heading" tabindex="-1">{{ t('stats.spotifySongs.title') }}</h3>
-                <SpotifySongsTable :songs="view.spotifySongs" :inks="inks" />
-            </section>
+                <section v-if="view.spotifySongs.length > 0" class="stats__section" aria-labelledby="stats-spotify">
+                    <h3 id="stats-spotify" class="stats__heading" tabindex="-1">{{ t('stats.spotifySongs.title') }}</h3>
+                    <SpotifySongsTable :songs="view.spotifySongs" :inks="inks" />
+                </section>
+            </TabsContent>
+            <TabsContent value="files" class="stats__panel" tabindex="-1">
+                <section v-if="view.unmatched.length > 0" id="to-match" class="stats__section" aria-labelledby="stats-to-match">
+                    <header class="stats__section-head">
+                        <h3 id="stats-to-match" class="stats__heading" tabindex="-1">{{ t('stats.toMatch.title') }}</h3>
+                        <BaseButton size="compact" variant="ghost" @click="actions.rematch()">{{ t('stats.matchAgain') }}</BaseButton>
+                    </header>
+                    <p class="stats__help">
+                        {{ t('stats.toMatch.lede', { n: format.number(view.unmatchedCount) }, view.unmatchedCount) }}
+                        <template v-if="view.unmatched.length < view.unmatchedCount">
+                            {{ t('stats.toMatch.more', { n: format.number(view.unmatched.length) }) }}</template
+                        >
+                    </p>
+                    <ul ref="list" class="stats__rows" role="list" @keydown="onListKeydown">
+                        <StatRowItem
+                            v-for="(row, index) in view.unmatched"
+                            :key="row.id"
+                            :row="row"
+                            :today="today"
+                            :focusable="index === focused"
+                            @focused="focused = index"
+                            @song="openSong(row)"
+                            @post="openPost(row)"
+                            @ignore="ignore(row)"
+                        />
+                    </ul>
+                </section>
 
-            <section class="stats__section" aria-labelledby="stats-files">
-                <h3 id="stats-files" class="stats__heading" tabindex="-1">{{ t('stats.files.title') }}</h3>
-                <p v-if="view.ignoredCount + view.notVideoCount > 0" class="stats__folded tnum">{{ foldedLine }}</p>
-                <ul class="stats__files" role="list">
-                    <li
-                        v-for="entry in view.imports"
-                        :key="entry.id"
-                        class="stats__file"
-                        @contextmenu="contextMenu.open($event, fileMenu(entry))"
-                    >
-                        <span class="stats__file-name">{{ fileName(entry) }}</span>
-                        <span class="stats__file-line tnum">{{ fileLine(entry) }}</span>
-                        <RowMenu :items="fileMenu(entry)" />
-                    </li>
-                </ul>
-            </section>
-        </template>
+                <section v-if="posted.length > 0" class="stats__section" aria-labelledby="stats-posted">
+                    <h3 id="stats-posted" class="stats__heading" tabindex="-1">{{ t('stats.postedNotTicked.title') }}</h3>
+                    <ul class="stats__posted" role="list">
+                        <li
+                            v-for="entry in posted"
+                            :key="entry.post.key"
+                            class="stats__posted-row"
+                            @contextmenu="
+                                contextMenu.open($event, [
+                                    {
+                                        id: 'mark-done',
+                                        label: t('stats.postedNotTicked.mark'),
+                                        run: () => void postActions.setStatus(entry.post, 'done'),
+                                    },
+                                ])
+                            "
+                        >
+                            <StatusCheck
+                                :status="entry.post.status"
+                                :label="text.postText(entry.post, today)"
+                                @toggle="postActions.setStatus(entry.post, 'done')"
+                            />
+                            <span class="stats__posted-text">{{
+                                t('stats.postedNotTicked.line', {
+                                    post: text.postText(entry.post, today),
+                                    platforms: format.list(entry.sources.map(text.sourceName)),
+                                })
+                            }}</span>
+                            <BaseButton size="compact" @click="postActions.setStatus(entry.post, 'done')">{{
+                                t('stats.postedNotTicked.mark')
+                            }}</BaseButton>
+                        </li>
+                    </ul>
+                </section>
+
+                <section class="stats__section" aria-labelledby="stats-files">
+                    <h3 id="stats-files" class="stats__heading" tabindex="-1">{{ t('stats.files.title') }}</h3>
+                    <p v-if="view.ignoredCount + view.notVideoCount > 0" class="stats__folded tnum">{{ foldedLine }}</p>
+                    <ul class="stats__files" role="list">
+                        <li
+                            v-for="entry in view.imports"
+                            :key="entry.id"
+                            class="stats__file"
+                            @contextmenu="contextMenu.open($event, fileMenu(entry))"
+                        >
+                            <span class="stats__file-name">{{ fileName(entry) }}</span>
+                            <span class="stats__file-line tnum">{{ fileLine(entry) }}</span>
+                            <RowMenu :items="fileMenu(entry)" />
+                        </li>
+                    </ul>
+                </section>
+            </TabsContent>
+        </TabsRoot>
 
         <p v-if="drop.active.value" class="stats__caption" aria-live="polite">
             <span>{{ t('stats.drop.caption', { n: drop.count.value }, drop.count.value) }}</span>
@@ -426,6 +458,19 @@ watch(
     max-width: var(--measure);
     color: var(--color-muted);
     font: 400 var(--text-meta) / 1.45 var(--font-sleeve);
+}
+
+.stats__views {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+.stats__panel:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-width: 0;
 }
 
 .stats__section {

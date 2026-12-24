@@ -1,6 +1,13 @@
 {
     "tab": "Statistiques",
     "tabCount": "{n} à rattacher",
+    "views": {
+        "label": "Vues des statistiques",
+        "platforms": "Par plateforme",
+        "videos": "Vidéos",
+        "spotify": "Spotify",
+        "files": "Fichiers"
+    },
     "lede": "Les chiffres des fichiers que tu télécharges. Rien n’est récupéré ni envoyé.",
     "import": "Importer des fichiers de stats…",
     "howTo": {

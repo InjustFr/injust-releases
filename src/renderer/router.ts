@@ -28,8 +28,11 @@ export const router = createRouter({
         { path: '/credits', name: 'credits', component: CreditsPage },
         { path: '/:path(.*)*', name: 'not-found', component: NotFoundPage },
     ],
-    scrollBehavior: () => {
-        document.getElementById('main')?.scrollTo({ top: 0 });
+    scrollBehavior: (to, from) => {
+        const innerTab = to.path === from.path && to.query['tab'] === from.query['tab'] && to.query['view'] !== from.query['view'];
+        if (!innerTab) {
+            document.getElementById('main')?.scrollTo({ top: 0 });
+        }
         return false;
     },
 });
