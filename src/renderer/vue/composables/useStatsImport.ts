@@ -7,10 +7,10 @@ interface StatsImportState {
     open: boolean;
     paths: string[];
     opened: number;
-    imported: number;
+    imported: boolean;
 }
 
-const state = reactive<StatsImportState>({ open: false, paths: [], opened: 0, imported: 0 });
+const state = reactive<StatsImportState>({ open: false, paths: [], opened: 0, imported: false });
 
 export function useStatsImport() {
     const api = useApi();
@@ -45,7 +45,10 @@ export function useStatsImport() {
             state.open = false;
         },
         imported: (): void => {
-            state.imported += 1;
+            state.imported = true;
+        },
+        landed: (): void => {
+            state.imported = false;
         },
     };
 }

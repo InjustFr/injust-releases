@@ -20,6 +20,9 @@ async function world(): Promise<StatsWorld> {
     return { sandbox, ids, files, app, page };
 }
 
+const statsTab = (page: Page, name: string) =>
+    page.getByRole('tablist', { name: 'Stats views' }).getByRole('tab', { name: new RegExp(`^${name}`, 'u') });
+
 async function close(current: StatsWorld): Promise<void> {
     await current.app.close();
     current.sandbox.dispose();
@@ -47,6 +50,9 @@ test('Louis imports his stats files, matches what is left once, and reads the re
         await expect(toast(page, 'Imported 4 files: 197 rows, 3 to match.')).toBeVisible();
         await expect(dialog).toBeHidden();
         await expect(page.getByRole('heading', { name: 'To match' })).toBeFocused();
+        await expect(statsTab(page, 'Files')).toHaveAttribute('aria-selected', 'true');
+        await expect(statsTab(page, 'Files')).toHaveText(/Files\s*3 to match/u);
+        await expect(page).toHaveURL(/view=files/u);
 
         await expect(page.getByRole('tab', { name: /Stats\s*3 to match/u })).toBeVisible();
         await expect(page.getByText('3 rows not matched yet.', { exact: false })).toBeVisible();
@@ -98,15 +104,26 @@ test('Louis imports his stats files, matches what is left once, and reads the re
         await marks.first().click();
         await expect(marks).toHaveCount(marked - 1);
 
-        for (const name of ['Overview', 'Progression', 'By series', 'By song', 'Videos']) {
-            await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+        for (const [tab, headings] of [
+            ['By platform', ['Overview', 'Progression']],
+            ['Videos', ['By series', 'By song', 'Videos']],
+            ['Spotify', ['Overview', 'Progression', 'Spotify, songs']],
+        ] as const) {
+            await statsTab(page, tab).click();
+            for (const name of headings) {
+                await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+            }
         }
         const overview = page.getByRole('region', { name: 'Overview, Spotify' });
         await expect(overview).toContainText('the 28 days to Wed 20 Oct');
         await expect(overview.getByRole('row').filter({ hasText: 'Streams' })).toContainText('25 of 28 days in the files');
+
+        await statsTab(page, 'Videos').click();
         await expect(page.getByRole('region', { name: 'By series, Instagram' })).toContainText('No series');
         await expect(page.getByRole('region', { name: 'By song, TikTok' })).toBeVisible();
 
+        await statsTab(page, 'By platform').click();
+        await expect(page).not.toHaveURL(/view=/u);
         const months = page.getByRole('group', { name: 'Instagram, median views by month.', exact: false });
         await months.focus();
         const monthly = page.locator('figure').filter({ has: months }).locator('[aria-live]');
@@ -114,6 +131,7 @@ test('Louis imports his stats files, matches what is left once, and reads the re
         await page.keyboard.press('Home');
         await expect(monthly).not.toContainText('Oct 2027');
 
+        await statsTab(page, 'Spotify').click();
         const daily = page.getByRole('group', { name: 'Streams per day.', exact: false });
         const readout = page.locator('figure').filter({ has: daily }).locator('[aria-live]');
         await daily.focus();
@@ -128,6 +146,7 @@ test('Louis imports his stats files, matches what is left once, and reads the re
         await page.getByRole('option', { name: 'Followers' }).click();
         await expect(page.getByRole('group', { name: 'Followers per day.', exact: false })).toBeVisible();
 
+        await statsTab(page, 'Videos').click();
         const videos = page.getByRole('region', { name: 'Videos', exact: true }).first();
         const table = videos.getByRole('table');
         await expect(videos).toContainText('Instagram as of Sun 17 Oct');
@@ -155,6 +174,7 @@ test('Louis imports his stats files, matches what is left once, and reads the re
         const ascending = await views();
         expect(ascending).toEqual([...ascending].sort((a, b) => a - b));
         await expect(page.getByText('Engagement: Instagram, comments', { exact: false })).toBeVisible();
+        await statsTab(page, 'Spotify').click();
         const spotify = page.getByRole('region', { name: 'Spotify, songs' });
         await expect(spotify.getByRole('rowheader', { name: 'Life’s So Fucked Up' })).toBeVisible();
         await expect(spotify.getByRole('row').filter({ hasText: 'Life’s So Fucked Up' })).toContainText('3,412');
@@ -185,14 +205,71 @@ test('Louis imports his stats files, matches what is left once, and reads the re
         await review.getByRole('button', { name: 'Close', exact: true }).last().click();
 
         await openPage(page, '#/publishing?tab=stats');
+        await statsTab(page, 'Files').click();
         const file = page.getByRole('listitem').filter({ hasText: 'injust-songs-28day.csv' });
         await file.getByRole('button', { name: 'More actions' }).click();
         await page.getByRole('menuitem', { name: 'Remove import…' }).click();
         await page.getByRole('alertdialog', { name: 'Remove this import?' }).getByRole('button', { name: 'Remove import' }).click();
         await expect(toast(page, 'Removed the import.')).toBeVisible();
+        await statsTab(page, 'Spotify').click();
+        await expect(page.getByRole('region', { name: 'Overview, Spotify' })).toBeVisible();
         await expect(page.getByRole('region', { name: 'Spotify, songs' })).toBeHidden();
 
         expect(fingerprint(statsPaths(files))).toEqual(before);
+    } finally {
+        await close(current);
+    }
+});
+
+test('the Stats tabs leave out what has nothing to show, keep the tab in the URL and open on a row link', async () => {
+    test.setTimeout(120_000);
+    const current = await world();
+    const { app, page, files } = current;
+    try {
+        const tabs = page.getByRole('tablist', { name: 'Stats views' }).getByRole('tab');
+        const importOnly = async (path: string): Promise<void> => {
+            await answerDialogs(app, [path]);
+            await page.getByRole('button', { name: 'Import stats files…' }).first().click();
+            await page.getByRole('dialog', { name: 'Import stats files' }).getByRole('button', { name: 'Import 1 file' }).click();
+        };
+        await openPage(page, '#/publishing?tab=stats');
+        await expect(page.getByText('No stats imported yet.', { exact: false })).toBeVisible();
+        await expect(tabs).toHaveCount(0);
+
+        await importOnly(files.songs);
+        await expect(page.getByRole('heading', { name: 'To match' })).toBeFocused();
+        await expect(tabs).toHaveText([/^Spotify$/u, /^Files\s*1 to match$/u]);
+        await statsTab(page, 'Files').press('ArrowLeft');
+        await expect(statsTab(page, 'Spotify')).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(statsTab(page, 'Spotify')).toHaveAttribute('aria-selected', 'true');
+        await expect(page).not.toHaveURL(/view=/u);
+        await statsTab(page, 'Files').click();
+        await page.reload();
+        await expect(statsTab(page, 'Files')).toHaveAttribute('aria-selected', 'true');
+        for (const unknown of ['videos', 'nope']) {
+            await openPage(page, `#/publishing?tab=stats&view=${unknown}`);
+            await expect(statsTab(page, 'Spotify')).toHaveAttribute('aria-selected', 'true');
+        }
+        await statsTab(page, 'Files').click();
+        const rowId = (await page.locator('[data-stat-row]').first().getAttribute('id')) ?? '';
+        await openPage(page, `#/publishing?tab=stats&view=nope#${rowId}`);
+        await expect(statsTab(page, 'Files')).toHaveAttribute('aria-selected', 'true');
+        await expect(page.locator(`#${rowId}`)).toBeFocused();
+
+        const file = page.getByRole('listitem').filter({ hasText: 'injust-songs-28day.csv' });
+        await file.getByRole('button', { name: 'More actions' }).click();
+        await page.getByRole('menuitem', { name: 'Remove import…' }).click();
+        await page.getByRole('alertdialog', { name: 'Remove this import?' }).getByRole('button', { name: 'Remove import' }).click();
+        await expect(tabs).toHaveCount(0);
+
+        await openPage(page, '#/publishing?tab=plan');
+        await answerDialogs(app, [files.tiktok]);
+        await clickMenuLabel(app, 'Import Stats Files…');
+        await page.getByRole('dialog', { name: 'Import stats files' }).getByRole('button', { name: 'Import 1 file' }).click();
+        await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeFocused();
+        await expect(tabs).toHaveText([/^By platform$/u, /^Videos$/u, /^Files$/u]);
+        await expect(statsTab(page, 'By platform')).toHaveAttribute('aria-selected', 'true');
     } finally {
         await close(current);
     }
