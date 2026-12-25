@@ -14,6 +14,11 @@ export async function call<C extends ChannelName>(page: Page, channel: C, reques
     );
 }
 
+export async function chooseAppearance(page: Page, appearance: 'light' | 'dark'): Promise<void> {
+    await call(page, 'choose-appearance', { appearance });
+    await page.waitForFunction((wanted) => window.matchMedia(`(prefers-color-scheme: ${wanted})`).matches, appearance);
+}
+
 export async function answerDialogs(app: ElectronApplication, paths: string[]): Promise<void> {
     await app.evaluate(({ dialog }, chosen) => {
         dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: chosen });

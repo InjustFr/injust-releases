@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ElectronApplication, Page } from '@playwright/test';
 import { createSandbox, expect, launch, mainWindow, PROJECT_ROOT, test } from './support/app';
-import { call } from './support/helpers';
+import { chooseAppearance } from './support/helpers';
 import { DEMO_NOW, openPage, seedDemo } from './support/demo';
 import { completeSingle, seedSheet } from './support/sheet';
 
@@ -56,6 +56,7 @@ async function settle(page: Page): Promise<void> {
     await page.evaluate(() =>
         Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => undefined))).then(() => undefined),
     );
+    await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
 }
 
 test('screens of the release sheet, release info, credits and Settings › Artist in light and dark, wide and narrow', async () => {
@@ -70,7 +71,7 @@ test('screens of the release sheet, release info, credits and Settings › Artis
             await page.emulateMedia({ reducedMotion: 'reduce' });
             await seedSheet(page, sandbox.root, ids);
             for (const appearance of APPEARANCES) {
-                await call(page, 'choose-appearance', { appearance });
+                await chooseAppearance(page, appearance);
                 for (const [width, height] of SIZES) {
                     await resize(app, width, height);
                     const shot = async (name: string): Promise<void> => {
@@ -109,7 +110,7 @@ test('screens of the release sheet, release info, credits and Settings › Artis
             }
             await completeSingle(page, sandbox.root, ids);
             for (const appearance of APPEARANCES) {
-                await call(page, 'choose-appearance', { appearance });
+                await chooseAppearance(page, appearance);
                 for (const [width, height] of SIZES) {
                     await resize(app, width, height);
                     await openPage(page, `#/releases/${ids.single}?tab=sheet`);

@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ElectronApplication, Page } from '@playwright/test';
 import { createSandbox, expect, PROJECT_ROOT, test } from './support/app';
-import { answerDialogs, call } from './support/helpers';
+import { answerDialogs, call, chooseAppearance } from './support/helpers';
 import { openPage, seedDemo } from './support/demo';
 import { openStatsApp, plannedVideos, statsPaths, tickPostedBut, writeStatsFiles } from './support/stats';
 
@@ -78,7 +78,7 @@ test('screens of Stats, its import, the results and the promotion review in ligh
             await answerDialogs(app, statsPaths(files));
             const shoot = async (name: string, scope: string): Promise<void> => {
                 for (const appearance of APPEARANCES) {
-                    await call(page, 'choose-appearance', { appearance });
+                    await chooseAppearance(page, appearance);
                     for (const [width, height] of SIZES) {
                         await resize(app, width, height);
                         await settle(page);
