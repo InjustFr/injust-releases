@@ -9,6 +9,7 @@ The frame around every page: the sidebar, the title strip, the application menus
 - `title-strip` the Back and Forward buttons; page-level buttons live on the right of the strip (`Add song`, `Change release date`, `Add a post`, `More actions`).
 - `rail` the sidebar collapses to a rail of icons below 64 rem wide or when hidden by the shortcut; the minimum window is 720 x 560.
 - `skip-link` `Skip to content`.
+- `keep-focus` the keyboard focus after a control goes away: the next row or control after a delete, the opener after a dialog or an `Undo`, the main column (`#main`) after a page change. Unavailable buttons (`Forward`, `Undo import` once used) can still be tabbed to and do nothing.
 - `app-menu` Injust Release: About, Settings…, Services, Hide, Hide Others, Show All, Quit.
 - `file-menu` Add Song, New Release…, Import Song Folders…, Link Files… (enabled only on a song or release page), Import Stats Files…, Back Up Now, Export Data…, Restore From Export…, Close Window.
 - `edit-menu` Undo, Redo, Cut, Copy, Paste, Select All, Find….

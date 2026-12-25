@@ -43,6 +43,7 @@ import { intlLocaleOf } from '../i18n/locale';
 import { releaseInks } from '../songs/ink';
 import { translatorOf } from '../composables/useTranslator';
 import { useDates } from '../composables/useDates';
+import { useKeepFocus } from '../composables/useKeepFocus';
 
 const i18n = useI18n();
 const { t } = i18n;
@@ -65,6 +66,7 @@ const releases = ref<ReleasesView | null>(null);
 const songs = ref<SongsView | null>(null);
 
 useDates();
+useKeepFocus();
 
 void api.load('list-releases', {}, releases).catch(() => undefined);
 void api.load('list-songs', {}, songs).catch(() => undefined);

@@ -72,10 +72,4 @@ onBeforeUnmount(() => {
     width: 0.875rem;
     height: 0.875rem;
 }
-
-.copy-button :deep(.icon-button[aria-disabled='true']) {
-    background: transparent;
-    color: var(--color-subtle);
-    cursor: default;
-}
 </style>

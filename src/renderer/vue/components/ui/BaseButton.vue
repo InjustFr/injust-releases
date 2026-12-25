@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { ignoreWhenUnavailable } from '../../ui/unavailableClick';
 
 withDefaults(
     defineProps<{
@@ -19,8 +20,9 @@ const { t } = useI18n();
     <button
         :type="type"
         :class="['button', `button--${variant}`, `button--${size}`]"
-        :disabled="disabled || loading"
+        :aria-disabled="disabled || loading || undefined"
         :aria-busy="loading || undefined"
+        @click.capture="ignoreWhenUnavailable"
     >
         <span v-if="loading" class="button__spinner" aria-hidden="true" />
         <span v-if="loading" class="button__loading">{{ t('common.loading') }}</span>
@@ -58,7 +60,7 @@ const { t } = useI18n();
     color: var(--color-on-ink);
 }
 
-.button--primary:active:not(:disabled) {
+.button--primary:active:not([aria-disabled='true']) {
     background: color-mix(in oklch, var(--color-ink) 85%, var(--color-bg));
 }
 
@@ -66,13 +68,13 @@ const { t } = useI18n();
     border-color: var(--color-subtle);
 }
 
-.button--secondary:hover:not(:disabled),
-.button--ghost:hover:not(:disabled) {
+.button--secondary:hover:not([aria-disabled='true']),
+.button--ghost:hover:not([aria-disabled='true']) {
     background: var(--color-hover);
 }
 
-.button--secondary:active:not(:disabled),
-.button--ghost:active:not(:disabled) {
+.button--secondary:active:not([aria-disabled='true']),
+.button--ghost:active:not([aria-disabled='true']) {
     background: var(--color-selected);
 }
 
@@ -81,7 +83,7 @@ const { t } = useI18n();
     color: var(--color-late);
 }
 
-.button--danger:hover:not(:disabled) {
+.button--danger:hover:not([aria-disabled='true']) {
     background: var(--color-hover);
 }
 
@@ -91,17 +93,17 @@ const { t } = useI18n();
     color: var(--color-on-danger);
 }
 
-.button--destructive:active:not(:disabled) {
+.button--destructive:active:not([aria-disabled='true']) {
     background: color-mix(in oklch, var(--color-danger) 85%, var(--color-bg));
 }
 
-.button:disabled {
+.button[aria-disabled='true'] {
     border-color: var(--color-subtle);
     background: transparent;
     color: var(--color-muted);
 }
 
-.button--ghost:disabled {
+.button--ghost[aria-disabled='true'] {
     border-color: transparent;
 }
 
