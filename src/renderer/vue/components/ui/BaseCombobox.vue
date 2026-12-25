@@ -153,7 +153,7 @@ function onOpen(value: boolean): void {
             </ComboboxTrigger>
         </ComboboxAnchor>
         <ComboboxPortal>
-            <ComboboxContent class="popover combobox__content" position="popper" :side-offset="4" align="start">
+            <ComboboxContent class="popover combobox__content" position="popper" :side-offset="4" align="start" @mousedown.prevent>
                 <ComboboxViewport class="combobox__viewport">
                     <ComboboxEmpty v-if="customText === null && empty !== null" class="combobox__empty">{{ empty }}</ComboboxEmpty>
                     <ComboboxItem

@@ -2,6 +2,7 @@
 import type { Component } from 'vue';
 import { TooltipContent, TooltipPortal, TooltipRoot, TooltipTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
+import { ignoreWhenUnavailable } from '../../ui/unavailableClick';
 
 const props = withDefaults(defineProps<{ icon: Component; label: string; keys?: string | null; disabled?: boolean }>(), {
     keys: null,
@@ -18,7 +19,14 @@ const tooltip = (): string => (props.keys === null ? props.label : t('ui.tooltip
 <template>
     <TooltipRoot>
         <TooltipTrigger as-child>
-            <button type="button" class="icon-button" :aria-label="label" :disabled="disabled" v-bind="$attrs">
+            <button
+                type="button"
+                class="icon-button"
+                :aria-label="label"
+                :aria-disabled="disabled || undefined"
+                v-bind="$attrs"
+                @click.capture="ignoreWhenUnavailable"
+            >
                 <component :is="icon" class="icon-button__icon" :stroke-width="1.75" aria-hidden="true" />
             </button>
         </TooltipTrigger>
@@ -47,15 +55,15 @@ const tooltip = (): string => (props.keys === null ? props.label : t('ui.tooltip
     height: 1.125rem;
 }
 
-.icon-button:hover:not(:disabled) {
+.icon-button:hover:not([aria-disabled='true']) {
     background: var(--color-hover);
 }
 
-.icon-button:active:not(:disabled) {
+.icon-button:active:not([aria-disabled='true']) {
     background: var(--color-selected);
 }
 
-.icon-button:disabled {
+.icon-button[aria-disabled='true'] {
     color: var(--color-subtle);
 }
 </style>

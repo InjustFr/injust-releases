@@ -1,7 +1,8 @@
-import { _electron as electron, test as base, type ElectronApplication, type Page } from '@playwright/test';
+import { _electron as electron, expect, test as base, type ElectronApplication, type Page } from '@playwright/test';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { watchFocus } from './focus';
 
 export const PROJECT_ROOT = resolve(import.meta.dirname, '../../..');
 export const E2E_NOW = '2026-10-08T09:00:00+02:00';
@@ -29,14 +30,14 @@ export function createSandbox(): Sandbox {
     };
 }
 
-export function launch(sandbox: Sandbox, options: { now?: string } = {}): Promise<ElectronApplication> {
+export async function launch(sandbox: Sandbox, options: { now?: string } = {}): Promise<ElectronApplication> {
     const env: Record<string, string> = {};
     for (const [key, value] of Object.entries(process.env)) {
         if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE' && key !== 'ELECTRON_RENDERER_URL') {
             env[key] = value;
         }
     }
-    return electron.launch({
+    const app = await electron.launch({
         args: ['--disable-audio-output', '--use-mock-keychain', PROJECT_ROOT],
         cwd: PROJECT_ROOT,
         colorScheme: null,
@@ -52,6 +53,14 @@ export function launch(sandbox: Sandbox, options: { now?: string } = {}): Promis
             LANG: 'en_GB.UTF-8',
         },
     });
+    const focus = await watchFocus(app.context());
+    const close = app.close.bind(app);
+    app.close = async () => {
+        const lost = await focus.take();
+        await close();
+        expect.soft(lost, 'keyboard focus fell back on the page').toEqual([]);
+    };
+    return app;
 }
 
 export async function mainWindow(app: ElectronApplication, options: { onboard?: boolean } = {}): Promise<Page> {
@@ -90,4 +99,4 @@ export const test = base.extend<{ sandbox: Sandbox; app: ElectronApplication; pa
     },
 });
 
-export { expect } from '@playwright/test';
+export { expect };

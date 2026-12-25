@@ -124,7 +124,13 @@ async function submit(): Promise<void> {
                         </ComboboxTrigger>
                     </ComboboxAnchor>
                     <ComboboxPortal>
-                        <ComboboxContent class="popover attach__content" position="popper" :side-offset="4" align="start">
+                        <ComboboxContent
+                            class="popover attach__content"
+                            position="popper"
+                            :side-offset="4"
+                            align="start"
+                            @mousedown.prevent
+                        >
                             <ComboboxViewport>
                                 <ComboboxEmpty class="attach__empty">{{ t('release.attachDialog.empty') }}</ComboboxEmpty>
                                 <ComboboxItem

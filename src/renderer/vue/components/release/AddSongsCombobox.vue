@@ -126,6 +126,7 @@ if (page !== null) {
                     :side-offset="4"
                     align="start"
                     :avoid-collisions="true"
+                    @mousedown.prevent
                 >
                     <ComboboxViewport class="add-songs__viewport">
                         <ComboboxEmpty v-if="created === null" class="add-songs__empty">{{ t('release.combobox.empty') }}</ComboboxEmpty>

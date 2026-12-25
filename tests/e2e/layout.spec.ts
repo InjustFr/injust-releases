@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { createSandbox, expect, launch, mainWindow, test } from './support/app';
 import { DEMO_NOW, openPage, seedDemo } from './support/demo';
+import { measureLayout } from './support/measure';
 
 const SIZES = [
     [720, 560],
@@ -18,47 +19,11 @@ const PAGES = [
     '#/settings',
 ];
 
-function findFaults(page: Page): Promise<string[]> {
-    return page.evaluate(() => {
-        const faults: string[] = [];
-        const screen = document.documentElement.clientWidth;
-        if (document.documentElement.scrollWidth > screen + 1) {
-            faults.push('the window scrolls sideways');
-        }
-        if (document.documentElement.scrollTop > 0) {
-            faults.push('the window itself scrolls');
-        }
-        for (const element of document.querySelectorAll('button, a[href], input, select, textarea, h1, h2')) {
-            const box = element.getBoundingClientRect();
-            if (
-                box.width < 2 ||
-                box.height < 2 ||
-                box.right < 0 ||
-                !element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
-            ) {
-                continue;
-            }
-            let right = screen;
-            let scrolls = false;
-            for (let parent = element.parentElement; parent !== null && parent !== document.body; parent = parent.parentElement) {
-                const { overflowX } = getComputedStyle(parent);
-                if (overflowX === 'visible') {
-                    continue;
-                }
-                if (overflowX === 'auto' || overflowX === 'scroll') {
-                    scrolls = parent.scrollWidth > parent.clientWidth + 1;
-                }
-                right = Math.min(right, parent.getBoundingClientRect().right);
-            }
-            if (!scrolls && box.right > right + 1) {
-                faults.push(
-                    `${element.tagName.toLowerCase()} "${(element.textContent || element.getAttribute('aria-label')) ?? ''}" is cut off`,
-                );
-            }
-        }
-        return faults;
-    });
-}
+const windowScrolls = (page: Page): Promise<{ sideways: boolean; down: boolean }> =>
+    page.evaluate(() => ({
+        sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+        down: document.documentElement.scrollTop > 0,
+    }));
 
 test('nothing is cut off and the window itself never scrolls, from the smallest window to a big one', async () => {
     test.setTimeout(120_000);
@@ -81,7 +46,9 @@ test('nothing is cut off and the window itself never scrolls, from the smallest 
                     await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width);
                     await page.mouse.move(width / 2, height / 2);
                     await page.mouse.wheel(0, 2000);
-                    await expect.poll(() => findFaults(page), { message: `${hash} at ${String(width)}x${String(height)}` }).toEqual([]);
+                    const message = `${hash} at ${String(width)}x${String(height)}`;
+                    await expect.poll(() => windowScrolls(page), { message }).toEqual({ sideways: false, down: false });
+                    await expect.poll(() => page.evaluate(measureLayout), { message }).toEqual([]);
                 }
             }
         } finally {
