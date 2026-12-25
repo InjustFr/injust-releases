@@ -77,7 +77,7 @@ test('focus stays off the page’s controls when they go after the user left the
     await page.locator('#two button').focus();
     await page.evaluate(async () => {
         (document.activeElement as HTMLElement).blur();
-        await new Promise((resolve) => setTimeout(resolve, 50));
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         document.getElementById('two')?.remove();
         await new Promise((resolve) => setTimeout(resolve, 50));
     });
