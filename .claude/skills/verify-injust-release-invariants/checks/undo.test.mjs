@@ -130,7 +130,7 @@ const SERIES_ACTIONS = {
 
 async function seriesState(app, player, id) {
     const series = (await app.data('show-series', {})).series.find((candidate) => candidate.id === id);
-    const episodes = (await player.posts()).filter((post) => post.key.startsWith(`e:${id}:`)).map((post) => `${post.key} ${post.status}`);
+    const episodes = (await player.posts()).filter((post) => post.key.startsWith(`e:${id}:`)).map((post) => `${post.key} ${post.status} #${String(post.series?.number)}`);
     const { name, premise, rules, videos, state, everyDays, firstOn, published } = series;
     return { name, premise, rules, videos, state, everyDays, firstOn, published, episodes };
 }

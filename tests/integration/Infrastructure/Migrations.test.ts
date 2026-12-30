@@ -341,6 +341,11 @@ const SERIES_VIDEOS_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> 
     posts: { episode_from: null },
 };
 
+const episodeDayDefaults = (table: string, row: Record<string, unknown>): Record<string, unknown> => {
+    const slot = typeof row['slot'] === 'string' ? row['slot'] : '';
+    return table === 'posts' && slot.startsWith('e:') ? { episode_from: slot.slice(-10) } : {};
+};
+
 const seriesDefaults = (table: string, row: Record<string, unknown>): Record<string, unknown> => {
     if (table === 'posts') {
         const slot = typeof row['slot'] === 'string' ? row['slot'] : '';
@@ -383,6 +388,7 @@ const withDefaults = (table: string, before: Record<string, Record<string, unkno
         ...(version < BLANK_POSTS_SCHEMA_VERSION ? BLANK_POSTS_DEFAULTS[table] : {}),
         ...(version < SHOOT_SERIES_SCHEMA_VERSION ? shootSeriesDefaults(table, row, before, version) : {}),
         ...(version < SERIES_VIDEOS_SCHEMA_VERSION ? SERIES_VIDEOS_DEFAULTS[table] : {}),
+        ...(version < SERIES_VIDEOS_SCHEMA_VERSION ? episodeDayDefaults(table, row) : {}),
     }));
 
 const stepRows = (rows: Record<string, Record<string, unknown>[]>): StepRow[] => (rows['plan_steps'] ?? []) as unknown as StepRow[];

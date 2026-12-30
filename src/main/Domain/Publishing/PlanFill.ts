@@ -126,15 +126,6 @@ export const PlanFill = {
             const generates = SeriesStates.generates(series.state()) && cadence !== null && series.id() !== input.rhythmSeriesId;
             const videos = series.videos();
             const several = series.hasSeveralVideos();
-            if (several && cadence !== null) {
-                for (const post of rows.all().filter((row) => seriesOfEpisode(row) === series.id())) {
-                    const day = post.slot()?.episodeDay() ?? null;
-                    const video = day === null ? null : series.videoOn(day);
-                    if (post.episodeFrom() === null && post.seriesId() === series.id() && day !== null && video !== null) {
-                        rows.save(post.refreshed(post.kind(), day.plus(1 - video.day), now));
-                    }
-                }
-            }
             const episodes = rows.all().filter((post) => seriesOfEpisode(post) === series.id());
             const settled = episodes.filter((post) => !upcoming(post));
             const settledKeys = new Set(settled.map((post) => post.key().toString()));
@@ -144,7 +135,6 @@ export const PlanFill = {
                     .filter((post) => post.seriesId() === series.id() && post.status() !== WorkStatus.Skipped)
                     .map((post) => post.episodeGroup()),
             );
-            let missing = series.state() === SeriesState.Pilot ? PILOT_EPISODES - counted.size : Infinity;
             const slots = (generates ? videos : [])
                 .flatMap((video) =>
                     cadence === null
@@ -157,21 +147,11 @@ export const PlanFill = {
                 )
                 .sort((a, b) => b.from.daysUntil(a.from) || b.slot.daysUntil(a.slot));
             const wanted = new Map<string, (typeof slots)[number] & { key: PostKey }>();
-            const opened = new Set<string>();
             for (const planned of slots) {
                 const key = PostKey.episode(series.id(), planned.slot);
-                const group = `${series.id()}:${planned.from.toString()}`;
-                if (settledKeys.has(key.toString()) || settledDays.has(planned.slot.epochDays())) {
-                    continue;
+                if (!settledKeys.has(key.toString()) && !settledDays.has(planned.slot.epochDays())) {
+                    wanted.set(key.toString(), { ...planned, key });
                 }
-                if (!counted.has(group) && !opened.has(group)) {
-                    if (missing <= 0) {
-                        continue;
-                    }
-                    opened.add(group);
-                    missing -= 1;
-                }
-                wanted.set(key.toString(), { ...planned, key });
             }
             for (const post of settled) {
                 const from = post.episodeFrom();
@@ -180,14 +160,29 @@ export const PlanFill = {
                     continue;
                 }
                 const free = [...wanted].filter(
-                    ([name, planned]) => planned.from.equals(from) && !rows.all().some((row) => row.key().toString() === name),
+                    ([name, planned]) =>
+                        planned.from.equals(from) &&
+                        planned.kind === post.kind() &&
+                        !rows.all().some((row) => row.key().toString() === name),
                 );
-                const rank = (planned: (typeof slots)[number]): number =>
-                    (planned.kind === post.kind() ? 0 : (cadence?.everyDays ?? 0)) + Math.abs(day.daysUntil(planned.slot));
-                const [dropped] = free.sort(([, a], [, b]) => rank(a) - rank(b));
+                const [dropped] = free.sort(([, a], [, b]) => Math.abs(day.daysUntil(a.slot)) - Math.abs(day.daysUntil(b.slot)));
                 if (dropped !== undefined) {
                     wanted.delete(dropped[0]);
                 }
+            }
+            let missing = series.state() === SeriesState.Pilot ? PILOT_EPISODES - counted.size : Infinity;
+            const opened = new Set<string>();
+            for (const [name, { from }] of wanted) {
+                const group = `${series.id()}:${from.toString()}`;
+                if (counted.has(group) || opened.has(group)) {
+                    continue;
+                }
+                if (missing <= 0) {
+                    wanted.delete(name);
+                    continue;
+                }
+                opened.add(group);
+                missing -= 1;
             }
             for (const post of episodes.filter(upcoming)) {
                 const planned = wanted.get(post.key().toString());

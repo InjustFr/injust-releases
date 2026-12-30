@@ -620,6 +620,72 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         ]);
     });
 
+    const numbers = async (id: string, count = 4) => (await plan(id)).slice(0, count).map(([on, , n]) => [on, n]);
+    const edit = (id: string, fields: { firstOn?: string; videos?: typeof VIDEOS }) =>
+        app.data('edit-series', { ...TWO, seriesId: id, ...fields });
+
+    it('moves the coming episode by the change of the next first day, and Undo gives the numbers back', async () => {
+        const id = await create();
+        await done(id, '2027-07-06');
+        app.walkTo('2027-07-07T09:00:00+02:00');
+        await shoot(id, '2027-07-13');
+        const before = await numbers(id);
+        await edit(id, { firstOn: '2027-07-12' });
+        expect(await numbers(id)).toEqual([
+            ['2027-07-06', 1],
+            ['2027-07-13', 2],
+            ['2027-07-15', 2],
+            ['2027-07-19', 3],
+        ]);
+        await edit(id, { firstOn: '2027-07-06' });
+        expect(await numbers(id)).toEqual(before);
+    });
+
+    it('gives the numbers back when the removal of the first video is undone', async () => {
+        const days = [VIDEOS[0] ?? { day: 1, kind: null }, { day: 5, kind: 'performance' as const }];
+        const view = await app.data('create-series', { ...TWO, videos: days, everyDays: 7, firstOn: '2027-07-06', state: 'active' });
+        const id = view.series.find((series) => series.name === TWO.name)?.id ?? '';
+        await done(id, '2027-07-06');
+        await done(id, '2027-07-10');
+        app.walkTo('2027-07-12T09:00:00+02:00');
+        await shoot(id, '2027-07-13');
+        const before = await numbers(id);
+        await edit(id, { videos: [{ day: 5, kind: 'performance' }] });
+        await edit(id, { videos: days, firstOn: '2027-07-06' });
+        expect(await numbers(id)).toEqual(before);
+    });
+
+    it('keeps the number of a moved video left alone in its episode', async () => {
+        const id = await create();
+        await app.data('move-post', { key: slot(id, '2027-07-09'), day: '2027-07-14' });
+        await shoot(id, '2027-07-13');
+        await app.data('set-series-state', { seriesId: id, state: 'paused' });
+        expect(await numbers(id, 2)).toEqual([
+            ['2027-07-13', 2],
+            ['2027-07-14', 1],
+        ]);
+    });
+
+    it('keeps the 3 episodes of a pilot when the day of a skipped video changes', async () => {
+        const view = await app.data('create-series', { ...TWO, everyDays: 7, firstOn: '2027-07-06', state: 'pilot' });
+        const id = view.series.find((series) => series.name === TWO.name)?.id ?? '';
+        await done(id, '2027-07-06', 'skipped');
+        await done(id, '2027-07-09', 'skipped');
+        await edit(id, { videos: [VIDEOS[0] ?? { day: 1, kind: null }, { day: 3, kind: 'performance' }] });
+        const open = (await plan(id)).filter(([, , n]) => n !== undefined && n !== null);
+        expect(new Set(open.map(([, , n]) => n)).size).toBe(3);
+    });
+
+    it('keeps the other video through a pause and its Undo after a shot one was removed', async () => {
+        const id = await create();
+        await shoot(id, '2027-07-06');
+        await edit(id, { videos: [{ day: 4, kind: 'performance' }] });
+        const before = await plan(id);
+        await app.data('set-series-state', { seriesId: id, state: 'paused' });
+        await app.data('set-series-state', { seriesId: id, state: 'active', firstOn: '2027-07-09', everyDays: 7 });
+        expect(await plan(id)).toEqual(before);
+    });
+
     it('makes a video added by hand an episode of its own', async () => {
         const id = await create();
         await app.data('add-post', { day: '2027-07-10', songId: null, kind: null, title: 'Extra', notes: null, seriesId: id });

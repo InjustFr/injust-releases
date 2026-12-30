@@ -6,13 +6,9 @@ const groupOf = (post: PlannedPost): string => post.record?.episodeGroup() ?? po
 export const Episodes = {
     groupOf,
 
-    numbered(posts: readonly PlannedPost[]): PlannedPost[] {
-        const sizes = new Map<string, number>();
-        for (const post of posts) {
-            sizes.set(groupOf(post), (sizes.get(groupOf(post)) ?? 0) + 1);
-        }
+    numbered(posts: readonly PlannedPost[], several: ReadonlySet<string>): PlannedPost[] {
         const startOf = (post: PlannedPost): number =>
-            (((sizes.get(groupOf(post)) ?? 0) > 1 ? post.record?.episodeFrom() : null) ?? post.day).epochDays();
+            ((several.has(post.seriesId ?? '') ? post.record?.episodeFrom() : null) ?? post.day).epochDays();
         const numbers = new Map<string, number>();
         const counts = new Map<string, number>();
         const counted = posts.filter((post) => post.seriesId !== null && post.status !== WorkStatus.Skipped);
