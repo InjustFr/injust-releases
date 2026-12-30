@@ -2,15 +2,13 @@
 import { computed, ref, useId, watch } from 'vue';
 import { AudioLines, X } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
-import type { ReleaseSummaryView } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import BaseSelect, { type SelectOption } from '../ui/BaseSelect.vue';
 import FormField from '../ui/FormField.vue';
 import TextInput from '../ui/TextInput.vue';
-import { useApi } from '../../../application/useApi';
+import { useAddSong } from '../../../application/useAddSong';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
-import { useToast } from '../../../application/useToast';
 import { SONG_TITLE_MAX } from '../../../domain/forms/limits';
 
 const props = withDefaults(defineProps<{ initialTitle?: string }>(), { initialTitle: '' });
@@ -18,14 +16,12 @@ const props = withDefaults(defineProps<{ initialTitle?: string }>(), { initialTi
 const open = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
+const { releases, loadReleases, chooseRecording: chooseFile, add } = useAddSong();
 const formId = useId();
 
 const title = ref('');
 const recording = ref<string | null>(null);
 const releaseId = ref<string | null>(null);
-const releases = ref<ReleaseSummaryView[]>([]);
 const saving = ref(false);
 const fields = useFieldErrors<'title'>((error) => (error.type === 'song.empty_title' ? 'title' : null));
 
@@ -37,11 +33,7 @@ watch(open, async (value) => {
     recording.value = null;
     releaseId.value = null;
     fields.clear();
-    try {
-        releases.value = (await api.get('list-releases', {})).releases.filter((release) => !release.out);
-    } catch {
-        releases.value = [];
-    }
+    await loadReleases();
 });
 
 const releaseOptions = computed<SelectOption<string | null>[]>(() => [
@@ -52,30 +44,16 @@ const releaseOptions = computed<SelectOption<string | null>[]>(() => [
 const recordingName = computed(() => (recording.value === null ? null : recording.value.slice(recording.value.lastIndexOf('/') + 1)));
 
 async function chooseRecording(): Promise<void> {
-    try {
-        const chosen = await api.act('choose-paths', { purpose: 'link-files' });
-        const path = chosen.paths[0];
-        if (chosen.canceled || path === undefined) {
-            return;
-        }
-        recording.value = path;
-        if (title.value.trim() === '') {
-            const name = path.slice(path.lastIndexOf('/') + 1);
-            const dot = name.lastIndexOf('.');
-            title.value = dot > 0 ? name.slice(0, dot) : name;
-        }
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
+    const path = await chooseFile();
+    if (path === null) {
+        return;
     }
-}
-
-async function createSong(): Promise<string> {
-    if (releaseId.value === null) {
-        return (await api.change('create-song', { title: title.value })).id;
+    recording.value = path;
+    if (title.value.trim() === '') {
+        const name = path.slice(path.lastIndexOf('/') + 1);
+        const dot = name.lastIndexOf('.');
+        title.value = dot > 0 ? name.slice(0, dot) : name;
     }
-    const release = await api.change('add-new-song-to-release', { releaseId: releaseId.value, title: title.value });
-    const track = release.tracks.reduce((last, candidate) => (candidate.position > last.position ? candidate : last));
-    return track.song.id;
 }
 
 async function submit(): Promise<void> {
@@ -85,22 +63,13 @@ async function submit(): Promise<void> {
     saving.value = true;
     fields.clear();
     try {
-        const songId = await createSong();
-        if (recording.value !== null) {
-            await api.change('link-files', { target: { type: 'song', id: songId }, paths: [recording.value], kind: null });
-        }
-        const name = title.value.trim();
-        const release = releases.value.find((candidate) => candidate.id === releaseId.value);
-        open.value = false;
-        toast.success(
-            release === undefined
-                ? t('songs.add.done', { title: name })
-                : t('songs.add.doneToRelease', { title: name, release: release.title }),
+        await add(
+            { title: title.value, releaseId: releaseId.value, recording: recording.value },
+            () => {
+                open.value = false;
+            },
+            fields.capture,
         );
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
     } finally {
         saving.value = false;
     }

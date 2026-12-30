@@ -10,13 +10,12 @@ import BaseSwitch from '../ui/BaseSwitch.vue';
 import FieldError from '../ui/FieldError.vue';
 import FormField from '../ui/FormField.vue';
 import TextInput from '../ui/TextInput.vue';
-import { useApi } from '../../../application/useApi';
+import { useSheetActions } from '../../../application/useSheetActions';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
 import { useSheetDialogs } from '../../../application/useSheetDialogs';
-import { useToast } from '../../../application/useToast';
 import { CODE_INPUT_MAX, DURATION_INPUT_MAX, PUBLISHER_MAX, VERSION_LABEL_MAX } from '../../../domain/forms/limits';
 import { formatDuration } from '../../../domain/releases/durations';
-import { metadataRequest, previewLimit } from '../../../domain/sheet/releaseInfo';
+import { previewLimit } from '../../../domain/sheet/releaseInfo';
 import { languageOptions } from '../../../domain/songs/languages';
 import { maskDuration, parseDuration } from '../../../domain/songs/traits';
 
@@ -43,8 +42,7 @@ const FOCUS: Readonly<Record<string, string>> = {
 };
 
 const { t, locale } = useI18n();
-const api = useApi();
-const toast = useToast();
+const actions = useSheetActions();
 const dialogs = useSheetDialogs();
 const formId = useId();
 const instrumentalId = useId();
@@ -94,17 +92,12 @@ watch(
         if (current === null) {
             return;
         }
-        api.get('show-song', { id: current.songId })
-            .then((loaded) => {
-                if (dialogs.state.info === current) {
-                    fill(loaded);
-                    song.value = loaded;
-                }
-            })
-            .catch((error: unknown) => {
-                dialogs.state.info = null;
-                toast.failure(error, t('common.unexpected'));
-            });
+        void actions.readInfoSong(current).then((loaded) => {
+            if (loaded !== null) {
+                fill(loaded);
+                song.value = loaded;
+            }
+        });
     },
     { immediate: true },
 );
@@ -142,34 +135,25 @@ async function save(): Promise<void> {
         return;
     }
     saving.value = true;
-    const before = metadataRequest(current);
     try {
-        await api.change('edit-song-metadata', {
-            songId: current.id,
-            versionLabel: blankToNull(version.value.replace(/^\s*[([]\s*|\s*[)\]]\s*$/g, '')),
-            language: language.value,
-            explicit: explicit.value === 'undecided' ? null : explicit.value === 'yes',
-            instrumental: instrumental.value,
-            previewStartSeconds: start,
-            iswc: blankToNull(iswc.value),
-            publisher: blankToNull(publisher.value),
-            followPhono: followPhono.value,
-        });
-        dialogs.state.info = null;
-        toast.success(t('sheet.toast.info', { song: current.title }), {
-            label: t('common.undo'),
-            run: () =>
-                api
-                    .change('edit-song-metadata', before)
-                    .then(() => undefined)
-                    .catch((error: unknown) => {
-                        toast.failure(error, t('common.unexpected'));
-                    }),
-        });
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
+        await actions.saveReleaseInfo(
+            current,
+            {
+                songId: current.id,
+                versionLabel: blankToNull(version.value.replace(/^\s*[([]\s*|\s*[)\]]\s*$/g, '')),
+                language: language.value,
+                explicit: explicit.value === 'undecided' ? null : explicit.value === 'yes',
+                instrumental: instrumental.value,
+                previewStartSeconds: start,
+                iswc: blankToNull(iswc.value),
+                publisher: blankToNull(publisher.value),
+                followPhono: followPhono.value,
+            },
+            () => {
+                dialogs.state.info = null;
+            },
+            fields.capture,
+        );
     } finally {
         saving.value = false;
     }

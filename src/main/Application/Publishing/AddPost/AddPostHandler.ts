@@ -10,6 +10,7 @@ import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
+import type { FillPlanHandler } from '../FillPlan/FillPlanHandler';
 import { FootageViews } from '../FootageViews';
 import { pickClips } from '../PickClip/PickClipHandler';
 import { PostShifts } from '../PostShifts';
@@ -28,6 +29,7 @@ export class AddPostHandler {
         private readonly clips: ClipRepository,
         private readonly series: SeriesRepository,
         private readonly steps: StepVideos,
+        private readonly fill: FillPlanHandler,
     ) {}
 
     handle(command: AddPost): PostChangeView {
@@ -44,13 +46,13 @@ export class AddPostHandler {
             }
             const post = Post.added(newId<'Post'>(), command.day, command, command.status, today, now);
             key = post.key().toString();
+            const rows = this.posts.all();
             if (command.days === undefined) {
-                const rows = this.posts.all();
                 const queue = PlanQueue.of(rows, today);
                 const shift = PlanQueue.isInQueue(post, today)
                     ? PlanQueue.move(queue, null, post.day(), PostShifts.nextOnGrid(this.reader.snapshot().publishing))
                     : { days: new Map(), deleted: [] };
-                days = PostShifts.apply(this.posts, rows, shift, now);
+                PostShifts.apply(this.posts, rows, shift, now);
             }
             this.posts.add(post);
             if (command.days !== undefined) {
@@ -67,6 +69,10 @@ export class AddPostHandler {
                     post.key(),
                     now,
                 );
+            }
+            if (command.days === undefined) {
+                this.fill.handle();
+                days = PostShifts.changed(this.posts, rows);
             }
         });
         return { ...this.show.handle(), key, days, series: null };

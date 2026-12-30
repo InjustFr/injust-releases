@@ -814,6 +814,70 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         ]);
     });
 
+    it('plans a shot video once when one save shifts several videos, and Undo gives the plan back', async () => {
+        const id = await create();
+        const before: SeriesVideoRequest[] = [
+            { day: 1, kind: 'blooper' },
+            { day: 3, kind: 'performance' },
+            { day: 5, kind: 'studio_bts' },
+        ];
+        await edit(id, { videos: before, firstOn: '2027-07-07' });
+        app.walkTo('2027-07-08T09:00:00+02:00');
+        await shoot(id, '2027-07-11');
+        const plan0 = await rows(id);
+        await edit(id, {
+            videos: [
+                { day: 1, kind: 'blooper' },
+                { day: 5, kind: 'performance' },
+                { day: 6, kind: 'studio_bts' },
+            ],
+        });
+        expect((await plan(id)).slice(0, 5)).toEqual([
+            ['2027-07-07', 'blooper', 1],
+            ['2027-07-11', 'studio_bts', 1],
+            ['2027-07-14', 'blooper', 2],
+            ['2027-07-18', 'performance', 2],
+            ['2027-07-19', 'studio_bts', 2],
+        ]);
+        await edit(id, { videos: before });
+        expect(await rows(id)).toEqual(plan0);
+    });
+
+    it('moves only the changed video when videos of no kind stay on their days', async () => {
+        const id = await create();
+        const videos = (...days: number[]): SeriesVideoRequest[] => days.map((day) => ({ day, kind: null }));
+        await edit(id, { videos: videos(1, 3, 5), firstOn: '2027-07-07' });
+        app.walkTo('2027-07-08T09:00:00+02:00');
+        await shoot(id, '2027-07-11');
+        await edit(id, { videos: videos(1, 5, 6) });
+        expect((await rows(id)).slice(0, 5).map(([, on, , n, progress]) => [on, n, progress])).toEqual([
+            ['2027-07-11', 1, 'shot'],
+            ['2027-07-12', 1, 'unshot'],
+            ['2027-07-14', 2, 'unshot'],
+            ['2027-07-18', 2, 'unshot'],
+            ['2027-07-19', 2, 'unshot'],
+        ]);
+    });
+
+    it.each([
+        { shot: '2027-07-06', first: ['2027-07-06', 'blooper'] },
+        { shot: '2027-07-09', first: ['2027-07-09', 'performance'] },
+    ])('plans the worked-on video once when two swap days, $shot shot', async ({ shot, first }) => {
+        const id = await create();
+        await shoot(id, shot);
+        await edit(id, {
+            videos: [
+                { day: 1, kind: 'performance' },
+                { day: 4, kind: 'blooper' },
+            ],
+        });
+        expect((await plan(id)).slice(0, 3).map(([on, kind]) => [on, kind])).toEqual([
+            first,
+            ['2027-07-13', 'performance'],
+            ['2027-07-16', 'blooper'],
+        ]);
+    });
+
     it('plans no second video when a shot one had its kind changed by hand and its day changes', async () => {
         const id = await create();
         await shoot(id, '2027-07-09');

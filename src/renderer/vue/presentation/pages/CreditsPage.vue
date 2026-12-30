@@ -1,30 +1,15 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import type { Licence } from '../../../../contract/channels';
 import BaseButton from '../components/ui/BaseButton.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import { CREDITS, type Credit } from '../../domain/credits/credits';
-import { useApi } from '../../application/useApi';
-import { useToast } from '../../application/useToast';
+import { useLicences } from '../../application/useLicences';
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
-
-const report = (error: unknown): void => {
-    toast.failure(error, t('common.unexpected'));
-};
+const { openLicence, openBundled } = useLicences();
 
 const line = (credit: Credit): string =>
     t('credits.line', { author: t(`credits.author.${credit.id}`), licence: t(`credits.licenceName.${credit.licence}`) });
-
-function openLicence(url: string): void {
-    api.act('open-external', { url }).catch(report);
-}
-
-function openBundled(which: Licence): void {
-    api.act('open-licences', { which }).catch(report);
-}
 </script>
 
 <template>

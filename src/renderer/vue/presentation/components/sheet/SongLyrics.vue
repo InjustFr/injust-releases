@@ -3,8 +3,7 @@ import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { SongDetailView } from '../../../../../contract/views';
 import NotesInput from '../ui/NotesInput.vue';
-import { useApi } from '../../../application/useApi';
-import { useToast } from '../../../application/useToast';
+import { useSheetActions } from '../../../application/useSheetActions';
 import { LYRICS_MAX } from '../../../domain/forms/limits';
 import { useSheetWords } from '../../../application/useSheetWords';
 import { checkText } from '../../../domain/sheet/fields';
@@ -15,8 +14,7 @@ const props = defineProps<{ song: SongDetailView }>();
 const SAVED_FOR = 2000;
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
+const actions = useSheetActions();
 const id = useId();
 const words = useSheetWords();
 
@@ -49,18 +47,16 @@ async function save(): Promise<void> {
     if (lyrics === current.lyrics || instrumental.value) {
         return;
     }
-    try {
-        await api.change('edit-song-lyrics', { songId: current.id, lyrics });
-        saved.value = true;
-        if (timer !== null) {
-            clearTimeout(timer);
-        }
-        timer = setTimeout(() => {
-            saved.value = false;
-        }, SAVED_FOR);
-    } catch (failure) {
-        toast.failure(failure, t('common.unexpected'));
+    if (!(await actions.saveLyrics(current.id, lyrics))) {
+        return;
     }
+    saved.value = true;
+    if (timer !== null) {
+        clearTimeout(timer);
+    }
+    timer = setTimeout(() => {
+        saved.value = false;
+    }, SAVED_FOR);
 }
 
 onBeforeUnmount(() => {

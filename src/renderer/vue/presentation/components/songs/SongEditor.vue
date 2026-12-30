@@ -9,10 +9,9 @@ import FormField from '../ui/FormField.vue';
 import TextInput from '../ui/TextInput.vue';
 import { formatDuration } from '../../../domain/releases/durations';
 import { KEY_CODES, TUNINGS, keyParts, maskDuration, normaliseIsrc, parseDuration } from '../../../domain/songs/traits';
-import { useApi } from '../../../application/useApi';
+import { useSongActions } from '../../../application/useSongActions';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
 import { useSongDialogs } from '../../../application/useSongDialogs';
-import { useToast } from '../../../application/useToast';
 import { BPM_MAX, BPM_MIN, DURATION_INPUT_MAX, ISRC_LENGTH, SONG_TITLE_MAX, TUNING_MAX } from '../../../domain/forms/limits';
 
 type Field = 'title' | 'bpm' | 'key' | 'tuning' | 'durationSeconds' | 'isrc';
@@ -27,8 +26,7 @@ const ERROR_FIELDS: Record<string, Field> = {
 };
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
+const actions = useSongActions();
 const dialogs = useSongDialogs();
 const formId = useId();
 
@@ -122,22 +120,22 @@ async function save(): Promise<void> {
     }
     saving.value = true;
     try {
-        const updated = await api.change('edit-song', {
-            id: current.id,
-            title: title.value,
-            bpm: bpm.value,
-            key: key.value,
-            tuning: tuning.value === null || tuning.value.trim() === '' ? null : tuning.value.trim(),
-            durationSeconds: seconds,
-            isrc: normaliseIsrc(isrc.value),
-            notes: current.notes,
-        });
-        open.value = false;
-        toast.success(t('song.editor.saved', { title: updated.title }));
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
+        await actions.saveDetails(
+            {
+                id: current.id,
+                title: title.value,
+                bpm: bpm.value,
+                key: key.value,
+                tuning: tuning.value === null || tuning.value.trim() === '' ? null : tuning.value.trim(),
+                durationSeconds: seconds,
+                isrc: normaliseIsrc(isrc.value),
+                notes: current.notes,
+            },
+            () => {
+                open.value = false;
+            },
+            fields.capture,
+        );
     } finally {
         saving.value = false;
     }

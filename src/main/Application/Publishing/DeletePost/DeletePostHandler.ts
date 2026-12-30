@@ -7,6 +7,7 @@ import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
+import type { FillPlanHandler } from '../FillPlan/FillPlanHandler';
 import { PostRows } from '../PostRows';
 import { PostShifts } from '../PostShifts';
 import type { ShowPublishingHandler } from '../ShowPublishing/ShowPublishingHandler';
@@ -20,6 +21,7 @@ export class DeletePostHandler {
         private readonly today: Today,
         private readonly show: ShowPublishingHandler,
         private readonly clips: ClipRepository,
+        private readonly fill: FillPlanHandler,
     ) {}
 
     handle(command: DeletePost): PostChangeView {
@@ -37,7 +39,9 @@ export class DeletePostHandler {
             const shift = PlanQueue.remove(queue, record.id());
             this.posts.remove(record.id());
             this.clips.releasePicks(record.key(), now);
-            days = PostShifts.apply(this.posts, rows, shift, now);
+            PostShifts.apply(this.posts, rows, shift, now);
+            this.fill.handle();
+            days = PostShifts.changed(this.posts, rows);
         });
         return { ...this.show.handle(), key: null, days, series: null };
     }

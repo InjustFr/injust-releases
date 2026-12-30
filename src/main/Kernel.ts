@@ -559,6 +559,7 @@ export class Kernel {
         );
         const showPublishing = new ShowPublishingHandler(catalog, today);
         const showSeries = new ShowSeriesHandler(catalog, today);
+        const fillPlan = new FillPlanHandler(catalog, posts, transaction, today);
         const fileSystem = new NodeFileSystem();
         const probe = new CachedFileProbe(fileSystem, config.clock);
         const reader = new LinkReader(probe, config.urlSchemes, config.home);
@@ -748,13 +749,24 @@ export class Kernel {
             markShoot: new MarkShootHandler(catalog, posts, shoots, transaction, today, showPublishing),
             previewShoot: new PreviewShootHandler(catalog, today),
             editPost: new EditPostHandler(catalog, posts, shoots, transaction, today, showPublishing, stepVideos),
-            movePost: new MovePostHandler(catalog, posts, seriesRepository, transaction, today, showPublishing, stepVideos),
+            movePost: new MovePostHandler(catalog, posts, seriesRepository, transaction, today, showPublishing, stepVideos, fillPlan),
             swapPosts: new SwapPostsHandler(catalog, posts, transaction, today, showPublishing, stepVideos),
             replacePostSeries: new ReplacePostSeriesHandler(catalog, posts, shoots, transaction, today, showPublishing),
-            addPost: new AddPostHandler(songs, posts, transaction, today, showPublishing, catalog, clips, seriesRepository, stepVideos),
-            deletePost: new DeletePostHandler(catalog, posts, transaction, today, showPublishing, clips),
+            addPost: new AddPostHandler(
+                songs,
+                posts,
+                transaction,
+                today,
+                showPublishing,
+                catalog,
+                clips,
+                seriesRepository,
+                stepVideos,
+                fillPlan,
+            ),
+            deletePost: new DeletePostHandler(catalog, posts, transaction, today, showPublishing, clips, fillPlan),
             restorePostDays: new RestorePostDaysHandler(posts, seriesRepository, clips, stepVideos, transaction, today, showPublishing),
-            fillPlan: new FillPlanHandler(catalog, posts, transaction, today),
+            fillPlan,
             configurePublishing: new ConfigurePublishingHandler(preferences, transaction, showSettings, today),
             configureTaskSharing: new ConfigureTaskSharingHandler(sharing, mossydewLinks, taskSync, transaction, showSettings),
             saveSuperProductivityPlugin: new SaveSuperProductivityPluginHandler(pluginArchive, backupStore, showSession, titles),

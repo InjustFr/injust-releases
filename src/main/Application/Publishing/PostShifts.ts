@@ -24,19 +24,23 @@ export const PostShifts = {
         };
     },
 
-    apply(posts: PostRepository, rows: readonly Post[], shift: Shift, now: Instant): PostDayView[] {
-        const before: PostDayView[] = [];
+    apply(posts: PostRepository, rows: readonly Post[], shift: Shift, now: Instant): void {
         for (const row of rows) {
             const day = shift.days.get(row.id());
             if (day !== undefined && !day.equals(row.day())) {
                 posts.save(row.shiftedTo(day, now));
-                before.push({ key: row.key().toString(), day: row.day().toString() });
             }
         }
         for (const id of shift.deleted) {
             posts.remove(id);
         }
-        return before;
+    },
+
+    changed(posts: PostRepository, rows: readonly Post[]): PostDayView[] {
+        const days = new Map(posts.all().map((post) => [post.id(), post.day()]));
+        return rows
+            .filter((row) => days.get(row.id())?.equals(row.day()) === false)
+            .map((row) => ({ key: row.key().toString(), day: row.day().toString() }));
     },
 
     restore(posts: PostRepository, steps: StepVideos, days: readonly DayOfPost[], now: Instant): void {
