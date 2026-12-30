@@ -146,7 +146,7 @@
         "kind": "Kind of video {n}",
         "dayOf": "day {n} of {of}",
         "weekDay": "{weekday}, week {week}",
-        "outside": "Past the {n} days: choose another day or remove it.",
+        "outside": "Past the {n} day: choose another day or remove it. | Past the {n} days: choose another day or remove it.",
         "add": "Add a video",
         "remove": "Remove",
         "removeNamed": "Remove video {n}"

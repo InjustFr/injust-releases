@@ -58,7 +58,7 @@ const selected = computed({
 <template>
     <SelectRoot v-model="selected">
         <SelectTrigger class="control select" :aria-label="label" v-bind="$attrs">
-            <SelectValue class="select__value" />
+            <SelectValue class="select__value">{{ options.find((option) => option.value === model)?.label }}</SelectValue>
             <ChevronDown class="select__chevron" aria-hidden="true" />
         </SelectTrigger>
         <SelectPortal>

@@ -146,7 +146,7 @@
         "kind": "Type de la vidéo {n}",
         "dayOf": "jour {n} sur {of}",
         "weekDay": "{weekday}, semaine {week}",
-        "outside": "Au-delà des {n} jours : choisis un autre jour ou retire-la.",
+        "outside": "Au-delà d’un jour : choisis un autre jour ou retire-la. | Au-delà des {n} jours : choisis un autre jour ou retire-la.",
         "add": "Ajouter une vidéo",
         "remove": "Retirer",
         "removeNamed": "Retirer la vidéo {n}"

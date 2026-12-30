@@ -92,6 +92,27 @@ describe('Super Productivity task sharing (T1–T12)', () => {
         expect(episode?.block.split('\n')[0]).toBe('1 Hour / 1 Inspiration, #1.');
     });
 
+    it('R30 adds the kind to the own title of a post of a series with several videos', async () => {
+        const created = await app.data('create-series', {
+            name: 'Two',
+            premise: null,
+            rules: null,
+            videos: [
+                { day: 1, kind: 'performance' },
+                { day: 2, kind: null },
+            ],
+            videosPerShoot: 1,
+            everyDays: 7,
+            firstOn: '2027-07-02',
+            state: 'active',
+        });
+        const id = created.series.find((series) => series.name === 'Two')?.id ?? '';
+        const content = { songId: null, kind: 'performance' as const, title: 'Take', notes: null, seriesId: id };
+        await app.data('edit-post', { ...content, key: `e:${id}:2027-07-02` });
+        await app.data('configure-task-sharing', { enabled: true });
+        expect(feed().open.find((item) => item.id === `post:e:${id}:2027-07-02`)?.title).toBe('Take (Performance)');
+    });
+
     it('T1 is off by default and writes nothing', async () => {
         const settings = await app.data('show-settings', {});
         expect(settings.taskSharing).toMatchObject({

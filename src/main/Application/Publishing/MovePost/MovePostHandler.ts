@@ -44,8 +44,7 @@ export class MovePostHandler {
             const rows = this.posts.all();
             const episodeOf = post.slot()?.seriesId() === post.seriesId() ? post.seriesId() : null;
             const several = episodeOf !== null && this.series.get(episodeOf).hasSeveralVideos();
-            const stays = (row: Post): boolean =>
-                several && row.id() !== post.id() && row.isBlank() && row.slot()?.seriesId() === episodeOf;
+            const stays = (row: Post): boolean => several && row.id() !== post.id() && row.slot()?.seriesId() === episodeOf;
             const queue = PlanQueue.of(
                 rows.filter((row) => !stays(row)),
                 today,

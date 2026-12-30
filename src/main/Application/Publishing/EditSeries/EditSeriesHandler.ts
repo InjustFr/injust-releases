@@ -1,8 +1,11 @@
 import type { SeriesListView } from '../../../../contract/views';
 import { SeriesNameTaken } from '../../../Domain/Publishing/Exception/SeriesNameTaken';
 import { SeriesVideosFeedRhythm } from '../../../Domain/Publishing/Exception/SeriesVideosFeedRhythm';
+import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
 import type { SeriesRepository } from '../../../Domain/Publishing/SeriesRepository';
 import type { PreferencesRepository } from '../../../Domain/Preferences/PreferencesRepository';
+import type { Id } from '../../../Domain/Shared/Id';
+import type { Instant } from '../../../Domain/Shared/Instant';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
 import type { ShowSeriesHandler } from '../ShowSeries/ShowSeriesHandler';
@@ -11,6 +14,7 @@ import type { EditSeries } from './EditSeries';
 export class EditSeriesHandler {
     constructor(
         private readonly series: SeriesRepository,
+        private readonly posts: PostRepository,
         private readonly preferences: PreferencesRepository,
         private readonly transaction: Transaction,
         private readonly today: Today,
@@ -26,6 +30,7 @@ export class EditSeriesHandler {
             if (feedsRhythm && command.fields.videos.length > 1) {
                 throw new SeriesVideosFeedRhythm();
             }
+            const before = { first: series.cadence()?.first, everyDays: series.everyDays(), several: series.hasSeveralVideos() };
             const offset = series.describe(command.fields, now);
             if (this.series.nameTaken(series.name(), series.id())) {
                 throw new SeriesNameTaken();
@@ -41,8 +46,25 @@ export class EditSeriesHandler {
                 );
             }
             series.checkVideosFit();
+            const first = series.cadence()?.first;
+            const several = before.several || series.hasSeveralVideos();
+            if (several && series.everyDays() === before.everyDays && before.first !== undefined && first !== undefined) {
+                this.shiftEpisodes(series.id(), before.first.daysUntil(first) % before.everyDays, now);
+            }
             this.series.save(series);
         });
         return this.show.handle();
+    }
+
+    private shiftEpisodes(seriesId: Id<'Series'>, days: number, now: Instant): void {
+        if (days === 0) {
+            return;
+        }
+        for (const post of this.posts.all()) {
+            const from = post.episodeFrom();
+            if (from !== null && post.slot()?.seriesId() === seriesId) {
+                this.posts.save(post.refreshed(post.kind(), from.plus(days), now));
+            }
+        }
     }
 }

@@ -525,4 +525,83 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         const again = await app.data('create-series', { ...TWO, everyDays: 7, firstOn: '2027-07-06', state: 'active' });
         expect(await plan(again.series.find((series) => series.name === TWO.name)?.id ?? '')).toEqual(before);
     });
+
+    const slot = (id: string, day: string): string => `e:${id}:${day}`;
+    const shoot = (id: string, ...days: string[]) =>
+        app.data('set-video-progress', { keys: days.map((day) => slot(id, day)), progress: 'shot' });
+    const done = (id: string, day: string, status: 'done' | 'skipped' = 'done') =>
+        app.data('set-post-status', { key: slot(id, day), status });
+
+    it('moves one worked-on video alone, also onto the day of another', async () => {
+        const id = await create();
+        await shoot(id, '2027-07-13', '2027-07-16', '2027-07-20');
+        const before = await plan(id);
+        await app.data('move-post', { key: slot(id, '2027-07-09'), day: '2027-07-13' });
+        const moved = before.map(([on, kind, n]) => [on === '2027-07-09' ? '2027-07-13' : on, kind, n]);
+        expect((await plan(id)).sort()).toEqual(moved.sort());
+    });
+
+    it('keeps the episodes together when the first of three videos is removed', async () => {
+        const three = [...VIDEOS.slice(0, 1), { day: 3, kind: null }, { day: 5, kind: 'performance' as const }];
+        const view = await app.data('create-series', { ...TWO, videos: three, everyDays: 7, firstOn: '2027-07-06', state: 'pilot' });
+        const id = view.series.find((series) => series.name === TWO.name)?.id ?? '';
+        await done(id, '2027-07-06');
+        await shoot(id, '2027-07-08');
+        app.walkTo('2027-07-09T09:00:00+02:00');
+        await app.data('edit-series', {
+            ...TWO,
+            seriesId: id,
+            videos: [
+                { day: 3, kind: null },
+                { day: 5, kind: 'performance' },
+            ],
+        });
+        expect((await plan(id)).map(([on, , n]) => [on, n])).toEqual([
+            ['2027-07-06', 1],
+            ['2027-07-08', 1],
+            ['2027-07-10', 1],
+            ['2027-07-15', 2],
+            ['2027-07-17', 2],
+            ['2027-07-22', 3],
+            ['2027-07-24', 3],
+        ]);
+    });
+
+    it('keeps the episode of a video taken out of the series and put back', async () => {
+        const id = await create();
+        await shoot(id, '2027-07-06', '2027-07-09');
+        const before = await plan(id);
+        const content = { key: slot(id, '2027-07-09'), songId: null, kind: 'performance' as const, title: 'Take', notes: null };
+        await app.data('edit-post', { ...content, seriesId: null });
+        await app.data('edit-post', { ...content, seriesId: id });
+        expect(await plan(id)).toEqual(before);
+    });
+
+    it('R9 counts a pilot episode once all its videos are done or skipped, and Y12 ready ones by episode', async () => {
+        const view = await app.data('create-series', { ...TWO, everyDays: 7, firstOn: '2027-07-06', state: 'pilot' });
+        const id = view.series.find((series) => series.name === TWO.name)?.id ?? '';
+        const series = async () => (await app.data('show-series', {})).series.find((entry) => entry.id === id);
+        await shoot(id, '2027-07-06');
+        expect((await series())?.readyAhead).toBe(0);
+        await shoot(id, '2027-07-09');
+        expect((await series())?.readyAhead).toBe(1);
+        for (const day of ['2027-07-06', '2027-07-09', '2027-07-13', '2027-07-20']) {
+            await done(id, day);
+        }
+        await done(id, '2027-07-16', 'skipped');
+        expect((await series())?.pilot).toMatchObject({ made: 2, decisionDue: false });
+        await done(id, '2027-07-23');
+        expect((await series())?.pilot).toMatchObject({ made: 3, decisionDue: true });
+    });
+
+    it('makes a video added by hand an episode of its own', async () => {
+        const id = await create();
+        await app.data('add-post', { day: '2027-07-10', songId: null, kind: null, title: 'Extra', notes: null, seriesId: id });
+        expect((await plan(id)).slice(0, 4).map(([on, , n]) => [on, n])).toEqual([
+            ['2027-07-06', 1],
+            ['2027-07-09', 1],
+            ['2027-07-10', 2],
+            ['2027-07-13', 3],
+        ]);
+    });
 });

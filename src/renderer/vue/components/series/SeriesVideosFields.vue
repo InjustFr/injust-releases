@@ -62,7 +62,7 @@ function remove(index: number): void {
             <FormField
                 v-slot="{ id, describedBy }"
                 :label="t('series.videos.day', { n: index + 1 })"
-                :error="outside(video.day) ? t('series.videos.outside', { n: everyDays }) : null"
+                :error="outside(video.day) ? t('series.videos.outside', { n: everyDays }, everyDays) : null"
             >
                 <BaseSelect
                     :id="id"
@@ -73,7 +73,15 @@ function remove(index: number): void {
                     @update:model-value="set(index, { day: Number($event) })"
                 />
             </FormField>
-            <FormField v-slot="{ id, describedBy }" :label="t('series.videos.kind', { n: index + 1 })">
+            <BaseButton
+                v-if="videos.length > 1"
+                size="compact"
+                class="series-videos__remove"
+                :aria-label="t('series.videos.removeNamed', { n: index + 1 })"
+                @click="remove(index)"
+                >{{ t('series.videos.remove') }}</BaseButton
+            >
+            <FormField v-slot="{ id, describedBy }" class="series-videos__kind" :label="t('series.videos.kind', { n: index + 1 })">
                 <BaseSelect
                     :id="id"
                     :model-value="video.kind"
@@ -83,13 +91,6 @@ function remove(index: number): void {
                     @update:model-value="set(index, { kind: $event })"
                 />
             </FormField>
-            <BaseButton
-                v-if="videos.length > 1"
-                size="compact"
-                :aria-label="t('series.videos.removeNamed', { n: index + 1 })"
-                @click="remove(index)"
-                >{{ t('series.videos.remove') }}</BaseButton
-            >
         </div>
         <p v-if="error !== null" class="series-videos__error" role="alert">{{ error }}</p>
         <BaseButton size="compact" :disabled="full" @click="add">{{ t('series.videos.add') }}</BaseButton>
@@ -114,15 +115,20 @@ function remove(index: number): void {
 }
 
 .series-videos__row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
     gap: var(--space-3);
     width: 100%;
 }
 
-.series-videos__row > :deep(*:not(button)) {
-    flex: 1 1 10rem;
+.series-videos__remove {
+    grid-column: 2;
+    margin-top: calc(var(--text-ui) * 1.4 + var(--space-2));
+}
+
+.series-videos__kind {
+    grid-column: 1 / -1;
 }
 
 .series-videos__row :deep(.select) {

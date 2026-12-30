@@ -161,6 +161,13 @@ test('Louis plans two videos a week under one number, changes the day of one and
             await expect(dialog.getByRole('combobox', { name: 'Day of video 2' })).toBeFocused();
             await page.keyboard.press('Enter');
             await page.getByRole('option', { name: 'Tuesday' }).click();
+            const second = dialog.getByRole('combobox', { name: 'Day of video 2' });
+            await dialog.getByLabel('Every').fill('10');
+            await page.keyboard.press('Tab');
+            await expect(second).toHaveText('day 5 of 10');
+            await dialog.getByLabel('Every').fill('7');
+            await page.keyboard.press('Tab');
+            await expect(second).toHaveText('Tuesday');
             await dialog.getByRole('button', { name: 'Create series' }).click();
             await expect(toast(page, `${NAME} created.`)).toBeVisible();
 

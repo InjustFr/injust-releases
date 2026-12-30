@@ -272,7 +272,6 @@ export class Post {
             ...this.data,
             blank: false,
             ...fields,
-            ...(seriesId === this.data.seriesId ? {} : { episodeFrom: null }),
             ...(reshoot ? { shotAt: null, cutAt: null, shootId: null } : {}),
             updatedAt: now,
         });

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { undoDelete, undoMove, undoPostChange } from '../../../../src/renderer/vue/publishing/undo';
 import { undoEdit, undoState } from '../../../../src/renderer/vue/series/undo';
-import { STEPS, stillBroken, worlds } from './world.mjs';
+import { STEPS, stillBroken, worlds, rowsOf } from './world.mjs';
 
 const WORLDS = 20;
 const open = (post) => ['todo', 'in_progress'].includes(post.status);
@@ -66,6 +66,7 @@ async function tryPost(app, player, name) {
         return null;
     }
     const others = new Map((await player.posts()).map((other) => [other.key, other]));
+    const blank = new Set(rowsOf(app, 'posts').filter((row) => row.blank).map((row) => row.slot));
     const moved = await app.invoke(...command(post, player));
     if (!moved.ok) {
         return null;
@@ -78,7 +79,7 @@ async function tryPost(app, player, name) {
     const before = postOf(post);
     const after = found === undefined ? {} : postOf(found);
     const replanned = (other) =>
-        Boolean(moved.data.series) && other.key.startsWith(`e:${moved.data.series.id}:`) && other.key.endsWith(other.day);
+        Boolean(moved.data.series) && blank.has(other.key) && other.key.startsWith(`e:${moved.data.series.id}:`) && other.key.endsWith(other.day);
     const shifted = posts
         .filter((other) => other.key !== post.key && others.has(other.key) && others.get(other.key).day !== other.day)
         .filter((other) => !(['move', 'delete'].includes(name) && !undone.has(other.key) && slid(others.get(other.key), other)))
