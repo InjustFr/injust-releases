@@ -1,18 +1,8 @@
 import { computed, inject, provide, reactive, ref, type ComputedRef, type InjectionKey, type Ref } from 'vue';
-import { useI18n } from 'vue-i18n';
 import type { ChoosePathsPurpose } from '../../../contract/channels';
 import type { DayString, FileLinkView, SongDetailView, StageView, WorkStatus } from '../../../contract/views';
-import { ApiError } from '../domain/errors/ApiError';
-import { everySongFile, newestMix } from '../domain/songs/files';
-import { moved } from '../domain/ui/reorder';
-import { useApi } from './useApi';
-import { useConfirm } from './useConfirm';
-import { useLinkFiles, useLinkPaths } from './useLinkFiles';
-import { useLocate } from './useLocate';
-import { usePlayer } from './usePlayer';
-import { useToast } from './useToast';
-
-const STAGE_ERRORS = new Set(['stage.lyrics_before_melody', 'stage.lyrics_done_before_melody']);
+import { useSongFiles } from './useSongFiles';
+import { useSongStages } from './useSongStages';
 
 export interface SongPage {
     song: Ref<SongDetailView | null>;
@@ -43,255 +33,13 @@ export interface SongPage {
 const KEY: InjectionKey<SongPage> = Symbol('song-page');
 
 export function provideSongPage(song: Ref<SongDetailView | null>): SongPage {
-    const api = useApi();
-    const toast = useToast();
-    const confirm = useConfirm();
-    const locateDialog = useLocate();
-    const player = usePlayer();
-    const linkFiles = useLinkFiles();
-    const linkPaths = useLinkPaths();
-    const { t } = useI18n();
-
     const editing = ref(false);
     const renaming = ref<string | null>(null);
     const stageFilter = ref<string | null>(null);
     const stageErrors = reactive(new Map<string, string>());
     const attaching = ref<FileLinkView | null>(null);
     const today = computed(() => song.value?.today ?? '');
-
-    const fail = (error: unknown): void => {
-        toast.failure(error, t('common.unexpected'));
-    };
-
-    const stageTitle = (stage: Pick<StageView, 'key' | 'title'>): string => stage.title ?? t(`stages.${stage.key ?? ''}.title`);
-
-    async function setStageStatus(stage: StageView, status: WorkStatus): Promise<void> {
-        stageErrors.delete(stage.id);
-        try {
-            await api.change('set-stage-status', { stageId: stage.id, status });
-        } catch (error) {
-            if (error instanceof ApiError && STAGE_ERRORS.has(error.type)) {
-                stageErrors.set(stage.id, error.message);
-                return;
-            }
-            fail(error);
-        }
-    }
-
-    async function renameStage(stage: StageView, title: string): Promise<boolean> {
-        const wanted = title.trim().replace(/\s+/g, ' ');
-        if (wanted === stageTitle(stage) || (wanted === '' && stage.key === null)) {
-            return true;
-        }
-        try {
-            await api.change('rename-stage', { stageId: stage.id, title: wanted === '' ? null : wanted });
-            return true;
-        } catch (error) {
-            fail(error);
-            return false;
-        }
-    }
-
-    async function addStage(title: string): Promise<boolean> {
-        const current = song.value;
-        const wanted = title.trim().replace(/\s+/g, ' ');
-        if (current === null || wanted === '') {
-            return false;
-        }
-        try {
-            await api.change('add-stage', { songId: current.id, title: wanted, position: null });
-            toast.success(t('song.stage.added', { stage: wanted }));
-            return true;
-        } catch (error) {
-            fail(error);
-            return false;
-        }
-    }
-
-    async function restoreStage(stage: StageView, songId: string): Promise<void> {
-        await api.change('add-stage', {
-            songId,
-            title: stageTitle(stage),
-            position: stage.position,
-            status: stage.status,
-            notes: stage.notes,
-        });
-    }
-
-    async function removeStage(stage: StageView): Promise<void> {
-        const current = song.value;
-        if (current === null) {
-            return;
-        }
-        const title = stageTitle(stage);
-        const count = stage.files.length;
-        const confirmed = await confirm.ask({
-            title: t('confirm.removeStage.title', { stage: title }),
-            body: t('confirm.removeStage.body', { n: count }, count),
-            action: t('confirm.removeStage.action'),
-            danger: true,
-        });
-        if (!confirmed) {
-            return;
-        }
-        try {
-            await api.change('remove-stage', { stageId: stage.id });
-            if (stageFilter.value === stage.id) {
-                stageFilter.value = null;
-            }
-            const message = count === 0 ? t('song.stage.removedEmpty', { stage: title }) : t('song.stage.removed', { stage: title });
-            toast.success(
-                message,
-                stage.key === null && count === 0
-                    ? { label: t('common.undo'), run: () => restoreStage(stage, current.id).catch(fail) }
-                    : null,
-            );
-        } catch (error) {
-            fail(error);
-        }
-    }
-
-    async function reorderStages(ids: string[]): Promise<boolean> {
-        const current = song.value;
-        if (current === null) {
-            return false;
-        }
-        try {
-            await api.change('reorder-stages', { songId: current.id, stageIds: ids });
-            return true;
-        } catch (error) {
-            fail(error);
-            return false;
-        }
-    }
-
-    async function moveStage(index: number, delta: -1 | 1): Promise<boolean> {
-        const current = song.value;
-        const ids =
-            current === null
-                ? null
-                : moved(
-                      current.stages.map((stage) => stage.id),
-                      index,
-                      delta,
-                  );
-        return ids === null ? false : reorderStages(ids);
-    }
-
-    async function linkToStage(stage: StageView, paths?: string[]): Promise<void> {
-        const target = { type: 'stage' as const, id: stage.id };
-        if (paths === undefined) {
-            await linkFiles(target, stageTitle(stage));
-        } else {
-            await linkPaths(target, stageTitle(stage), paths);
-        }
-    }
-
-    async function linkMasters(paths?: string[]): Promise<void> {
-        const current = song.value;
-        if (current === null) {
-            return;
-        }
-        const target = { type: 'song' as const, id: current.id };
-        if (paths === undefined) {
-            await linkFiles(target, current.title, 'master');
-        } else {
-            await linkPaths(target, current.title, paths, 'master');
-        }
-    }
-
-    async function linkToSong(paths?: string[], purpose: ChoosePathsPurpose = 'link-files'): Promise<void> {
-        const current = song.value;
-        if (current === null) {
-            return;
-        }
-        const target = { type: 'song' as const, id: current.id };
-        if (paths === undefined) {
-            await linkFiles(target, current.title, null, purpose);
-        } else {
-            await linkPaths(target, current.title, paths);
-        }
-    }
-
-    async function chooseFinal(master: FileLinkView): Promise<void> {
-        const current = song.value;
-        if (current === null) {
-            return;
-        }
-        try {
-            await api.change('choose-final-master', { songId: current.id, linkId: master.id });
-            toast.success(t('files.finalSet', { n: master.version ?? 0 }));
-        } catch (error) {
-            fail(error);
-        }
-    }
-
-    const visibleFiles = (): FileLinkView[] => (song.value === null ? [] : everySongFile(song.value).map((entry) => entry.file));
-
-    function locate(file: FileLinkView): void {
-        locateDialog.open(file, visibleFiles());
-    }
-
-    const loadedOf = (file: FileLinkView) => ({ link: file, title: song.value?.title ?? file.name, songId: song.value?.id ?? null });
-
-    async function openInstead(file: FileLinkView): Promise<void> {
-        try {
-            await api.act('open-linked-file', { linkId: file.id });
-            if (file.kind === 'master') {
-                toast.info(t('files.aiffOpened', { n: file.version ?? 0 }));
-            }
-        } catch (error) {
-            fail(error);
-        }
-    }
-
-    async function play(file: FileLinkView): Promise<void> {
-        if (file.missing) {
-            locate(file);
-            return;
-        }
-        if (!file.playable) {
-            await openInstead(file);
-            return;
-        }
-        await player.toggle(loadedOf(file));
-    }
-
-    async function playAsB(file: FileLinkView): Promise<void> {
-        if (!file.missing && file.playable) {
-            await player.playAsB(loadedOf(file));
-        }
-    }
-
-    async function compare(master: FileLinkView): Promise<void> {
-        const current = song.value;
-        if (current === null) {
-            return;
-        }
-        const mix = newestMix(current);
-        if (mix === null) {
-            toast.info(t('player.noMix'));
-            return;
-        }
-        await player.compare(loadedOf(mix), loadedOf(master));
-    }
-
-    async function attach(file: FileLinkView, stage: StageView | null): Promise<boolean> {
-        const current = song.value;
-        if (current === null || file.missing) {
-            return false;
-        }
-        const target = stage === null ? { type: 'song' as const, id: current.id } : { type: 'stage' as const, id: stage.id };
-        const name = file.label ?? file.name;
-        try {
-            await api.change('attach-file-link', { linkId: file.id, target });
-            toast.success(t('files.attach.done', { name, target: stage === null ? current.title : stageTitle(stage) }));
-            return true;
-        } catch (error) {
-            fail(error);
-            return false;
-        }
-    }
+    const stages = useSongStages(song, stageFilter, stageErrors);
 
     const page: SongPage = {
         song,
@@ -300,28 +48,13 @@ export function provideSongPage(song: Ref<SongDetailView | null>): SongPage {
         renaming,
         stageFilter,
         stageErrors,
-        stageTitle,
-        setStageStatus,
-        renameStage,
-        addStage,
-        removeStage,
-        reorderStages,
-        moveStage,
-        linkToStage,
-        linkMasters,
-        linkToSong,
-        chooseFinal,
-        locate,
-        play,
-        playAsB,
-        compare,
         attaching,
-        attach,
+        ...stages,
+        ...useSongFiles(song, stages.stageTitle),
     };
     provide(KEY, page);
     return page;
 }
-
 export function useSongPage(): SongPage {
     const page = inject(KEY, null);
     if (page === null) {

@@ -36,23 +36,6 @@ const NO_DYNAMIC_WRITE_API = [
 ];
 const WRITE_ALLOWED = ['src/main/Infrastructure/Persistence/**', 'src/main/Infrastructure/Backup/**', 'src/main/Infrastructure/System/**'];
 const ELECTRON_SHELL = 'src/main/Presentation/Native/ElectronShell.ts';
-const USE_API_UNTIL_42 = [
-    'src/renderer/vue/presentation/components/song/SongFacts.vue',
-    'src/renderer/vue/presentation/components/song/SongNotes.vue',
-    'src/renderer/vue/presentation/components/songs/AddSongDialog.vue',
-    'src/renderer/vue/presentation/components/songs/AddToReleaseDialog.vue',
-    'src/renderer/vue/presentation/components/songs/SongEditor.vue',
-    'src/renderer/vue/presentation/components/songCredits/ContributorDialog.vue',
-    'src/renderer/vue/presentation/components/songCredits/CreditsDialog.vue',
-    'src/renderer/vue/presentation/components/songCredits/CreditSelfDialog.vue',
-    'src/renderer/vue/presentation/components/sheet/GenresDialog.vue',
-    'src/renderer/vue/presentation/components/sheet/ReleaseInfoDialog.vue',
-    'src/renderer/vue/presentation/components/sheet/ReleaseSheet.vue',
-    'src/renderer/vue/presentation/components/sheet/SongLyrics.vue',
-    'src/renderer/vue/presentation/pages/SongPage.vue',
-    'src/renderer/vue/presentation/pages/SongsPage.vue',
-    'src/renderer/vue/presentation/pages/CreditsPage.vue',
-];
 const USE_API_UNTIL_43 = [
     'src/renderer/vue/presentation/components/publishing/AddPostDialog.vue',
     'src/renderer/vue/presentation/components/publishing/EditPostDialog.vue',
@@ -129,7 +112,7 @@ export default defineConfig(
     layer('application', NO_PRESENTATION),
     layer('i18n', '/(application|infrastructure|presentation)(/|$)'),
     layer('presentation', NO_INFRASTRUCTURE, NO_USE_API),
-    exception([...USE_API_UNTIL_42, ...USE_API_UNTIL_43], NO_INFRASTRUCTURE),
+    exception(USE_API_UNTIL_43, NO_INFRASTRUCTURE),
     {
         files: ['src/main/**/*.ts'],
         ignores: WRITE_ALLOWED,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { LibraryView, SongDetailView } from '../../../../contract/views';
 import BaseButton from '../components/ui/BaseButton.vue';
@@ -14,10 +14,8 @@ import SongNotes from '../components/song/SongNotes.vue';
 import SongResults from '../components/stats/SongResults.vue';
 import StageList from '../components/song/StageList.vue';
 import SongLyrics from '../components/sheet/SongLyrics.vue';
-import type { ApiError } from '../../domain/errors/ApiError';
 import { inkOf } from '../../domain/songs/ink';
 import { SEPARATOR, type MenuEntry } from '../../domain/ui/menu';
-import { useApi } from '../../application/useApi';
 import { useDropTarget } from '../composables/useDropTarget';
 import { onMenuCommand } from '../../application/useEvents';
 import { usePostActions } from '../../application/usePostActions';
@@ -26,13 +24,9 @@ import { useSongActions } from '../../application/useSongActions';
 import { useSongDialogs } from '../../application/useSongDialogs';
 import { useSheetDialogs } from '../../application/useSheetDialogs';
 import { provideSongPage } from '../../application/useSongPage';
-import { useToast } from '../../application/useToast';
 
 const { t } = useI18n();
-const api = useApi();
 const route = useRoute();
-const router = useRouter();
-const toast = useToast();
 const actions = useSongActions();
 const dialogs = useSongDialogs();
 const postActions = usePostActions();
@@ -44,13 +38,6 @@ const library = ref<LibraryView | null>(null);
 const id = computed(() => (typeof route.params['id'] === 'string' ? route.params['id'] : ''));
 const page = provideSongPage(song);
 
-function failed(error: ApiError): void {
-    toast.error(error.message);
-    if (error.isNotFound()) {
-        void router.replace('/songs');
-    }
-}
-
 watch(
     id,
     (value) => {
@@ -60,12 +47,12 @@ watch(
         page.renaming.value = null;
         page.stageErrors.clear();
         if (value !== '') {
-            void api.load('show-song', { id: value }, song, failed).catch(() => undefined);
+            actions.followSong(value, song);
         }
     },
     { immediate: true },
 );
-void api.load('show-library', {}, library).catch(() => undefined);
+actions.followLibrary(library);
 
 const ANCHORS: Readonly<Record<string, string>> = { '#lyrics': 'lyrics', '#files': 'song-files' };
 

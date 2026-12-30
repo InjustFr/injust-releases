@@ -6,14 +6,11 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseCombobox, { type ComboOption } from '../ui/BaseCombobox.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
-import { ApiError } from '../../../domain/errors/ApiError';
-import { useApi } from '../../../application/useApi';
+import { useSongActions } from '../../../application/useSongActions';
 import { useSongDialogs } from '../../../application/useSongDialogs';
-import { useToast } from '../../../application/useToast';
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
+const actions = useSongActions();
 const dialogs = useSongDialogs();
 const formId = useId();
 
@@ -38,12 +35,7 @@ watch(song, async (current) => {
     if (current === null) {
         return;
     }
-    try {
-        const view = await api.get('list-releases', {});
-        releases.value = view.releases.filter((release) => !current.on.includes(release.id));
-    } catch {
-        releases.value = [];
-    }
+    releases.value = (await actions.releases()).filter((release) => !current.on.includes(release.id));
 });
 
 const options = computed<ComboOption[]>(() =>
@@ -62,15 +54,9 @@ async function submit(): Promise<void> {
     saving.value = true;
     error.value = null;
     try {
-        const release = await api.change('add-track', { releaseId, songId: current.id });
-        open.value = false;
-        toast.success(t('songs.add.doneToRelease', { title: current.title, release: release.title }));
-    } catch (caught) {
-        if (caught instanceof ApiError && caught.type !== 'shared.unexpected') {
-            error.value = caught.message;
-        } else {
-            toast.failure(caught, t('common.unexpected'));
-        }
+        error.value = await actions.addToRelease(releaseId, current, () => {
+            open.value = false;
+        });
     } finally {
         saving.value = false;
     }

@@ -12,18 +12,14 @@ import { formatDuration } from '../../../domain/releases/durations';
 import { songOn } from '../../../domain/songs/list';
 import { songStatus } from '../../../domain/songs/stages';
 import { keyParts } from '../../../domain/songs/traits';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useMediaDuration } from '../../composables/useMediaDuration';
 import { useSongActions } from '../../../application/useSongActions';
 import { useSongDialogs, type SongField } from '../../../application/useSongDialogs';
-import { useToast } from '../../../application/useToast';
 
 const props = defineProps<{ song: SongDetailView }>();
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const format = useDayFormat();
 const dialogs = useSongDialogs();
 const actions = useSongActions();
@@ -133,20 +129,7 @@ async function useMasterDuration(): Promise<void> {
     if (value === null) {
         return;
     }
-    try {
-        await api.change('edit-song', {
-            id: song.id,
-            title: song.title,
-            bpm: song.bpm,
-            key: song.key,
-            tuning: song.tuning,
-            durationSeconds: value.seconds,
-            isrc: song.isrc,
-            notes: song.notes,
-        });
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-    }
+    await actions.saveDuration(song, value.seconds);
 }
 
 const on = computed(() => {

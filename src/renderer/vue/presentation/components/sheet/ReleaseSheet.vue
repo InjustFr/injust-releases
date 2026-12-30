@@ -7,14 +7,11 @@ import BaseButton from '../ui/BaseButton.vue';
 import InkedTitle from '../ui/InkedTitle.vue';
 import CopyButton from './CopyButton.vue';
 import SheetFieldRow from './SheetFieldRow.vue';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useReleaseDialogs } from '../../../application/useReleaseDialogs';
 import { useSheetActions } from '../../../application/useSheetActions';
 import { useSheetDialogs } from '../../../application/useSheetDialogs';
 import { useSheetWords } from '../../../application/useSheetWords';
-import { useSongDialogs } from '../../../application/useSongDialogs';
-import { useToast } from '../../../application/useToast';
 import { sheetRows } from '../../../domain/sheet/fields';
 import { ledeText } from '../../../domain/sheet/lede';
 import { inkOf, type Ink } from '../../../domain/songs/ink';
@@ -23,12 +20,9 @@ const props = defineProps<{ release: ReleaseDetailView }>();
 const emit = defineEmits<{ tracklist: []; files: [] }>();
 
 const { t } = useI18n();
-const api = useApi();
 const router = useRouter();
-const toast = useToast();
 const format = useDayFormat();
 const releaseDialogs = useReleaseDialogs();
-const songDialogs = useSongDialogs();
 const dialogs = useSheetDialogs();
 const actions = useSheetActions();
 
@@ -41,11 +35,7 @@ watch(
     () => props.release.id,
     (id) => {
         sheet.value = null;
-        void api
-            .load('show-release-sheet', { releaseId: id }, sheet, (error) => {
-                toast.error(error.message);
-            })
-            .catch(() => undefined);
+        actions.followSheet(id, sheet);
     },
     { immediate: true },
 );
@@ -88,26 +78,6 @@ function copied(label: string): void {
     announced.value = t('sheet.copied', { field: label });
 }
 
-async function openSongDetails(songId: string, field: 'title' | 'isrc' | 'duration'): Promise<void> {
-    try {
-        songDialogs.edit(await api.get('show-song', { id: songId }), field);
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-    }
-}
-
-async function openContributor(contributorId: string): Promise<void> {
-    try {
-        const view = await api.get('list-contributors', {});
-        const person = view.contributors.find((candidate) => candidate.id === contributorId) ?? null;
-        if (person !== null) {
-            await dialogs.contributor(person);
-        }
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-    }
-}
-
 function edit(target: SheetEditTarget): void {
     const release = props.release;
     switch (target.type) {
@@ -130,7 +100,7 @@ function edit(target: SheetEditTarget): void {
             emit('files');
             return;
         case 'song-details':
-            void openSongDetails(target.songId, target.field);
+            void actions.openSongDetails(target.songId, target.field);
             return;
         case 'release-info':
             dialogs.releaseInfo(target.songId, target.field);
@@ -139,7 +109,7 @@ function edit(target: SheetEditTarget): void {
             dialogs.credits(target.songId);
             return;
         case 'contributor':
-            void openContributor(target.contributorId);
+            void actions.openContributor(target.contributorId);
             return;
         case 'lyrics':
             void router.push({ path: `/songs/${target.songId}`, hash: '#lyrics' });
