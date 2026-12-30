@@ -77,6 +77,11 @@ export class SqlitePostRepository implements PostRepository {
         return this.database.all<PostRow>(`${POST_SELECT} ORDER BY day, created_at, id`).map(postOf);
     }
 
+    matchedKeys(): ReadonlySet<string> {
+        const rows = this.database.all<{ post_key: string }>('SELECT post_key FROM stat_rows WHERE post_key IS NOT NULL');
+        return new Set(rows.map((row) => row.post_key));
+    }
+
     private params(post: Post): Record<string, string | number | null> {
         const data = post.toState();
         return {

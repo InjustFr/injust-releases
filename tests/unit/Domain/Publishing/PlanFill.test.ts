@@ -267,3 +267,129 @@ describe('PlanFill (V2, V3)', () => {
         expect(keys({ ...OPTIONS, clips, records: [done] })).not.toContain('r:2027-07-10');
     });
 });
+
+describe('PlanFill, an episode takes its day from a rhythm video (V2, V8, Y5)', () => {
+    const HOUR = { name: 'Hour', first: '2027-07-15', everyDays: 7 };
+    const video = (name: string, day: string, status: WorkStatus = WorkStatus.Todo): RecordSpec => ({
+        name,
+        slot: { rhythm: day },
+        day,
+        song: 'DM',
+        kind: null,
+        status,
+    });
+    const blank = (name: string, day: string): RecordSpec => ({ ...video(name, day), blank: true });
+    const episode = (day: string, status: WorkStatus = WorkStatus.Todo): RecordSpec => ({
+        name: `E${day}`,
+        slot: { episode: 'Hour', on: day },
+        day,
+        song: null,
+        kind: null,
+        status,
+        blank: status === WorkStatus.Todo,
+    });
+    const added = (day: string): RecordSpec => ({
+        name: 'added',
+        slot: null,
+        day,
+        song: null,
+        kind: null,
+        title: 'Card',
+        status: WorkStatus.Todo,
+    });
+
+    const run = (records: readonly RecordSpec[], options: WorldOptions = {}) => {
+        const { world, rows, again } = refill({ ...OPTIONS, series: [HOUR], records, ...options });
+        const dayOf = (name: string): string | undefined =>
+            rows
+                .find((row) => row.id() === world.records[name]?.id())
+                ?.day()
+                .toString();
+        const on = (day: string): (PostOrigin | undefined)[] =>
+            rows.filter((row) => row.day().toString() === day && row.slot()?.origin !== PostOrigin.Week).map((row) => row.slot()?.origin);
+        return { world, rows, again, dayOf, on };
+    };
+
+    it('leaves only the episode on each of its days, whether the plan is new or stored doubled, and is then stable', () => {
+        const shot = [15, 17, 19, 21, 23].map((day) => video(`v${String(day)}`, `2027-07-${String(day)}`));
+        for (const records of [shot, [...shot, episode('2027-07-15')]]) {
+            const { on, again, dayOf } = run(records);
+            expect([on('2027-07-15'), on('2027-07-22')]).toEqual([[PostOrigin.Episode], [PostOrigin.Episode]]);
+            expect(['v15', 'v17', 'v19', 'v21', 'v23'].map(dayOf)).toEqual(['17', '19', '21', '23', '25'].map((day) => `2027-07-${day}`));
+            expect(again).toEqual({ create: [], save: [], remove: [] });
+        }
+    });
+
+    it('stops at a blank row or a free day, moving nothing further on', () => {
+        for (const next of [[blank('blank', '2027-07-17')], []]) {
+            const { dayOf, on } = run([video('a', '2027-07-15'), ...next, video('far', '2027-07-19')]);
+            expect([dayOf('a'), dayOf('far'), on('2027-07-17')]).toEqual(['2027-07-17', '2027-07-19', [PostOrigin.Rhythm]]);
+        }
+    });
+
+    it('keeps the order of the videos that leave one day or several', () => {
+        const { dayOf } = run([video('a', '2027-07-15'), video('b', '2027-07-15'), video('c', '2027-07-22'), video('d', '2027-07-23')]);
+        expect(['a', 'b', 'c', 'd'].map(dayOf)).toEqual(['2027-07-17', '2027-07-19', '2027-07-23', '2027-07-25']);
+    });
+
+    it('jumps over episodes, added posts and published or skipped videos, which stay', () => {
+        const { dayOf } = run(
+            [
+                video('a', '2027-07-15', WorkStatus.InProgress),
+                added('2027-07-17'),
+                video('done', '2027-07-19', WorkStatus.Done),
+                video('skipped', '2027-07-21', WorkStatus.Skipped),
+                episode('2027-07-23', WorkStatus.Done),
+            ],
+            { series: [{ ...HOUR, everyDays: 28 }] },
+        );
+        expect(['a', 'added', 'done', 'skipped', 'E2027-07-23'].map(dayOf)).toEqual(
+            ['25', '17', '19', '21', '23'].map((day) => `2027-07-${day}`),
+        );
+    });
+
+    it('leaves a published or skipped video on its day, and the video of a skipped episode day', () => {
+        const { dayOf } = run([
+            video('done', '2027-07-15', WorkStatus.Done),
+            video('skipped', '2027-07-22', WorkStatus.Skipped),
+            episode('2027-07-29', WorkStatus.Skipped),
+            video('kept', '2027-07-29'),
+        ]);
+        expect(['done', 'skipped', 'kept'].map(dayOf)).toEqual(['2027-07-15', '2027-07-22', '2027-07-29']);
+    });
+
+    it('moves a video past the horizon, from today included, and never one before today', () => {
+        const { dayOf, rows, world } = run([video('past', '2027-06-30'), video('a', '2027-07-01'), video('last', '2027-07-15')], {
+            until: '2027-07-15',
+            series: [{ ...HOUR, first: '2027-07-01', everyDays: 14 }],
+        });
+        expect(['past', 'a', 'last'].map(dayOf)).toEqual(['2027-06-30', '2027-07-03', '2027-07-17']);
+        const last = rows.find((row) => row.id() === world.records['last']?.id())?.toState();
+        expect({ ...last, day: null, updatedAt: null }).toEqual({ ...world.records['last']?.toState(), day: null, updatedAt: null });
+    });
+
+    it('N7 leaves a video a stats row matches on its day, and jumps over it', () => {
+        const world = buildWorld({ ...OPTIONS, series: [HOUR], records: [video('a', '2027-07-15'), video('posted', '2027-07-17')] });
+        const posted = world.records['posted']?.key().toString() ?? '';
+        const rows = fillRows({ ...world.input, matched: new Set([posted]) });
+        const dayOf = (name: string) =>
+            rows
+                .find((row) => row.id() === world.records[name]?.id())
+                ?.day()
+                .toString();
+        expect([dayOf('a'), dayOf('posted')]).toEqual(['2027-07-19', '2027-07-17']);
+    });
+
+    it('keeps the release-week posts of the days it crosses', () => {
+        const week: RecordSpec = {
+            name: 'week',
+            slot: { release: 'LS', offset: -1, n: 0 },
+            day: '2027-07-17',
+            song: 'DM',
+            kind: null,
+            status: WorkStatus.Todo,
+        };
+        const { dayOf } = run([video('a', '2027-07-15'), week]);
+        expect([dayOf('a'), dayOf('week')]).toEqual(['2027-07-17', '2027-07-17']);
+    });
+});

@@ -294,6 +294,7 @@ export function buildWorld(options: WorldOptions = {}): World {
         songs: [...Object.values(songs), ...extra],
         promotions,
         records: Object.values(records),
+        matched: new Set(),
         clips,
         series: Object.values(series),
         rhythmSeriesId: options.rhythmSeries === undefined ? null : seriesId(options.rhythmSeries),

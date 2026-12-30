@@ -21,6 +21,7 @@ export interface CatalogSnapshot {
     readonly links: readonly FileLink[];
     readonly roots: readonly LibraryRoot[];
     readonly posts: readonly Post[];
+    readonly matched: ReadonlySet<string>;
     readonly shoots: readonly Shoot[];
     readonly promotions: readonly SongPromotion[];
     readonly clips: readonly Clip[];

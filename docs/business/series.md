@@ -20,7 +20,7 @@
   - **A change applies to the future**: a new first day or N is the cadence from now on, and the next fill (V2) re-plans the **blank** episodes on its slot days. An episode Louis worked on, or moved (V8), stays where it is, and its slot is not planned again.
   - **Moving an episode** to today or later makes its day the series' first day (V8): the blank episodes after it follow the cadence from that day.
   — `SeriesCadence`, `Series::reschedule()`, `Series::reanchor()`, `SeriesDayOutOfRange`, `SeriesCadenceOutOfRange`
-- **Y5** **Episode slots**: a series that generates slots (Y2) has one blank row on each slot day from today to the horizon, origin **episode**, key `e:<series id>:<slot day>` (V9).
+- **Y5** **Episode slots**: a series that generates slots (Y2) has one blank row on each slot day from today to the horizon, origin **episode**, key `e:<series id>:<slot day>` (V9). The episode takes its day: a rhythm video Louis worked on that is still open slides off it (V8), the one case where the fill moves a non-blank row, and one an Undo does not reverse (V2).
   - An episode takes its slot day like any video: the blank rhythm row on that day is removed by the fill (V3), so a day keeps one video of the rhythm level. Release-week posts and posting steps come on top of it (V4, V5).
   - Louis moves an episode like any video (V8); a slot is not planned again when its key already holds an episode row (worked on, moved, or given another series) or its day holds one of the series' episode rows, even one given another series.
   - A **replaced** episode (Y7) is dropped, not postponed: its slot and the day it sits on count as used, even after a move, and the series goes on at its next slot with the same cadence and first day.

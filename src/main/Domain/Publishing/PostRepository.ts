@@ -9,4 +9,5 @@ export interface PostRepository {
     save(post: Post): void;
     remove(id: Id<'Post'>): void;
     all(): Post[];
+    matchedKeys(): ReadonlySet<string>;
 }

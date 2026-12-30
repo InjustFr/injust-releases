@@ -29,6 +29,7 @@ export interface PlanInput {
     readonly songs: readonly Song[];
     readonly promotions: ReadonlyMap<string, SongPromotion>;
     readonly records: readonly Post[];
+    readonly matched: ReadonlySet<string>;
     readonly clips: readonly ClipFacts[];
     readonly series: readonly Series[];
     readonly rhythmSeriesId: Id<'Series'> | null;

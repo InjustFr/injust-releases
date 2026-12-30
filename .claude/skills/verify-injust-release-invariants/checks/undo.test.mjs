@@ -57,6 +57,8 @@ const postOf = (post) => ({
     clips: post.clips.map((clip) => clip.linkId).sort(),
 });
 
+const slid = (before, after) => after.origin === 'rhythm' && open(after) && after.day > before.day;
+
 async function tryPost(app, player, name) {
     const { offered, command, undo } = POST_ACTIONS[name];
     const post = await player.post(offered);
@@ -69,6 +71,7 @@ async function tryPost(app, player, name) {
         return null;
     }
     const { channel, request } = undo(post, moved.data);
+    const undone = new Set((moved.data.days ?? []).map((d) => d.key));
     const answer = await app.invoke(channel, request);
     const posts = await player.posts();
     const found = posts.find(({ key }) => (name === 'delete' ? !others.has(key) : key === post.key));
@@ -76,6 +79,7 @@ async function tryPost(app, player, name) {
     const after = found === undefined ? {} : postOf(found);
     const shifted = posts
         .filter((other) => other.key !== post.key && others.has(other.key) && others.get(other.key).day !== other.day)
+        .filter((other) => !(name === 'move' && !undone.has(other.key) && slid(others.get(other.key), other)))
         .map((other) => `day of ${other.key}`);
     const lost = [...others.values()]
         .filter((other) => other.key !== post.key && !open(other) && !posts.some(({ key }) => key === other.key))
