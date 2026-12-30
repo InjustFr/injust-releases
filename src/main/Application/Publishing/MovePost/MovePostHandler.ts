@@ -1,5 +1,6 @@
 import type { PostChangeView, PostDayView } from '../../../../contract/views';
 import { PlanQueue } from '../../../Domain/Publishing/PlanQueue';
+import type { Post } from '../../../Domain/Publishing/Post';
 import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
 import type { SeriesRepository } from '../../../Domain/Publishing/SeriesRepository';
 import { newId } from '../../../Domain/Shared/Id';
@@ -41,14 +42,20 @@ export class MovePostHandler {
             const { post } = PostRows.rowOf(resolved, () => newId<'Post'>(), now);
             const moved = post.movedTo(command.day, today, now);
             const rows = this.posts.all();
-            const queue = PlanQueue.of(rows, today);
+            const episodeOf = post.slot()?.seriesId() === post.seriesId() ? post.seriesId() : null;
+            const several = episodeOf !== null && this.series.get(episodeOf).hasSeveralVideos();
+            const stays = (row: Post): boolean =>
+                several && row.id() !== post.id() && row.isBlank() && row.slot()?.seriesId() === episodeOf;
+            const queue = PlanQueue.of(
+                rows.filter((row) => !stays(row)),
+                today,
+            );
             const shift = queue.some((row) => row.id === post.id())
                 ? PlanQueue.move(queue, post.id(), command.day, PostShifts.nextOnGrid(index.publishingSettings))
                 : { days: new Map(), deleted: [] };
             this.posts.save(moved);
             days.push({ key: post.key().toString(), day: post.day().toString() }, ...PostShifts.apply(this.posts, rows, shift, now));
-            const episodeOf = post.slot()?.seriesId() === post.seriesId() ? post.seriesId() : null;
-            if (episodeOf !== null && !command.day.isBefore(today) && episodeOf !== index.rhythmSeriesId) {
+            if (episodeOf !== null && !several && !command.day.isBefore(today) && episodeOf !== index.rhythmSeriesId) {
                 const series = this.series.get(episodeOf);
                 const before = series.cadence()?.first ?? null;
                 series.reanchor(command.day, today, now);

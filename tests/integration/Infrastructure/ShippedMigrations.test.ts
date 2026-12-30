@@ -23,6 +23,7 @@ const SHIPPED: Readonly<Record<string, string>> = {
     '0015_blank_posts.sql': 'd0964619a1fb65f111aa65f9c1ddbe94ae31ab91a2346032c21b8f2c170a69b5',
     '0016_shoot_series.sql': 'fbc62a0a37397213a25fb68580dcb4ec6cc57b153ebd87d2b88e1ad8aba42a05',
     '0017_mossydew_links.sql': 'd0c8fa770983470ed51024836f16a0ae8536ea35b781a0b19fa9828d244a87e8',
+    '0018_series_videos.sql': 'ba156da3a6031225c93f815dad11a76e9b286e12b5cbb36eefa5e12e99c5732b',
 };
 
 describe('shipped migrations', () => {

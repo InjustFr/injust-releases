@@ -14,7 +14,7 @@ import type { PlanInput } from '../../src/main/Domain/Publishing/PlanFacts';
 import { PlanFill } from '../../src/main/Domain/Publishing/PlanFill';
 import { PlanReader } from '../../src/main/Domain/Publishing/PlanReader';
 import type { PublishingPlan } from '../../src/main/Domain/Publishing/PublishingPlan';
-import { Series } from '../../src/main/Domain/Publishing/Series';
+import { Series, type SeriesVideo } from '../../src/main/Domain/Publishing/Series';
 import { SeriesState } from '../../src/main/Domain/Publishing/SeriesState';
 import { SongPromotion } from '../../src/main/Domain/Publishing/SongPromotion';
 import { Day } from '../../src/main/Domain/Shared/Day';
@@ -41,6 +41,7 @@ export interface RecordSpec {
     readonly name: string;
     readonly slot: { release: ReleaseName; offset: WeekOffset; n: number } | { rhythm: string } | { episode: string; on: string } | null;
     readonly series?: string | null;
+    readonly from?: string;
     readonly day: string;
     readonly blank?: boolean;
     readonly song: SongName | null;
@@ -62,6 +63,7 @@ export interface ClipSpec {
 }
 
 export interface SeriesSpec {
+    readonly others?: readonly SeriesVideo[];
     readonly name: string;
     readonly first: string | null;
     readonly everyDays: number;
@@ -201,6 +203,7 @@ export function buildWorld(options: WorldOptions = {}): World {
             premise: null,
             rules: null,
             kind: spec.kind ?? null,
+            others: spec.others ?? [],
             state: spec.state ?? SeriesState.Active,
             everyDays: spec.everyDays,
             firstOn: spec.first === null ? null : Day.of(spec.first),
@@ -230,6 +233,7 @@ export function buildWorld(options: WorldOptions = {}): World {
         records[spec.name] = Post.restore({
             id: fixedId(8, index) as Id<'Post'>,
             slot,
+            episodeFrom: spec.from === undefined ? null : Day.of(spec.from),
             day: Day.of(spec.day),
             blank: spec.blank ?? false,
             songId: spec.song === null ? null : songs[spec.song].id(),

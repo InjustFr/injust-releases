@@ -77,9 +77,12 @@ async function tryPost(app, player, name) {
     const found = posts.find(({ key }) => (name === 'delete' ? !others.has(key) : key === post.key));
     const before = postOf(post);
     const after = found === undefined ? {} : postOf(found);
+    const replanned = (other) =>
+        Boolean(moved.data.series) && other.key.startsWith(`e:${moved.data.series.id}:`) && other.key.endsWith(other.day);
     const shifted = posts
         .filter((other) => other.key !== post.key && others.has(other.key) && others.get(other.key).day !== other.day)
-        .filter((other) => !(name === 'move' && !undone.has(other.key) && slid(others.get(other.key), other)))
+        .filter((other) => !(['move', 'delete'].includes(name) && !undone.has(other.key) && slid(others.get(other.key), other)))
+        .filter((other) => !replanned(other))
         .map((other) => `day of ${other.key}`);
     const lost = [...others.values()]
         .filter((other) => other.key !== post.key && !open(other) && !posts.some(({ key }) => key === other.key))
@@ -111,9 +114,12 @@ const SERIES_ACTIONS = {
                 name: `${series.name} changed`,
                 premise: 'changed',
                 rules: null,
-                kind: null,
+                videos: [
+                    { day: 1, kind: null },
+                    { day: 2, kind: 'performance' },
+                ],
                 videosPerShoot: player.random.int(1, 60),
-                everyDays: player.random.int(1, 14),
+                everyDays: player.random.int(2, 14),
                 firstOn: player.day(1, 20),
             },
         ],
@@ -124,8 +130,8 @@ const SERIES_ACTIONS = {
 async function seriesState(app, player, id) {
     const series = (await app.data('show-series', {})).series.find((candidate) => candidate.id === id);
     const episodes = (await player.posts()).filter((post) => post.key.startsWith(`e:${id}:`)).map((post) => `${post.key} ${post.status}`);
-    const { name, premise, rules, kind, state, everyDays, firstOn, published } = series;
-    return { name, premise, rules, kind, state, everyDays, firstOn, published, episodes };
+    const { name, premise, rules, videos, state, everyDays, firstOn, published } = series;
+    return { name, premise, rules, videos, state, everyDays, firstOn, published, episodes };
 }
 
 async function trySeries(app, player, name) {

@@ -233,20 +233,31 @@ export class Player {
                     kind: null,
                 },
             ],
-            () => [
-                'create-series',
-                {
-                    name: this.title('Series'),
+            () => {
+                const name = this.title('Series');
+                const kind = random.pick(KINDS);
+                const request = {
+                    name,
                     premise: text,
                     rules: text,
-                    kind: random.pick(KINDS),
+                    videos: [{ day: 1, kind }],
                     videosPerShoot: random.int(1, 4),
                     everyDays: random.int(1, 21),
                     firstOn: this.day(0, 20),
                     state: random.pick(['pilot', 'active', 'paused']),
-                },
-            ],
-            () => ['edit-series', { seriesId: series, name: this.title('Series'), premise: text, rules: null, kind: random.pick(KINDS), videosPerShoot: random.int(1, 4) }],
+                };
+                if (request.everyDays >= 4) {
+                    request.videos.push({ day: 4, kind: 'studio_bts' });
+                }
+                return ['create-series', request];
+            },
+            () => {
+                const name = this.title('Series');
+                const kind = random.pick(KINDS);
+                const videosPerShoot = random.int(1, 4);
+                const videos = [{ day: 1, kind }, ...(videosPerShoot > 2 ? [{ day: 2, kind: 'performance' }] : [])];
+                return ['edit-series', { seriesId: series, name, premise: text, rules: null, videos, videosPerShoot }];
+            },
             () => [
                 'set-series-state',
                 {

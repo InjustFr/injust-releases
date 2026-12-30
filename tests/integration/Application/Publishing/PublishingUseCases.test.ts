@@ -264,7 +264,7 @@ describe('Publishing use cases', () => {
                     name: '1 Hour / 1 Song',
                     premise: null,
                     rules: null,
-                    kind: null,
+                    videos: [{ day: 1, kind: null }],
                     videosPerShoot: 1,
                     everyDays: 7,
                     firstOn: '2027-07-06',
@@ -283,7 +283,7 @@ describe('Publishing use cases', () => {
                 name: '1 Hour / 1 Song',
                 premise: null,
                 rules: null,
-                kind: null,
+                videos: [{ day: 1, kind: null }],
                 videosPerShoot: 2,
             });
             expect(edited.series.find((series) => series.id === id)?.videosPerShoot).toBe(2);

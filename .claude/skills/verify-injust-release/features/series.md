@@ -6,8 +6,8 @@ A series is a recurring format of videos: its rules are written once and its epi
 
 - `series-empty` `No series yet. A series is a recurring format of videos: ...`
 - `series-rhythm` `Your rhythm, a video every 2 days, feeds <series>.` with `Change…` opening `The rhythm feeds…` (`Series`, `No series`, `Choose`).
-- `series-new` `New series…` (button, key `n`): dialog `New series` with `Name`, `Premise`, `Rules`, `Kind of video`, `Videos per shoot` (1 by default), `Every` N `days`, `From`, `Start with a pilot of N episodes`, `Fed by your rhythm`, `Create series`; toast `<name> created.`
-- `series-row` a series: name, rhythm text (`Every Friday from <day>.`, `Fed by your rhythm.`), state `Pilot, 1 of 3 published`, `Active`, `Paused`, `Ended`, `Next: <day>, #N, not shot yet.`, `N videos per shoot.`, `N published.`, `N ready of N.`, `The pilot is out: keep it or end it.`
+- `series-new` `New series…` (button, key `n`): dialog `New series` with `Name`, `Premise`, `Rules`, the `Videos of an episode` group (`Day of video N`, `Kind of video N`, `Remove` named `Remove video N`, `Add a video`; `Kind of video` alone on the rhythm's series), `Videos per shoot` (1 by default), `Every` N `days`, `From`, `Start with a pilot of N episodes`, `Fed by your rhythm`, `Create series`; toast `<name> created.`
+- `series-row` a series: name, rhythm text (`Every Friday from <day>.`, `Fed by your rhythm.`, `Every Tuesday (Studio BTS) and Friday (Performance).` with several videos), state `Pilot, 1 of 3 published`, `Active`, `Paused`, `Ended`, `Next: <day>, #N, not shot yet.`, `N videos per shoot.`, `N published.`, `N ready of N.`, `The pilot is out: keep it or end it.`
 - `series-menu` `More actions`: `Edit…`, `Add an episode…`, `Show episodes` / `Hide episodes`, `Keep it…`, `Pause`, `Resume…`, `End…`, `Start again…`, `Feed the rhythm with it`, `Delete…`.
 - `series-edit` `Edit <name>`; toast `<name> saved.`
 - `series-keep` `Keep <name>`: the pilot is out when its third episode is done, `Next episode` day, `Keep it`; toast `<name> kept: next episode <day>.`
@@ -29,6 +29,7 @@ Preconditions: `seedDemo`; one series already exists (the rhythm's `Performance`
 
 - **Tab.** `#/publishing?tab=series`: buttons `New series…`, `Change…`.
 - **Create.** `New series…` → dialog `New series`: fill `Name`, `Premise`, `Rules`, `Videos per shoot`, click `Create series`: text `Riff of the week created.`
+- **Two videos a week.** In `New series`, `Add a video` (focus moves to `Day of video 2`), pick a weekday, `Create series`; the videos of one week share `#N` in the plan.
 - **Menu.** `[data-series-id]` row › `More actions`: `Edit…`, `Add an episode…`, `Pause`, `Feed the rhythm with it`, `Delete…`.
 - **Replace one episode.** `#/publishing?tab=plan`: `[data-post-key="e:<series id>:<day>"]` › `More actions` › `Replace with another series…` → dialog `/^Replace /`, `Replace video`: toast `<day> is now Performance, <song>.`; `Undo` puts it back.
 - **Rhythm.** `Change…` → dialog `The rhythm feeds…`.
@@ -40,4 +41,5 @@ Preconditions: `seedDemo`; one series already exists (the rhythm's `Performance`
 - Delete is only offered for a series whose episodes are all still blank.
 - Episodes appear in Publishing as posts: check the plan after Keep, Pause or Resume.
 - A new series with a cadence gets blank episodes from its `From` day, planned on their own days (the blank rhythm video of that day goes; a rhythm video already worked on, e.g. shot, slides to the next slot, and a done or skipped one stays); with `Fed by your rhythm` it takes the rhythm's days.
-- Moving an episode to today or later makes its day the series' first day.
+- Moving an episode to today or later makes its day the series' first day, only for a series with one video; with several, the video moves alone.
+- `Feed the rhythm with it` and `The rhythm feeds…` do not offer a series with several videos.

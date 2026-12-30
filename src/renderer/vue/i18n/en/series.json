@@ -15,7 +15,10 @@
     },
     "cadence": {
         "rhythm": "Fed by your rhythm.",
-        "from": "{every} from {day}."
+        "from": "{every} from {day}.",
+        "videosWeekly": "Every {videos}.",
+        "videosFortnightly": "Every other week: {videos}.",
+        "videosDays": "{every}: {videos}."
     },
     "state": {
         "pilot": "Pilot, {made} of {of} published | Pilot, {made} of {of} published | Pilot, {made} of {of} published",
@@ -136,5 +139,16 @@
     "shortcuts": {
         "group": "Series",
         "newSeries": "New series, on the Series tab"
+    },
+    "videos": {
+        "legend": "Videos of an episode",
+        "day": "Day of video {n}",
+        "kind": "Kind of video {n}",
+        "dayOf": "day {n} of {of}",
+        "weekDay": "{weekday}, week {week}",
+        "outside": "Past the {n} days: choose another day or remove it.",
+        "add": "Add a video",
+        "remove": "Remove",
+        "removeNamed": "Remove video {n}"
     }
 }

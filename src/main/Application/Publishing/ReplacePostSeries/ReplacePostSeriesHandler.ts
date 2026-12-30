@@ -44,7 +44,13 @@ export class ReplacePostSeriesHandler {
                 command.songId === undefined
                     ? plan.rotationSong(PlanFacts.of(index.planInput(today)).rotation(), command.key, record.day())
                     : command.songId;
-            const video = { songId, kind: series.kind(), title: null, notes: null, seriesId: series.id() };
+            const video = {
+                songId,
+                kind: (series.videoOn(record.day()) ?? series.videos()[0])?.kind ?? null,
+                title: null,
+                notes: null,
+                seriesId: series.id(),
+            };
             this.posts.save(record.edited(video, now));
             this.shoots.removeUnused();
         });

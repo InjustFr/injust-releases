@@ -11,7 +11,7 @@ import { RowValues } from './RowValues';
 import type { SqliteDatabase } from './SqliteDatabase';
 
 const SERIES_SELECT =
-    'SELECT id, name, premise, rules, kind, videos_per_shoot, state, every_days, first_on, state_before_rhythm, created_at, updated_at FROM series';
+    'SELECT id, name, premise, rules, kind, videos_per_shoot, state, every_days, first_on, other_videos, state_before_rhythm, created_at, updated_at FROM series';
 
 const seriesOf = (row: SeriesRow): Series =>
     Series.restore({
@@ -20,6 +20,13 @@ const seriesOf = (row: SeriesRow): Series =>
         premise: row.premise,
         rules: row.rules,
         kind: row.kind === null ? null : RowValues.oneOf(row.kind, POST_KINDS, 'post kind'),
+        others:
+            row.other_videos === ''
+                ? []
+                : row.other_videos.split(',').map((entry) => {
+                      const [day = '', kind = ''] = entry.split(':');
+                      return { day: Number(day), kind: kind === '' ? null : RowValues.oneOf(kind, POST_KINDS, 'post kind') };
+                  }),
         videosPerShoot: row.videos_per_shoot,
         state: RowValues.oneOf(row.state, SERIES_STATES, 'series state'),
         everyDays: row.every_days,
@@ -47,9 +54,9 @@ export class SqliteSeriesRepository implements SeriesRepository {
 
     add(series: Series): void {
         this.database.run(
-            `INSERT INTO series (id, name, premise, rules, kind, videos_per_shoot, state, every_days, first_on, cadence_before, state_before_rhythm,
+            `INSERT INTO series (id, name, premise, rules, kind, videos_per_shoot, state, every_days, first_on, cadence_before, other_videos, state_before_rhythm,
                 created_at, updated_at)
-                VALUES (:id, :name, :premise, :rules, :kind, :videosPerShoot, :state, :everyDays, :firstOn, '', :stateBeforeRhythm,
+                VALUES (:id, :name, :premise, :rules, :kind, :videosPerShoot, :state, :everyDays, :firstOn, '', :otherVideos, :stateBeforeRhythm,
                 :createdAt, :updatedAt)`,
             this.params(series),
         );
@@ -58,7 +65,7 @@ export class SqliteSeriesRepository implements SeriesRepository {
     save(series: Series): void {
         this.database.run(
             `UPDATE series SET name = :name, premise = :premise, rules = :rules, kind = :kind, videos_per_shoot = :videosPerShoot, state = :state,
-                every_days = :everyDays, first_on = :firstOn,
+                every_days = :everyDays, first_on = :firstOn, other_videos = :otherVideos,
                 state_before_rhythm = :stateBeforeRhythm, created_at = :createdAt, updated_at = :updatedAt
                 WHERE id = :id`,
             this.params(series),
@@ -86,6 +93,7 @@ export class SqliteSeriesRepository implements SeriesRepository {
             state: data.state,
             everyDays: data.everyDays,
             firstOn: data.firstOn?.toString() ?? null,
+            otherVideos: data.others.map((video) => `${String(video.day)}:${video.kind ?? ''}`).join(','),
             stateBeforeRhythm: data.stateBeforeRhythm,
             createdAt: data.createdAt.toString(),
             updatedAt: data.updatedAt.toString(),

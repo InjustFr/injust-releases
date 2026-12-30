@@ -13,7 +13,7 @@ const FIELDS = {
     name: '1 Hour / 1 Inspiration',
     premise: 'One hour, one idea.',
     rules: null,
-    kind: null,
+    videos: [{ day: 1, kind: null }],
     videosPerShoot: 1,
 };
 
@@ -73,7 +73,7 @@ describe('Series use cases (Y1–Y12)', () => {
         expect(named(view, 'Performance')).toMatchObject({
             feedsRhythm: true,
             state: 'active',
-            kind: 'performance',
+            videos: [{ day: 1, kind: 'performance' }],
             firstOn: null,
             deletable: false,
             pilot: null,
@@ -234,7 +234,7 @@ describe('Series use cases (Y1–Y12)', () => {
         const key = (await rhythm('2027-07-03')).key;
         const base = { key, songId: dm, kind: null, title: null, notes: null };
         const assigned = await app.data('edit-post', { ...base, seriesId: hour });
-        expect(post(assigned, key)?.series).toEqual({ id: hour, name: HOUR.name, number: 1 });
+        expect(post(assigned, key)?.series).toEqual({ id: hour, name: HOUR.name, number: 1, severalVideos: false });
         expect(post(assigned, episodeKey('2027-07-06'))?.series?.number).toBe(2);
         const none = await app.data('edit-post', { ...base, seriesId: null });
         expect(post(none, key)?.series).toBeNull();
@@ -391,7 +391,7 @@ describe('Series use cases (Y1–Y12)', () => {
     it('Y7 add-post adds an episode by hand, a song-less one kept by its series', async () => {
         const added = await app.data('add-post', { day: '2027-07-08', songId: null, kind: null, title: null, notes: null, seriesId: hour });
         const episode = added.posts.find((candidate) => candidate.origin === 'added' && candidate.day === '2027-07-08');
-        expect(episode?.series).toEqual({ id: hour, name: HOUR.name, number: 2 });
+        expect(episode?.series).toEqual({ id: hour, name: HOUR.name, number: 2, severalVideos: false });
         expect(
             await app.invoke('add-post', {
                 day: '2027-07-08',
@@ -425,5 +425,104 @@ describe('Series use cases (Y1–Y12)', () => {
 
         await app.data('restore-post-days', { days: [{ key: shot[1], day: '2027-07-04' }], remove: null, series: null });
         await check();
+    });
+});
+
+describe('A series with several videos (Y1, Y4–Y8)', () => {
+    let app: TestKernel;
+
+    beforeEach(() => {
+        app = TestKernel.boot({ now: '2027-07-01T09:00:00+02:00' });
+    });
+
+    afterEach(() => {
+        app.close();
+    });
+
+    const VIDEOS = [
+        { day: 1, kind: 'blooper' as const },
+        { day: 4, kind: 'performance' as const },
+    ];
+    const TWO = { name: 'Two', premise: null, rules: null, videos: VIDEOS, videosPerShoot: 1 };
+
+    const create = async (): Promise<string> => {
+        const view = await app.data('create-series', { ...TWO, everyDays: 7, firstOn: '2027-07-06', state: 'active' });
+        return view.series.find((series) => series.name === TWO.name)?.id ?? '';
+    };
+    const plan = async (id: string) => {
+        const view = await app.data('show-series-episodes', { seriesId: id });
+        return [...[...view.past].reverse(), ...view.upcoming].map((post) => [post.day, post.kind, post.series?.number]);
+    };
+
+    it('plans both videos of each week under one number, and writes nothing when the videos are refused', async () => {
+        const id = await create();
+        expect((await plan(id)).slice(0, 4)).toEqual([
+            ['2027-07-06', 'blooper', 1],
+            ['2027-07-09', 'performance', 1],
+            ['2027-07-13', 'blooper', 2],
+            ['2027-07-16', 'performance', 2],
+        ]);
+        const before = await plan(id);
+        for (const videos of [
+            [],
+            [...VIDEOS, { day: 4, kind: null }],
+            [
+                { day: 1, kind: null },
+                { day: 8, kind: null },
+            ],
+        ]) {
+            const refused = await app.invoke('edit-series', { ...TWO, seriesId: id, videos });
+            expect(refused.ok).toBe(false);
+        }
+        expect(await plan(id)).toEqual(before);
+    });
+
+    it('refuses an N too small for a video when the series is resumed, and saves nothing', async () => {
+        const id = await create();
+        await app.data('set-series-state', { seriesId: id, state: 'paused' });
+        const refused = await app.invoke('set-series-state', { seriesId: id, state: 'active', firstOn: '2027-07-06', everyDays: 3 });
+        expect(refused).toMatchObject({ ok: false, error: { type: 'series.video_outside_cadence' } });
+        const view = await app.data('show-series', {});
+        expect(view.series.find((series) => series.id === id)).toMatchObject({ state: 'paused', everyDays: 7, videos: VIDEOS });
+    });
+
+    it('moves one video alone', async () => {
+        const id = await create();
+        const before = await plan(id);
+        await app.data('move-post', { key: `e:${id}:2027-07-09`, day: '2027-07-10' });
+        expect(await plan(id)).toEqual(before.map(([on, kind, n]) => [on === '2027-07-09' ? '2027-07-10' : on, kind, n]));
+    });
+
+    it('refuses to feed the rhythm with it, and a second video to the series the rhythm feeds', async () => {
+        const id = await create();
+        expect((await app.invoke('choose-rhythm-series', { seriesId: id })).ok).toBe(false);
+        const refused = await app.invoke('edit-series', { ...TWO, name: 'Performance', seriesId: PERFORMANCE_SERIES_ID });
+        expect(refused.ok).toBe(false);
+    });
+
+    it('takes the kind of the video planned on the day of a replacement', async () => {
+        const id = await create();
+        const song = await new Studio(app).createSong('Burn');
+        const added = await app.data('add-post', { day: '2027-07-09', songId: song, kind: null, title: null, notes: null, seriesId: null });
+        const key = added.posts.find((post) => post.origin === 'added')?.key ?? '';
+        const replaced = await app.data('replace-post-series', { key, seriesId: id });
+        expect(replaced.posts.find((post) => post.key === key)?.kind).toBe('performance');
+    });
+
+    it('takes the next video as the first one when the first is removed, and keeps its days', async () => {
+        const id = await create();
+        const view = await app.data('edit-series', { ...TWO, seriesId: id, videos: [{ day: 4, kind: 'performance' }] });
+        const series = view.series.find((entry) => entry.id === id);
+        expect([series?.firstOn, series?.videos]).toEqual(['2027-07-09', [{ day: 1, kind: 'performance' }]]);
+        expect((await plan(id))[0]).toEqual(['2027-07-09', 'performance', 1]);
+    });
+
+    it('gives back the running week when a delete is undone', async () => {
+        const id = await create();
+        app.walkTo('2027-07-07T09:00:00+02:00');
+        const before = await plan(id);
+        await app.data('delete-series', { seriesId: id });
+        const again = await app.data('create-series', { ...TWO, everyDays: 7, firstOn: '2027-07-06', state: 'active' });
+        expect(await plan(again.series.find((series) => series.name === TWO.name)?.id ?? '')).toEqual(before);
     });
 });

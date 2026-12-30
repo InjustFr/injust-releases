@@ -185,6 +185,9 @@
         "feeds_rhythm": "Your rhythm feeds this series: it stays active. Choose another series for the rhythm first.",
         "has_episodes": "This series has episodes: end it instead.",
         "no_cadence": "Choose the next episode’s day first.",
-        "ended": "This series has ended: start it again first."
+        "ended": "This series has ended: start it again first.",
+        "videos_invalid": "Give each video its own day.",
+        "video_outside_cadence": "A video’s day is past these days: give it another day or remove it.",
+        "videos_feed_rhythm": "A series with several videos cannot be fed by your rhythm."
     }
 }

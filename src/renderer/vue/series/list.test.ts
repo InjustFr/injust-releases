@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { postView, seriesListView, seriesView } from '../testing/fixtures';
 import { nextLine, postSeriesTitle, readyLine, rhythmChoices, seriesOptions, seriesSections, stateLine } from './list';
 
-const next = (day: string) => ({ key: `e:x:${day}`, day, number: 1, progress: 'unshot' as const });
+const next = (day: string) => ({ key: `e:x:${day}`, day, number: 1, progress: 'unshot' as const, kind: null });
 
 describe('the series list (Series on screen)', () => {
     it('puts the rhythm series first, then pilots and active ones by next slot, paused by name, ended folded', () => {
@@ -39,7 +39,7 @@ describe('the series list (Series on screen)', () => {
 
     it('names the next episode with its number and whether it is shot', () => {
         expect(nextLine(seriesView())).toEqual({ key: 'series.next.unshot', day: '2027-07-06', n: 1 });
-        expect(nextLine(seriesView({ next: { ...next('2027-07-06'), number: null, progress: 'cut' } }))).toEqual({
+        expect(nextLine(seriesView({ next: { ...next('2027-07-06'), number: null, progress: 'cut', kind: null } }))).toEqual({
             key: 'series.next.cutUnnumbered',
             day: '2027-07-06',
             n: null,
@@ -51,7 +51,7 @@ describe('the series list (Series on screen)', () => {
         const live = seriesView({ id: 'live', name: 'Live' });
         const gone = seriesView({ id: 'gone', name: 'Gone', state: 'ended' });
         expect(seriesOptions([live, gone], null)).toEqual([{ id: 'live', name: 'Live' }]);
-        expect(seriesOptions([live, gone], { id: 'gone', name: 'Gone', number: 3 })).toEqual([
+        expect(seriesOptions([live, gone], { id: 'gone', name: 'Gone', number: 3, severalVideos: false })).toEqual([
             { id: 'live', name: 'Live' },
             { id: 'gone', name: 'Gone' },
         ]);
@@ -59,7 +59,7 @@ describe('the series list (Series on screen)', () => {
     });
 
     it('titles a post with no title, kind or song after its series', () => {
-        const series = { id: 's', name: '1 Hour / 1 Inspiration', number: 4 };
+        const series = { id: 's', name: '1 Hour / 1 Inspiration', number: 4, severalVideos: false };
         expect(postSeriesTitle(postView({ kind: null, song: null, series }))).toBe('1 Hour / 1 Inspiration');
         expect(postSeriesTitle(postView({ kind: null, series }))).toBeNull();
         expect(postSeriesTitle(postView({ song: null, series }))).toBeNull();

@@ -151,7 +151,7 @@ export class TaskFeed {
     }
 
     postTitle(planned: PlannedPost): string {
-        const kind = planned.title ?? this.kindName(planned);
+        const kind = this.ownTitle(planned) ?? this.kindName(planned);
         const song = planned.songId === null ? null : this.context.index.findSong(planned.songId);
         return song === null ? this.text(TaskText.TitlePostAlone, { kind }) : this.text(TaskText.TitlePost, { kind, song: song.title() });
     }
@@ -159,9 +159,15 @@ export class TaskFeed {
     videoName(planned: PlannedPost): string {
         const song = planned.songId === null ? null : this.context.index.findSong(planned.songId);
         if (planned.title !== null || song === null) {
-            return planned.title ?? this.kindName(planned);
+            return this.ownTitle(planned) ?? this.kindName(planned);
         }
         return planned.kind === null ? song.title() : `${this.kindName(planned)}, ${song.title()}`;
+    }
+
+    private ownTitle(planned: PlannedPost): string | null {
+        const series = planned.seriesId === null ? null : this.context.index.findSeries(planned.seriesId);
+        const told = planned.title !== null && planned.kind !== null && series?.hasSeveralVideos() === true;
+        return told ? `${planned.title} (${this.kindName(planned)})` : planned.title;
     }
 
     private kindName(planned: PlannedPost): string {

@@ -119,7 +119,9 @@ export class PublishingViews {
 
     private seriesOf(planned: PlannedPost): PostView['series'] {
         const series = planned.seriesId === null ? null : this.index.findSeries(planned.seriesId);
-        return series === null ? null : { id: series.id(), name: series.name(), number: this.plan.episodeOf(planned.key) };
+        return series === null
+            ? null
+            : { id: series.id(), name: series.name(), number: this.plan.episodeOf(planned.key), severalVideos: series.hasSeveralVideos() };
     }
 
     posts(from: Day, until: Day): PostView[] {

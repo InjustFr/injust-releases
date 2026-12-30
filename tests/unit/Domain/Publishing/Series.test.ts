@@ -5,6 +5,9 @@ import { SeriesEnded } from '../../../../src/main/Domain/Publishing/Exception/Se
 import { SeriesDayOutOfRange } from '../../../../src/main/Domain/Publishing/Exception/SeriesDayOutOfRange';
 import { SeriesShootSizeOutOfRange } from '../../../../src/main/Domain/Publishing/Exception/SeriesShootSizeOutOfRange';
 import { SeriesWithoutCadence } from '../../../../src/main/Domain/Publishing/Exception/SeriesWithoutCadence';
+import { SeriesVideoOutsideCadence } from '../../../../src/main/Domain/Publishing/Exception/SeriesVideoOutsideCadence';
+import { SeriesVideosFeedRhythm } from '../../../../src/main/Domain/Publishing/Exception/SeriesVideosFeedRhythm';
+import { SeriesVideosInvalid } from '../../../../src/main/Domain/Publishing/Exception/SeriesVideosInvalid';
 import { PostKind } from '../../../../src/main/Domain/Publishing/PostKind';
 import { Series, type SeriesFields } from '../../../../src/main/Domain/Publishing/Series';
 import { SeriesCadence } from '../../../../src/main/Domain/Publishing/SeriesCadence';
@@ -17,7 +20,13 @@ const ID = '01J9ZQ3W4X5Y6Z7A8B9C0D0050' as Id<'Series'>;
 const NOW = Instant.of('2026-12-07T08:00:00Z');
 const day = (iso: string): Day => Day.of(iso);
 const TODAY = day('2026-12-07');
-const FIELDS: SeriesFields = { name: '1 Hour / 1 Inspiration', premise: null, rules: null, kind: null, videosPerShoot: 1 };
+const FIELDS: SeriesFields = {
+    name: '1 Hour / 1 Inspiration',
+    premise: null,
+    rules: null,
+    videos: [{ day: 1, kind: null }],
+    videosPerShoot: 1,
+};
 const slots = (series: Series, from: string, until: string): string[] => {
     const cadence = series.cadence();
     return cadence === null ? [] : SeriesCadence.between(cadence, day(from), day(until)).map(String);
@@ -34,7 +43,7 @@ describe('Series fields (Y1)', () => {
                 name: '  1 Hour   / 1 Inspiration ',
                 premise: ' One hour,\n one idea. ',
                 rules: '  ',
-                kind: PostKind.Performance,
+                videos: [{ day: 1, kind: PostKind.Performance }],
                 videosPerShoot: 1,
             },
             { first: TODAY, everyDays: 7 },
@@ -148,5 +157,34 @@ describe('Series videos per shoot (V14)', () => {
         for (const size of [0, 61, 1.5]) {
             expect(() => of(size)).toThrow(SeriesShootSizeOutOfRange);
         }
+    });
+});
+
+describe('Series with several videos (Y1, Y4)', () => {
+    const video = (dayOfPeriod: number) => ({ day: dayOfPeriod, kind: null });
+    const two = (videos = [video(4), video(1)]): Series =>
+        Series.create(ID, { ...FIELDS, videos }, { first: day('2026-12-08'), everyDays: 7 }, SeriesState.Active, TODAY, NOW);
+
+    it('refuses no video, a shared day and a day outside 1 to N', () => {
+        expect(() => two([])).toThrow(SeriesVideosInvalid);
+        expect(() => two([video(1), video(1)])).toThrow(SeriesVideosInvalid);
+        expect(() => two([video(0)])).toThrow(SeriesVideosInvalid);
+        expect(() => two([video(1), video(8)])).toThrow(SeriesVideoOutsideCadence);
+    });
+
+    it('moves the first day to the next video when the first one goes', () => {
+        const series = two();
+        series.describe({ ...FIELDS, videos: [video(4)] }, NOW);
+        expect([series.cadence()?.first.toString(), series.videos()]).toEqual(['2026-12-11', [video(1)]]);
+    });
+
+    it('refuses an N too small for its days, and the rhythm', () => {
+        const series = two();
+        expect(() => {
+            series.changeState(SeriesState.Active, TODAY, NOW, { first: day('2026-12-08'), everyDays: 3 });
+        }).toThrow(SeriesVideoOutsideCadence);
+        expect(() => {
+            series.feedFromRhythm(NOW);
+        }).toThrow(SeriesVideosFeedRhythm);
     });
 });

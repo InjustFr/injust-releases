@@ -26,6 +26,7 @@ export interface PostData {
     cutAt: Instant | null;
     shootId: Id<'Shoot'> | null;
     seriesId: Id<'Series'> | null;
+    episodeFrom: Day | null;
     createdAt: Instant;
     updatedAt: Instant;
 }
@@ -35,6 +36,7 @@ export interface PostSource {
     readonly songId: Id<'Song'> | null;
     readonly kind: PostKind | null;
     readonly seriesId?: Id<'Series'> | null;
+    readonly episodeFrom?: Day | null;
 }
 
 export interface PostContent {
@@ -104,6 +106,7 @@ export class Post {
             cutAt: null,
             shootId: null,
             seriesId: planned.seriesId ?? null,
+            episodeFrom: planned.episodeFrom ?? null,
             createdAt: now,
             updatedAt: now,
         });
@@ -122,6 +125,7 @@ export class Post {
             shotAt: null,
             cutAt: null,
             shootId: null,
+            episodeFrom: null,
             createdAt: now,
             updatedAt: now,
         });
@@ -195,6 +199,20 @@ export class Post {
         return this.data.seriesId;
     }
 
+    episodeFrom(): Day | null {
+        return this.data.episodeFrom;
+    }
+
+    episodeGroup(): string {
+        const { episodeFrom, seriesId, slot, id } = this.data;
+        return seriesId !== null && episodeFrom !== null && slot?.seriesId() === seriesId ? `${seriesId}:${episodeFrom.toString()}` : id;
+    }
+
+    refreshed(kind: PostKind | null, episodeFrom: Day | null, now: Instant): Post {
+        const sameEpisode = episodeFrom === null ? this.data.episodeFrom === null : this.data.episodeFrom?.equals(episodeFrom) === true;
+        return kind === this.data.kind && sameEpisode ? this : new Post({ ...this.data, kind, episodeFrom, updatedAt: now });
+    }
+
     progress(): VideoProgress {
         if (this.data.cutAt !== null) {
             return VideoProgress.Cut;
@@ -254,6 +272,7 @@ export class Post {
             ...this.data,
             blank: false,
             ...fields,
+            ...(seriesId === this.data.seriesId ? {} : { episodeFrom: null }),
             ...(reshoot ? { shotAt: null, cutAt: null, shootId: null } : {}),
             updatedAt: now,
         });

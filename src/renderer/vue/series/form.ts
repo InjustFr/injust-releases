@@ -1,5 +1,5 @@
-import type { RequestOf, SeriesRequest } from '../../../contract/channels';
-import type { DayString, PostKind, SeriesView } from '../../../contract/views';
+import type { RequestOf, SeriesRequest, SeriesVideoRequest } from '../../../contract/channels';
+import type { DayString, SeriesView } from '../../../contract/views';
 import { addDays } from '../dates/days';
 import { nextOnGrid } from './cadence';
 
@@ -7,7 +7,7 @@ export interface SeriesForm {
     name: string;
     premise: string;
     rules: string;
-    kind: PostKind | null;
+    videos: SeriesVideoRequest[];
     videosPerShoot: number | null;
     everyDays: number | null;
     firstOn: DayString | null;
@@ -17,7 +17,16 @@ export interface SeriesForm {
 const blankToNull = (value: string): string | null => (value.trim() === '' ? null : value);
 
 export function blankSeriesForm(today: DayString): SeriesForm {
-    return { name: '', premise: '', rules: '', kind: null, videosPerShoot: 1, everyDays: 7, firstOn: addDays(today, 1), pilot: true };
+    return {
+        name: '',
+        premise: '',
+        rules: '',
+        videos: [{ day: 1, kind: null }],
+        videosPerShoot: 1,
+        everyDays: 7,
+        firstOn: addDays(today, 1),
+        pilot: true,
+    };
 }
 
 export function showsCadence(series: Pick<SeriesView, 'feedsRhythm' | 'firstOn'>): boolean {
@@ -30,7 +39,7 @@ export function seriesFormOf(series: SeriesView, today: DayString): SeriesForm {
         name: series.name,
         premise: series.premise ?? '',
         rules: series.rules ?? '',
-        kind: series.kind,
+        videos: series.videos.map((video) => ({ ...video })),
         videosPerShoot: series.videosPerShoot,
         everyDays: series.everyDays,
         firstOn: series.firstOn === null ? tomorrow : nextOnGrid(series.firstOn, series.everyDays, tomorrow),
@@ -43,7 +52,7 @@ function fieldsOf(form: SeriesForm, videosPerShoot: number): SeriesRequest {
         name: form.name,
         premise: blankToNull(form.premise),
         rules: blankToNull(form.rules),
-        kind: form.kind,
+        videos: form.videos.map(({ day, kind }) => ({ day, kind })),
         videosPerShoot,
     };
 }

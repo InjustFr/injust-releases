@@ -3,14 +3,20 @@ import { seriesListView, seriesView } from '../testing/fixtures';
 import { createdId, undoChooseRhythm, undoCreate, undoDelete, undoEdit, undoState } from './undo';
 
 describe('series undo is one command', () => {
-    const series = seriesView({ premise: 'One hour.', rules: 'No edit.', kind: 'blooper', firstOn: '2027-06-01', everyDays: 7 });
+    const series = seriesView({
+        premise: 'One hour.',
+        rules: 'No edit.',
+        videos: [{ day: 1, kind: 'blooper' }],
+        firstOn: '2027-06-01',
+        everyDays: 7,
+    });
 
     it('edits back the previous fields, and the previous cadence only when it changed', () => {
         const fields = {
             name: '1 Hour / 1 Inspiration',
             premise: 'One hour.',
             rules: 'No edit.',
-            kind: 'blooper' as const,
+            videos: [{ day: 1, kind: 'blooper' as const }],
             videosPerShoot: 1,
         };
         expect(undoEdit(series, { seriesId: series.id, ...fields, name: 'New' })).toEqual({
@@ -47,7 +53,7 @@ describe('series undo is one command', () => {
                 name: series.name,
                 premise: 'One hour.',
                 rules: 'No edit.',
-                kind: 'blooper',
+                videos: [{ day: 1, kind: 'blooper' }],
                 videosPerShoot: 1,
                 everyDays: 7,
                 firstOn: '2027-07-06',
@@ -59,7 +65,7 @@ describe('series undo is one command', () => {
             name: series.name,
             premise: 'One hour.',
             rules: 'No edit.',
-            kind: 'blooper',
+            videos: [{ day: 1, kind: 'blooper' }],
             videosPerShoot: 1,
             everyDays: 3,
             state: 'paused',

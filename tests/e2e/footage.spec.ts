@@ -37,7 +37,7 @@ test('Louis imports a shoot’s clips, corrects the guesses, picks one for a pos
                 name: performance?.name ?? '',
                 premise: null,
                 rules: null,
-                kind: null,
+                videos: [{ day: 1, kind: null }],
                 videosPerShoot: 1,
             });
 

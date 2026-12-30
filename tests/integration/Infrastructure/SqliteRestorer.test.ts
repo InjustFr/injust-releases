@@ -307,6 +307,7 @@ describe('restore at the next start (B5)', () => {
                 ...row,
                 blank: 0,
                 shot_at: null,
+                episode_from: null,
                 cut_at: null,
                 shoot_id: null,
                 series_id: /^[rw]:/.test(String(row['slot'])) ? PERFORMANCE_SERIES_ID : null,
@@ -364,7 +365,7 @@ describe('restore at the next start (B5)', () => {
     it('B7 round-trips a created series with its earlier cadence, the rhythm feeding it and a post in it', async () => {
         const first = boot();
         const today = Day.of((await first.data('show-series', {})).today);
-        const fields = { name: 'Gear', premise: 'One pedal.', rules: null, kind: null, videosPerShoot: 4 };
+        const fields = { name: 'Gear', premise: 'One pedal.', rules: null, videos: [{ day: 1, kind: null }], videosPerShoot: 4 };
         const created = await first.data('create-series', { ...fields, everyDays: 7, firstOn: today.plus(1).toString(), state: 'pilot' });
         const gear = created.series.find((series) => series.name === 'Gear')?.id ?? '';
         await first.data('edit-series', { seriesId: gear, ...fields, everyDays: 3, firstOn: today.plus(10).toString() });
