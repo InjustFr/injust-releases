@@ -622,7 +622,7 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
     });
 
     const numbers = async (id: string, count = 4) => (await plan(id)).slice(0, count).map(([on, , n]) => [on, n]);
-    const edit = (id: string, fields: { firstOn?: string; videos?: SeriesVideoRequest[] }) =>
+    const edit = (id: string, fields: { firstOn?: string; everyDays?: number; videos?: SeriesVideoRequest[] }) =>
         app.data('edit-series', { ...TWO, seriesId: id, ...fields });
 
     it('moves the coming episode by the change of the next first day, and Undo gives the numbers back', async () => {
@@ -824,6 +824,63 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
             ['2027-07-06', 1],
             ['2027-07-09', 1],
             ['2027-07-13', 2],
+        ]);
+    });
+
+    const state = async (id: string) => (await rows(id)).slice(0, 6).map(([, ...row]) => row);
+
+    it('keeps a shot video as its week’s video when From and N change together, and Undo gives the plan back', async () => {
+        const id = await create();
+        await shoot(id, '2027-07-09');
+        const before = await state(id);
+        await edit(id, { firstOn: '2027-07-05', everyDays: 8 });
+        expect((await state(id)).slice(0, 4)).toEqual([
+            ['2027-07-05', 'blooper', 1, 'unshot'],
+            ['2027-07-09', 'performance', 1, 'shot'],
+            ['2027-07-13', 'blooper', 2, 'unshot'],
+            ['2027-07-16', 'performance', 2, 'unshot'],
+        ]);
+        await edit(id, { firstOn: '2027-07-06', everyDays: 7 });
+        expect(await state(id)).toEqual(before);
+    });
+
+    it('keeps each week worked on at its rank when only N changes', async () => {
+        const id = await create();
+        await shoot(id, '2027-07-16', '2027-07-20');
+        await edit(id, { firstOn: '2027-07-06', everyDays: 8 });
+        expect((await state(id)).slice(2)).toEqual([
+            ['2027-07-14', 'blooper', 2, 'unshot'],
+            ['2027-07-16', 'performance', 2, 'shot'],
+            ['2027-07-20', 'blooper', 3, 'shot'],
+            ['2027-07-25', 'performance', 3, 'unshot'],
+        ]);
+    });
+
+    it('records the day really covered when the first video is removed with a new N, and Undo gives the week back', async () => {
+        const id = await create();
+        await shoot(id, '2027-07-09');
+        const before = await state(id);
+        await edit(id, { firstOn: '2027-07-06', everyDays: 10, videos: [{ day: 4, kind: 'performance' }] });
+        expect((await state(id)).slice(0, 2)).toEqual([
+            ['2027-07-09', 'performance', 1, 'shot'],
+            ['2027-07-19', 'performance', 2, 'unshot'],
+        ]);
+        await edit(id, { firstOn: '2027-07-06', everyDays: 7, videos: VIDEOS });
+        expect(await state(id)).toEqual(before);
+    });
+
+    it('keeps a started week where it is and moves the later ones to a shorter N, and saves nothing when N is refused', async () => {
+        const id = await create();
+        app.walkTo('2027-07-07T09:00:00+02:00');
+        await shoot(id, '2027-07-09', '2027-07-16');
+        const before = await state(id);
+        expect((await app.invoke('edit-series', { ...TWO, seriesId: id, everyDays: 3 })).ok).toBe(false);
+        expect(await state(id)).toEqual(before);
+        await edit(id, { firstOn: '2027-07-13', everyDays: 5 });
+        expect((await state(id)).slice(0, 3)).toEqual([
+            ['2027-07-09', 'performance', 1, 'shot'],
+            ['2027-07-13', 'blooper', 2, 'unshot'],
+            ['2027-07-16', 'performance', 2, 'shot'],
         ]);
     });
 });
