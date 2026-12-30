@@ -49,20 +49,26 @@ export class EditSeriesHandler {
             const first = series.cadence()?.first;
             const several = before.several || series.hasSeveralVideos();
             if (several && series.everyDays() === before.everyDays && before.first !== undefined && first !== undefined) {
-                this.shiftEpisodes(series.id(), before.first.daysUntil(first) % before.everyDays, now);
+                const days = before.first.daysUntil(first) % before.everyDays;
+                this.shiftEpisodes(series.id(), days, command.firstOn !== null, now);
             }
             this.series.save(series);
         });
         return this.show.handle();
     }
 
-    private shiftEpisodes(seriesId: Id<'Series'>, days: number, now: Instant): void {
+    private shiftEpisodes(seriesId: Id<'Series'>, days: number, onlyPlanned: boolean, now: Instant): void {
         if (days === 0) {
             return;
         }
-        for (const post of this.posts.all()) {
+        const today = this.today.date();
+        const posts = this.posts.all().filter((post) => post.slot()?.seriesId() === seriesId);
+        const planned = new Set(
+            posts.filter((post) => post.isBlank() && !post.day().isBefore(today)).map((post) => post.episodeFrom()?.toString()),
+        );
+        for (const post of posts) {
             const from = post.episodeFrom();
-            if (from !== null && post.slot()?.seriesId() === seriesId) {
+            if (from !== null && (!onlyPlanned || planned.has(from.toString()))) {
                 this.posts.save(post.refreshed(post.kind(), from.plus(days), now));
             }
         }

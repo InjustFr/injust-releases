@@ -594,6 +594,20 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         expect((await series())?.pilot).toMatchObject({ made: 3, decisionDue: true });
     });
 
+    it('plans both videos of the new week when From moves after a finished one', async () => {
+        const id = await create();
+        await done(id, '2027-07-06');
+        await done(id, '2027-07-09');
+        app.walkTo('2027-07-10T09:00:00+02:00');
+        await app.data('edit-series', { ...TWO, seriesId: id, firstOn: '2027-07-12' });
+        expect((await plan(id)).slice(0, 4).map(([on, , n]) => [on, n])).toEqual([
+            ['2027-07-06', 1],
+            ['2027-07-09', 1],
+            ['2027-07-12', 2],
+            ['2027-07-15', 2],
+        ]);
+    });
+
     it('makes a video added by hand an episode of its own', async () => {
         const id = await create();
         await app.data('add-post', { day: '2027-07-10', songId: null, kind: null, title: 'Extra', notes: null, seriesId: id });
