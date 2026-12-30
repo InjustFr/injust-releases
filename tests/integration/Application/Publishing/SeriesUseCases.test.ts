@@ -883,4 +883,16 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
             ['2027-07-16', 'performance', 2, 'shot'],
         ]);
     });
+
+    it('keeps a started week and the next one apart when the first video is removed with a new N', async () => {
+        const id = await create();
+        app.walkTo('2027-07-07T09:00:00+02:00');
+        await shoot(id, '2027-07-09', '2027-07-16');
+        await edit(id, { firstOn: '2027-07-06', everyDays: 10, videos: [{ day: 4, kind: 'performance' }] });
+        expect((await state(id)).slice(0, 3)).toEqual([
+            ['2027-07-09', 'performance', 1, 'shot'],
+            ['2027-07-16', 'performance', 2, 'shot'],
+            ['2027-07-29', 'performance', 3, 'unshot'],
+        ]);
+    });
 });

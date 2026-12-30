@@ -144,14 +144,20 @@ export class EditSeriesHandler {
             return post.isBlank() || from === null || from.isBefore(today) ? [] : [from];
         });
         const regrid = coming.every((from) => change.regrid !== null && onGrid(change.regrid, from)) ? change.regrid : null;
+        const floor = rows.reduce((latest, post) => {
+            const from = post.episodeFrom();
+            const landed = from?.isBefore(today) ? from.plus(change.offset) : latest;
+            return landed.isAfter(latest) ? landed : latest;
+        }, today.plus(-1));
+        const firstFree = regrid && SeriesCadence.nextAfter({ first: regrid.to, everyDays: change.everyDays }, floor);
         const startOf = (from: Day, delta: number, blank: boolean): Day => {
             if (from.isBefore(today)) {
                 return from.plus(change.offset);
             }
-            if (blank || regrid === null) {
+            if (blank || regrid === null || firstFree === null) {
                 return from.plus(change.offset + delta);
             }
-            return regrid.to.plus((regrid.from.daysUntil(from) / regrid.every) * change.everyDays);
+            return firstFree.plus((regrid.from.daysUntil(from) / regrid.every) * change.everyDays);
         };
         const movesBy = (delta: number) =>
             rows.flatMap((post) => {
