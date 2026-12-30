@@ -29,14 +29,25 @@ interface EpisodeChange {
     readonly after: readonly number[];
 }
 
-const replacedDays = (before: readonly number[], after: readonly number[]): Map<number, number> => {
-    const added = after.filter((day) => !before.includes(day));
+const SAME_VIDEO: readonly ((old: SeriesVideo, video: SeriesVideo) => boolean)[] = [
+    (old, video) => old.day === video.day && old.kind === video.kind,
+    (old, video) => old.kind === video.kind,
+    (old, video) => old.day === video.day,
+    () => true,
+];
+
+const replacedDays = (before: readonly SeriesVideo[], after: readonly SeriesVideo[]): Map<number, number> => {
     const replaced = new Map<number, number>();
-    for (const day of before.filter((old) => !after.includes(old))) {
-        const [nearest] = added.sort((a, b) => Math.abs(a - day) - Math.abs(b - day));
-        if (nearest !== undefined) {
-            replaced.set(day, nearest);
-            added.shift();
+    const taken = new Set<number>();
+    for (const same of SAME_VIDEO) {
+        const pairs = before
+            .flatMap((old) => after.filter((video) => same(old, video)).map((video) => ({ old: old.day, day: video.day })))
+            .sort((a, b) => Math.abs(a.old - a.day) - Math.abs(b.old - b.day));
+        for (const { old, day } of pairs) {
+            if (!replaced.has(old) && !taken.has(day)) {
+                replaced.set(old, day);
+                taken.add(day);
+            }
         }
     }
     return replaced;
@@ -126,8 +137,8 @@ export class EditSeriesHandler {
                 }
                 const after = videos.map((video) => video.day);
                 const replaced = replacedDays(
-                    before.videos.map((video) => video.day - offset),
-                    after,
+                    before.videos.map((video) => ({ ...video, day: video.day - offset })),
+                    videos,
                 );
                 this.moveEpisodes(series.id(), { everyDays, offset, delta, regrid, replaced, after }, today, now);
             }
