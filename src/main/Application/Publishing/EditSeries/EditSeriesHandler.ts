@@ -3,6 +3,7 @@ import { SeriesNameTaken } from '../../../Domain/Publishing/Exception/SeriesName
 import { SeriesVideosFeedRhythm } from '../../../Domain/Publishing/Exception/SeriesVideosFeedRhythm';
 import type { PostRepository } from '../../../Domain/Publishing/PostRepository';
 import type { SeriesVideo } from '../../../Domain/Publishing/Series';
+import { SeriesCadence } from '../../../Domain/Publishing/SeriesCadence';
 import type { SeriesRepository } from '../../../Domain/Publishing/SeriesRepository';
 import type { PreferencesRepository } from '../../../Domain/Preferences/PreferencesRepository';
 import type { Day } from '../../../Domain/Shared/Day';
@@ -13,11 +14,17 @@ import type { Transaction } from '../../Transaction';
 import type { ShowSeriesHandler } from '../ShowSeries/ShowSeriesHandler';
 import type { EditSeries } from './EditSeries';
 
+interface Regrid {
+    readonly from: Day;
+    readonly to: Day;
+    readonly every: number;
+}
+
 interface EpisodeChange {
     readonly everyDays: number;
     readonly offset: number;
-    readonly shift: number;
     readonly delta: number;
+    readonly regrid: Regrid | null;
     readonly replaced: ReadonlyMap<number, number>;
     readonly after: readonly number[];
 }
@@ -94,21 +101,35 @@ export class EditSeriesHandler {
                 const videos = series.videos();
                 const everyDays = series.everyDays();
                 let delta = 0;
-                if (everyDays === before.everyDays && before.first !== undefined && first !== undefined) {
+                let regrid: Regrid | null = null;
+                if (before.first !== undefined && first !== undefined) {
                     const moved = before.first.daysUntil(first);
-                    if (!sameVideos(before.videos, videos) && Math.abs(moved) < everyDays && reframed(before.videos, videos, moved)) {
+                    const kept = everyDays === before.everyDays;
+                    if (
+                        (kept || offset === 0) &&
+                        !sameVideos(before.videos, videos) &&
+                        Math.abs(moved) < before.everyDays &&
+                        reframed(before.videos, videos, moved)
+                    ) {
                         offset = moved;
-                    } else {
+                    } else if (kept) {
                         delta = nearest(moved - offset, everyDays);
                     }
+                    if (!kept && (offset !== 0 || (before.several && series.hasSeveralVideos()))) {
+                        const yesterday = today.plus(-1);
+                        regrid = {
+                            from: SeriesCadence.nextAfter({ first: before.first, everyDays: before.everyDays }, yesterday),
+                            to: SeriesCadence.nextAfter({ first, everyDays }, yesterday),
+                            every: before.everyDays,
+                        };
+                    }
                 }
-                const shift = everyDays === before.everyDays ? offset : 0;
                 const after = videos.map((video) => video.day);
                 const replaced = replacedDays(
                     before.videos.map((video) => video.day - offset),
                     after,
                 );
-                this.moveEpisodes(series.id(), { everyDays, offset, shift, delta, replaced, after }, today, now);
+                this.moveEpisodes(series.id(), { everyDays, offset, delta, regrid, replaced, after }, today, now);
             }
             this.series.save(series);
         });
@@ -117,6 +138,27 @@ export class EditSeriesHandler {
 
     private moveEpisodes(seriesId: Id<'Series'>, change: EpisodeChange, today: Day, now: Instant): void {
         const rows = this.posts.all().filter((row) => row.slot()?.seriesId() === seriesId);
+        const onGrid = ({ from: first, every }: Regrid, from: Day): boolean => !from.isBefore(first) && first.daysUntil(from) % every === 0;
+        const coming = rows.flatMap((post) => {
+            const from = post.episodeFrom();
+            return post.isBlank() || from === null || from.isBefore(today) ? [] : [from];
+        });
+        const regrid = coming.every((from) => change.regrid !== null && onGrid(change.regrid, from)) ? change.regrid : null;
+        const floor = rows.reduce((latest, post) => {
+            const from = post.episodeFrom();
+            const landed = from?.isBefore(today) ? from.plus(change.offset) : latest;
+            return landed.isAfter(latest) ? landed : latest;
+        }, today.plus(-1));
+        const firstFree = regrid && SeriesCadence.nextAfter({ first: regrid.to, everyDays: change.everyDays }, floor);
+        const startOf = (from: Day, delta: number, blank: boolean): Day => {
+            if (from.isBefore(today)) {
+                return from.plus(change.offset);
+            }
+            if (blank || regrid === null || firstFree === null) {
+                return from.plus(change.offset + delta);
+            }
+            return firstFree.plus((regrid.from.daysUntil(from) / regrid.every) * change.everyDays);
+        };
         const movesBy = (delta: number) =>
             rows.flatMap((post) => {
                 const from = post.episodeFrom();
@@ -125,7 +167,7 @@ export class EditSeriesHandler {
                     return [];
                 }
                 const started = from.isBefore(today);
-                const moved = from.plus(change.shift + (started ? 0 : delta));
+                const moved = startOf(from, delta, post.isBlank());
                 const day = from.plus(change.offset).daysUntil(slot) + 1;
                 const video = post.isBlank() ? undefined : (change.replaced.get(day) ?? (change.after.includes(day) ? day : undefined));
                 const covered = video === undefined ? undefined : moved.plus(video - 1);
