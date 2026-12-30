@@ -843,6 +843,22 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         expect(await rows(id)).toEqual(plan0);
     });
 
+    it('moves only the changed video when videos of no kind stay on their days', async () => {
+        const id = await create();
+        const videos = (...days: number[]): SeriesVideoRequest[] => days.map((day) => ({ day, kind: null }));
+        await edit(id, { videos: videos(1, 3, 5), firstOn: '2027-07-07' });
+        app.walkTo('2027-07-08T09:00:00+02:00');
+        await shoot(id, '2027-07-11');
+        await edit(id, { videos: videos(1, 5, 6) });
+        expect((await rows(id)).slice(0, 5).map(([, on, , n, progress]) => [on, n, progress])).toEqual([
+            ['2027-07-11', 1, 'shot'],
+            ['2027-07-12', 1, 'unshot'],
+            ['2027-07-14', 2, 'unshot'],
+            ['2027-07-18', 2, 'unshot'],
+            ['2027-07-19', 2, 'unshot'],
+        ]);
+    });
+
     it.each([
         { shot: '2027-07-06', first: ['2027-07-06', 'blooper'] },
         { shot: '2027-07-09', first: ['2027-07-09', 'performance'] },
