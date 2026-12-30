@@ -113,6 +113,18 @@ describe('useClipImportSheet', () => {
         expect(sheet.report.value?.skipped).toEqual([{ path: '/shoot/b.mov', reason: 'gone' }]);
     });
 
+    it.each([
+        { case: 'the link is unticked', ticked: false, over: {} },
+        { case: 'the folder is already linked', ticked: true, over: { folderLinked: true } },
+        { case: 'the target is a song', ticked: true, over: { target: { type: 'song', id: 'song' } } },
+    ])('links no folder when $case', async ({ ticked, over }) => {
+        bridge.answers['preview-clip-import'] = () => ({ ...found('/shoot'), ...over });
+        const sheet = await open();
+        sheet.linkFolder.value = ticked;
+        await sheet.submit();
+        expect(bridge.of('import-clips')).toEqual([expect.objectContaining({ linkFolder: false })]);
+    });
+
     it('offers no Undo when every file was refused', async () => {
         bridge.answers['import-clips'] = () => report([]);
         const sheet = await open();
@@ -123,13 +135,16 @@ describe('useClipImportSheet', () => {
         expect(bridge.of('undo-clip-import')).toEqual([]);
     });
 
-    it('returns to the preview with its ticks when the import is refused', async () => {
+    it('returns to the preview with its ticks, songs and kinds when the import is refused', async () => {
         bridge.answers['import-clips'] = () => new Refusal('folder.gone');
         const sheet = await open();
-        const before = sheet.files.value;
+        sheet.choice.value = {
+            selected: new Set(['/shoot/b.mov']),
+            tags: new Map([['/shoot/b.mov', { songId: 'other', kind: 'lyric_clip' as const }]]),
+        };
         await sheet.submit();
         expect(sheet.phase.value).toBe('preview');
-        expect(sheet.files.value).toEqual(before);
+        expect(sheet.files.value).toEqual([{ path: '/shoot/b.mov', songId: 'other', kind: 'lyric_clip' as const }]);
         expect(toasts().at(-1)).toMatchObject({ type: 'error', message: 'Refused' });
     });
 

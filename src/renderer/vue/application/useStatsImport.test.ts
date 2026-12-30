@@ -98,11 +98,20 @@ describe('useStatsImport', () => {
     });
 
     it('keeps the choices when the import is refused', async () => {
+        const song = file('/s.csv', { needsSong: true });
+        bridge.answers['preview-stats-import'] = () => ({ files: [song], songs: [] });
         bridge.answers['import-stats'] = () => new Refusal('file.refused');
         const imports = await opened();
+        const chosen = { asOf: '2027-02-02', period: '7day', songId: 'song' } as const;
+        for (const row of imports.files.value) {
+            imports.update(row, chosen);
+        }
         await imports.submit();
-        expect([imports.state.open, imports.state.phase, imports.requests.value.length]).toEqual([true, 'preview', 1]);
+        expect([imports.state.open, imports.state.phase]).toEqual([true, 'preview']);
         expect(toasts().at(-1)).toMatchObject({ type: 'error', message: 'Refused' });
+        await imports.submit();
+        const sent = { files: [{ path: '/s.csv', entry: null, ...chosen }] };
+        expect(bridge.of('import-stats')).toEqual([sent, sent]);
     });
 
     it('undoes every import of the report with one command, and shows a refusal', async () => {
