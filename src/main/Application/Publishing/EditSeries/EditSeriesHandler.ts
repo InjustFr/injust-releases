@@ -36,7 +36,9 @@ const replacedDays = (before: readonly number[], after: readonly number[]): Map<
 };
 
 const reframed = (before: readonly SeriesVideo[], after: readonly SeriesVideo[], days: number): boolean =>
-    before.some((old) => after.some((video) => video.kind === old.kind && old.day - video.day === days));
+    before.some((old) =>
+        after.some((video) => (video.kind === old.kind || before.length !== after.length) && old.day - video.day === days),
+    );
 
 const sameVideos = (before: readonly SeriesVideo[], after: readonly SeriesVideo[]): boolean =>
     before.length === after.length && before.every((old) => after.some((video) => video.day === old.day && video.kind === old.kind));

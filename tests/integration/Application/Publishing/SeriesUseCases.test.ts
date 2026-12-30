@@ -703,7 +703,9 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         { days: [1, 4], shot: '2027-07-09', removed: 0 },
         { days: [1, 6], shot: '2027-07-11', removed: 0 },
         { days: [1, 4], shot: '2027-07-06', removed: 1 },
-    ])('gives the plan back when a removal is undone, $days with $shot shot', async ({ days, shot, removed }) => {
+        { days: [1, 4], shot: '2027-07-09', removed: 0, rekind: true },
+        { days: [1, 6], shot: '2027-07-11', removed: 0, rekind: true },
+    ])('gives the plan back when a removal is undone, $days with $shot shot', async ({ days, shot, removed, rekind }) => {
         const id = await create();
         const videos: SeriesVideoRequest[] = [
             { day: days[0] ?? 1, kind: 'blooper' },
@@ -712,7 +714,8 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         await edit(id, { videos });
         await shoot(id, shot);
         const before = await rows(id);
-        await edit(id, { videos: videos.filter((_, index) => index !== removed) });
+        const kept = videos.filter((_, index) => index !== removed);
+        await edit(id, { videos: rekind ? kept.map((video) => ({ ...video, kind: null })) : kept });
         await edit(id, { videos, ...(removed === 0 ? { firstOn: '2027-07-06' } : {}) });
         expect(await rows(id)).toEqual(before);
     });
