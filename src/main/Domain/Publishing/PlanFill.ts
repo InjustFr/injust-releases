@@ -77,15 +77,16 @@ const seriesOfEpisode = (post: Post): Id<'Series'> | null => post.slot()?.series
 const chronological = (a: Post, b: Post): number =>
     b.day().daysUntil(a.day()) || a.createdAt().epochMs() - b.createdAt().epochMs() || (a.id() < b.id() ? -1 : a.id() > b.id() ? 1 : 0);
 
-function makeWayForEpisodes(rows: Rows, { today, settings, now }: FillInput): void {
+function makeWayForEpisodes(rows: Rows, { today, settings, now, matched }: FillInput): void {
     const epoch = (post: Post): number => post.day().epochDays();
+    const stays = (post: Post): boolean => !post.isOpen() || matched.has(post.key().toString());
     const fromToday = rows.all().filter((post) => !post.day().isBefore(today));
     const episodes = fromToday.filter((post) => seriesOfEpisode(post) !== null);
     const episodeDays = new Set(episodes.filter((post) => post.status() !== WorkStatus.Skipped).map(epoch));
     const blocked = new Set(
-        fromToday.filter((post) => seriesOfEpisode(post) !== null || post.isAdded() || (isRhythm(post) && !post.isOpen())).map(epoch),
+        fromToday.filter((post) => seriesOfEpisode(post) !== null || post.isAdded() || (isRhythm(post) && stays(post))).map(epoch),
     );
-    const videos = fromToday.filter((post) => isRhythm(post) && post.isOpen() && !post.isBlank()).sort(chronological);
+    const videos = fromToday.filter((post) => isRhythm(post) && !stays(post) && !post.isBlank()).sort(chronological);
     const carried: Post[] = [];
     let next = 0;
     for (let day = today; next < videos.length || carried.length > 0; day = day.plus(1)) {

@@ -51,6 +51,7 @@ export class CatalogIndex {
     private neededByCache: { today: Day; days: NeededByDays } | null = null;
     private publishingCache: { today: Day; plan: PublishingPlan } | null = null;
     private readonly records: readonly Post[];
+    private readonly matched: ReadonlySet<string>;
     private readonly promotions: ReadonlyMap<string, SongPromotion>;
     private readonly clipsByLink: ReadonlyMap<string, Clip>;
     private clipFactsCache: readonly ClipFacts[] | null = null;
@@ -72,6 +73,7 @@ export class CatalogIndex {
         this.songsById = new Map(snapshot.songs.map((song) => [song.id(), song]));
         this.plansByRelease = new Map(snapshot.plans.map((plan) => [plan.releaseId(), plan]));
         this.records = snapshot.posts;
+        this.matched = snapshot.matched;
         this.shootList = snapshot.shoots;
         this.seriesList = snapshot.series;
         this.seriesById = new Map(snapshot.series.map((series) => [series.id(), series]));
@@ -162,6 +164,7 @@ export class CatalogIndex {
             songs: this.songList,
             promotions: this.promotions,
             records: this.records,
+            matched: this.matched,
             clips: this.clipFacts(),
             series: this.seriesList,
             rhythmSeriesId: this.rhythmSeriesId,

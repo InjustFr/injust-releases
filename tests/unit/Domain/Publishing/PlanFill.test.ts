@@ -368,6 +368,18 @@ describe('PlanFill, an episode takes its day from a rhythm video (V2, V8, Y5)', 
         expect({ ...last, day: null, updatedAt: null }).toEqual({ ...world.records['last']?.toState(), day: null, updatedAt: null });
     });
 
+    it('N7 leaves a video a stats row matches on its day, and jumps over it', () => {
+        const world = buildWorld({ ...OPTIONS, series: [HOUR], records: [video('a', '2027-07-15'), video('posted', '2027-07-17')] });
+        const posted = world.records['posted']?.key().toString() ?? '';
+        const rows = fillRows({ ...world.input, matched: new Set([posted]) });
+        const dayOf = (name: string) =>
+            rows
+                .find((row) => row.id() === world.records[name]?.id())
+                ?.day()
+                .toString();
+        expect([dayOf('a'), dayOf('posted')]).toEqual(['2027-07-19', '2027-07-17']);
+    });
+
     it('keeps the release-week posts of the days it crosses', () => {
         const week: RecordSpec = {
             name: 'week',

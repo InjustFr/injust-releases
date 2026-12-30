@@ -42,6 +42,7 @@ export class SqliteCatalogReader implements CatalogReader {
             links: this.links.all(),
             roots: this.roots.all(),
             posts: this.posts.all(),
+            matched: this.posts.matchedKeys(),
             shoots: this.shoots.all(),
             promotions: this.promotions.all(),
             publishing: preferences.publishing(),
