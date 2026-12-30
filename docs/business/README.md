@@ -13,18 +13,18 @@ Injust Release plans Louis's albums, EPs and singles from the first idea to the 
 | Stage (Ideation … Mastering) | `Domain/Studio/Stage`, `DefaultStageTemplate` | [songs.md](songs.md) |
 | Progress, current stage | `SongProgress`, `Song::currentStage()` | [songs.md](songs.md) |
 | Final master, master version | `Song.finalMasterLinkId`, `MasterVersion` | [songs.md](songs.md) |
-| Ink (how dark a title is printed) | `src/renderer/vue/songs/ink.ts`, `InkedTitle` | [songs.md](songs.md) |
-| Shelf, coming out, countdown words | `src/renderer/vue/releases/{shelf,countdown,lede}.ts` | [releases.md](releases.md) |
-| Release page: flat, facts, tracklist editing, artwork check | `ReleasePage`, `components/release/*`, `src/renderer/vue/releases/{facts,trackLine,artworkCheck,barcode,files}.ts` | [releases.md](releases.md) |
-| Songs list (filter, find, order), song page (status line, facts, stages on screen) | `SongsPage`, `SongPage`, `components/song/*`, `src/renderer/vue/songs/{list,stages,traits}.ts` | [songs.md](songs.md) |
-| Ink-in (titles darken since last seen) | `src/renderer/vue/songs/inkSeen.ts`, `useInkIn` | [songs.md](songs.md) |
+| Ink (how dark a title is printed) | `src/renderer/vue/domain/songs/ink.ts`, `InkedTitle` | [songs.md](songs.md) |
+| Shelf, coming out, countdown words | `src/renderer/vue/domain/releases/{shelf,countdown,lede}.ts` | [releases.md](releases.md) |
+| Release page: flat, facts, tracklist editing, artwork check | `ReleasePage`, `components/release/*`, `src/renderer/vue/domain/releases/{facts,trackLine,artworkCheck,barcode,files}.ts` | [releases.md](releases.md) |
+| Songs list (filter, find, order), song page (status line, facts, stages on screen) | `SongsPage`, `SongPage`, `components/song/*`, `src/renderer/vue/domain/songs/{list,stages,traits}.ts` | [songs.md](songs.md) |
+| Ink-in (titles darken since last seen) | `src/renderer/vue/infrastructure/songs/inkSeen.ts`, `useInkIn` | [songs.md](songs.md) |
 | Plan, step, deadline, pinned | `Domain/Planning/Plan`, `PlanStep`, `Plan::deadlineOf()` | [plan.md](plan.md) |
 | Phase | `PlanPhase` | [plan.md](plan.md) |
 | Template (single, EP, album) | `Planning/Template/*PlanTemplate`, `StepCatalogue` | [plan.md](plan.md) |
-| Shoot (photo, video, post-release), shot list, footage folder, new template steps | `SHOOT_KEYS`, `ShootNotes`, `Plan::newTemplateSteps()`, `TemplateUpdateDialog`, `src/renderer/vue/plan/templateUpdate.ts` | [plan.md](plan.md) |
+| Shoot (photo, video, post-release), shot list, footage folder, new template steps | `SHOOT_KEYS`, `ShootNotes`, `Plan::newTemplateSteps()`, `TemplateUpdateDialog`, `src/renderer/vue/domain/plan/templateUpdate.ts` | [plan.md](plan.md) |
 | Gate, needed by, single slot | `Gate`, `GateEvaluator`, `NeededBy` | [plan.md](plan.md) |
-| Plan tab: Friday weeks, today rule, release-day row | `src/renderer/vue/plan/{weeks,offsets}.ts`, `components/plan/*` | [plan.md](plan.md) |
-| What's next (agenda), overdue, due soon, catch up | `Application/Planning/ShowNext`, `AgendaWindow`, `Deadlines`, `Plan::catchUp()`, `src/renderer/vue/agenda/*` | [plan.md](plan.md) |
+| Plan tab: Friday weeks, today rule, release-day row | `src/renderer/vue/domain/plan/{weeks,offsets}.ts`, `components/plan/*` | [plan.md](plan.md) |
+| What's next (agenda), overdue, due soon, catch up | `Application/Planning/ShowNext`, `AgendaWindow`, `Deadlines`, `Plan::catchUp()`, `src/renderer/vue/domain/agenda/*` | [plan.md](plan.md) |
 | Publishing, post, record, kind of video, rhythm, release week, missed | `Domain/Publishing/*`, `PlanFill`, `PlanQueue`, `PlanReader`, `PlannedPost`, `Post`, `PostKinds`, `ReleaseWeek` | [publishing.md](publishing.md) |
 | Campaign start, in rotation, promote, stop promoting, footage | `Campaigns`, `PromotionTimeline`, `SongPromotion`, `Footage` | [publishing.md](publishing.md) |
 | Clip, footage library, not sorted, ready, picked for, used, source, guess | `Clip`, `ClipSources`, `ClipState`, `ClipGuess`, `FootageViews` | [publishing.md](publishing.md) |
@@ -34,11 +34,11 @@ Injust Release plans Louis's albums, EPs and singles from the first idea to the 
 | Series, episode, cadence, pilot, rhythm series, ready ahead, Series tab | `Domain/Publishing/Series`, `SeriesCadence`, `SeriesSlots`, `Episodes`, `SeriesViews`, `SeriesTab` | [series.md](series.md) |
 | Publishing settings (every N days, release-week counts, platforms) | `PublishingSettings`, `PostPlatforms` | [preferences.md](preferences.md) |
 | File link, kind, missing, relink | `Domain/Library/FileLink`, `FileKindPolicy`, `CachedFileProbe` | [files.md](files.md) |
-| Files on a song page, attach, drops | `SongFiles`, `src/renderer/vue/songs/files.ts`, `files/kinds.ts`, `useDropTarget` | [files.md](files.md) |
-| Player, A/B, match levels | `usePlayer`, `AppTransport`, `src/renderer/vue/player/loudness.ts` | [files.md](files.md) |
+| Files on a song page, attach, drops | `SongFiles`, `src/renderer/vue/domain/songs/files.ts`, `files/kinds.ts`, `useDropTarget` | [files.md](files.md) |
+| Player, A/B, match levels | `usePlayer`, `AppTransport`, `src/renderer/vue/domain/player/loudness.ts` | [files.md](files.md) |
 | Library folder (root) | `Domain/Library/LibraryRoot` | [files.md](files.md) |
 | Import song folders, undo import, link suggestions | `ImportSongFoldersHandler`, `UndoSongFolderImportHandler`, `SongFolderClassifier`, `LinkSuggester` | [files.md](files.md) |
-| Library page, root banner, import sheet, find files to link | `LibraryPage`, `LibraryBanner`, `ImportWizard`, `LinkSuggestionsDialog`, `src/renderer/vue/library/*` | [files.md](files.md) |
+| Library page, root banner, import sheet, find files to link | `LibraryPage`, `LibraryBanner`, `ImportWizard`, `LinkSuggestionsDialog`, `src/renderer/vue/domain/library/*` | [files.md](files.md) |
 | Stats file, snapshot, as of, unmatched row, remembered match, results, promotion review | `Domain/Stats/StatImport`, `StatFile`, `StatsImportPlanner`, `StatMatcher`, `StatAlias`, `StatFigures`, `Application/Stats/ResultsViews` | [stats.md](stats.md) |
 | Task sharing with Super Productivity, task file, journal, the plugin, Settings › Super Productivity | `Domain/Tasks/TaskSharing`, `Application/Tasks/TaskFeed`, `ApplyTaskJournalHandler`, `integrations/super-productivity/` | [tasks.md](tasks.md) |
 | Release sheet, field, to fill, check, copy, save as text | `Domain/Distribution/*` (`ReleaseSheet`, `SheetField`, `CopyText`, `SheetText`), `ShowReleaseSheetHandler`, `SaveReleaseSheetHandler` | [sheet.md](sheet.md) |
@@ -47,7 +47,7 @@ Injust Release plans Louis's albums, EPs and singles from the first idea to the 
 | Header probes (cover, final master) | `MediaHeaders`, `NodeMediaHeaders`, `CachedMediaHeaders` | [sheet.md](sheet.md) |
 | Backup, export, restore, migrations, Settings › Backups and Data | `Application/Data/*`, `BackupScheduler`, `NodeBackupStore`, `SqliteRestorer`, `ExportDocument`, `Migrator` | [data.md](data.md) |
 | Language, appearance, onboarding, Welcome page | `Domain/Preferences/*`, `WelcomePage` | [preferences.md](preferences.md) |
-| Settings page, menus, keyboard shortcuts | `SettingsPage`, `ApplicationMenu`, `ShortcutsSheet`, `src/renderer/vue/shell/shortcuts.ts` | [preferences.md](preferences.md) |
+| Settings page, menus, keyboard shortcuts | `SettingsPage`, `ApplicationMenu`, `ShortcutsSheet`, `src/renderer/vue/domain/shell/shortcuts.ts` | [preferences.md](preferences.md) |
 
 A page is added with the feature that first implements its rules; the links above point at the final set of pages.
 
