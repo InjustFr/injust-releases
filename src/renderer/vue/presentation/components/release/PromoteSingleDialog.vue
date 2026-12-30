@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue';
-import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { DayString } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
@@ -11,17 +10,10 @@ import ReleaseDateHint from '../releases/ReleaseDateHint.vue';
 import { daysBetween } from '../../../domain/dates/days';
 import { TEMPLATE_STEP_COUNT } from '../../../domain/plan/templates';
 import { promoteHint } from '../../../domain/releases/promote';
-import { useApi } from '../../../application/useApi';
-import { useDayFormat } from '../../../application/useDayFormat';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
 import { useReleasePage } from '../../../application/useReleasePage';
-import { useToast } from '../../../application/useToast';
 
 const { t } = useI18n();
-const api = useApi();
-const router = useRouter();
-const toast = useToast();
-const format = useDayFormat();
 const page = useReleasePage();
 const formId = useId();
 
@@ -66,29 +58,16 @@ const hint = computed(() => {
 const past = computed(() => releaseOn.value !== null && daysBetween(page.today.value, releaseOn.value) < 0);
 
 async function submit(): Promise<void> {
-    const current = release.value;
     const chosen = track.value;
-    if (current === null || chosen === null || saving.value) {
+    if (chosen === null || saving.value) {
         return;
     }
     saving.value = true;
     fields.clear();
-    const day = releaseOn.value;
-    try {
-        const created = await api.change('promote-track-to-single', { releaseId: current.id, songId: chosen.song.id, releaseOn: day });
+    if (await page.promote(chosen, releaseOn.value, fields.capture)) {
         page.dialogs.promoting = null;
-        const message =
-            day === null
-                ? t('release.promote.doneNoDate', { song: chosen.song.title })
-                : t('release.promote.done', { song: chosen.song.title, dayYear: format.value.dayYear(day) });
-        toast.success(message, { label: t('release.promote.open'), run: () => void router.push(`/releases/${created.id}`) });
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
-    } finally {
-        saving.value = false;
     }
+    saving.value = false;
 }
 </script>
 

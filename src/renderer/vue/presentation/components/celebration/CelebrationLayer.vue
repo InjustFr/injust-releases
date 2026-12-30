@@ -1,43 +1,19 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { DayString, ReleaseDetailView, ReleaseRefView } from '../../../../../contract/views';
+import type { DayString, ReleaseRefView } from '../../../../../contract/views';
 import ReleaseFlat from '../release/ReleaseFlat.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import { celebrationCopy } from '../../../domain/releases/celebration';
-import { useApi } from '../../../application/useApi';
+import { useCelebration } from '../../../application/useCelebration';
 import { useDayFormat } from '../../../application/useDayFormat';
-import { useToast } from '../../../application/useToast';
 
 const props = defineProps<{ celebration: ReleaseRefView | null; today: DayString }>();
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const format = useDayFormat();
-
-const release = ref<ReleaseDetailView | null>(null);
-const acknowledged = ref<string | null>(null);
-
-watch(
-    () => props.celebration?.id ?? null,
-    async (id) => {
-        release.value = null;
-        if (id === null) {
-            return;
-        }
-        try {
-            const shown = await api.get('show-release', { id });
-            if (props.celebration?.id === id) {
-                release.value = shown;
-            }
-        } catch (error) {
-            toast.failure(error, t('common.unexpected'));
-        }
-    },
-    { immediate: true },
-);
+const { release, acknowledged, acknowledge } = useCelebration(() => props.celebration);
 
 const copy = computed(() => (release.value === null ? null : celebrationCopy(release.value, props.today)));
 
@@ -86,20 +62,6 @@ const next = computed(() => {
     const step = value.step.title ?? t(`steps.${value.step.templateKey ?? ''}.title`);
     return t('celebration.next', { step, longDate: format.value.longDate(value.day) });
 });
-
-async function acknowledge(): Promise<void> {
-    const id = props.celebration?.id ?? null;
-    if (id === null || acknowledged.value === id) {
-        return;
-    }
-    acknowledged.value = id;
-    try {
-        await api.change('acknowledge-release-day', { id });
-    } catch (error) {
-        acknowledged.value = null;
-        toast.failure(error, t('common.unexpected'));
-    }
-}
 </script>
 
 <template>

@@ -3,20 +3,16 @@ import { computed, ref } from 'vue';
 import { ChevronDown } from '@lucide/vue';
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuTrigger } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import type { LibraryView } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
-import { useApi } from '../../../application/useApi';
+import { useReleasePage } from '../../../application/useReleasePage';
 import { useLinkSuggestions } from '../../../application/useLinkSuggestions';
 import { setReturnFocus } from '../../composables/useReturnFocus';
 
 const { t } = useI18n();
-const api = useApi();
 const suggestions = useLinkSuggestions();
 
-const library = ref<LibraryView | null>(null);
+const library = useReleasePage().shownLibrary();
 const trigger = ref<{ $el: HTMLElement } | null>(null);
-
-void api.load('show-library', {}, library).catch(() => undefined);
 
 const roots = computed(() => (library.value?.roots ?? []).filter((root) => root.exists));
 

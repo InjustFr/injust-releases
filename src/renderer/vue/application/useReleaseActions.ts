@@ -1,11 +1,27 @@
+import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import type { ReleaseSummaryView } from '../../../contract/views';
+import type { RequestOf } from '../../../contract/channels';
+import type { DayString, ReleaseDetailView, ReleaseSummaryView, ReleasesView, ReleaseType, SongsView } from '../../../contract/views';
 import { SEPARATOR, type MenuEntry } from '../domain/ui/menu';
 import { useApi } from './useApi';
 import { useConfirm } from './useConfirm';
-import { useReleaseDialogs } from './useReleaseDialogs';
+import { useDayFormat } from './useDayFormat';
+import { useReleaseDialogs, type ReleaseTarget } from './useReleaseDialogs';
+import { useSubmit, type Capture } from './useSubmit';
 import { useToast } from './useToast';
+
+export function useReleaseList() {
+    const api = useApi();
+    const { fail } = useSubmit();
+    const view = ref<ReleasesView | null>(null);
+    const songs = ref<SongsView | null>(null);
+
+    void api.load('list-releases', {}, view, fail).catch(() => undefined);
+    void api.load('list-songs', {}, songs).catch(() => undefined);
+
+    return { view, songs };
+}
 
 export function useReleaseActions() {
     const api = useApi();
@@ -14,6 +30,80 @@ export function useReleaseActions() {
     const toast = useToast();
     const confirm = useConfirm();
     const dialogs = useReleaseDialogs();
+    const format = useDayFormat();
+    const { fail, submit } = useSubmit();
+
+    async function detailOf(id: string): Promise<ReleaseDetailView | null> {
+        try {
+            return await api.get('show-release', { id });
+        } catch {
+            return null;
+        }
+    }
+
+    async function create(values: RequestOf<'create-release'>, capture: Capture): Promise<string | null> {
+        let id: string | null = null;
+        await submit(capture, async () => {
+            id = (await api.change('create-release', values)).id;
+            toast.success(t('release.new.created', { title: values.title.trim() }));
+        });
+        return id;
+    }
+
+    const edit = (change: RequestOf<'edit-release'>, capture: Capture): Promise<boolean> =>
+        submit(capture, async () => {
+            const updated = await api.change('edit-release', change);
+            toast.success(t('release.edit.saved', { title: updated.title }));
+        });
+
+    async function saveNotes(release: ReleaseDetailView, notes: string | null): Promise<boolean> {
+        try {
+            const { id, title, upc, tone } = release;
+            await api.change('edit-release', { id, title, upc, notes, tone });
+            return true;
+        } catch (error) {
+            fail(error);
+            return false;
+        }
+    }
+
+    const reschedule = (release: ReleaseTarget, day: DayString | null, shiftSingles: boolean, capture: Capture): Promise<boolean> =>
+        submit(capture, async () => {
+            const updated = await api.change('reschedule-release', { id: release.id, releaseOn: day, shiftSingles });
+            if (day === null) {
+                toast.success(t('release.date.removed'));
+            } else if (release.releaseOn === null) {
+                toast.success(t('release.date.set', { dayYear: format.value.dayYear(day), n: updated.plan.steps.length }));
+            } else {
+                toast.success(t('release.date.moved', { dayYear: format.value.dayYear(day) }));
+            }
+        });
+
+    function moveTo(id: string, day: DayString): void {
+        api.change('reschedule-release', { id, releaseOn: day, shiftSingles: false }).then(() => {
+            toast.success(t('release.date.moved', { dayYear: format.value.dayYear(day) }));
+        }, fail);
+    }
+
+    const changeType = (id: string, type: ReleaseType, capture: Capture): Promise<boolean> =>
+        submit(capture, async () => {
+            await api.change('change-release-type', { id, type });
+            toast.success(t('release.type.changed', { type: t(`releases.noun.${type}`) }));
+        });
+
+    function showFolder(linkId: string): void {
+        api.act('reveal-linked-file', { linkId }).catch(fail);
+    }
+
+    async function openFile(linkId: string): Promise<boolean> {
+        try {
+            await api.act('open-linked-file', { linkId });
+            return true;
+        } catch (error) {
+            fail(error);
+            return false;
+        }
+    }
 
     async function remove(release: ReleaseSummaryView): Promise<void> {
         const single = release.type === 'single' && release.parent !== null;
@@ -48,12 +138,8 @@ export function useReleaseActions() {
     }
 
     async function folderOf(release: ReleaseSummaryView): Promise<string | null> {
-        try {
-            const detail = await api.get('show-release', { id: release.id });
-            return detail.files.find((file) => file.kind === 'folder' && !file.missing)?.id ?? null;
-        } catch {
-            return null;
-        }
+        const detail = await detailOf(release.id);
+        return detail?.files.find((file) => file.kind === 'folder' && !file.missing)?.id ?? null;
     }
 
     async function menu(release: ReleaseSummaryView): Promise<MenuEntry[]> {
@@ -88,9 +174,7 @@ export function useReleaseActions() {
                 id: 'show-folder',
                 label: t('release.showFolder'),
                 run: () => {
-                    api.act('reveal-linked-file', { linkId: folder }).catch((error: unknown) => {
-                        toast.failure(error, t('common.unexpected'));
-                    });
+                    showFolder(folder);
                 },
             });
         }
@@ -105,5 +189,5 @@ export function useReleaseActions() {
         return entries;
     }
 
-    return { menu, remove };
+    return { menu, remove, detailOf, create, edit, saveNotes, reschedule, moveTo, changeType, showFolder, openFile };
 }

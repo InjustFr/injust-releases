@@ -9,22 +9,20 @@ import BaseModal from '../ui/BaseModal.vue';
 import BaseSwitch from '../ui/BaseSwitch.vue';
 import FormField from '../ui/FormField.vue';
 import ReleaseDateHint from './ReleaseDateHint.vue';
-import { useApi } from '../../../application/useApi';
+import { useReleaseActions } from '../../../application/useReleaseActions';
 import { useConfirm } from '../../../application/useConfirm';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
 import type { ReleaseTarget } from '../../../application/useReleaseDialogs';
-import { useToast } from '../../../application/useToast';
 
 const props = defineProps<{ release: ReleaseTarget | null }>();
 const emit = defineEmits<{ close: [] }>();
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const confirm = useConfirm();
 const format = useDayFormat();
 const formId = useId();
+const actions = useReleaseActions();
 const switchId = useId();
 
 const open = computed({
@@ -56,11 +54,7 @@ watch(
         }
         releaseOn.value = release.releaseOn;
         shiftSingles.value = true;
-        try {
-            detail.value = await api.get('show-release', { id: release.id });
-        } catch {
-            detail.value = null;
-        }
+        detail.value = await actions.detailOf(release.id);
     },
     { immediate: true },
 );
@@ -76,27 +70,10 @@ async function save(day: DayString | null): Promise<void> {
     }
     saving.value = true;
     fields.clear();
-    try {
-        const updated = await api.change('reschedule-release', {
-            id: release.id,
-            releaseOn: day,
-            shiftSingles: canShift.value && shiftSingles.value,
-        });
+    if (await actions.reschedule(release, day, canShift.value && shiftSingles.value, fields.capture)) {
         emit('close');
-        if (day === null) {
-            toast.success(t('release.date.removed'));
-        } else if (release.releaseOn === null) {
-            toast.success(t('release.date.set', { dayYear: format.value.dayYear(day), n: updated.plan.steps.length }));
-        } else {
-            toast.success(t('release.date.moved', { dayYear: format.value.dayYear(day) }));
-        }
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
-    } finally {
-        saving.value = false;
     }
+    saving.value = false;
 }
 
 async function removeDate(): Promise<void> {

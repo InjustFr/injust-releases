@@ -13,18 +13,14 @@ import TextInput from '../ui/TextInput.vue';
 import { daysBetween } from '../../../domain/dates/days';
 import { weekOffsets } from '../../../domain/plan/offsets';
 import { PHASE_ORDER } from '../../../domain/plan/weeks';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
 import { useReleasePage } from '../../../application/useReleasePage';
-import { useToast } from '../../../application/useToast';
 import { STEP_TITLE_MAX } from '../../../domain/forms/limits';
 
 type When = 'weeks' | 'date';
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const format = useDayFormat();
 const page = useReleasePage();
 const formId = useId();
@@ -103,8 +99,7 @@ const whenOptions = computed(() => [
 const fixed = computed(() => when.value === 'date' && (releaseOn.value === null || keep.value));
 
 async function submit(): Promise<void> {
-    const current = release.value;
-    if (current === null || saving.value) {
+    if (saving.value) {
         return;
     }
     if (when.value === 'date' && day.value === null) {
@@ -113,29 +108,16 @@ async function submit(): Promise<void> {
     }
     saving.value = true;
     fields.clear();
-    const before = new Set(current.plan.steps.map((step) => step.id));
-    const pinOn = fixed.value ? day.value : null;
-    try {
-        const added = await api.change('add-plan-step', {
-            releaseId: current.id,
-            title: title.value,
-            phase: phase.value,
-            offsetDays: when.value === 'weeks' ? Number(offset.value) : releaseOn.value === null ? 0 : null,
-            deadline: when.value === 'date' && releaseOn.value !== null ? day.value : null,
-        });
-        const created = added.plan.steps.find((step) => !before.has(step.id));
-        if (created !== undefined && pinOn !== null) {
-            await api.change('pin-plan-step', { stepId: created.id, on: pinOn });
-        }
+    const step = {
+        title: title.value,
+        phase: phase.value,
+        offsetDays: when.value === 'weeks' ? Number(offset.value) : releaseOn.value === null ? 0 : null,
+        deadline: when.value === 'date' && releaseOn.value !== null ? day.value : null,
+    };
+    if (await page.addStep(step, fixed.value ? day.value : null, fields.capture)) {
         open.value = false;
-        toast.success(t('plan.add.done', { title: title.value.trim() }));
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
-    } finally {
-        saving.value = false;
     }
+    saving.value = false;
 }
 </script>
 

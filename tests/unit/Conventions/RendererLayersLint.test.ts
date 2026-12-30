@@ -52,13 +52,13 @@ const CASES: { file: string; refused: string[]; allowed: string[] }[] = [
     },
     {
         file: `${VUE}/presentation/pages/NextPage.vue`,
-        refused: ['../../infrastructure/songs/inkSeen'],
-        allowed: ['../../application/useApi'],
+        refused: ['../../infrastructure/songs/inkSeen', '../../application/useApi'],
+        allowed: ['../../application/useNextPage'],
     },
     {
         file: `${VUE}/presentation/composables/useInkIn.ts`,
-        refused: ['../../infrastructure/api/createApi', '../../application/useApi'],
-        allowed: ['../../infrastructure/songs/inkSeen'],
+        refused: ['../../infrastructure/api/createApi', '../../application/useApi', '../../infrastructure/songs/inkSeen'],
+        allowed: ['../../application/useInkSeen'],
     },
     {
         file: `${VUE}/application/useContextMenu.ts`,

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import type { AgendaItemView, NextView, ReleasesView, SongsView, WorkStatus } from '../../../../contract/views';
+import type { AgendaItemView, WorkStatus } from '../../../../contract/views';
 import CelebrationLayer from '../components/celebration/CelebrationLayer.vue';
 import AgendaList, { type AgendaContext } from '../components/next/AgendaList.vue';
 import StudioList from '../components/next/StudioList.vue';
@@ -10,78 +10,40 @@ import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import { nextLede, nextState, type NextLedePart } from '../../domain/agenda/nextLede';
-import { agendaRows, dayOf, deadlinesOnly, itemKey, type StepItem } from '../../domain/agenda/rows';
+import { agendaRows, dayOf, itemKey, type StepItem } from '../../domain/agenda/rows';
 import { ideaCount, studioSongs } from '../../domain/agenda/studio';
-import { tickedEntry, withTicked, type TickedItem } from '../../domain/agenda/ticked';
 import { sentenceCase } from '../../domain/dates/days';
 import { groupByFriday } from '../../domain/agenda/weeks';
 import { inkOf, type Ink } from '../../domain/songs/ink';
-import { useApi } from '../../application/useApi';
 import { useDayFormat } from '../../application/useDayFormat';
 import { useImportWizard } from '../../application/useImportWizard';
 import { useLinkFiles } from '../../application/useLinkFiles';
 import { useReleaseDialogs } from '../../application/useReleaseDialogs';
 import { useSongDialogs } from '../../application/useSongDialogs';
-import { useToast } from '../../application/useToast';
+import { useNextPage } from '../../application/useNextPage';
 import { kindNameKey } from '../../domain/publishing/kinds';
-import { undoPostChange } from '../../domain/publishing/undo';
 import { postSeriesTitle } from '../../domain/series/list';
 
-type Bucket = 'overdue' | 'thisWeek' | 'nextWeek' | 'later';
-
 const { t } = useI18n();
-const api = useApi();
 const router = useRouter();
-const toast = useToast();
 const format = useDayFormat();
 const releaseDialogs = useReleaseDialogs();
 const songDialogs = useSongDialogs();
 const linkFiles = useLinkFiles();
 const importWizard = useImportWizard();
 
-const loaded = ref<NextView | null>(null);
-const view = computed(() => (loaded.value === null ? null : deadlinesOnly(loaded.value)));
-const songs = ref<SongsView | null>(null);
-const releases = ref<ReleasesView | null>(null);
+const next = useNextPage();
+const { loaded, view, songs, releases, lists, tickedKeys, untick, changeStatus } = next;
 const showLater = ref(false);
 const activeRow = ref<string | null>(null);
-const ticked = reactive(new Map<string, TickedItem & { bucket: Bucket; previous: WorkStatus }>());
-
-const report = (error: unknown): void => {
-    toast.failure(error, t('common.unexpected'));
-};
-
-void api.load('show-next', {}, loaded, report).catch(() => undefined);
-void api.load('list-songs', {}, songs).catch(() => undefined);
-void api.load('list-releases', {}, releases).catch(() => undefined);
-
 const today = computed(() => view.value?.today ?? '');
 const anything = computed(() => (songs.value?.songs.length ?? 0) > 0 || (releases.value?.releases.length ?? 0) > 0);
 const state = computed(() => (view.value === null ? null : nextState(view.value, anything.value)));
-const tickedKeys = computed<ReadonlySet<string>>(() => new Set(ticked.keys()));
 
 const inks = computed<ReadonlyMap<string, Ink>>(() => new Map((songs.value?.songs ?? []).map((song) => [song.id, inkOf(song)])));
 const covers = computed<ReadonlyMap<string, string | null>>(
     () => new Map((releases.value?.releases ?? []).map((release) => [release.id, release.coverLinkId])),
 );
-
-const sourceOf = (bucket: Bucket): AgendaItemView[] =>
-    bucket === 'thisWeek' || bucket === 'nextWeek' ? (loaded.value?.[bucket] ?? []) : (view.value?.[bucket] ?? []);
-
-const listOf = (bucket: Bucket): AgendaItemView[] => {
-    const current = sourceOf(bucket);
-    return withTicked(
-        current,
-        [...ticked.values()].filter((entry) => entry.bucket === bucket),
-    );
-};
-
-const lists = computed<Record<Bucket, AgendaItemView[]>>(() => ({
-    overdue: listOf('overdue'),
-    thisWeek: listOf('thisWeek'),
-    nextWeek: listOf('nextWeek'),
-    later: listOf('later'),
-}));
 
 const rows = computed(() => ({
     overdue: agendaRows(lists.value.overdue),
@@ -140,72 +102,6 @@ const quiet = computed(() => {
 const studio = computed(() => studioSongs(view.value?.focusSongs ?? [], songs.value?.songs ?? []));
 const ideas = computed(() => ideaCount(songs.value?.songs ?? []));
 
-function bucketOf(item: AgendaItemView): Bucket | null {
-    const key = itemKey(item);
-    for (const bucket of ['overdue', 'thisWeek', 'nextWeek', 'later'] as const) {
-        if (lists.value[bucket].some((candidate) => itemKey(candidate) === key)) {
-            return bucket;
-        }
-    }
-    return null;
-}
-
-const statusOf = (item: AgendaItemView): WorkStatus =>
-    item.kind === 'step' ? item.status : item.kind === 'post' ? item.post.status : item.stageStatus;
-
-async function setStatus(item: AgendaItemView, status: WorkStatus): Promise<void> {
-    if (item.kind === 'post') {
-        await api.change('set-post-status', { key: item.post.key, status });
-    } else if (item.kind === 'step') {
-        await api.change('set-step-status', { stepId: item.id, status });
-    } else {
-        await api.change('set-stage-status', { stageId: item.id, status });
-    }
-}
-
-async function untick(item: AgendaItemView): Promise<void> {
-    const entry = ticked.get(itemKey(item));
-    if (entry === undefined) {
-        return;
-    }
-    try {
-        if (item.kind === 'post') {
-            const command = undoPostChange(item.post);
-            await api.change(command.channel, command.request);
-        } else {
-            await setStatus(item, entry.previous);
-        }
-        ticked.delete(itemKey(item));
-    } catch (error) {
-        report(error);
-    }
-}
-
-async function tick(item: AgendaItemView): Promise<void> {
-    const bucket = bucketOf(item);
-    if (bucket === null) {
-        return;
-    }
-    const entry = { ...tickedEntry(lists.value[bucket], item), bucket, previous: statusOf(item) };
-    ticked.set(itemKey(item), entry);
-    try {
-        await setStatus(item, 'done');
-        const message = item.kind === 'post' ? t('next.postTicked', { kind: titleOf(item) }) : t('next.ticked', { title: titleOf(item) });
-        toast.success(message, { label: t('common.undo'), run: () => untick(item) });
-    } catch (error) {
-        ticked.delete(itemKey(item));
-        report(error);
-    }
-}
-
-async function changeStatus(item: AgendaItemView, status: WorkStatus): Promise<void> {
-    try {
-        await setStatus(item, status);
-    } catch (error) {
-        report(error);
-    }
-}
-
 const rowKeys = computed(() =>
     [
         ...rows.value.overdue,
@@ -246,7 +142,7 @@ function link(item: StepItem): void {
 }
 
 const listEvents = {
-    tick: (item: AgendaItemView) => void tick(item),
+    tick: (item: AgendaItemView) => void next.tick(item, titleOf(item)),
     untick: (item: AgendaItemView) => void untick(item),
     status: (item: AgendaItemView, status: WorkStatus) => void changeStatus(item, status),
     link,
