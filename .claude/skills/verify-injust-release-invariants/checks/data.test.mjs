@@ -57,6 +57,8 @@ it(`only a deleting command takes data away, a refused one changes nothing, and 
             }
             before = after;
         }
+        app.kernel.fillPlan();
+        before = tablesOf(app);
         const path = app.dir.join('export.json');
         app.native.dialogs.answerSave(path);
         await app.data('export-data', {});

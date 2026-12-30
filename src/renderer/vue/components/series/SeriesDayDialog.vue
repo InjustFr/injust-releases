@@ -21,7 +21,11 @@ const toast = useToast();
 const today = useToday();
 const formId = useId();
 const fields = useFieldErrors<Field>((error) =>
-    error.type === 'series.cadence_out_of_range' ? 'everyDays' : error.type.startsWith('series.') ? 'firstOn' : null,
+    ['series.cadence_out_of_range', 'series.video_outside_cadence'].includes(error.type)
+        ? 'everyDays'
+        : error.type.startsWith('series.')
+          ? 'firstOn'
+          : null,
 );
 
 const everyDays = ref<number | null>(7);

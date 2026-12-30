@@ -444,11 +444,16 @@ export interface ChannelMap {
     'choose-rhythm-series': { request: { seriesId: string | null }; response: SeriesListView };
 }
 
+export interface SeriesVideoRequest {
+    day: number;
+    kind: PostKind | null;
+}
+
 export interface SeriesRequest {
     name: string;
     premise: string | null;
     rules: string | null;
-    kind: PostKind | null;
+    videos: SeriesVideoRequest[];
     videosPerShoot: number;
 }
 

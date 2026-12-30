@@ -124,38 +124,76 @@ export const PlanFill = {
         for (const series of input.series) {
             const cadence = series.cadence();
             const generates = SeriesStates.generates(series.state()) && cadence !== null && series.id() !== input.rhythmSeriesId;
+            const videos = series.videos();
+            const several = series.hasSeveralVideos();
             const episodes = rows.all().filter((post) => seriesOfEpisode(post) === series.id());
             const settled = episodes.filter((post) => !upcoming(post));
-            const settledKeys = new Set(settled.map((post) => post.key().toString()));
-            const settledDays = new Set(settled.map((post) => post.day().epochDays()));
-            let missing =
-                series.state() === SeriesState.Pilot
-                    ? PILOT_EPISODES -
-                      settled.filter((post) => post.seriesId() === series.id() && post.status() !== WorkStatus.Skipped).length
-                    : Infinity;
-            const wanted = new Map<string, { key: PostKey; slot: Day }>();
-            for (const slot of generates ? SeriesCadence.between(cadence, today, until) : []) {
-                const key = PostKey.episode(series.id(), slot);
-                if (missing > 0 && !settledKeys.has(key.toString()) && !settledDays.has(slot.epochDays())) {
-                    wanted.set(key.toString(), { key, slot });
-                    missing -= 1;
+            const settledKeys = new Set(
+                settled.flatMap((post) => {
+                    const covered = post.coversDay();
+                    const key = post.key().toString();
+                    return covered === null ? [key] : [key, PostKey.episode(series.id(), covered).toString()];
+                }),
+            );
+            const settledDays = new Set(several ? [] : settled.map((post) => post.day().epochDays()));
+            const counted = new Set(
+                settled
+                    .filter((post) => post.seriesId() === series.id() && post.status() !== WorkStatus.Skipped)
+                    .map((post) => post.episodeGroup()),
+            );
+            const slots = (generates ? videos : [])
+                .flatMap((video) =>
+                    cadence === null
+                        ? []
+                        : SeriesCadence.between(
+                              { first: cadence.first.plus(video.day - 1), everyDays: cadence.everyDays },
+                              today,
+                              until,
+                          ).map((slot) => ({ slot, from: slot.plus(1 - video.day), kind: video.kind })),
+                )
+                .sort((a, b) => b.from.daysUntil(a.from) || b.slot.daysUntil(a.slot));
+            const wanted = new Map<string, (typeof slots)[number] & { key: PostKey }>();
+            for (const planned of slots) {
+                const key = PostKey.episode(series.id(), planned.slot);
+                if (!settledKeys.has(key.toString()) && !settledDays.has(planned.slot.epochDays())) {
+                    wanted.set(key.toString(), { ...planned, key });
                 }
+            }
+            let missing = series.state() === SeriesState.Pilot ? PILOT_EPISODES - counted.size : Infinity;
+            const opened = new Set<string>();
+            for (const [name, { from }] of wanted) {
+                const group = `${series.id()}:${from.toString()}`;
+                if (counted.has(group) || opened.has(group)) {
+                    continue;
+                }
+                if (missing <= 0) {
+                    wanted.delete(name);
+                    continue;
+                }
+                opened.add(group);
+                missing -= 1;
             }
             for (const post of episodes.filter(upcoming)) {
-                if (!wanted.has(post.key().toString())) {
+                const planned = wanted.get(post.key().toString());
+                if (planned === undefined) {
                     rows.remove(post);
+                } else if (post.seriesId() === series.id()) {
+                    rows.save(post.refreshed(planned.kind, several ? planned.from : post.episodeFrom(), now));
                 }
             }
-            for (const [name, { key, slot }] of wanted) {
+            for (const [name, { key, slot, from, kind }] of wanted) {
                 const there = rows
                     .all()
                     .some(
                         (post) =>
                             post.key().toString() === name ||
-                            (seriesOfEpisode(post) === series.id() && post.seriesId() === series.id() && post.day().equals(slot)),
+                            (!several &&
+                                seriesOfEpisode(post) === series.id() &&
+                                post.seriesId() === series.id() &&
+                                post.day().equals(slot)),
                     );
                 if (!there) {
-                    rows.add(Post.filled(input.newId(), key, fill(slot, null, series), now));
+                    rows.add(Post.filled(input.newId(), key, { ...fill(slot, null, series), kind, episodeFrom: from }, now));
                 }
             }
         }

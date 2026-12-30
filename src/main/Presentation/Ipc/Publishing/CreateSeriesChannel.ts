@@ -19,7 +19,10 @@ export const SERIES_FIELDS = {
     name: title(SERIES_NAME_MAX),
     premise: v.nullable(text(SERIES_PREMISE_MAX)),
     rules: v.nullable(text(SERIES_RULES_MAX)),
-    kind: v.nullable(choice(POST_KINDS)),
+    videos: v.pipe(
+        v.array(object({ day: int(1, SERIES_EVERY_MAX * 2), kind: v.nullable(choice(POST_KINDS)) })),
+        v.maxLength(SERIES_EVERY_MAX),
+    ),
     videosPerShoot: int(SHOOT_BATCH_MIN, SHOOT_BATCH_MAX),
 };
 
@@ -40,7 +43,7 @@ export const createSeriesChannel = (handler: CreateSeriesHandler): Channel<'crea
                     name: input.name,
                     premise: input.premise,
                     rules: input.rules,
-                    kind: input.kind,
+                    videos: input.videos,
                     videosPerShoot: input.videosPerShoot,
                 },
                 everyDays: input.everyDays,

@@ -7,7 +7,7 @@ Publishing is a plan of short videos to post, day by day, eight weeks ahead, sto
 - `pub-lede` the summary (`One video every 2 days, first on Instagram Reels, then TikTok and YouTube Shorts. Darkest Memories is in rotation; Life's So Fucked Up joins on Fri 9 Jul.`).
 - `pub-tabs` `Plan`, `Footage`, `Stats` (with `N to match`), `Series`; ⌘⌥1 to ⌘⌥4 (`?tab=footage|stats|series`).
 - `pub-posts` the `Posts` list: `N missed in the last 14 days.` with `Show`, `Today, <day>`, `This week, until <Friday>`, `Next week`, `Week of <day>`, release-day rules `Out. <date>, <releases>`, `Show N more, until <day>`, `Nothing planned.`
-- `pub-post-row` a post: checkbox (published), kind (`Performance`, `Cover reveal`, `Teaser`...), song, series tag (`· #13`), day and countdown, `Shot, to cut.` / `Cut, ready to post.`, picked clips.
+- `pub-post-row` a post: checkbox (published), kind (`Performance`, `Cover reveal`, `Teaser`...), song, series tag (`· #13`, then `· Studio BTS` for a titled post of a series with several videos), day and countdown, `Shot, to cut.` / `Cut, ready to post.`, picked clips.
 - `pub-post-actions` Space published or to do, `p` in progress, `s` skip or reopen, Enter edit, `m` move, `r`, Backspace delete (own posts); toasts `Marked <kind> as published.`, `Skipped <kind>.`, `Reopened <kind>.`, each with Undo.
 - `pub-post-menu` `More actions`: `Edit post…`, `Mark as in progress`, `Skip post`, `Reopen post`, `Move to another day…`, `Swap with another video…`, `Replace with another series…` (open videos with no picked clip), `Delete post…` (only posts you added; alert `Delete this post?`), `Open in the plan`, `Mark as shot`, `Mark as cut`, `Not shot yet`, `Not cut yet`, `Pick clips…`.
 - `pub-edit-post` `Edit post`: origin line (`Wed 7 Jul 2027, from the plan.`), `Kind of video` (groups `Usual for this song now`, `Other kinds`, `When something happens`), `Song`, `Day`, `Title`, `Notes`, `Series`, `Move…`, `Save`; toast `Saved.`
@@ -49,4 +49,4 @@ Preconditions: `seedDemo(sandbox)` then `launch(sandbox, { now: DEMO_NOW })` (cl
 - `Delete post…` is absent on generated posts.
 - The `missed` count and the first-shoot day depend on the clock.
 - The `Performance` group exists on both What's next and Publishing: scope to the page or use `.first()`.
-- A series episode is a post with a `#N` tag; its kind and day come from the series.
+- A series episode is a post with a `#N` tag; its kind and day come from the series' videos, and the videos of one episode share `#N`.

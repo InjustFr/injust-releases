@@ -49,7 +49,7 @@ describe('undo of publishing actions (§9.1)', () => {
     });
 
     it('puts a post back in the series it was in, with its record or when added again (Y7)', () => {
-        const series = { id: '01KBY1HOUR1NSP1RAT10N00000', name: '1 Hour / 1 Inspiration', number: 2 };
+        const series = { id: '01KBY1HOUR1NSP1RAT10N00000', name: '1 Hour / 1 Inspiration', number: 2, severalVideos: false };
         expect(undoPostChange(postView({ series })).request).toMatchObject({ seriesId: series.id });
         expect(undoDelete(postView({ origin: 'added', series }), { days: [] }).request).toMatchObject({ seriesId: series.id });
     });

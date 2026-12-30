@@ -6,6 +6,9 @@ import BaseButton from '../ui/BaseButton.vue';
 import RowMenu from '../ui/RowMenu.vue';
 import SeriesEpisodes from './SeriesEpisodes.vue';
 import { cadenceLine, type Every } from '../../series/cadence';
+import { kindNameKey } from '../../publishing/kinds';
+import { videoDay } from '../../series/videos';
+import { useVideoDay } from '../../composables/useVideoDay';
 import { nextLine, readyLine, stateLine } from '../../series/list';
 import type { Ink } from '../../songs/ink';
 import { SEPARATOR, type MenuEntry } from '../../ui/menu';
@@ -22,7 +25,8 @@ const props = defineProps<{
     covers: ReadonlyMap<string, string | null>;
 }>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const videoText = useVideoDay();
 const format = useDayFormat();
 const contextMenu = useContextMenu();
 const dialogs = useSeriesDialogs();
@@ -35,6 +39,18 @@ const day = (value: string): string => format.value.day(value, props.list.today)
 const everyText = (every: Every): string =>
     every.key === 'series.every.days' ? t(every.key, { n: every.n }, every.n) : t(every.key, { weekday: format.value.weekday(every.day) });
 
+function videosText(series: SeriesView, every: Every): string {
+    const items = series.videos.map((video) => {
+        const text = videoText(videoDay(video.day, 1, series.everyDays, series.firstOn), series.everyDays);
+        return video.kind === null ? text : `${text} (${t(kindNameKey(video.kind))})`;
+    });
+    const list = new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(items);
+    if (every.key === 'series.every.days') {
+        return t('series.cadence.videosDays', { every: everyText(every), videos: list });
+    }
+    return t(every.key === 'series.every.weekly' ? 'series.cadence.videosWeekly' : 'series.cadence.videosFortnightly', { videos: list });
+}
+
 const stateText = computed(() => {
     const line = stateLine(props.series);
     return line.key === 'series.state.pilot' ? t(line.key, { made: line.made, of: line.of }, line.made) : t(line.key);
@@ -44,14 +60,18 @@ const facts = computed(() => {
     const series = props.series;
     const parts: string[] = [];
     const cadence = cadenceLine(series);
-    if (cadence !== null) {
+    if (cadence !== null && !('key' in cadence) && series.videos.length > 1) {
+        parts.push(videosText(series, cadence.every));
+    } else if (cadence !== null) {
         parts.push(
             'key' in cadence ? t(cadence.key) : t('series.cadence.from', { every: everyText(cadence.every), day: day(cadence.day) }),
         );
     }
     const next = nextLine(series);
     if (next !== null) {
-        parts.push(t(next.key, { day: day(next.day), n: next.n ?? '' }));
+        const kind = series.videos.length > 1 ? (series.next?.kind ?? null) : null;
+        const when = kind === null ? day(next.day) : `${day(next.day)} (${t(kindNameKey(kind))})`;
+        parts.push(t(next.key, { day: when, n: next.n ?? '' }));
     }
     parts.push(t('series.perShoot', { n: series.videosPerShoot }, series.videosPerShoot));
     if (series.published > 0) {
@@ -124,7 +144,7 @@ const menu = computed<MenuEntry[]>(() => {
                   }
                 : { id: 'end-series', label: t('series.menu.end'), run: end },
         );
-        if (series.state !== 'ended') {
+        if (series.state !== 'ended' && series.videos.length === 1) {
             entries.push({
                 id: 'feed-rhythm',
                 label: t('series.menu.feedRhythm'),

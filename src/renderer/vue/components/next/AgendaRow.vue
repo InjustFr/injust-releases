@@ -363,7 +363,10 @@ const automatic = computed(() => (props.row.kind === 'step' ? automaticNote(prop
                                     }}</InkedTitle></RouterLink
                                 >{{ row.item.post.moment === null ? '' : `, ${t(`publishing.moment.${row.item.post.moment}`)}` }}</template
                             ><template v-if="row.item.post.series !== null"
-                                >{{ row.item.post.song === null ? '' : ' · ' }}<PostSeriesTag :series="row.item.post.series"
+                                >{{ row.item.post.song === null ? '' : ' · '
+                                }}<PostSeriesTag
+                                    :series="row.item.post.series"
+                                    :kind="row.item.post.title === null ? null : row.item.post.kind"
                             /></template>
                         </span>
                     </span>

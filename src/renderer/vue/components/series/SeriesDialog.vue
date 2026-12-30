@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { PostKind } from '../../../../contract/views';
+import type { DayString, PostKind } from '../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import BaseModal from '../ui/BaseModal.vue';
@@ -11,18 +11,21 @@ import FormField from '../ui/FormField.vue';
 import NotesInput from '../ui/NotesInput.vue';
 import TextInput from '../ui/TextInput.vue';
 import SeriesCadenceFields from './SeriesCadenceFields.vue';
+import SeriesVideosFields from './SeriesVideosFields.vue';
+import { addDays } from '../../dates/days';
+import { firstVideoDay } from '../../series/videos';
 import { SERIES_NAME_MAX, SERIES_PREMISE_MAX, SERIES_RULES_MAX } from '../../forms/limits';
 import { kindGroups, kindNameKey } from '../../publishing/kinds';
 import { SHOOT_BATCH_MAX, SHOOT_BATCH_MIN } from '../../publishing/settings';
 import { blankSeriesForm, createRequest, editRequest, seriesFormOf, showsCadence, type SeriesForm } from '../../series/form';
-import { PILOT_EPISODES } from '../../series/rules';
+import { PILOT_EPISODES, SERIES_EVERY_MAX } from '../../series/rules';
 import { useFieldErrors } from '../../composables/useFieldErrors';
 import { useSeriesActions } from '../../composables/useSeriesActions';
 import { useSeriesDialogs } from '../../composables/useSeriesDialogs';
 import { useToast } from '../../composables/useToast';
 import { useToday } from '../../composables/useToday';
 
-type Field = 'name' | 'premise' | 'rules' | 'videosPerShoot' | 'everyDays' | 'firstOn';
+type Field = 'name' | 'premise' | 'rules' | 'videos' | 'videosPerShoot' | 'everyDays' | 'firstOn';
 
 const FIELD_OF: Record<string, Field> = {
     'series.name_taken': 'name',
@@ -30,6 +33,9 @@ const FIELD_OF: Record<string, Field> = {
     'series.shoot_size_out_of_range': 'videosPerShoot',
     'series.day_out_of_range': 'firstOn',
     'series.cadence_out_of_range': 'everyDays',
+    'series.video_outside_cadence': 'everyDays',
+    'series.videos_invalid': 'videos',
+    'series.videos_feed_rhythm': 'videos',
 };
 
 const { t } = useI18n();
@@ -57,6 +63,23 @@ const open = computed({
 const cadence = computed(() => (editing.value === null ? true : showsCadence(editing.value)));
 const rhythm = computed(() => editing.value?.feedsRhythm ?? false);
 const cadenceMissing = computed(() => cadence.value && !rhythm.value && (form.value.everyDays === null || form.value.firstOn === null));
+const shift = computed(() => firstVideoDay(form.value.videos) - 1);
+const from = computed({
+    get: () => (form.value.firstOn === null ? null : addDays(form.value.firstOn, shift.value)),
+    set: (value: DayString | null) => {
+        form.value.firstOn = value === null ? null : addDays(value, -shift.value);
+    },
+});
+const everyDays = computed(() => form.value.everyDays ?? 1);
+const outside = computed(
+    () => !rhythm.value && form.value.videos.some((video) => video.day - shift.value > (form.value.everyDays ?? SERIES_EVERY_MAX)),
+);
+const rhythmKind = computed({
+    get: () => form.value.videos[0]?.kind ?? null,
+    set: (kind: PostKind | null) => {
+        form.value.videos = [{ day: 1, kind }];
+    },
+});
 const title = computed(() =>
     editing.value === null ? t('series.dialog.newTitle') : t('series.dialog.editTitle', { name: editing.value.name }),
 );
@@ -84,7 +107,7 @@ async function submit(): Promise<void> {
     }
     const current = editing.value;
     const created = current === null ? createRequest(form.value) : null;
-    if (form.value.videosPerShoot === null || cadenceMissing.value || (current === null && created === null)) {
+    if (form.value.videosPerShoot === null || cadenceMissing.value || outside.value || (current === null && created === null)) {
         return;
     }
     saving.value = true;
@@ -133,15 +156,6 @@ async function submit(): Promise<void> {
             >
                 <NotesInput :id="id" v-model="form.rules" :invalid="invalid" :described-by="describedBy" :maxlength="SERIES_RULES_MAX" />
             </FormField>
-            <FormField v-slot="{ id, describedBy }" :label="t('series.dialog.kind')">
-                <BaseSelect
-                    :id="id"
-                    v-model="form.kind"
-                    :options="kindOptions"
-                    :label="t('series.dialog.kind')"
-                    :aria-describedby="describedBy"
-                />
-            </FormField>
             <FormField v-slot="{ id, describedBy, invalid }" :label="t('series.dialog.perShoot')" :error="fields.of('videosPerShoot')">
                 <BaseNumberField
                     :id="id"
@@ -155,19 +169,37 @@ async function submit(): Promise<void> {
                     :increment-label="t('series.dialog.moreVideos')"
                 />
             </FormField>
-            <p v-if="rhythm" class="series-dialog__rhythm">
-                {{ t('series.dialog.rhythm', { n: dialogs.state.rhythmEveryDays }, dialogs.state.rhythmEveryDays) }}
-            </p>
+            <template v-if="rhythm">
+                <FormField v-slot="{ id, describedBy }" :label="t('series.dialog.kind')">
+                    <BaseSelect
+                        :id="id"
+                        v-model="rhythmKind"
+                        :options="kindOptions"
+                        :label="t('series.dialog.kind')"
+                        :aria-describedby="describedBy"
+                    />
+                </FormField>
+                <p class="series-dialog__rhythm">
+                    {{ t('series.dialog.rhythm', { n: dialogs.state.rhythmEveryDays }, dialogs.state.rhythmEveryDays) }}
+                </p>
+            </template>
             <template v-else>
                 <SeriesCadenceFields
                     v-if="cadence"
                     v-model:every-days="form.everyDays"
-                    v-model:first-on="form.firstOn"
+                    v-model:first-on="from"
                     :every-error="fields.of('everyDays')"
                     :day-error="fields.of('firstOn')"
                     :day-label="t('series.dialog.from')"
                 />
                 <p v-else class="series-dialog__rhythm">{{ t('series.dialog.noCadence') }}</p>
+                <SeriesVideosFields
+                    v-model="form.videos"
+                    :every-days="everyDays"
+                    :first-on="cadence ? form.firstOn : null"
+                    :kinds="kindOptions"
+                    :error="fields.of('videos')"
+                />
                 <BaseCheckbox v-if="editing === null" v-model="form.pilot" :label="t('series.dialog.pilot', { n: PILOT_EPISODES })" />
             </template>
         </form>
@@ -178,7 +210,7 @@ async function submit(): Promise<void> {
                 type="submit"
                 :form="formId"
                 :loading="saving"
-                :disabled="cadenceMissing || form.videosPerShoot === null"
+                :disabled="cadenceMissing || outside || form.videosPerShoot === null"
                 >{{ editing === null ? t('series.dialog.create') : t('series.dialog.save') }}</BaseButton
             >
         </template>

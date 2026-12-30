@@ -1,5 +1,6 @@
 import type { SeriesEpisodesView, SeriesListView, SeriesRefView, SeriesView } from '../../../contract/views';
 import { LinkTargetType } from '../../Domain/Library/LinkTarget';
+import { Episodes } from '../../Domain/Publishing/Episodes';
 import type { PlannedPost } from '../../Domain/Publishing/PlannedPost';
 import type { Series } from '../../Domain/Publishing/Series';
 import { PILOT_EPISODES } from '../../Domain/Publishing/SeriesConstants';
@@ -61,7 +62,7 @@ export class SeriesViews {
             name: series.name(),
             premise: series.premise(),
             rules: series.rules(),
-            kind: series.kind(),
+            videos: series.videos().map(({ day, kind }) => ({ day, kind })),
             videosPerShoot: series.videosPerShoot(),
             state: series.state(),
             feedsRhythm,
@@ -70,9 +71,17 @@ export class SeriesViews {
             next:
                 next === null
                     ? null
-                    : { key: next.key.toString(), day: next.day.toString(), number: next.episode, progress: next.progress },
+                    : {
+                          key: next.key.toString(),
+                          day: next.day.toString(),
+                          number: next.episode,
+                          kind: next.kind,
+                          progress: next.progress,
+                      },
             published: posts.filter((post) => post.status === WorkStatus.Done).length,
-            readyAhead: ahead.filter((post) => post.progress !== VideoProgress.Unshot).length,
+            readyAhead: [...Map.groupBy(ahead, Episodes.groupOf).values()].filter((videos) =>
+                videos.every((post) => post.progress !== VideoProgress.Unshot),
+            ).length,
             pilot: feedsRhythm ? null : this.pilot(series),
             deletable: !feedsRhythm && !this.index.posts().some((record) => record.isHistoryOf(series.id())) && !this.hasShoot(series),
         };
@@ -102,7 +111,9 @@ export class SeriesViews {
     }
 
     private pilotMade(series: Series): number {
-        return this.postsOf(series).filter((post) => post.status === WorkStatus.Done).length;
+        return [...Map.groupBy(this.postsOf(series), Episodes.groupOf).values()].filter(
+            (videos) => videos.every((post) => !WorkStatuses.isOpen(post.status)) && videos.some((post) => post.status === WorkStatus.Done),
+        ).length;
     }
 
     private postsOf(series: Series): PlannedPost[] {

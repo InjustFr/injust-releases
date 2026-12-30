@@ -35,7 +35,9 @@ watch(list, (current) => {
 
 const options = computed<SelectOption<string | null>[]>(() => [
     { value: null, label: t('series.rhythm.none') },
-    ...rhythmChoices(list.value?.series ?? []).map((series) => ({ value: series.id, label: series.name })),
+    ...rhythmChoices(list.value?.series ?? [])
+        .filter((series) => series.videos.length === 1)
+        .map((series) => ({ value: series.id, label: series.name })),
 ]);
 
 async function submit(): Promise<void> {

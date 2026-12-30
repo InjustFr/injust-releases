@@ -185,6 +185,9 @@
         "feeds_rhythm": "Ton rythme alimente cette série : elle reste active. Choisis d’abord une autre série pour le rythme.",
         "has_episodes": "Cette série a des épisodes : termine-la plutôt.",
         "no_cadence": "Choisis d’abord le jour du prochain épisode.",
-        "ended": "Cette série est terminée : relance-la d’abord."
+        "ended": "Cette série est terminée : relance-la d’abord.",
+        "videos_invalid": "Donne à chaque vidéo son propre jour.",
+        "video_outside_cadence": "Le jour d’une vidéo dépasse cette durée : change-le ou retire-la.",
+        "videos_feed_rhythm": "Une série à plusieurs vidéos ne peut pas être alimentée par ton rythme."
     }
 }

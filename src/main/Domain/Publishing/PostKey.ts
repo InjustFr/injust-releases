@@ -76,6 +76,10 @@ export class PostKey {
         return this.origin === PostOrigin.Episode ? (this.raw.split(':')[1] as Id<'Series'>) : null;
     }
 
+    episodeDay(): Day | null {
+        return this.origin === PostOrigin.Episode ? Day.of(this.raw.slice(-10)) : null;
+    }
+
     rhythmDay(): Day | null {
         const day = /^r:(\d{4}-\d{2}-\d{2})$/.exec(this.raw)?.[1];
         return day === undefined ? null : Day.of(day);

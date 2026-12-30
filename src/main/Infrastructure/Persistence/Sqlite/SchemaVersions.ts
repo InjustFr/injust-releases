@@ -30,3 +30,5 @@ export const DROP_FEATURES_SONGS_SCHEMA_VERSION: number = versionOf('drop featur
 export const BLANK_POSTS_SCHEMA_VERSION: number = versionOf('blank posts');
 
 export const SHOOT_SERIES_SCHEMA_VERSION: number = versionOf('shoot series');
+
+export const SERIES_VIDEOS_SCHEMA_VERSION: number = versionOf('series videos');

@@ -102,7 +102,10 @@ export const PlanReader = {
             const progress = draft.progress === VideoProgress.Unshot && clipIds.length > 0 ? VideoProgress.Shot : draft.progress;
             return { ...draft, clipIds, stockLeft, progress, episode: null };
         });
-        return new PublishingPlan(Episodes.numbered(posts), facts);
+        return new PublishingPlan(
+            Episodes.numbered(posts, new Set(input.series.filter((one) => one.hasSeveralVideos()).map((one) => one.id()))),
+            facts,
+        );
     },
 };
 

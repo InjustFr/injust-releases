@@ -15,6 +15,7 @@ import {
     RELEASE_SHEET_SCHEMA_VERSION,
     RHYTHM_HISTORY_SCHEMA_VERSION,
     SERIES_SCHEMA_VERSION,
+    SERIES_VIDEOS_SCHEMA_VERSION,
     SHOOT_SERIES_SCHEMA_VERSION,
     SHOOTS_SCHEMA_VERSION,
     VIDEO_STEPS_SCHEMA_VERSION,
@@ -142,6 +143,7 @@ describe('Migrator', () => {
             { version: 15, name: 'blank posts', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 16, name: 'shoot series', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 17, name: 'mossydew links', applied_at: '2026-10-08T07:00:00.000Z' },
+            { version: 18, name: 'series videos', applied_at: '2026-10-08T07:00:00.000Z' },
         ]);
         expect(database.get('SELECT language, appearance, backup_enabled FROM preferences WHERE id = 1')).toEqual({
             language: null,
@@ -334,6 +336,16 @@ const BLANK_POSTS_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> = 
     posts: { blank: 0 },
 };
 
+const SERIES_VIDEOS_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> = {
+    series: { other_videos: '' },
+    posts: { episode_from: null, covers_day: null },
+};
+
+const episodeDayDefaults = (table: string, row: Record<string, unknown>): Record<string, unknown> => {
+    const slot = typeof row['slot'] === 'string' ? row['slot'] : '';
+    return table === 'posts' && slot.startsWith('e:') ? { episode_from: slot.slice(-10) } : {};
+};
+
 const seriesDefaults = (table: string, row: Record<string, unknown>): Record<string, unknown> => {
     if (table === 'posts') {
         const slot = typeof row['slot'] === 'string' ? row['slot'] : '';
@@ -375,6 +387,8 @@ const withDefaults = (table: string, before: Record<string, Record<string, unkno
         ...(version < RHYTHM_HISTORY_SCHEMA_VERSION ? RHYTHM_HISTORY_DEFAULTS[table] : {}),
         ...(version < BLANK_POSTS_SCHEMA_VERSION ? BLANK_POSTS_DEFAULTS[table] : {}),
         ...(version < SHOOT_SERIES_SCHEMA_VERSION ? shootSeriesDefaults(table, row, before, version) : {}),
+        ...(version < SERIES_VIDEOS_SCHEMA_VERSION ? SERIES_VIDEOS_DEFAULTS[table] : {}),
+        ...(version < SERIES_VIDEOS_SCHEMA_VERSION ? episodeDayDefaults(table, row) : {}),
     }));
 
 const stepRows = (rows: Record<string, Record<string, unknown>[]>): StepRow[] => (rows['plan_steps'] ?? []) as unknown as StepRow[];
@@ -439,6 +453,7 @@ describe('Migrator on populated databases (B6, P10)', () => {
         ['v14.json', 0],
         ['v15.json', 0],
         ['v16.json', 0],
+        ['v17.json', 0],
     ])(
         'migrates %s to the latest version: every row kept, template steps at their catalogue positions, custom steps %i places up and still after them',
         (name, shift) => {
@@ -486,6 +501,7 @@ describe('Migrator on populated databases (B6, P10)', () => {
                     every_days: 7,
                     first_on: null,
                     cadence_before: '',
+                    other_videos: '',
                     state_before_rhythm: null,
                     created_at: null,
                     updated_at: null,

@@ -15,7 +15,10 @@
     },
     "cadence": {
         "rhythm": "Alimentée par ton rythme.",
-        "from": "{every} à partir du {day}."
+        "from": "{every} à partir du {day}.",
+        "videosWeekly": "Chaque {videos}.",
+        "videosFortnightly": "Une semaine sur deux : {videos}.",
+        "videosDays": "{every} : {videos}."
     },
     "state": {
         "pilot": "Pilote, aucun publié sur {of} | Pilote, {made} publié sur {of} | Pilote, {made} publiés sur {of}",
@@ -136,5 +139,16 @@
     "shortcuts": {
         "group": "Séries",
         "newSeries": "Nouvelle série, sur l’onglet Séries"
+    },
+    "videos": {
+        "legend": "Vidéos d’un épisode",
+        "day": "Jour de la vidéo {n}",
+        "kind": "Type de la vidéo {n}",
+        "dayOf": "jour {n} sur {of}",
+        "weekDay": "{weekday}, semaine {week}",
+        "outside": "Au-delà d’un jour : choisis un autre jour ou retire-la. | Au-delà des {n} jours : choisis un autre jour ou retire-la.",
+        "add": "Ajouter une vidéo",
+        "remove": "Retirer",
+        "removeNamed": "Retirer la vidéo {n}"
     }
 }

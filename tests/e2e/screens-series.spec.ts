@@ -53,7 +53,7 @@ test('screens of the Series tab, its dialog and a post with its series tag, in l
                 name: '1 Hour / 1 Inspiration',
                 premise: 'One hour to write, one take to film.',
                 rules: null,
-                kind: null,
+                videos: [{ day: 1, kind: null }],
                 videosPerShoot: 1,
                 everyDays: 7,
                 firstOn: '2027-07-02',

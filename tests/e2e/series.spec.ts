@@ -143,3 +143,59 @@ test('Louis starts a pilot that takes a rhythm slot, tags a post with a series, 
         sandbox.dispose();
     }
 });
+
+test('Louis plans two videos a week under one number, changes the day of one and undoes it (Y1, Y4, Y6)', async () => {
+    const sandbox = createSandbox();
+    try {
+        await seedDemo(sandbox);
+        const app = await launch(sandbox, { now: DEMO_NOW });
+        try {
+            const page = await mainWindow(app);
+            await openPage(page, '#/publishing?tab=series');
+            await page.getByRole('button', { name: 'New series…' }).click();
+            const dialog = page.getByRole('dialog', { name: 'New series' });
+            await dialog.getByLabel('Name').fill(NAME);
+            await dialog.getByRole('combobox', { name: 'Kind of video 1' }).click();
+            await page.getByRole('option', { name: 'Performance', exact: true }).click();
+            await dialog.getByRole('button', { name: 'Add a video' }).click();
+            await expect(dialog.getByRole('combobox', { name: 'Day of video 2' })).toBeFocused();
+            await page.keyboard.press('Enter');
+            await page.getByRole('option', { name: 'Tuesday' }).click();
+            const second = dialog.getByRole('combobox', { name: 'Day of video 2' });
+            await dialog.getByLabel('Every').fill('10');
+            await page.keyboard.press('Tab');
+            await expect(second).toHaveText('day 5 of 10');
+            await dialog.getByLabel('Every').fill('7');
+            await page.keyboard.press('Tab');
+            await expect(second).toHaveText('Tuesday');
+            await dialog.getByRole('button', { name: 'Create series' }).click();
+            await expect(toast(page, `${NAME} created.`)).toBeVisible();
+
+            const find = async () => (await call(page, 'show-series', {})).series.find((entry) => entry.name === NAME);
+            const id = (await find())?.id ?? '';
+            const row = page.locator(`#series-${id}`);
+            await expect(row).toContainText('Every Friday (Performance) and Tuesday.');
+            const episodes = async () =>
+                (await posts(page))
+                    .filter((entry) => entry.series?.id === id)
+                    .map((entry) => `${entry.day} ${String(entry.series?.number)}`)
+                    .slice(0, 4);
+            const planned = ['2027-07-02 1', '2027-07-06 1', '2027-07-09 2', '2027-07-13 2'];
+            expect(await episodes()).toEqual(planned);
+
+            await row.getByRole('button', { name: /actions/iu }).click();
+            await page.getByRole('menuitem', { name: 'Edit…' }).click();
+            const editor = page.getByRole('dialog', { name: `Edit ${NAME}` });
+            await editor.getByRole('combobox', { name: 'Day of video 2' }).click();
+            await page.getByRole('option', { name: 'Wednesday' }).click();
+            await editor.getByRole('button', { name: 'Save' }).click();
+            await expect.poll(episodes).toEqual(['2027-07-02 1', '2027-07-07 1', '2027-07-09 2', '2027-07-14 2']);
+            await toast(page, 'Saved.').getByRole('button', { name: 'Undo' }).click();
+            await expect.poll(episodes).toEqual(planned);
+        } finally {
+            await app.close();
+        }
+    } finally {
+        sandbox.dispose();
+    }
+});

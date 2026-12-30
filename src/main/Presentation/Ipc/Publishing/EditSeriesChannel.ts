@@ -18,7 +18,7 @@ export const editSeriesChannel = (handler: EditSeriesHandler): Channel<'edit-ser
                     name: input.name,
                     premise: input.premise,
                     rules: input.rules,
-                    kind: input.kind,
+                    videos: input.videos,
                     videosPerShoot: input.videosPerShoot,
                 },
                 everyDays: input.everyDays ?? null,

@@ -319,7 +319,7 @@ function onKeydown(event: KeyboardEvent): void {
                         >{{ song !== null || release !== null ? '. ' : '' }}<span class="post-row__notes">{{ post.notes }}</span></template
                     ><template v-if="post.series !== null"
                         >{{ song !== null || release !== null || post.notes !== null || tails.length > 0 ? ' · ' : ''
-                        }}<PostSeriesTag :series="post.series"
+                        }}<PostSeriesTag :series="post.series" :kind="post.title === null ? null : post.kind"
                     /></template>
                 </p>
                 <p v-if="footage !== null" class="post-row__footage">{{ t(footage.key, { day: format.day(footage.day, today) }) }}</p>

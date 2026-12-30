@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { undoDelete, undoMove, undoPostChange } from '../../../../src/renderer/vue/publishing/undo';
 import { undoEdit, undoState } from '../../../../src/renderer/vue/series/undo';
-import { STEPS, stillBroken, worlds } from './world.mjs';
+import { STEPS, stillBroken, worlds, rowsOf } from './world.mjs';
 
 const WORLDS = 20;
 const open = (post) => ['todo', 'in_progress'].includes(post.status);
@@ -66,6 +66,7 @@ async function tryPost(app, player, name) {
         return null;
     }
     const others = new Map((await player.posts()).map((other) => [other.key, other]));
+    const blank = new Set(rowsOf(app, 'posts').filter((row) => row.blank).map((row) => row.slot));
     const moved = await app.invoke(...command(post, player));
     if (!moved.ok) {
         return null;
@@ -77,9 +78,12 @@ async function tryPost(app, player, name) {
     const found = posts.find(({ key }) => (name === 'delete' ? !others.has(key) : key === post.key));
     const before = postOf(post);
     const after = found === undefined ? {} : postOf(found);
+    const replanned = (other) =>
+        Boolean(moved.data.series) && blank.has(other.key) && other.key.startsWith(`e:${moved.data.series.id}:`) && other.key.endsWith(other.day);
     const shifted = posts
         .filter((other) => other.key !== post.key && others.has(other.key) && others.get(other.key).day !== other.day)
-        .filter((other) => !(name === 'move' && !undone.has(other.key) && slid(others.get(other.key), other)))
+        .filter((other) => !(['move', 'delete'].includes(name) && !undone.has(other.key) && slid(others.get(other.key), other)))
+        .filter((other) => !replanned(other))
         .map((other) => `day of ${other.key}`);
     const lost = [...others.values()]
         .filter((other) => other.key !== post.key && !open(other) && !posts.some(({ key }) => key === other.key))
@@ -111,9 +115,12 @@ const SERIES_ACTIONS = {
                 name: `${series.name} changed`,
                 premise: 'changed',
                 rules: null,
-                kind: null,
+                videos: [
+                    { day: 1, kind: null },
+                    { day: 2, kind: 'performance' },
+                ],
                 videosPerShoot: player.random.int(1, 60),
-                everyDays: player.random.int(1, 14),
+                everyDays: player.random.int(2, 14),
                 firstOn: player.day(1, 20),
             },
         ],
@@ -123,9 +130,9 @@ const SERIES_ACTIONS = {
 
 async function seriesState(app, player, id) {
     const series = (await app.data('show-series', {})).series.find((candidate) => candidate.id === id);
-    const episodes = (await player.posts()).filter((post) => post.key.startsWith(`e:${id}:`)).map((post) => `${post.key} ${post.status}`);
-    const { name, premise, rules, kind, state, everyDays, firstOn, published } = series;
-    return { name, premise, rules, kind, state, everyDays, firstOn, published, episodes };
+    const episodes = (await player.posts()).filter((post) => post.key.startsWith(`e:${id}:`)).map((post) => ({ key: post.key, day: post.day, status: post.status, number: post.series?.number ?? null }));
+    const { name, premise, rules, videos, state, everyDays, firstOn, published } = series;
+    return { name, premise, rules, videos, state, everyDays, firstOn, published, episodes };
 }
 
 async function trySeries(app, player, name) {
@@ -135,6 +142,7 @@ async function trySeries(app, player, name) {
     if (series === undefined) {
         return null;
     }
+    const rhythm = (await player.posts()).filter((post) => post.series?.id === series.id && post.origin === 'rhythm' && open(post));
     const before = await seriesState(app, player, series.id);
     const [channel, request] = command(series, player);
     if (!(await app.invoke(channel, request)).ok) {
@@ -143,14 +151,21 @@ async function trySeries(app, player, name) {
     const back = undo(series, request);
     const answer = await app.invoke(back.channel, back.request);
     const after = await seriesState(app, player, series.id);
+    const days = new Map(rowsOf(app, 'posts').map((row) => [row.slot, row.day]));
+    const passed = (day) => rhythm.filter((post) => post.day < day && days.get(post.key) > day).length;
+    const episodes = before.episodes.map((episode) =>
+        episode.number === null ? episode : { ...episode, number: episode.number - passed(episode.day) },
+    );
+    const expected = { ...before, episodes };
     const wrong = answer.ok
-        ? Object.keys(before).filter((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]))
+        ? Object.keys(expected).filter((field) => JSON.stringify(expected[field]) !== JSON.stringify(after[field]))
         : [answer.error.type];
-    const extra = after.episodes.filter((episode) => !before.episodes.includes(episode));
+    const told = new Set(episodes.map((episode) => JSON.stringify(episode)));
+    const extra = after.episodes.map((episode) => JSON.stringify(episode)).filter((episode) => !told.has(episode));
     return {
         name,
         wrong,
-        how: `${name} a series starting ${String(series.firstOn)} (${String(request.firstOn ?? 'same')}), then Undo: ${wrong.join(', ')}; new episodes ${extra.join(', ')}`,
+        how: `${name} a series starting ${String(series.firstOn)} (${String(request.firstOn ?? 'same')}), then Undo: ${wrong.join(', ')}; changed episodes ${extra.join(', ')}`,
     };
 }
 

@@ -238,7 +238,7 @@ test('each series has its own next shoot, marked shot with its series only (V14)
             name: '1 Hour / 1 Song',
             premise: null,
             rules: null,
-            kind: null,
+            videos: [{ day: 1, kind: null }],
             videosPerShoot: 1,
             everyDays: 7,
             firstOn: '2027-07-06',

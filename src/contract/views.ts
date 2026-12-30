@@ -468,9 +468,11 @@ export interface PostSeriesView {
     id: string;
     name: string;
     number: number | null;
+    severalVideos: boolean;
 }
 
 export interface SeriesNextView {
+    kind: PostKind | null;
     key: string;
     day: DayString;
     number: number | null;
@@ -483,12 +485,17 @@ export interface SeriesPilotView {
     keepOn: DayString | null;
 }
 
+export interface SeriesVideoView {
+    day: number;
+    kind: PostKind | null;
+}
+
 export interface SeriesView {
     id: string;
     name: string;
     premise: string | null;
     rules: string | null;
-    kind: PostKind | null;
+    videos: SeriesVideoView[];
     videosPerShoot: number;
     state: SeriesState;
     feedsRhythm: boolean;

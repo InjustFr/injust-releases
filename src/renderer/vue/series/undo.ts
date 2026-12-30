@@ -1,5 +1,6 @@
 import type { RequestOf } from '../../../contract/channels';
 import type { DayString, SeriesListView, SeriesView } from '../../../contract/views';
+import { addDays } from '../dates/days';
 import { nextOnGrid } from './cadence';
 
 type SeriesUndoChannel = 'create-series' | 'edit-series' | 'set-series-state' | 'delete-series' | 'choose-rhythm-series';
@@ -10,13 +11,13 @@ const fieldsOf = (series: SeriesView) => ({
     name: series.name,
     premise: series.premise,
     rules: series.rules,
-    kind: series.kind,
+    videos: series.videos.map(({ day, kind }) => ({ day, kind })),
     videosPerShoot: series.videosPerShoot,
 });
 
 export function undoEdit(before: SeriesView, request: RequestOf<'edit-series'>): SeriesUndo {
-    const cadence =
-        request.everyDays !== undefined && before.firstOn !== null ? { everyDays: before.everyDays, firstOn: before.firstOn } : {};
+    const moved = request.everyDays !== undefined || Math.min(...request.videos.map((video) => video.day)) > 1;
+    const cadence = moved && before.firstOn !== null ? { everyDays: before.everyDays, firstOn: before.firstOn } : {};
     return { channel: 'edit-series', request: { seriesId: before.id, ...fieldsOf(before), ...cadence } };
 }
 
@@ -43,7 +44,11 @@ export function undoDelete(deleted: SeriesView, today: DayString): SeriesUndo {
         request: {
             ...fieldsOf(deleted),
             everyDays: deleted.everyDays,
-            firstOn: nextOnGrid(deleted.firstOn, deleted.everyDays, today),
+            firstOn: nextOnGrid(
+                deleted.firstOn,
+                deleted.everyDays,
+                addDays(today, 1 - Math.max(...deleted.videos.map((video) => video.day))),
+            ),
             state: deleted.state,
         },
     };

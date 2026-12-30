@@ -9,16 +9,24 @@ import { SeriesEnded } from './Exception/SeriesEnded';
 import { SeriesDayOutOfRange } from './Exception/SeriesDayOutOfRange';
 import { SeriesShootSizeOutOfRange } from './Exception/SeriesShootSizeOutOfRange';
 import { SeriesWithoutCadence } from './Exception/SeriesWithoutCadence';
+import { SeriesVideoOutsideCadence } from './Exception/SeriesVideoOutsideCadence';
+import { SeriesVideosFeedRhythm } from './Exception/SeriesVideosFeedRhythm';
+import { SeriesVideosInvalid } from './Exception/SeriesVideosInvalid';
 import type { PostKind } from './PostKind';
 import { SeriesCadence, type Cadence } from './SeriesCadence';
 import { SERIES_DAY_RANGE, SERIES_NAME_MAX, SERIES_PREMISE_MAX, SERIES_RULES_MAX } from './SeriesConstants';
 import { SeriesState, SeriesStates } from './SeriesState';
 
+export interface SeriesVideo {
+    readonly day: number;
+    readonly kind: PostKind | null;
+}
+
 export interface SeriesFields {
     readonly name: string;
     readonly premise: string | null;
     readonly rules: string | null;
-    readonly kind: PostKind | null;
+    readonly videos: readonly SeriesVideo[];
     readonly videosPerShoot: number;
 }
 
@@ -28,6 +36,7 @@ export interface SeriesData {
     premise: string | null;
     rules: string | null;
     kind: PostKind | null;
+    others: readonly SeriesVideo[];
     videosPerShoot: number;
     state: SeriesState;
     everyDays: number;
@@ -37,7 +46,28 @@ export interface SeriesData {
     updatedAt: Instant;
 }
 
-const fieldsOf = (raw: SeriesFields): SeriesFields => {
+const videosOf = (raw: readonly SeriesVideo[]) => {
+    const sorted = [...raw].sort((a, b) => a.day - b.day);
+    const [first, ...rest] = sorted;
+    if (
+        first === undefined ||
+        new Set(sorted.map((video) => video.day)).size !== sorted.length ||
+        sorted.some((video) => !Number.isInteger(video.day) || video.day < 1)
+    ) {
+        throw new SeriesVideosInvalid();
+    }
+    const offset = first.day - 1;
+    return { offset, kind: first.kind, others: rest.map((video) => ({ day: video.day - offset, kind: video.kind })) };
+};
+
+const checkedSpan = (videos: readonly SeriesVideo[], everyDays: number): number => {
+    if (videos.some((video) => video.day > everyDays)) {
+        throw new SeriesVideoOutsideCadence();
+    }
+    return everyDays;
+};
+
+const fieldsOf = (raw: SeriesFields) => {
     const name = Title.normalize(raw.name, SERIES_NAME_MAX);
     if (name === '') {
         throw new EmptySeriesName();
@@ -51,7 +81,6 @@ const fieldsOf = (raw: SeriesFields): SeriesFields => {
         name,
         premise: premise === '' ? null : premise,
         rules: OptionalText.of(raw.rules, SERIES_RULES_MAX),
-        kind: raw.kind,
         videosPerShoot: size,
     };
 };
@@ -78,12 +107,17 @@ export class Series {
         if (generates && cadence.first === null) {
             throw new SeriesWithoutCadence();
         }
+        const { offset, kind, others } = videosOf(raw.videos);
+        const everyDays = checkedSpan(others, SeriesCadence.checkedEvery(cadence.everyDays));
+        const earliest = others.length > 0 ? today.plus(1 - everyDays) : today;
         return new Series({
             id,
             ...fieldsOf(raw),
+            kind,
+            others,
             state,
-            everyDays: SeriesCadence.checkedEvery(cadence.everyDays),
-            firstOn: generates && cadence.first !== null ? checkedFirst(cadence.first, today, today) : null,
+            everyDays,
+            firstOn: generates && cadence.first !== null ? checkedFirst(cadence.first.plus(offset), today, earliest) : null,
             stateBeforeRhythm: null,
             createdAt: now,
             updatedAt: now,
@@ -118,6 +152,23 @@ export class Series {
         return this.data.kind;
     }
 
+    videos(): readonly SeriesVideo[] {
+        return [{ day: 1, kind: this.data.kind }, ...this.data.others];
+    }
+
+    hasSeveralVideos(): boolean {
+        return this.data.others.length > 0;
+    }
+
+    videoOn(day: Day): SeriesVideo | null {
+        const cadence = this.cadence();
+        if (cadence === null) {
+            return null;
+        }
+        const offset = ((cadence.first.daysUntil(day) % cadence.everyDays) + cadence.everyDays) % cadence.everyDays;
+        return this.videos().find((video) => video.day === offset + 1) ?? null;
+    }
+
     videosPerShoot(): number {
         return this.data.videosPerShoot;
     }
@@ -142,12 +193,19 @@ export class Series {
         return this.data.updatedAt;
     }
 
-    describe(raw: SeriesFields, now: Instant): void {
-        this.data = { ...this.data, ...fieldsOf(raw), updatedAt: now };
+    describe(raw: SeriesFields, now: Instant): number {
+        const { offset, kind, others } = videosOf(raw.videos);
+        const firstOn = this.data.firstOn?.plus(offset) ?? null;
+        this.data = { ...this.data, ...fieldsOf(raw), kind, others, firstOn, updatedAt: now };
+        return offset;
+    }
+
+    checkVideosFit(): void {
+        checkedSpan(this.videos(), this.data.everyDays);
     }
 
     reschedule(cadence: Cadence, today: Day, now: Instant): void {
-        const everyDays = SeriesCadence.checkedEvery(cadence.everyDays);
+        const everyDays = checkedSpan(this.videos(), SeriesCadence.checkedEvery(cadence.everyDays));
         const firstOn = SeriesStates.generates(this.data.state) ? checkedFirst(cadence.first, today) : this.data.firstOn;
         this.data = { ...this.data, everyDays, firstOn, updatedAt: now };
     }
@@ -166,7 +224,7 @@ export class Series {
         if (cadence !== null) {
             this.data = {
                 ...this.data,
-                everyDays: SeriesCadence.checkedEvery(cadence.everyDays),
+                everyDays: checkedSpan(this.videos(), SeriesCadence.checkedEvery(cadence.everyDays)),
                 firstOn: checkedFirst(cadence.first, today),
             };
         }
@@ -179,6 +237,9 @@ export class Series {
     feedFromRhythm(now: Instant): void {
         if (this.data.state === SeriesState.Ended) {
             throw new SeriesEnded();
+        }
+        if (this.hasSeveralVideos()) {
+            throw new SeriesVideosFeedRhythm();
         }
         const stateBeforeRhythm = this.data.firstOn === null ? SeriesState.Paused : this.data.state;
         this.data = { ...this.data, state: SeriesState.Active, stateBeforeRhythm, updatedAt: now };

@@ -43,11 +43,14 @@ export interface PostRow {
     cut_at: string | null;
     shoot_id: string | null;
     series_id: string | null;
+    episode_from: string | null;
+    covers_day: string | null;
     created_at: string;
     updated_at: string;
 }
 
 export interface SeriesRow {
+    other_videos: string;
     id: string;
     name: string;
     premise: string | null;
