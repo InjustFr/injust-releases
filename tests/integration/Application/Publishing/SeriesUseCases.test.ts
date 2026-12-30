@@ -687,6 +687,81 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         expect(await plan(id)).toEqual(before);
     });
 
+    const rows = async (id: string) => {
+        const view = await app.data('show-series-episodes', { seriesId: id });
+        return view.upcoming.map((post) => [post.key, post.day, post.kind, post.series?.number, post.progress]);
+    };
+    const videosOfEpisodes = async (id: string) => {
+        const episodes = new Map<number, string[]>();
+        for (const [, kind, n] of await plan(id)) {
+            episodes.set(Number(n), [...(episodes.get(Number(n)) ?? []), String(kind)].sort());
+        }
+        return [...episodes.values()];
+    };
+
+    it.each([
+        { days: [1, 4], shot: '2027-07-09', removed: 0 },
+        { days: [1, 6], shot: '2027-07-11', removed: 0 },
+        { days: [1, 4], shot: '2027-07-06', removed: 1 },
+        { days: [1, 4], shot: '2027-07-09', removed: 0, rekind: true },
+        { days: [1, 6], shot: '2027-07-11', removed: 0, rekind: true },
+    ])('gives the plan back when a removal is undone, $days with $shot shot', async ({ days, shot, removed, rekind }) => {
+        const id = await create();
+        const videos: SeriesVideoRequest[] = [
+            { day: days[0] ?? 1, kind: 'blooper' },
+            { day: days[1] ?? 4, kind: 'performance' },
+        ];
+        await edit(id, { videos });
+        await shoot(id, shot);
+        const before = await rows(id);
+        const kept = videos.filter((_, index) => index !== removed);
+        await edit(id, { videos: rekind ? kept.map((video) => ({ ...video, kind: null })) : kept });
+        await edit(id, { videos, ...(removed === 0 ? { firstOn: '2027-07-06' } : {}) });
+        expect(await rows(id)).toEqual(before);
+    });
+
+    it.each([
+        { to: '2027-07-07', blooper: '2027-07-07' },
+        { to: '2027-07-08', blooper: '2027-07-08' },
+        { to: '2027-07-05', blooper: '2027-07-05' },
+    ])('moves the shot video with its week when From moves to $to, and back', async ({ to, blooper }) => {
+        const id = await create();
+        await shoot(id, '2027-07-09');
+        const before = await rows(id);
+        await edit(id, { firstOn: to });
+        for (const videos of (await videosOfEpisodes(id)).slice(0, -1)) {
+            expect(videos).toEqual(['blooper', 'performance']);
+        }
+        expect((await rows(id)).slice(0, 2)).toEqual([
+            [slot(id, blooper), blooper, 'blooper', 1, 'unshot'],
+            [slot(id, '2027-07-09'), '2027-07-09', 'performance', 1, 'shot'],
+        ]);
+        await edit(id, { firstOn: '2027-07-06' });
+        expect(await rows(id)).toEqual(before);
+    });
+
+    it.each([
+        { to: '2027-07-22', days: ['2027-07-16', '2027-07-22', '2027-07-25'] },
+        { to: '2027-07-27', days: ['2027-07-16', '2027-07-27', '2027-07-30'] },
+    ])('moves a shot video by the few days only when From moves weeks ahead to $to', async ({ to, days }) => {
+        const id = await create();
+        app.walkTo('2027-07-14T09:00:00+02:00');
+        await shoot(id, '2027-07-16');
+        await edit(id, { firstOn: to });
+        expect((await rows(id)).slice(0, 3).map(([, day]) => day)).toEqual(days);
+    });
+
+    it('moves the episodes to the following week rather than put a shot video in the past', async () => {
+        const id = await create();
+        app.walkTo('2027-07-05T09:00:00+02:00');
+        await shoot(id, '2027-07-06');
+        await edit(id, { firstOn: '2027-07-04' });
+        expect((await numbers(id, 3)).map(([on]) => on)).toEqual(['2027-07-06', '2027-07-07', '2027-07-14']);
+        for (const videos of await videosOfEpisodes(id)) {
+            expect(new Set(videos).size).toBe(videos.length);
+        }
+    });
+
     it('makes a video added by hand an episode of its own', async () => {
         const id = await create();
         await app.data('add-post', { day: '2027-07-10', songId: null, kind: null, title: 'Extra', notes: null, seriesId: id });
