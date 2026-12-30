@@ -168,7 +168,7 @@ describe('renderer mirrors of domain rules', () => {
     });
 
     it('components take their field limits from forms/limits, never a literal', () => {
-        for (const file of filesUnder(join(RENDERER, 'vue', 'components'), '.vue')) {
+        for (const file of filesUnder(join(RENDERER, 'vue', 'presentation', 'components'), '.vue')) {
             const source = readFileSync(file, 'utf8');
             expect(source, file).not.toMatch(/maxlength="\d/u);
             expect(source, file).not.toMatch(/const (?:[A-Z]+_)?(?:TITLE|NOTES|LABEL|UPC|ROOT_NAME)_MAX = \d/u);
