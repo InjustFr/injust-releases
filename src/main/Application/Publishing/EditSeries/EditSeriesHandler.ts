@@ -57,18 +57,16 @@ export class EditSeriesHandler {
         return this.show.handle();
     }
 
-    private shiftEpisodes(seriesId: Id<'Series'>, days: number, onlyPlanned: boolean, now: Instant): void {
+    private shiftEpisodes(seriesId: Id<'Series'>, days: number, onlyCurrent: boolean, now: Instant): void {
         if (days === 0) {
             return;
         }
         const today = this.today.date();
         const posts = this.posts.all().filter((post) => post.slot()?.seriesId() === seriesId);
-        const planned = new Set(
-            posts.filter((post) => post.isBlank() && !post.day().isBefore(today)).map((post) => post.episodeFrom()?.toString()),
-        );
+        const current = new Set(posts.filter((post) => !post.day().isBefore(today)).map((post) => post.episodeFrom()?.toString()));
         for (const post of posts) {
             const from = post.episodeFrom();
-            if (from !== null && (!onlyPlanned || planned.has(from.toString()))) {
+            if (from !== null && (!onlyCurrent || current.has(from.toString()))) {
                 this.posts.save(post.refreshed(post.kind(), from.plus(days), now));
             }
         }
