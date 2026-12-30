@@ -5,16 +5,14 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseCombobox from '../ui/BaseCombobox.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
-import { useApi } from '../../../application/useApi';
+import { useSheetActions } from '../../../application/useSheetActions';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
 import { useSheetDialogs } from '../../../application/useSheetDialogs';
-import { useToast } from '../../../application/useToast';
 import { GENRE_MAX } from '../../../domain/forms/limits';
 import { genreOptions } from '../../../domain/sheet/genres';
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
+const actions = useSheetActions();
 const dialogs = useSheetDialogs();
 const formId = useId();
 
@@ -55,24 +53,15 @@ async function save(): Promise<void> {
     }
     saving.value = true;
     fields.clear();
-    const before = { ...current.genres };
     try {
-        await api.change('edit-release-genres', { releaseId: current.id, genre: primary.value, subgenre: secondary.value });
-        dialogs.state.genres = null;
-        toast.success(t('sheet.toast.genres', { release: current.title }), {
-            label: t('common.undo'),
-            run: () =>
-                api
-                    .change('edit-release-genres', { releaseId: current.id, genre: before.primary, subgenre: before.secondary })
-                    .then(() => undefined)
-                    .catch((error: unknown) => {
-                        toast.failure(error, t('common.unexpected'));
-                    }),
-        });
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
+        await actions.saveGenres(
+            current,
+            { primary: primary.value, secondary: secondary.value },
+            () => {
+                dialogs.state.genres = null;
+            },
+            fields.capture,
+        );
     } finally {
         saving.value = false;
     }
