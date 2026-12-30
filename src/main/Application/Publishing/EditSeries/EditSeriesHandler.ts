@@ -115,7 +115,7 @@ export class EditSeriesHandler {
                     } else if (kept) {
                         delta = nearest(moved - offset, everyDays);
                     }
-                    if (!kept) {
+                    if (!kept && (offset !== 0 || (before.several && series.hasSeveralVideos()))) {
                         const yesterday = today.plus(-1);
                         regrid = {
                             from: SeriesCadence.nextAfter({ first: before.first, everyDays: before.everyDays }, yesterday),
@@ -138,14 +138,20 @@ export class EditSeriesHandler {
 
     private moveEpisodes(seriesId: Id<'Series'>, change: EpisodeChange, today: Day, now: Instant): void {
         const rows = this.posts.all().filter((row) => row.slot()?.seriesId() === seriesId);
-        const { regrid } = change;
-        const startOf = (from: Day, delta: number): Day => {
+        const onGrid = ({ from: first, every }: Regrid, from: Day): boolean => !from.isBefore(first) && first.daysUntil(from) % every === 0;
+        const coming = rows.flatMap((post) => {
+            const from = post.episodeFrom();
+            return post.isBlank() || from === null || from.isBefore(today) ? [] : [from];
+        });
+        const regrid = coming.every((from) => change.regrid !== null && onGrid(change.regrid, from)) ? change.regrid : null;
+        const startOf = (from: Day, delta: number, blank: boolean): Day => {
             if (from.isBefore(today)) {
                 return from.plus(change.offset);
             }
-            return regrid === null
-                ? from.plus(change.offset + delta)
-                : regrid.to.plus(Math.round(regrid.from.daysUntil(from) / regrid.every) * change.everyDays);
+            if (blank || regrid === null) {
+                return from.plus(change.offset + delta);
+            }
+            return regrid.to.plus((regrid.from.daysUntil(from) / regrid.every) * change.everyDays);
         };
         const movesBy = (delta: number) =>
             rows.flatMap((post) => {
@@ -155,7 +161,7 @@ export class EditSeriesHandler {
                     return [];
                 }
                 const started = from.isBefore(today);
-                const moved = startOf(from, delta);
+                const moved = startOf(from, delta, post.isBlank());
                 const day = from.plus(change.offset).daysUntil(slot) + 1;
                 const video = post.isBlank() ? undefined : (change.replaced.get(day) ?? (change.after.includes(day) ? day : undefined));
                 const covered = video === undefined ? undefined : moved.plus(video - 1);
