@@ -62,8 +62,13 @@ const CASES: { file: string; refused: string[]; allowed: string[] }[] = [
     },
     {
         file: `${VUE}/application/useContextMenu.ts`,
-        refused: ['../presentation/ui/roving', '../presentation/composables/useRail'],
-        allowed: ['../presentation/composables/useReturnFocus'],
+        refused: ['../presentation/ui/roving', '../presentation/composables/useRail', '../presentation/composables/useReturnFocus'],
+        allowed: ['./useReturnFocus', '../domain/ui/menu'],
+    },
+    {
+        file: `${VUE}/presentation/components/library/ImportWizard.vue`,
+        refused: ['../../../application/useApi', '../../../infrastructure/bridge', '../../../infrastructure/player/audioDevice'],
+        allowed: ['../../../application/useImportSteps'],
     },
 ];
 

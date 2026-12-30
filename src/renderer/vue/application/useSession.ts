@@ -1,15 +1,13 @@
 import { computed, shallowRef, type ComputedRef } from 'vue';
 import type { SessionView } from '../../../contract/views';
+import { showSession } from '../infrastructure/bridge';
 
 const current = shallowRef<SessionView | null>(null);
 
 export async function loadSession(): Promise<SessionView> {
-    const envelope = await window.injust.invoke('show-session', {});
-    if (!envelope.ok) {
-        throw new Error(envelope.error.type);
-    }
-    current.value = envelope.data;
-    return envelope.data;
+    const session = await showSession();
+    current.value = session;
+    return session;
 }
 
 export function currentSession(): SessionView | null {

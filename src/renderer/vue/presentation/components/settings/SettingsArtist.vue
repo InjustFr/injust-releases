@@ -2,32 +2,27 @@
 import { nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import type { ContributorsView, ContributorView, SettingsView } from '../../../../../contract/views';
+import type { ContributorView, SettingsView } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import FormField from '../ui/FormField.vue';
 import RowMenu from '../ui/RowMenu.vue';
 import TextInput from '../ui/TextInput.vue';
-import { useApi } from '../../../application/useApi';
-import { useConfirm } from '../../../application/useConfirm';
+import { useArtistSettings } from '../../../application/useArtistSettings';
 import { useContextMenu } from '../../../application/useContextMenu';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
 import { useSheetDialogs } from '../../../application/useSheetDialogs';
-import { useToast } from '../../../application/useToast';
 import { ARTIST_NAME_MAX, LABEL_NAME_MAX } from '../../../domain/forms/limits';
 import type { MenuEntry } from '../../../domain/ui/menu';
 
 const props = defineProps<{ settings: SettingsView }>();
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
-const confirm = useConfirm();
 const route = useRoute();
 const dialogs = useSheetDialogs();
 const contextMenu = useContextMenu();
 
-const people = ref<ContributorsView | null>(null);
-void api.load('list-contributors', {}, people).catch(() => undefined);
+const artist = useArtistSettings();
+const people = artist.people;
 
 const artistName = ref(props.settings.artist.artistName ?? '');
 const labelName = ref(props.settings.artist.labelName ?? '');
@@ -55,63 +50,12 @@ async function saveIdentity(): Promise<void> {
         return;
     }
     fields.clear();
-    try {
-        await api.change('edit-artist-identity', next);
-        toast.success(t('sheet.toast.artist'), {
-            label: t('common.undo'),
-            run: () =>
-                api
-                    .change('edit-artist-identity', { artistName: before.artistName, labelName: before.labelName })
-                    .then(() => undefined)
-                    .catch((error: unknown) => {
-                        toast.failure(error, t('common.unexpected'));
-                    }),
-        });
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
-    }
-}
-
-async function remove(person: ContributorView): Promise<void> {
-    const confirmed = await confirm.ask({
-        title: t('songCredits.confirm.delete.title', { name: person.creditedName }),
-        body: t('songCredits.confirm.delete.body', { name: person.creditedName }),
-        action: t('songCredits.confirm.delete.confirm'),
-        danger: true,
-    });
-    if (!confirmed) {
-        return;
-    }
-    try {
-        await api.change('delete-contributor', { id: person.id });
-        toast.success(t('songCredits.contributor.toast.deleted', { name: person.creditedName }), {
-            label: t('common.undo'),
-            run: () =>
-                api
-                    .change('create-contributor', {
-                        id: person.id,
-                        creditedName: person.creditedName,
-                        legalName: person.legalName,
-                        isSelf: person.isSelf,
-                        sacemMember: person.sacemMember,
-                        ipi: person.ipi,
-                        coad: person.coad,
-                    })
-                    .then(() => undefined)
-                    .catch((error: unknown) => {
-                        toast.failure(error, t('common.unexpected'));
-                    }),
-        });
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-    }
+    await artist.saveIdentity(before, next, fields.capture);
 }
 
 const menuFor = (person: ContributorView): MenuEntry[] => [
     { id: 'edit-contributor', label: t('songCredits.contributor.edit'), run: () => void dialogs.contributor(person) },
-    { id: 'delete-contributor', label: t('songCredits.contributor.delete'), danger: true, run: () => void remove(person) },
+    { id: 'delete-contributor', label: t('songCredits.contributor.delete'), danger: true, run: () => void artist.remove(person) },
 ];
 
 const facts = (person: ContributorView): string =>

@@ -1,4 +1,4 @@
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { LibraryRootView, LibraryView } from '../../../contract/views';
 import { rootNameFor } from '../domain/library/roots';
@@ -121,4 +121,12 @@ export function useLibraryRoots() {
     }
 
     return { state, add, rename, submit, relocate, remove, show };
+}
+
+export function useLibraryView(report?: (error: unknown) => void) {
+    const view = ref<LibraryView | null>(null);
+    void useApi()
+        .load('show-library', {}, view)
+        .catch((error: unknown) => report?.(error));
+    return view;
 }

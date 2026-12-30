@@ -2,10 +2,10 @@
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { SettingsView, TaskTargetName } from '../../../../../contract/views';
-import { useApi } from '../../../application/useApi';
+import { useDataActions } from '../../../application/useDataActions';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useSession } from '../../../application/useSession';
-import { useToast } from '../../../application/useToast';
+import { useTaskSharing } from '../../../application/useTaskSharing';
 import { useToday } from '../../../application/useToday';
 import { translatorOf } from '../../../application/useTranslator';
 import { localToday } from '../../../domain/dates/days';
@@ -21,21 +21,17 @@ const props = defineProps<{ settings: SettingsView }>();
 
 const i18n = useI18n();
 const { t } = i18n;
-const api = useApi();
-const toast = useToast();
+const sharingActions = useTaskSharing();
+const { saving, savePlugin } = sharingActions;
+const { openDataFolder: showDataFolder } = useDataActions();
 const session = useSession();
 const format = useDayFormat();
 const today = useToday();
-const saving = ref(false);
 
 const translator = translatorOf({
     t: (key, params) => (typeof params['count'] === 'number' ? t(key, params, params['count']) : t(key, params)),
     te: (key) => i18n.te(key),
 });
-
-const report = (error: unknown): void => {
-    toast.failure(error, t('common.unexpected'));
-};
 
 const timeFormat = computed(
     () => new Intl.DateTimeFormat(session.value?.language === 'fr' ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' }),
@@ -88,40 +84,16 @@ const enabled = computed<boolean>({
 });
 
 async function configure(value: boolean): Promise<void> {
-    try {
-        await api.change(
-            'configure-task-sharing',
-            !value
-                ? { enabled: false }
-                : onMossyDew.value
-                  ? { enabled: true, target: target.value, url: url.value, token: token.value }
-                  : { enabled: true, target: target.value },
-        );
+    const configured = await sharingActions.configure(
+        !value
+            ? { enabled: false }
+            : onMossyDew.value
+              ? { enabled: true, target: target.value, url: url.value, token: token.value }
+              : { enabled: true, target: target.value },
+    );
+    if (configured) {
         token.value = '';
-    } catch (error) {
-        report(error);
     }
-}
-
-async function savePlugin(): Promise<void> {
-    if (saving.value) {
-        return;
-    }
-    saving.value = true;
-    try {
-        const result = await api.act('save-sp-plugin', {});
-        if (!result.canceled) {
-            toast.success(t('taskSharing.saved', { file: result.file.slice(result.file.lastIndexOf('/') + 1) }));
-        }
-    } catch (error) {
-        report(error);
-    } finally {
-        saving.value = false;
-    }
-}
-
-function showDataFolder(): void {
-    api.act('open-data-folder', {}).catch(report);
 }
 </script>
 

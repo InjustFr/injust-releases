@@ -1,29 +1,25 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { LibraryView } from '../../../../contract/views';
 import RootRow from '../components/library/RootRow.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
-import { useApi } from '../../application/useApi';
 import { useDayFormat } from '../../application/useDayFormat';
 import { useImportWizard } from '../../application/useImportWizard';
-import { useLibraryRoots } from '../../application/useLibraryRoots';
+import { useLibraryRoots, useLibraryView } from '../../application/useLibraryRoots';
 import { useLinkSuggestions } from '../../application/useLinkSuggestions';
 import { useToast } from '../../application/useToast';
 
 const { t } = useI18n();
-const api = useApi();
 const toast = useToast();
 const format = useDayFormat();
 const roots = useLibraryRoots();
 const wizard = useImportWizard();
 const suggestions = useLinkSuggestions();
 
-const view = ref<LibraryView | null>(null);
-void api.load('show-library', {}, view).catch((error: unknown) => {
+const view = useLibraryView((error) => {
     toast.failure(error, t('common.unexpected'));
 });
 

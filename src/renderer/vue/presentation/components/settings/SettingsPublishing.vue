@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import type { Platform, PublishingSettingsView, SettingsView } from '../../../../../contract/views';
+import type { Platform, SettingsView } from '../../../../../contract/views';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import BaseSelect, { type SelectOption } from '../ui/BaseSelect.vue';
 import {
@@ -15,29 +15,18 @@ import {
     WEEK_POSTS_CHOICES,
     withChange,
 } from '../../../domain/publishing/settingsForm';
-import { useApi } from '../../../application/useApi';
-import { useToast } from '../../../application/useToast';
+import { useConfigurePublishing } from '../../../application/useConfigurePublishing';
 
 const props = defineProps<{ settings: SettingsView }>();
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
+const save = useConfigurePublishing();
 const route = useRoute();
 
 type CountKey = 'dayBefore' | 'releaseDay' | 'dayAfter';
 const COUNTS: readonly CountKey[] = ['dayBefore', 'releaseDay', 'dayAfter'];
 
 const current = computed(() => props.settings.publishing);
-
-async function save(next: PublishingSettingsView): Promise<void> {
-    try {
-        await api.change('configure-publishing', { ...next, platforms: [...next.platforms] });
-        toast.success(t('settings.publishing.saved'));
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-    }
-}
 
 const everyOptions = computed<SelectOption<string>[]>(() =>
     EVERY_DAYS_CHOICES.map((n) => ({ value: String(n), label: t('settings.publishing.every', { n }, n) })),
