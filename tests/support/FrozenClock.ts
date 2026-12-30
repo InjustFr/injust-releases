@@ -1,5 +1,5 @@
-import type { Clock } from '../../src/main/Application/Clock';
-import { Instant } from '../../src/main/Domain/Shared/Instant';
+import type { Clock } from '../../src/main/Shared/Application/Clock';
+import { Instant } from '../../src/main/Shared/Domain/Instant';
 
 export class FrozenClock implements Clock {
     private current: Instant;

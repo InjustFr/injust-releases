@@ -15,7 +15,7 @@ const fr = flatten(MESSAGES['fr'] ?? {});
 const placeholders = (message: string): string[] => [...new Set([...message.matchAll(/\{(\w+)\}/g)].map((match) => match[1] ?? ''))].sort();
 const forms = (message: string): number => message.split('|').length;
 
-const exceptionSources = import.meta.glob<string>('../../../main/Domain/**/Exception/*.ts', {
+const exceptionSources = import.meta.glob<string>('../../../main/*/Domain/**/Exception/*.ts', {
     query: '?raw',
     import: 'default',
     eager: true,

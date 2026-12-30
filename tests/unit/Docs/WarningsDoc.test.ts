@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { WARNING_CODES } from '../../../src/main/Domain/Catalog/Check/ReleaseWarning';
+import { WARNING_CODES } from '../../../src/main/Planning/Domain/Check/ReleaseWarning';
 import en from '../../../src/renderer/vue/i18n/en/warnings.json';
 import fr from '../../../src/renderer/vue/i18n/fr/warnings.json';
 

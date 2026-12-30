@@ -1,4 +1,4 @@
-import type { Logger } from '../../src/main/Application/Logger';
+import type { Logger } from '../../src/main/Shared/Application/Logger';
 
 export class RecordingLogger implements Logger {
     readonly infos: string[] = [];

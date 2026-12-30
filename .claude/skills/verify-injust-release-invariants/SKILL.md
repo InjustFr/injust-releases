@@ -67,7 +67,7 @@ The app breaks these promises today. Each has a check that passes while the bug 
 Last confirmed against commit `3c4e39b`. Before you trust a pass, look at what moved since:
 
 ```sh
-git log --oneline 3c4e39b.. -- src/main/Infrastructure/Persistence src/main/Infrastructure/Backup src/main/Application src/main/Domain/Tasks src/main/Domain/Publishing src/renderer/vue/publishing/undo.ts src/renderer/vue/series/undo.ts src/renderer/vue/domain/publishing/undo.ts src/renderer/vue/domain/series/undo.ts integrations/super-productivity/src
+git log --oneline 3c4e39b.. -- 'src/main/*/Infrastructure/Persistence/*' 'src/main/*/Infrastructure/Backup/*' 'src/main/*/Application/*' 'src/main/Tasks/Domain/*' 'src/main/Publishing/Domain/*' src/main/Infrastructure/Persistence src/main/Infrastructure/Backup src/main/Application src/main/Domain/Tasks src/main/Domain/Publishing src/renderer/vue/publishing/undo.ts src/renderer/vue/series/undo.ts src/renderer/vue/domain/publishing/undo.ts src/renderer/vue/domain/series/undo.ts integrations/super-productivity/src
 ```
 
 Move the commit forward only after reading those changes and confirming that the checks and the model still describe the code.

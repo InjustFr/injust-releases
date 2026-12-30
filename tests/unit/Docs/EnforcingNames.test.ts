@@ -45,7 +45,7 @@ describe('business rules documentation', () => {
 
     it('points the glossary at code paths that exist', () => {
         const readme = pages.find((page) => page.name === 'README.md')?.text ?? '';
-        const paths = [...readme.matchAll(/`((?:Domain|Application)\/[A-Za-z/]+)`/gu)].map((match) => match[1] ?? '');
+        const paths = [...readme.matchAll(/`([A-Z][A-Za-z]+\/(?:Domain|Application)\/[A-Za-z/]+)`/gu)].map((match) => match[1] ?? '');
         expect(paths.length).toBeGreaterThan(0);
         for (const path of paths) {
             const file = join(ROOT, 'src', 'main', path);

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { RELEASE_TYPES } from '../../../src/main/Domain/Catalog/ReleaseType';
-import { PlanTemplates } from '../../../src/main/Domain/Planning/Template/PlanTemplates';
+import { RELEASE_TYPES } from '../../../src/main/Catalog/Domain/ReleaseType';
+import { PlanTemplates } from '../../../src/main/Planning/Domain/Template/PlanTemplates';
 
 const source = readFileSync(new URL('../../../src/renderer/vue/domain/plan/templates.ts', import.meta.url), 'utf8');
 
