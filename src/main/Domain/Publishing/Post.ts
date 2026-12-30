@@ -27,6 +27,7 @@ export interface PostData {
     shootId: Id<'Shoot'> | null;
     seriesId: Id<'Series'> | null;
     episodeFrom: Day | null;
+    coversDay: Day | null;
     createdAt: Instant;
     updatedAt: Instant;
 }
@@ -107,6 +108,7 @@ export class Post {
             shootId: null,
             seriesId: planned.seriesId ?? null,
             episodeFrom: planned.episodeFrom ?? null,
+            coversDay: null,
             createdAt: now,
             updatedAt: now,
         });
@@ -126,6 +128,7 @@ export class Post {
             cutAt: null,
             shootId: null,
             episodeFrom: null,
+            coversDay: null,
             createdAt: now,
             updatedAt: now,
         });
@@ -201,6 +204,14 @@ export class Post {
 
     episodeFrom(): Day | null {
         return this.data.episodeFrom;
+    }
+
+    coversDay(): Day | null {
+        return this.data.coversDay;
+    }
+
+    covering(day: Day, now: Instant): Post {
+        return this.data.coversDay?.equals(day) === true ? this : new Post({ ...this.data, coversDay: day, updatedAt: now });
     }
 
     episodeGroup(): string {

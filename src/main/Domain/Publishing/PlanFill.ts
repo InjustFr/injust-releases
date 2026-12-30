@@ -128,7 +128,13 @@ export const PlanFill = {
             const several = series.hasSeveralVideos();
             const episodes = rows.all().filter((post) => seriesOfEpisode(post) === series.id());
             const settled = episodes.filter((post) => !upcoming(post));
-            const settledKeys = new Set(settled.map((post) => post.key().toString()));
+            const settledKeys = new Set(
+                settled.flatMap((post) => {
+                    const covered = post.coversDay();
+                    const key = post.key().toString();
+                    return covered === null ? [key] : [key, PostKey.episode(series.id(), covered).toString()];
+                }),
+            );
             const settledDays = new Set(several ? [] : settled.map((post) => post.day().epochDays()));
             const counted = new Set(
                 settled
@@ -151,23 +157,6 @@ export const PlanFill = {
                 const key = PostKey.episode(series.id(), planned.slot);
                 if (!settledKeys.has(key.toString()) && !settledDays.has(planned.slot.epochDays())) {
                     wanted.set(key.toString(), { ...planned, key });
-                }
-            }
-            for (const post of settled) {
-                const from = post.episodeFrom();
-                const day = post.slot()?.episodeDay() ?? null;
-                if (post.isBlank() || from === null || day === null || videos.some((video) => video.day === from.daysUntil(day) + 1)) {
-                    continue;
-                }
-                const free = [...wanted].filter(
-                    ([name, planned]) =>
-                        planned.from.equals(from) &&
-                        planned.kind === post.kind() &&
-                        !rows.all().some((row) => row.key().toString() === name),
-                );
-                const [dropped] = free.sort(([, a], [, b]) => Math.abs(day.daysUntil(a.slot)) - Math.abs(day.daysUntil(b.slot)));
-                if (dropped !== undefined) {
-                    wanted.delete(dropped[0]);
                 }
             }
             let missing = series.state() === SeriesState.Pilot ? PILOT_EPISODES - counted.size : Infinity;

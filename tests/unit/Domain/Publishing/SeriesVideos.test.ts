@@ -95,7 +95,7 @@ describe('PlanFill with several videos (Y4, Y6)', () => {
 
     it('keeps the week a worked-on video when its day changes', () => {
         const { videos } = run(
-            { records: [{ ...worked('friday', '2027-07-09', WorkStatus.Done), kind: BTS }] },
+            { records: [{ ...worked('friday', '2027-07-09', WorkStatus.Done), covers: '2027-07-08' }] },
             { ...SERIES, others: [{ day: 3, kind: BTS }] },
         );
         expect(videos.slice(0, 4)).toEqual([

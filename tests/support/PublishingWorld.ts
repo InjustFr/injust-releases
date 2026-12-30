@@ -42,6 +42,7 @@ export interface RecordSpec {
     readonly slot: { release: ReleaseName; offset: WeekOffset; n: number } | { rhythm: string } | { episode: string; on: string } | null;
     readonly series?: string | null;
     readonly from?: string;
+    readonly covers?: string;
     readonly day: string;
     readonly blank?: boolean;
     readonly song: SongName | null;
@@ -234,6 +235,7 @@ export function buildWorld(options: WorldOptions = {}): World {
             id: fixedId(8, index) as Id<'Post'>,
             slot,
             episodeFrom: spec.from === undefined ? null : Day.of(spec.from),
+            coversDay: spec.covers === undefined ? null : Day.of(spec.covers),
             day: Day.of(spec.day),
             blank: spec.blank ?? false,
             songId: spec.song === null ? null : songs[spec.song].id(),

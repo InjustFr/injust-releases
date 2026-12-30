@@ -697,4 +697,58 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
             ['2027-07-13', 3],
         ]);
     });
+
+    const planned = async (id: string) => (await plan(id)).slice(0, 4).map(([on, , n]) => [on, n]);
+
+    it('plans the new week when From and a video day change in one save after a finished video', async () => {
+        const id = await create();
+        await done(id, '2027-07-06');
+        app.walkTo('2027-07-07T09:00:00+02:00');
+        await edit(id, { firstOn: '2027-07-12', videos: [VIDEOS[0] ?? { day: 1, kind: null }, { day: 5, kind: 'performance' }] });
+        expect(await planned(id)).toEqual([
+            ['2027-07-06', 1],
+            ['2027-07-12', 2],
+            ['2027-07-16', 2],
+            ['2027-07-19', 3],
+        ]);
+    });
+
+    it('keeps the other video through a pause after a shot one of the same kind was removed', async () => {
+        const id = await create();
+        const same: SeriesVideoRequest[] = [
+            { day: 1, kind: null },
+            { day: 4, kind: null },
+        ];
+        await edit(id, { videos: same });
+        await shoot(id, '2027-07-06');
+        await edit(id, { videos: [{ day: 4, kind: null }] });
+        const before = await plan(id);
+        await app.data('set-series-state', { seriesId: id, state: 'paused' });
+        await app.data('set-series-state', { seriesId: id, state: 'active', firstOn: '2027-07-09', everyDays: 7 });
+        expect(await plan(id)).toEqual(before);
+    });
+
+    it('plans no second video when the day and kind of a shot one change', async () => {
+        const id = await create();
+        await shoot(id, '2027-07-09');
+        await edit(id, { videos: [VIDEOS[0] ?? { day: 1, kind: null }, { day: 3, kind: 'blooper' }] });
+        expect((await planned(id)).slice(0, 3)).toEqual([
+            ['2027-07-06', 1],
+            ['2027-07-09', 1],
+            ['2027-07-13', 2],
+        ]);
+    });
+
+    it('plans no second video when a shot one had its kind changed by hand and its day changes', async () => {
+        const id = await create();
+        await shoot(id, '2027-07-09');
+        const key = slot(id, '2027-07-09');
+        await app.data('edit-post', { key, songId: null, kind: 'cover_reveal', title: null, notes: null });
+        await edit(id, { videos: [VIDEOS[0] ?? { day: 1, kind: null }, { day: 3, kind: 'performance' }] });
+        expect((await planned(id)).slice(0, 3)).toEqual([
+            ['2027-07-06', 1],
+            ['2027-07-09', 1],
+            ['2027-07-13', 2],
+        ]);
+    });
 });

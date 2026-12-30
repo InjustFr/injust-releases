@@ -338,7 +338,7 @@ const BLANK_POSTS_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> = 
 
 const SERIES_VIDEOS_DEFAULTS: Readonly<Record<string, Record<string, unknown>>> = {
     series: { other_videos: '' },
-    posts: { episode_from: null },
+    posts: { episode_from: null, covers_day: null },
 };
 
 const episodeDayDefaults = (table: string, row: Record<string, unknown>): Record<string, unknown> => {

@@ -308,6 +308,7 @@ describe('restore at the next start (B5)', () => {
                 blank: 0,
                 shot_at: null,
                 episode_from: null,
+                covers_day: null,
                 cut_at: null,
                 shoot_id: null,
                 series_id: /^[rw]:/.test(String(row['slot'])) ? PERFORMANCE_SERIES_ID : null,

@@ -13,6 +13,27 @@ import type { Transaction } from '../../Transaction';
 import type { ShowSeriesHandler } from '../ShowSeries/ShowSeriesHandler';
 import type { EditSeries } from './EditSeries';
 
+interface EpisodeChange {
+    readonly offset: number;
+    readonly shift: number;
+    readonly delta: number;
+    readonly replaced: ReadonlyMap<number, number>;
+    readonly after: readonly number[];
+}
+
+const replacedDays = (before: readonly number[], after: readonly number[]): Map<number, number> => {
+    const added = after.filter((day) => !before.includes(day));
+    const replaced = new Map<number, number>();
+    for (const day of before.filter((old) => !after.includes(old))) {
+        const [nearest] = added.sort((a, b) => Math.abs(a - day) - Math.abs(b - day));
+        if (nearest !== undefined) {
+            replaced.set(day, nearest);
+            added.shift();
+        }
+    }
+    return replaced;
+};
+
 export class EditSeriesHandler {
     constructor(
         private readonly series: SeriesRepository,
@@ -32,7 +53,7 @@ export class EditSeriesHandler {
             if (feedsRhythm && command.fields.videos.length > 1) {
                 throw new SeriesVideosFeedRhythm();
             }
-            const daysOf = (): string => String(series.videos().map((video) => video.day));
+            const daysOf = (): number[] => series.videos().map((video) => video.day);
             const before = {
                 first: series.cadence()?.first,
                 everyDays: series.everyDays(),
@@ -54,29 +75,41 @@ export class EditSeriesHandler {
                 );
             }
             series.checkVideosFit();
-            const first = series.cadence()?.first;
-            const several = before.several || series.hasSeveralVideos();
-            if (several && series.everyDays() === before.everyDays && before.first !== undefined && first !== undefined) {
-                if (daysOf() === before.days) {
+            if (before.several || series.hasSeveralVideos()) {
+                const first = series.cadence()?.first;
+                let delta = 0;
+                if (series.everyDays() === before.everyDays && before.first !== undefined && first !== undefined) {
                     const next = (day: Day): number => (today.daysUntil(day) + SERIES_DAY_RANGE * before.everyDays) % before.everyDays;
-                    this.shiftEpisodes(series.id(), next(first) - next(before.first), today, now);
-                } else {
-                    this.shiftEpisodes(series.id(), before.first.daysUntil(first) % before.everyDays, null, now);
+                    delta = next(first) - next(before.first.plus(offset));
                 }
+                const shift = series.everyDays() === before.everyDays ? offset : 0;
+                const after = daysOf();
+                const replaced = replacedDays(
+                    before.days.map((day) => day - offset),
+                    after,
+                );
+                this.moveEpisodes(series.id(), { offset, shift, delta, replaced, after }, today, now);
             }
             this.series.save(series);
         });
         return this.show.handle();
     }
 
-    private shiftEpisodes(seriesId: Id<'Series'>, days: number, notBefore: Day | null, now: Instant): void {
-        if (days === 0) {
-            return;
-        }
+    private moveEpisodes(seriesId: Id<'Series'>, change: EpisodeChange, today: Day, now: Instant): void {
         for (const post of this.posts.all().filter((row) => row.slot()?.seriesId() === seriesId)) {
             const from = post.episodeFrom();
-            if (from !== null && (notBefore === null || !from.isBefore(notBefore))) {
-                this.posts.save(post.refreshed(post.kind(), from.plus(days), now));
+            const slot = post.coversDay() ?? post.slot()?.episodeDay() ?? null;
+            if (from === null || slot === null) {
+                continue;
+            }
+            const moved = from.plus(change.shift + (from.isBefore(today) ? 0 : change.delta));
+            const day = from.plus(change.offset).daysUntil(slot) + 1;
+            const video = post.isBlank() ? undefined : (change.replaced.get(day) ?? (change.after.includes(day) ? day : undefined));
+            const covered = video === undefined ? undefined : moved.plus(video - 1);
+            const next = post.refreshed(post.kind(), moved, now);
+            const changed = covered === undefined || covered.equals(slot) ? next : next.covering(covered, now);
+            if (changed !== post) {
+                this.posts.save(changed);
             }
         }
     }
