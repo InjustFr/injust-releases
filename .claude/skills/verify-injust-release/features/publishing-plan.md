@@ -44,7 +44,7 @@ Preconditions: `seedDemo(sandbox)` then `launch(sandbox, { now: DEMO_NOW })` (cl
 
 ## Gotchas
 
-- Every video has a row. The fill makes blank ones and keeps them up to date; a post you skipped, moved, edited, shot or ticked is no longer blank and the fill leaves it alone.
+- Every video has a row. The fill makes blank ones and keeps them up to date; a post you skipped, moved, edited, shot or ticked is no longer blank and the fill leaves it alone, except an open rhythm video on an episode day (not matched by a stats row), which the fill slides to the next slot (V2, V8).
 - A command's own response is read before the fill: query again to see the new rows.
 - `Delete post…` is absent on generated posts.
 - The `missed` count and the first-shoot day depend on the clock.
