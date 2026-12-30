@@ -8,14 +8,14 @@ import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import BaseSelect, { type SelectOption } from '../ui/BaseSelect.vue';
 import FormField from '../ui/FormField.vue';
-import { useApi } from '../../../application/useApi';
+import { useClipActions } from '../../../application/useClipActions';
 import { useClipImport } from '../../../application/useClipImport';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useFootageDialogs } from '../../../application/useFootageDialogs';
 
 const { t } = useI18n();
-const api = useApi();
 const dialogs = useFootageDialogs();
+const actions = useClipActions();
 const clipImport = useClipImport();
 const format = useDayFormat();
 const formId = useId();
@@ -63,11 +63,7 @@ watch(open, async (value) => {
         return;
     }
     choice.value = null;
-    const [footage, list, shown] = await Promise.all([
-        api.get('show-footage', {}).catch(() => null),
-        api.get('list-songs', {}).catch(() => null),
-        api.get('show-series', {}).catch(() => null),
-    ]);
+    const [footage, list, shown] = await actions.importTargets();
     series.value = shown?.series.map((entry) => ({ id: entry.id, name: entry.name })) ?? [];
     seriesId.value = shown?.rhythmSeries?.id ?? null;
     batches.value = footage?.batchShoots ?? [];

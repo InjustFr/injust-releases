@@ -7,13 +7,11 @@ import BaseCombobox, { type ComboOption } from '../ui/BaseCombobox.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
 import { postChoices } from '../../../domain/footage/pick';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { usePostActions } from '../../../application/usePostActions';
 import { usePublishingDialogs } from '../../../application/usePublishingDialogs';
 
 const { t } = useI18n();
-const api = useApi();
 const actions = usePostActions();
 const dialogs = usePublishingDialogs();
 const format = useDayFormat();
@@ -42,7 +40,7 @@ watch(post, async (current) => {
         return;
     }
     try {
-        const view = await api.get('show-publishing', {});
+        const view = await actions.publishing();
         if (dialogs.state.swapping !== current) {
             return;
         }

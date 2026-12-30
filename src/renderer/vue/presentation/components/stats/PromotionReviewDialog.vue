@@ -1,32 +1,27 @@
 <script setup lang="ts">
-import { computed, effectScope, ref, watch, type EffectScope } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import type { DayString, PromotedSongView, PromotionReviewView, SongResultsView, SongsView } from '../../../../../contract/views';
+import type { DayString, PromotedSongView, SongResultsView } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import InkedTitle from '../ui/InkedTitle.vue';
 import { SOCIAL_METRICS, socialPlatforms, SPOTIFY_METRICS } from '../../../domain/stats/figures';
 import { inkOf, type Ink } from '../../../domain/songs/ink';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { usePostActions } from '../../../application/usePostActions';
-import { usePromotionReview } from '../../../application/usePromotionReview';
+import { usePromotionReview, usePromotionReviewData } from '../../../application/usePromotionReview';
 import { useStatText } from '../../../application/useStatText';
-import { useToast } from '../../../application/useToast';
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const format = useDayFormat();
 const text = useStatText();
 const review = usePromotionReview();
 const actions = usePostActions();
 
-const view = ref<PromotionReviewView | null>(null);
-const songs = ref<SongsView | null>(null);
+const data = usePromotionReviewData();
+const { view, songs } = data;
 const busy = ref(false);
-let scope: EffectScope | null = null;
 
 const open = computed({
     get: () => review.state.open,
@@ -39,23 +34,8 @@ const open = computed({
 
 watch(
     () => [review.state.open, review.state.releaseId] as const,
-    ([isOpen, releaseId]) => {
-        scope?.stop();
-        scope = null;
-        if (!isOpen || releaseId === null) {
-            return;
-        }
-        view.value = null;
-        scope = effectScope();
-        scope.run(() => {
-            void api
-                .load('show-promotion-review', { releaseId }, view, (error) => {
-                    toast.failure(error, t('common.unexpected'));
-                    review.close();
-                })
-                .catch(() => undefined);
-            void api.load('list-songs', {}, songs).catch(() => undefined);
-        });
+    () => {
+        data.follow();
     },
 );
 
@@ -161,9 +141,7 @@ async function tick(): Promise<void> {
     }
     busy.value = true;
     try {
-        await api.change('set-step-status', { stepId: step.stepId, status: 'done' });
-    } catch (error) {
-        actions.fail(error);
+        await data.tickStep(step.stepId);
     } finally {
         busy.value = false;
     }

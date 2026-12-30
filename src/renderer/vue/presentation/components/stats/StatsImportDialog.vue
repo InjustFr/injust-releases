@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { DayString, StatPeriod, StatsImportPreviewFileView, StatsImportPreviewView } from '../../../../../contract/views';
+import type { DayString, StatPeriod, StatsImportPreviewFileView } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCombobox, { type ComboOption } from '../ui/BaseCombobox.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
@@ -11,40 +10,19 @@ import BaseSelect, { type SelectOption } from '../ui/BaseSelect.vue';
 import { translateError } from '../../../domain/errors/translateError';
 import { localToday } from '../../../domain/dates/days';
 import { STAT_PERIODS } from '../../../domain/stats/figures';
-import {
-    fileKey,
-    importRequests,
-    initialChoices,
-    isImportable,
-    missingSong,
-    westernCount,
-    type ImportChoice,
-} from '../../../domain/stats/importDialog';
-import { useApi } from '../../../application/useApi';
+import { fileKey, isImportable, westernCount, type ImportChoice } from '../../../domain/stats/importDialog';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useStatsImport } from '../../../application/useStatsImport';
 import { useStatText } from '../../../application/useStatText';
-import { useToast } from '../../../application/useToast';
 import { translatorOf } from '../../../application/useTranslator';
-
-type Phase = 'reading' | 'preview' | 'failed' | 'importing';
 
 const i18n = useI18n();
 const { t } = i18n;
 const translator = translatorOf({ t: (key, params) => t(key, params), te: (key) => i18n.te(key) });
-const api = useApi();
-const route = useRoute();
-const router = useRouter();
-const toast = useToast();
 const format = useDayFormat();
 const text = useStatText();
 const statsImport = useStatsImport();
-
-const phase = ref<Phase>('reading');
-const preview = ref<StatsImportPreviewView | null>(null);
-const choices = ref(new Map<string, ImportChoice>());
-const failure = ref<string | null>(null);
-let run = 0;
+const { files, requests, canImport, update, submit } = statsImport;
 
 const open = computed({
     get: () => statsImport.state.open,
@@ -57,49 +35,19 @@ const open = computed({
 
 watch(
     () => statsImport.state.opened,
-    async () => {
-        run += 1;
-        const current = run;
-        phase.value = 'reading';
-        preview.value = null;
-        failure.value = null;
-        try {
-            const found = await api.get('preview-stats-import', { paths: statsImport.state.paths });
-            if (current !== run) {
-                return;
-            }
-            preview.value = found;
-            choices.value = initialChoices(found.files);
-            phase.value = 'preview';
-        } catch (error) {
-            if (current === run) {
-                failure.value = error instanceof Error && error.message !== '' ? error.message : t('common.unexpected');
-                phase.value = 'failed';
-            }
-        }
-    },
+    () => statsImport.read(),
 );
 
-const files = computed(() => preview.value?.files ?? []);
-const requests = computed(() => importRequests(files.value, choices.value));
+const phase = computed(() => statsImport.state.phase);
+const failure = computed(() => statsImport.state.failure);
 const western = computed(() => westernCount(files.value));
-const songOptions = computed<ComboOption[]>(() => (preview.value?.songs ?? []).map((song) => ({ value: song.id, label: song.title })));
+const songOptions = computed<ComboOption[]>(() =>
+    (statsImport.state.preview?.songs ?? []).map((song) => ({ value: song.id, label: song.title })),
+);
 const periodOptions = computed<SelectOption<StatPeriod>[]>(() =>
     STAT_PERIODS.map((period) => ({ value: period, label: text.periodName(period) })),
 );
-const canImport = computed(() => phase.value === 'preview' && requests.value.length > 0 && !missingSong(files.value, choices.value));
-
-const choiceOf = (file: StatsImportPreviewFileView): ImportChoice | null => choices.value.get(fileKey(file)) ?? null;
-
-function update(file: StatsImportPreviewFileView, change: Partial<ImportChoice>): void {
-    const known = choiceOf(file);
-    if (known === null) {
-        return;
-    }
-    const next = new Map(choices.value);
-    next.set(fileKey(file), { ...known, ...change });
-    choices.value = next;
-}
+const choiceOf = (file: StatsImportPreviewFileView): ImportChoice | null => statsImport.state.choices.get(fileKey(file)) ?? null;
 
 const nameOf = (file: StatsImportPreviewFileView): string => (file.entry === null ? file.name : `${file.name} › ${file.entry}`);
 
@@ -131,44 +79,6 @@ function asOf(file: StatsImportPreviewFileView): DayString | null {
 function setAsOf(file: StatsImportPreviewFileView, value: DayString | null): void {
     if (value !== null) {
         update(file, { asOf: value });
-    }
-}
-
-async function submit(): Promise<void> {
-    if (!canImport.value) {
-        return;
-    }
-    phase.value = 'importing';
-    try {
-        const report = await api.change('import-stats', { files: requests.value });
-        statsImport.close();
-        toast.success(
-            t('stats.toast.imported', {
-                files: format.value.number(report.files),
-                rows: format.value.number(report.rows),
-                unmatched: format.value.number(report.unmatched),
-            }),
-            report.importIds.length === 0
-                ? null
-                : {
-                      label: t('common.undo'),
-                      run: async () => {
-                          try {
-                              await api.change('delete-stat-import', { importIds: report.importIds });
-                              toast.success(t('stats.toast.removed'));
-                          } catch (error) {
-                              toast.failure(error, t('common.unexpected'));
-                          }
-                      },
-                  },
-        );
-        if (route.path !== '/publishing' || route.query['tab'] !== 'stats') {
-            await router.push({ path: '/publishing', query: { tab: 'stats' } });
-        }
-        statsImport.imported();
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-        phase.value = 'preview';
     }
 }
 </script>

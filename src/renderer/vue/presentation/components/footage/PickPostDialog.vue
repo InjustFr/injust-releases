@@ -7,7 +7,6 @@ import BaseCombobox, { type ComboOption } from '../ui/BaseCombobox.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
 import { postChoices } from '../../../domain/footage/pick';
-import { useApi } from '../../../application/useApi';
 import { useClipActions } from '../../../application/useClipActions';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useFootageDialogs } from '../../../application/useFootageDialogs';
@@ -15,7 +14,6 @@ import { kindNameKey } from '../../../domain/publishing/kinds';
 import { postSeriesTitle } from '../../../domain/series/list';
 
 const { t } = useI18n();
-const api = useApi();
 const actions = useClipActions();
 const dialogs = useFootageDialogs();
 const format = useDayFormat();
@@ -44,7 +42,7 @@ watch(clip, async (current) => {
         return;
     }
     try {
-        const view = await api.get('show-publishing', {});
+        const view = await actions.publishing();
         if (dialogs.state.pickingPost !== current) {
             return;
         }

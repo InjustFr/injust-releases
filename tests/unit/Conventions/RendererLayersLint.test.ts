@@ -56,6 +56,11 @@ const CASES: { file: string; refused: string[]; allowed: string[] }[] = [
         allowed: ['../../application/useNextPage'],
     },
     {
+        file: `${VUE}/presentation/pages/PublishingPage.vue`,
+        refused: ['../../application/useApi'],
+        allowed: ['../../application/usePublishingPage'],
+    },
+    {
         file: `${VUE}/presentation/composables/useInkIn.ts`,
         refused: ['../../infrastructure/api/createApi', '../../application/useApi', '../../infrastructure/songs/inkSeen'],
         allowed: ['../../application/useInkSeen'],

@@ -1,3 +1,4 @@
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type {
     DayString,
@@ -5,6 +6,7 @@ import type {
     PromotedSongView,
     PublishingView,
     SeriesRefView,
+    ShootPreviewView,
     VideoProgress,
     WorkStatus,
 } from '../../../contract/views';
@@ -34,6 +36,40 @@ export interface PostEdit {
     title: string | null;
     notes: string | null;
     seriesId?: string | null;
+}
+
+export function useShootPreview() {
+    const api = useApi();
+    const { t } = useI18n();
+    const preview = ref<ShootPreviewView | null>(null);
+    const error = ref<string | null>(null);
+    let run = 0;
+
+    const message = (failure: unknown): string =>
+        failure instanceof Error && failure.message !== '' ? failure.message : t('common.unexpected');
+
+    async function load(day: DayString | null, seriesId: string | null, arrived: (found: ShootPreviewView) => void): Promise<void> {
+        run += 1;
+        const mine = run;
+        preview.value = null;
+        if (day === null) {
+            return;
+        }
+        error.value = null;
+        try {
+            const found = await api.get('preview-shoot', { day, seriesId });
+            if (mine === run) {
+                preview.value = found;
+                arrived(found);
+            }
+        } catch (failure) {
+            if (mine === run) {
+                error.value = message(failure);
+            }
+        }
+    }
+
+    return { preview, error, message, load };
 }
 
 export function usePostActions() {
@@ -226,5 +262,39 @@ export function usePostActions() {
         }
     }
 
-    return { kindName, setStatus, setProgress, markShoot, cut, save, moveTo, swap, replaceSeries, add, remove, promote, stop, keep, fail };
+    async function setStepStatus(step: { id: string; status: WorkStatus }, status: WorkStatus, title: string): Promise<void> {
+        const previous = step.status;
+        try {
+            await api.change('set-step-status', { stepId: step.id, status });
+            if (status === 'done') {
+                toast.success(t('next.ticked', { title }), undoAction(undoStepTick(step.id, previous)));
+            }
+        } catch (error) {
+            fail(error);
+        }
+    }
+
+    const songList = () => api.get('list-songs', {});
+    const publishing = () => api.get('show-publishing', {});
+
+    return {
+        setStepStatus,
+        songList,
+        publishing,
+        kindName,
+        setStatus,
+        setProgress,
+        markShoot,
+        cut,
+        save,
+        moveTo,
+        swap,
+        replaceSeries,
+        add,
+        remove,
+        promote,
+        stop,
+        keep,
+        fail,
+    };
 }

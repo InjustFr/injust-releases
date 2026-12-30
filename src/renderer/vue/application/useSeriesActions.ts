@@ -1,11 +1,33 @@
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { RequestOf } from '../../../contract/channels';
-import type { DayString, SeriesListView, SeriesView } from '../../../contract/views';
+import type { DayString, SeriesEpisodesView, SeriesListView, SeriesView } from '../../../contract/views';
 import { createdId, undoChooseRhythm, undoCreate, undoDelete, undoEdit, undoState, type SeriesUndo } from '../domain/series/undo';
 import { useApi } from './useApi';
 import { useConfirm } from './useConfirm';
 import { useDayFormat } from './useDayFormat';
+import { useSubmit } from './useSubmit';
 import { useToast } from './useToast';
+
+export function useSeriesList() {
+    const api = useApi();
+    const { fail } = useSubmit();
+    const view = ref<SeriesListView | null>(null);
+
+    void api.load('show-series', {}, view, fail).catch(() => undefined);
+
+    return { view };
+}
+
+export function useSeriesEpisodes(seriesId: string) {
+    const api = useApi();
+    const { fail } = useSubmit();
+    const view = ref<SeriesEpisodesView | null>(null);
+
+    void api.load('show-series-episodes', { seriesId }, view, fail).catch(() => undefined);
+
+    return { view };
+}
 
 export function useSeriesActions() {
     const api = useApi();
@@ -108,5 +130,7 @@ export function useSeriesActions() {
         }
     }
 
-    return { create, save, pause, end, keep, resume, feedRhythm, remove, fail };
+    const list = (): Promise<SeriesListView> => api.get('show-series', {});
+
+    return { list, create, save, pause, end, keep, resume, feedRhythm, remove, fail };
 }

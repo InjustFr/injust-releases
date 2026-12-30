@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { SeriesEpisodesView } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import PostRow from '../publishing/PostRow.vue';
 import type { Ink } from '../../../domain/songs/ink';
-import { useApi } from '../../../application/useApi';
-import { useToast } from '../../../application/useToast';
+import { useSeriesEpisodes } from '../../../application/useSeriesActions';
 import { movePostFocus } from '../../publishing/postFocus';
 
 const props = defineProps<{
@@ -19,17 +17,9 @@ const props = defineProps<{
 const PAST_UNFOLDED = 10;
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 
-const view = ref<SeriesEpisodesView | null>(null);
+const { view } = useSeriesEpisodes(props.seriesId);
 const allPast = ref(false);
-
-void api
-    .load('show-series-episodes', { seriesId: props.seriesId }, view, (error) => {
-        toast.failure(error, t('common.unexpected'));
-    })
-    .catch(() => undefined);
 
 const past = computed(() => (allPast.value ? (view.value?.past ?? []) : (view.value?.past.slice(0, PAST_UNFOLDED) ?? [])));
 const folded = computed(() => (view.value?.past.length ?? 0) - past.value.length);

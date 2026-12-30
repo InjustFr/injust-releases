@@ -1,9 +1,23 @@
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { StatMatchTarget } from '../../../contract/channels';
-import type { StatImportView, StatRowView } from '../../../contract/views';
+import type { StatImportView, StatRowView, SongsView, StatsView } from '../../../contract/views';
 import { useApi } from './useApi';
 import { useConfirm } from './useConfirm';
+import { useSubmit } from './useSubmit';
 import { useToast } from './useToast';
+
+export function useStatsViews() {
+    const api = useApi();
+    const { fail } = useSubmit();
+    const view = ref<StatsView | null>(null);
+    const songs = ref<SongsView | null>(null);
+
+    void api.load('show-stats', {}, view, fail).catch(() => undefined);
+    void api.load('list-songs', {}, songs).catch(() => undefined);
+
+    return { view, songs };
+}
 
 export function useStatActions() {
     const api = useApi();

@@ -53,27 +53,6 @@ const USE_API_UNTIL_42 = [
     'src/renderer/vue/presentation/pages/SongsPage.vue',
     'src/renderer/vue/presentation/pages/CreditsPage.vue',
 ];
-const USE_API_UNTIL_43 = [
-    'src/renderer/vue/presentation/components/publishing/AddPostDialog.vue',
-    'src/renderer/vue/presentation/components/publishing/EditPostDialog.vue',
-    'src/renderer/vue/presentation/components/publishing/MarkShootDialog.vue',
-    'src/renderer/vue/presentation/components/publishing/PromoteDialog.vue',
-    'src/renderer/vue/presentation/components/publishing/ReplaceSeriesDialog.vue',
-    'src/renderer/vue/presentation/components/publishing/ShootList.vue',
-    'src/renderer/vue/presentation/components/publishing/SwapPostDialog.vue',
-    'src/renderer/vue/presentation/components/series/PostSeriesField.vue',
-    'src/renderer/vue/presentation/components/series/SeriesEpisodes.vue',
-    'src/renderer/vue/presentation/components/series/SeriesTab.vue',
-    'src/renderer/vue/presentation/components/footage/ClipImportDialog.vue',
-    'src/renderer/vue/presentation/components/footage/ClipTargetDialog.vue',
-    'src/renderer/vue/presentation/components/footage/PickClipDialog.vue',
-    'src/renderer/vue/presentation/components/footage/PickPostDialog.vue',
-    'src/renderer/vue/presentation/components/footage/TagClipDialog.vue',
-    'src/renderer/vue/presentation/components/stats/PromotionReviewDialog.vue',
-    'src/renderer/vue/presentation/components/stats/StatsImportDialog.vue',
-    'src/renderer/vue/presentation/components/stats/StatsTab.vue',
-    'src/renderer/vue/presentation/pages/PublishingPage.vue',
-];
 const USE_API_UNTIL_44 = [
     'src/renderer/vue/presentation/components/files/EditLinkDialog.vue',
     'src/renderer/vue/presentation/components/files/LocateDialog.vue',
@@ -145,7 +124,7 @@ export default defineConfig(
     layer('application', NO_PRESENTATION),
     layer('i18n', '/(application|infrastructure|presentation)(/|$)'),
     layer('presentation', NO_INFRASTRUCTURE, NO_USE_API),
-    exception([...USE_API_UNTIL_42, ...USE_API_UNTIL_43, ...USE_API_UNTIL_44], NO_INFRASTRUCTURE),
+    exception([...USE_API_UNTIL_42, ...USE_API_UNTIL_44], NO_INFRASTRUCTURE),
     exception([CONTEXT_MENU], '/presentation(?!/composables/useReturnFocus$)(/|$)'),
     {
         files: ['src/main/**/*.ts'],
