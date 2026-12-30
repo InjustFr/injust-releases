@@ -8,6 +8,7 @@ import { CatalogIndex } from '../../Catalog/CatalogIndex';
 import type { CatalogReader } from '../../CatalogReader';
 import type { Today } from '../../Today';
 import type { Transaction } from '../../Transaction';
+import type { FillPlanHandler } from '../FillPlan/FillPlanHandler';
 import { PostRows } from '../PostRows';
 import { PostShifts } from '../PostShifts';
 import type { ShowPublishingHandler } from '../ShowPublishing/ShowPublishingHandler';
@@ -23,6 +24,7 @@ export class MovePostHandler {
         private readonly today: Today,
         private readonly show: ShowPublishingHandler,
         private readonly steps: StepVideos,
+        private readonly fill: FillPlanHandler,
     ) {}
 
     handle(command: MovePost): PostChangeView {
@@ -53,7 +55,7 @@ export class MovePostHandler {
                 ? PlanQueue.move(queue, post.id(), command.day, PostShifts.nextOnGrid(index.publishingSettings))
                 : { days: new Map(), deleted: [] };
             this.posts.save(moved);
-            days.push({ key: post.key().toString(), day: post.day().toString() }, ...PostShifts.apply(this.posts, rows, shift, now));
+            PostShifts.apply(this.posts, rows, shift, now);
             if (episodeOf !== null && !several && !command.day.isBefore(today) && episodeOf !== index.rhythmSeriesId) {
                 const series = this.series.get(episodeOf);
                 const before = series.cadence()?.first ?? null;
@@ -79,6 +81,9 @@ export class MovePostHandler {
                     first = { id: series.id(), firstOn: before.toString() };
                 }
             }
+            this.fill.handle();
+            const others = rows.filter((row) => row.id() !== post.id());
+            days.push({ key: post.key().toString(), day: post.day().toString() }, ...PostShifts.changed(this.posts, others));
         });
         return { ...this.show.handle(), key: null, days, series: first };
     }
