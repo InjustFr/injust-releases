@@ -8,10 +8,9 @@ import BaseSwitch from '../ui/BaseSwitch.vue';
 import FieldError from '../ui/FieldError.vue';
 import FormField from '../ui/FormField.vue';
 import TextInput from '../ui/TextInput.vue';
-import { useApi } from '../../../application/useApi';
+import { useContributorActions } from '../../../application/useContributorActions';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
 import { useSheetDialogs } from '../../../application/useSheetDialogs';
-import { useToast } from '../../../application/useToast';
 import { CODE_INPUT_MAX, CREDITED_NAME_MAX, LEGAL_NAME_MAX } from '../../../domain/forms/limits';
 
 type Field = 'creditedName' | 'legalName' | 'isSelf' | 'ipi' | 'coad';
@@ -26,8 +25,7 @@ const FIELD_OF: Readonly<Record<string, Field>> = {
 };
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
+const people = useContributorActions();
 const dialogs = useSheetDialogs();
 const formId = useId();
 const selfId = useId();
@@ -96,39 +94,7 @@ async function save(): Promise<void> {
         coad: blankToNull(coad.value),
     };
     try {
-        const person = current.contributor;
-        if (person === null) {
-            const view = await api.change('create-contributor', request);
-            const created = view.contributors.find((candidate) => candidate.id === view.created);
-            close(view.created);
-            toast.success(t('songCredits.contributor.toast.added', { name: created?.creditedName ?? request.creditedName }));
-            return;
-        }
-        const before: ContributorRequest & { id: string } = {
-            id: person.id,
-            creditedName: person.creditedName,
-            legalName: person.legalName,
-            isSelf: person.isSelf,
-            sacemMember: person.sacemMember,
-            ipi: person.ipi,
-            coad: person.coad,
-        };
-        await api.change('edit-contributor', { id: person.id, ...request });
-        close(person.id);
-        toast.success(t('songCredits.contributor.toast.saved', { name: request.creditedName.trim() }), {
-            label: t('common.undo'),
-            run: () =>
-                api
-                    .change('edit-contributor', before)
-                    .then(() => undefined)
-                    .catch((error: unknown) => {
-                        toast.failure(error, t('common.unexpected'));
-                    }),
-        });
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
+        await people.save(current.contributor, request, close, fields.capture);
     } finally {
         saving.value = false;
     }

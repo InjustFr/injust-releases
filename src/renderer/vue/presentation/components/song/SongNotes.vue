@@ -3,8 +3,7 @@ import { onBeforeUnmount, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { SongDetailView } from '../../../../../contract/views';
 import NotesInput from '../ui/NotesInput.vue';
-import { useApi } from '../../../application/useApi';
-import { useToast } from '../../../application/useToast';
+import { useSongActions } from '../../../application/useSongActions';
 import { SONG_NOTES_MAX } from '../../../domain/forms/limits';
 
 const props = defineProps<{ song: SongDetailView }>();
@@ -12,8 +11,7 @@ const props = defineProps<{ song: SongDetailView }>();
 const SAVED_FOR = 2000;
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
+const actions = useSongActions();
 const id = useId();
 
 const text = ref(props.song.notes ?? '');
@@ -42,27 +40,16 @@ async function save(): Promise<void> {
     if (notes === current.notes) {
         return;
     }
-    try {
-        await api.change('edit-song', {
-            id: current.id,
-            title: current.title,
-            bpm: current.bpm,
-            key: current.key,
-            tuning: current.tuning,
-            durationSeconds: current.durationSeconds,
-            isrc: current.isrc,
-            notes,
-        });
-        saved.value = true;
-        if (timer !== null) {
-            clearTimeout(timer);
-        }
-        timer = setTimeout(() => {
-            saved.value = false;
-        }, SAVED_FOR);
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
+    if (!(await actions.saveNotes(current, notes))) {
+        return;
     }
+    saved.value = true;
+    if (timer !== null) {
+        clearTimeout(timer);
+    }
+    timer = setTimeout(() => {
+        saved.value = false;
+    }, SAVED_FOR);
 }
 
 onBeforeUnmount(() => {

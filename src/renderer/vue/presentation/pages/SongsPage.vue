@@ -27,7 +27,6 @@ import {
 } from '../../domain/songs/list';
 import { isTyping, rovingTarget } from '../ui/roving';
 import { SEPARATOR, type MenuEntry } from '../../domain/ui/menu';
-import { useApi } from '../../application/useApi';
 import { useContextMenu } from '../../application/useContextMenu';
 import { useDayFormat } from '../../application/useDayFormat';
 import { onMenuCommand } from '../../application/useEvents';
@@ -37,18 +36,17 @@ import { useSongDialogs } from '../../application/useSongDialogs';
 import { isFreshSong, useImportWizard } from '../../application/useImportWizard';
 
 const { t } = useI18n();
-const api = useApi();
 const route = useRoute();
 const router = useRouter();
 const format = useDayFormat();
 const session = useSession();
 const dialogs = useSongDialogs();
-const actions = useSongActions();
 const contextMenu = useContextMenu();
 const importWizard = useImportWizard();
 
+const actions = useSongActions();
 const view = ref<SongsView | null>(null);
-void api.load('list-songs', {}, view).catch(() => undefined);
+actions.followSongs(view);
 
 const search = ref<HTMLInputElement | null>(null);
 const body = ref<HTMLElement | null>(null);
@@ -194,13 +192,7 @@ function onBodyKeydown(event: KeyboardEvent): void {
 }
 
 async function menuOf(song: SongSummaryView): Promise<MenuEntry[]> {
-    let folder: string | null;
-    try {
-        const detail = await api.get('show-song', { id: song.id });
-        folder = detail.files.find((file) => file.kind === 'folder' && !file.missing)?.id ?? null;
-    } catch {
-        folder = null;
-    }
+    const folder = await actions.folderOf(song.id);
     const entries: MenuEntry[] = [
         {
             id: 'open-song',

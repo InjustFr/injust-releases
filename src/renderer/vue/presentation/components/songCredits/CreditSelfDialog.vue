@@ -7,9 +7,8 @@ import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
 import TextInput from '../ui/TextInput.vue';
-import { useApi } from '../../../application/useApi';
+import { useContributorActions } from '../../../application/useContributorActions';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
-import { useToast } from '../../../application/useToast';
 import { CREDITED_NAME_MAX, LEGAL_NAME_MAX } from '../../../domain/forms/limits';
 import { SELF_ROLES, type SelfRole } from '../../../domain/songCredits/draft';
 
@@ -18,8 +17,7 @@ const emit = defineEmits<{ apply: [selfId: string, roles: SelfRole[]] }>();
 const open = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
+const people = useContributorActions();
 const formId = useId();
 
 const creditedName = ref('');
@@ -61,22 +59,16 @@ async function apply(): Promise<void> {
     saving.value = true;
     fields.clear();
     try {
-        const view = await api.change('create-contributor', {
-            creditedName: creditedName.value,
-            legalName: legalName.value.trim() === '' ? null : legalName.value.trim(),
-            isSelf: true,
-            sacemMember: false,
-            ipi: null,
-            coad: null,
-        });
-        if (view.created !== null) {
-            emit('apply', view.created, chosen);
-        }
-        open.value = false;
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
+        await people.createSelf(
+            { creditedName: creditedName.value, legalName: legalName.value.trim() === '' ? null : legalName.value.trim() },
+            (id) => {
+                if (id !== null) {
+                    emit('apply', id, chosen);
+                }
+                open.value = false;
+            },
+            fields.capture,
+        );
     } finally {
         saving.value = false;
     }
