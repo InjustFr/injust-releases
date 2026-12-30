@@ -130,7 +130,7 @@ const SERIES_ACTIONS = {
 
 async function seriesState(app, player, id) {
     const series = (await app.data('show-series', {})).series.find((candidate) => candidate.id === id);
-    const episodes = (await player.posts()).filter((post) => post.key.startsWith(`e:${id}:`)).map((post) => `${post.key} ${post.status} #${String(post.series?.number)}`);
+    const episodes = (await player.posts()).filter((post) => post.key.startsWith(`e:${id}:`)).map((post) => ({ key: post.key, day: post.day, status: post.status, number: post.series?.number ?? null }));
     const { name, premise, rules, videos, state, everyDays, firstOn, published } = series;
     return { name, premise, rules, videos, state, everyDays, firstOn, published, episodes };
 }
@@ -142,6 +142,7 @@ async function trySeries(app, player, name) {
     if (series === undefined) {
         return null;
     }
+    const rhythm = (await player.posts()).filter((post) => post.series?.id === series.id && post.origin === 'rhythm' && open(post));
     const before = await seriesState(app, player, series.id);
     const [channel, request] = command(series, player);
     if (!(await app.invoke(channel, request)).ok) {
@@ -150,14 +151,21 @@ async function trySeries(app, player, name) {
     const back = undo(series, request);
     const answer = await app.invoke(back.channel, back.request);
     const after = await seriesState(app, player, series.id);
+    const days = new Map(rowsOf(app, 'posts').map((row) => [row.slot, row.day]));
+    const passed = (day) => rhythm.filter((post) => post.day < day && days.get(post.key) > day).length;
+    const episodes = before.episodes.map((episode) =>
+        episode.number === null ? episode : { ...episode, number: episode.number - passed(episode.day) },
+    );
+    const expected = { ...before, episodes };
     const wrong = answer.ok
-        ? Object.keys(before).filter((field) => JSON.stringify(before[field]) !== JSON.stringify(after[field]))
+        ? Object.keys(expected).filter((field) => JSON.stringify(expected[field]) !== JSON.stringify(after[field]))
         : [answer.error.type];
-    const extra = after.episodes.filter((episode) => !before.episodes.includes(episode));
+    const told = new Set(episodes.map((episode) => JSON.stringify(episode)));
+    const extra = after.episodes.map((episode) => JSON.stringify(episode)).filter((episode) => !told.has(episode));
     return {
         name,
         wrong,
-        how: `${name} a series starting ${String(series.firstOn)} (${String(request.firstOn ?? 'same')}), then Undo: ${wrong.join(', ')}; new episodes ${extra.join(', ')}`,
+        how: `${name} a series starting ${String(series.firstOn)} (${String(request.firstOn ?? 'same')}), then Undo: ${wrong.join(', ')}; changed episodes ${extra.join(', ')}`,
     };
 }
 
