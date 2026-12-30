@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { SeriesVideoRequest } from '../../../../src/contract/channels';
 import type { TaskFeed, TaskFeedItem } from '../../../../src/contract/taskFeed';
 import type { PostView, PublishingView, SeriesListView, SeriesView } from '../../../../src/contract/views';
 import { PERFORMANCE_SERIES_ID } from '../../../../src/main/Infrastructure/Persistence/Sqlite/SeriesSeed';
@@ -439,9 +440,9 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         app.close();
     });
 
-    const VIDEOS = [
-        { day: 1, kind: 'blooper' as const },
-        { day: 4, kind: 'performance' as const },
+    const VIDEOS: SeriesVideoRequest[] = [
+        { day: 1, kind: 'blooper' },
+        { day: 4, kind: 'performance' },
     ];
     const TWO = { name: 'Two', premise: null, rules: null, videos: VIDEOS, videosPerShoot: 1 };
 
@@ -621,7 +622,7 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
     });
 
     const numbers = async (id: string, count = 4) => (await plan(id)).slice(0, count).map(([on, , n]) => [on, n]);
-    const edit = (id: string, fields: { firstOn?: string; videos?: typeof VIDEOS }) =>
+    const edit = (id: string, fields: { firstOn?: string; videos?: SeriesVideoRequest[] }) =>
         app.data('edit-series', { ...TWO, seriesId: id, ...fields });
 
     it('moves the coming episode by the change of the next first day, and Undo gives the numbers back', async () => {
