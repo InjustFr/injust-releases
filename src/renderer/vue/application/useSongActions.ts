@@ -4,10 +4,10 @@ import { useI18n } from 'vue-i18n';
 import type { RequestOf } from '../../../contract/channels';
 import type { LibraryView, ReleaseSummaryView, SongDetailView, SongRefView, SongsView } from '../../../contract/views';
 import { ApiError } from '../domain/errors/ApiError';
-import type { Capture } from '../domain/errors/Capture';
 import { useApi } from './useApi';
 import { useConfirm } from './useConfirm';
 import { useToast } from './useToast';
+import { useSubmit, type Capture } from './useSubmit';
 
 const detailsOf = (song: SongDetailView) => ({
     id: song.id,
@@ -26,10 +26,7 @@ export function useSongActions() {
     const toast = useToast();
     const confirm = useConfirm();
     const { t } = useI18n();
-
-    const fail = (error: unknown): void => {
-        toast.failure(error, t('common.unexpected'));
-    };
+    const { fail, submit } = useSubmit();
 
     async function shelve(song: SongRefView): Promise<void> {
         try {
@@ -151,15 +148,11 @@ export function useSongActions() {
     }
 
     async function saveDetails(request: RequestOf<'edit-song'>, done: () => void, capture: Capture): Promise<void> {
-        try {
+        await submit(capture, async () => {
             const updated = await api.change('edit-song', request);
             done();
             toast.success(t('song.editor.saved', { title: updated.title }));
-        } catch (error) {
-            if (!capture(error)) {
-                fail(error);
-            }
-        }
+        });
     }
 
     async function saveDuration(song: SongDetailView, durationSeconds: number): Promise<void> {

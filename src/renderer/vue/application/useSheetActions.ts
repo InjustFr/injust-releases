@@ -2,12 +2,12 @@ import type { Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { RequestOf } from '../../../contract/channels';
 import type { DayString, ReleaseSheetView, SongDetailView, SongRefView, WorkStatus } from '../../../contract/views';
-import type { Capture } from '../domain/errors/Capture';
 import { metadataRequest } from '../domain/sheet/releaseInfo';
 import { useApi } from './useApi';
 import { useSheetDialogs, type GenresTarget } from './useSheetDialogs';
 import { useSongDialogs, type SongField } from './useSongDialogs';
 import { useToast } from './useToast';
+import { useSubmit, type Capture } from './useSubmit';
 
 const fileName = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
 
@@ -17,10 +17,7 @@ export function useSheetActions() {
     const dialogs = useSheetDialogs();
     const songDialogs = useSongDialogs();
     const { t } = useI18n();
-
-    const fail = (error: unknown): void => {
-        toast.failure(error, t('common.unexpected'));
-    };
+    const { fail, submit } = useSubmit();
 
     async function declare(song: SongRefView, on: DayString | null, before: DayString | null): Promise<void> {
         await api.change('record-sacem-declaration', { songId: song.id, on });
@@ -103,18 +100,14 @@ export function useSheetActions() {
         const before = { ...target.genres };
         const send = (genres: GenresTarget['genres']) =>
             api.change('edit-release-genres', { releaseId: target.id, genre: genres.primary, subgenre: genres.secondary });
-        try {
+        await submit(capture, async () => {
             await send(chosen);
             done();
             toast.success(
                 t('sheet.toast.genres', { release: target.title }),
                 undoWith(() => send(before)),
             );
-        } catch (error) {
-            if (!capture(error)) {
-                fail(error);
-            }
-        }
+        });
     }
 
     async function readInfoSong(target: NonNullable<typeof dialogs.state.info>): Promise<SongDetailView | null> {
@@ -135,18 +128,14 @@ export function useSheetActions() {
         capture: Capture,
     ): Promise<void> {
         const before = metadataRequest(song);
-        try {
+        await submit(capture, async () => {
             await api.change('edit-song-metadata', request);
             done();
             toast.success(
                 t('sheet.toast.info', { song: song.title }),
                 undoWith(() => api.change('edit-song-metadata', before)),
             );
-        } catch (error) {
-            if (!capture(error)) {
-                fail(error);
-            }
-        }
+        });
     }
 
     async function saveLyrics(songId: string, lyrics: string | null): Promise<boolean> {

@@ -8,6 +8,7 @@ import { useLinkFiles, useLinkPaths } from './useLinkFiles';
 import { useLocate } from './useLocate';
 import { usePlayer } from './usePlayer';
 import { useToast } from './useToast';
+import { useSubmit } from './useSubmit';
 
 export function useSongFiles(song: Ref<SongDetailView | null>, stageTitle: (stage: StageView) => string) {
     const api = useApi();
@@ -17,10 +18,7 @@ export function useSongFiles(song: Ref<SongDetailView | null>, stageTitle: (stag
     const linkFiles = useLinkFiles();
     const linkPaths = useLinkPaths();
     const { t } = useI18n();
-
-    const fail = (error: unknown): void => {
-        toast.failure(error, t('common.unexpected'));
-    };
+    const { fail } = useSubmit();
 
     async function linkToStage(stage: StageView, paths?: string[]): Promise<void> {
         const target = { type: 'stage' as const, id: stage.id };

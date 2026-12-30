@@ -6,6 +6,7 @@ import { moved } from '../domain/ui/reorder';
 import { useApi } from './useApi';
 import { useConfirm } from './useConfirm';
 import { useToast } from './useToast';
+import { useSubmit } from './useSubmit';
 
 const STAGE_ERRORS = new Set(['stage.lyrics_before_melody', 'stage.lyrics_done_before_melody']);
 
@@ -14,10 +15,7 @@ export function useSongStages(song: Ref<SongDetailView | null>, stageFilter: Ref
     const toast = useToast();
     const confirm = useConfirm();
     const { t } = useI18n();
-
-    const fail = (error: unknown): void => {
-        toast.failure(error, t('common.unexpected'));
-    };
+    const { fail } = useSubmit();
 
     const stageTitle = (stage: Pick<StageView, 'key' | 'title'>): string => stage.title ?? t(`stages.${stage.key ?? ''}.title`);
 

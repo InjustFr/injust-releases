@@ -1,11 +1,11 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ReleaseSummaryView } from '../../../contract/views';
-import type { Capture } from '../domain/errors/Capture';
 import { useApi } from './useApi';
 import { useChoosePaths } from './useLinkFiles';
 import { useSongActions } from './useSongActions';
 import { useToast } from './useToast';
+import { useSubmit, type Capture } from './useSubmit';
 
 export function useAddSong() {
     const api = useApi();
@@ -13,6 +13,7 @@ export function useAddSong() {
     const actions = useSongActions();
     const choose = useChoosePaths();
     const { t } = useI18n();
+    const { submit } = useSubmit();
 
     const releases = ref<ReleaseSummaryView[]>([]);
 
@@ -38,7 +39,7 @@ export function useAddSong() {
         done: () => void,
         capture: Capture,
     ): Promise<void> {
-        try {
+        await submit(capture, async () => {
             const songId = await createSong(song.title, song.releaseId);
             if (song.recording !== null) {
                 await api.change('link-files', { target: { type: 'song', id: songId }, paths: [song.recording], kind: null });
@@ -49,11 +50,7 @@ export function useAddSong() {
             toast.success(
                 release === undefined ? t('songs.add.done', { title }) : t('songs.add.doneToRelease', { title, release: release.title }),
             );
-        } catch (error) {
-            if (!capture(error)) {
-                actions.fail(error);
-            }
-        }
+        });
     }
 
     return { releases, loadReleases, chooseRecording, add };

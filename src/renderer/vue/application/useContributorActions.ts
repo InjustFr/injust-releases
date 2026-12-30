@@ -1,25 +1,22 @@
 import { useI18n } from 'vue-i18n';
 import type { ContributorRequest } from '../../../contract/channels';
 import type { ContributorView } from '../../../contract/views';
-import type { Capture } from '../domain/errors/Capture';
 import { useApi } from './useApi';
 import { useToast } from './useToast';
+import { useSubmit, type Capture } from './useSubmit';
 
 export function useContributorActions() {
     const api = useApi();
     const toast = useToast();
     const { t } = useI18n();
-
-    const fail = (error: unknown): void => {
-        toast.failure(error, t('common.unexpected'));
-    };
+    const { fail, submit } = useSubmit();
 
     async function createSelf(
         names: Pick<ContributorRequest, 'creditedName' | 'legalName'>,
         done: (id: string | null) => void,
         capture: Capture,
     ): Promise<void> {
-        try {
+        await submit(capture, async () => {
             const view = await api.change('create-contributor', {
                 ...names,
                 isSelf: true,
@@ -28,11 +25,7 @@ export function useContributorActions() {
                 coad: null,
             });
             done(view.created);
-        } catch (error) {
-            if (!capture(error)) {
-                fail(error);
-            }
-        }
+        });
     }
 
     async function save(
@@ -41,7 +34,7 @@ export function useContributorActions() {
         done: (id: string | null) => void,
         capture: Capture,
     ): Promise<void> {
-        try {
+        await submit(capture, async () => {
             if (person === null) {
                 const view = await api.change('create-contributor', request);
                 const created = view.contributors.find((candidate) => candidate.id === view.created);
@@ -68,11 +61,7 @@ export function useContributorActions() {
                         .then(() => undefined)
                         .catch(fail),
             });
-        } catch (error) {
-            if (!capture(error)) {
-                fail(error);
-            }
-        }
+        });
     }
 
     return { createSelf, save };
