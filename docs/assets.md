@@ -7,13 +7,13 @@ Every visual and sound asset shipped with Injust Release, with its source and li
 | Asset | Source |
 |---|---|
 | App icon | Hand-drawn SVG `build/icon.svg` (sleeve-black squircle, proof-white sleeve with crop marks, a lowercase "i" with a round dot), rendered to `build/icon.icns` by `npm run icons` |
-| Crop marks | Hand-drawn SVG in `src/renderer/vue/components/ui/CropMarks.vue` |
-| Empty-state drawing | Hand-drawn SVG in `src/renderer/vue/components/ui/EmptyProof.vue` (a dashed proof square with four crop marks) |
-| Keeper ellipse (final master) | Hand-drawn SVG in `src/renderer/vue/components/ui/KeeperEllipse.vue` |
-| Status checks | Hand-drawn SVG in `src/renderer/vue/components/ui/StatusCheck.vue` |
-| Phonogram mark (℗ line) | Hand-drawn SVG in `src/renderer/vue/components/release/PhonogramMark.vue` |
-| UPC barcode | Drawn from the release's own UPC by `src/renderer/vue/releases/barcode.ts` and `UpcBox.vue` |
-| Appearance cards | Hand-drawn SVG mini flats in `src/renderer/vue/components/settings/MiniFlat.vue` |
+| Crop marks | Hand-drawn SVG in `src/renderer/vue/presentation/components/ui/CropMarks.vue` |
+| Empty-state drawing | Hand-drawn SVG in `src/renderer/vue/presentation/components/ui/EmptyProof.vue` (a dashed proof square with four crop marks) |
+| Keeper ellipse (final master) | Hand-drawn SVG in `src/renderer/vue/presentation/components/ui/KeeperEllipse.vue` |
+| Status checks | Hand-drawn SVG in `src/renderer/vue/presentation/components/ui/StatusCheck.vue` |
+| Phonogram mark (℗ line) | Hand-drawn SVG in `src/renderer/vue/presentation/components/release/PhonogramMark.vue` |
+| UPC barcode | Drawn from the release's own UPC by `src/renderer/vue/domain/releases/barcode.ts` and `UpcBox.vue` |
+| Appearance cards | Hand-drawn SVG mini flats in `src/renderer/vue/presentation/components/settings/MiniFlat.vue` |
 | Super Productivity plugin icon | Hand-drawn SVG `integrations/super-productivity/icon.svg` (four crop marks around a proof square with a tick), shipped only inside the plugin zip |
 
 ## Fonts and icons
@@ -48,6 +48,6 @@ The renderer bundle and the main process ship these packages (checked with a Vit
 | Node.js (inside Electron) | — | MIT |
 | SQLite (inside Node.js, `node:sqlite`) | — | Public domain |
 
-The Credits page lists the same entries from `src/renderer/vue/credits/credits.ts`; its test fails when the renderer imports a package, or `package.json` lists a runtime dependency, that no credit covers.
+The Credits page lists the same entries from `src/renderer/vue/domain/credits/credits.ts`; its test fails when the renderer imports a package, or `package.json` lists a runtime dependency, that no credit covers.
 
-Add any new third-party asset here **and** on the `/credits` page (`src/renderer/vue/credits/credits.ts`, with its author in `credits.json`).
+Add any new third-party asset here **and** on the `/credits` page (`src/renderer/vue/domain/credits/credits.ts`, with its author in `credits.json`).

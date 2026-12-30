@@ -43,7 +43,7 @@
 
 ## Series on screen
 
-Publishing gets a fourth tab, **Series** (`?tab=series`, ⌘⌥4; Plan, Footage and Stats keep ⌘⌥1–3). It reads `show-series`; the code is `SeriesTab`, `components/series/*` and the pure module `src/renderer/vue/series/`, each tested.
+Publishing gets a fourth tab, **Series** (`?tab=series`, ⌘⌥4; Plan, Footage and Stats keep ⌘⌥1–3). It reads `show-series`; the code is `SeriesTab`, `components/series/*` and the pure module `src/renderer/vue/domain/series/`, each tested.
 
 - A Literata lede says what the rhythm feeds: "Your rhythm, a video every day, feeds Performance." (or "…feeds no series.") with **Change…**, a list of the series that are not ended and "No series" (`choose-rhythm-series`, toast with Undo).
 - **The list**: the rhythm series first, then the pilot and active series by next slot, then the paused ones by name, then "2 ended" folded. A row gives the name, the premise (muted), the state ("Pilot, 2 of 3", "Active", "Paused", "Ended"), the cadence ("Every Tuesday from Tue 8 Dec.", "Every 3 days from Fri 11 Dec.", "Fed by your rhythm."; with several videos "Every Tuesday (Studio BTS) and Friday (Performance)."), the next slot ("Next: Tue 8 Dec, #4, not shot yet."), "5 videos per shoot.", "41 published." and the ready-ahead count ("2 ready of 3.", ink, never red). A pilot waiting for a decision says "The pilot is out: keep it or end it." with Keep it…, Edit… and End….

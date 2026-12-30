@@ -1,16 +1,16 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
-import CreditsPage from './vue/pages/CreditsPage.vue';
-import LibraryPage from './vue/pages/LibraryPage.vue';
-import NextPage from './vue/pages/NextPage.vue';
-import NotFoundPage from './vue/pages/NotFoundPage.vue';
-import PublishingPage from './vue/pages/PublishingPage.vue';
-import ReleasePage from './vue/pages/ReleasePage.vue';
-import ReleasesPage from './vue/pages/ReleasesPage.vue';
-import SettingsPage from './vue/pages/SettingsPage.vue';
-import SongPage from './vue/pages/SongPage.vue';
-import SongsPage from './vue/pages/SongsPage.vue';
-import WelcomePage from './vue/pages/WelcomePage.vue';
-import { currentSession } from './vue/composables/useSession';
+import CreditsPage from './vue/presentation/pages/CreditsPage.vue';
+import LibraryPage from './vue/presentation/pages/LibraryPage.vue';
+import NextPage from './vue/presentation/pages/NextPage.vue';
+import NotFoundPage from './vue/presentation/pages/NotFoundPage.vue';
+import PublishingPage from './vue/presentation/pages/PublishingPage.vue';
+import ReleasePage from './vue/presentation/pages/ReleasePage.vue';
+import ReleasesPage from './vue/presentation/pages/ReleasesPage.vue';
+import SettingsPage from './vue/presentation/pages/SettingsPage.vue';
+import SongPage from './vue/presentation/pages/SongPage.vue';
+import SongsPage from './vue/presentation/pages/SongsPage.vue';
+import WelcomePage from './vue/presentation/pages/WelcomePage.vue';
+import { currentSession } from './vue/application/useSession';
 
 export const router = createRouter({
     history: createWebHashHistory(),
