@@ -12,12 +12,14 @@ let sent: [string, unknown][] = [];
 let refused = new Set<string>();
 let picked: { canceled: boolean; paths: string[] } = { canceled: true, paths: [] };
 let roots: unknown[] = [];
+let imported: unknown = done;
 
 beforeEach(() => {
     sent = [];
     refused = new Set();
     picked = { canceled: true, paths: [] };
     roots = [];
+    imported = done;
     useToast().toasts.splice(0);
     installApi(
         {
@@ -30,7 +32,7 @@ beforeEach(() => {
                     'show-library': { roots },
                     'preview-song-folder-import': { folder: request.folder, candidates: [candidate] },
                     'choose-paths': picked,
-                    'import-song-folders': done,
+                    'import-song-folders': imported,
                 };
                 return Promise.resolve({ ok: true, data: data[channel] ?? null });
             }) as never,
@@ -59,6 +61,20 @@ describe('useImportSteps', () => {
         const steps = await opened();
         expect(steps.phase.value).toBe('preview');
         expect(steps.chosen.value).toEqual(['New song']);
+    });
+
+    it('scans the default root when it was given no folder', async () => {
+        roots = [{ id: 'root', name: 'Music', path: '/home/Music', exists: true }];
+        const steps = await opened(null);
+        expect(steps.phase.value).toBe('preview');
+        expect(sent.at(-1)).toEqual(['preview-song-folder-import', { folder: '/home/Music' }]);
+    });
+
+    it('offers no undo when nothing was created or linked', async () => {
+        imported = { ...done, songIds: [], linkIds: [], created: 0, linksAdded: 0 };
+        const steps = await opened();
+        await steps.submit();
+        expect(useToast().toasts.at(-1)?.action).toBeNull();
     });
 
     it('shows the message of a failed scan', async () => {
