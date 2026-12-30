@@ -24,17 +24,17 @@ import { PROMOTION_PHASES as DOMAIN_PHASES } from '../../../src/main/Domain/Publ
 import { POST_NOTES_MAX, POST_TITLE_MAX } from '../../../src/main/Domain/Publishing/PublishingConstants';
 import * as seriesConstants from '../../../src/main/Domain/Publishing/SeriesConstants';
 import { SERIES_STATES as DOMAIN_SERIES_STATES } from '../../../src/main/Domain/Publishing/SeriesState';
-import * as seriesRules from '../../../src/renderer/vue/series/rules';
-import { PHASE_KINDS, POST_KINDS, PROMOTION_PHASES } from '../../../src/renderer/vue/publishing/postKinds';
-import * as settings from '../../../src/renderer/vue/publishing/settings';
-import { COVER_KINDS, FILE_KINDS, isVersioned, kindAllowed } from '../../../src/renderer/vue/files/kinds';
+import * as seriesRules from '../../../src/renderer/vue/domain/series/rules';
+import { PHASE_KINDS, POST_KINDS, PROMOTION_PHASES } from '../../../src/renderer/vue/domain/publishing/postKinds';
+import * as settings from '../../../src/renderer/vue/domain/publishing/settings';
+import { COVER_KINDS, FILE_KINDS, isVersioned, kindAllowed } from '../../../src/renderer/vue/domain/files/kinds';
 import { MOSSYDEW_URL_MAX } from '../../../src/main/Domain/Tasks/MossyDewUrl';
 import { MOSSYDEW_TOKEN_MAX } from '../../../src/main/Domain/Tasks/TaskSharing';
-import * as limits from '../../../src/renderer/vue/forms/limits';
-import { SHOOT_KEYS } from '../../../src/renderer/vue/plan/shoots';
-import { CLIP_STEP_KEYS } from '../../../src/renderer/vue/footage/steps';
-import { PHASE_ORDER } from '../../../src/renderer/vue/plan/weeks';
-import { MODES, TONICS, normaliseIsrc } from '../../../src/renderer/vue/songs/traits';
+import * as limits from '../../../src/renderer/vue/domain/forms/limits';
+import { SHOOT_KEYS } from '../../../src/renderer/vue/domain/plan/shoots';
+import { CLIP_STEP_KEYS } from '../../../src/renderer/vue/domain/footage/steps';
+import { PHASE_ORDER } from '../../../src/renderer/vue/domain/plan/weeks';
+import { MODES, TONICS, normaliseIsrc } from '../../../src/renderer/vue/domain/songs/traits';
 import { GENRE_MAX } from '../../../src/main/Domain/Catalog/ReleaseGenres';
 import { CREDIT_ROLES } from '../../../src/main/Domain/Credits/CreditRole';
 import { CREDITED_NAME_MAX } from '../../../src/main/Domain/Credits/CreditedName';
@@ -45,13 +45,13 @@ import { ARTIST_NAME_MAX, LABEL_NAME_MAX } from '../../../src/main/Domain/Prefer
 import { LYRICS_MAX } from '../../../src/main/Domain/Studio/Lyrics';
 import { SONG_LANGUAGE_CODES } from '../../../src/main/Domain/Studio/SongLanguage';
 import * as domainMetadata from '../../../src/main/Domain/Studio/SongMetadata';
-import { CREDIT_ROLE_ORDER } from '../../../src/renderer/vue/songCredits/roles';
-import { SHARE_TOTAL_BP } from '../../../src/renderer/vue/songCredits/shares';
-import * as releaseInfo from '../../../src/renderer/vue/sheet/releaseInfo';
-import { LANGUAGE_CODES } from '../../../src/renderer/vue/songs/languages';
+import { CREDIT_ROLE_ORDER } from '../../../src/renderer/vue/domain/songCredits/roles';
+import { SHARE_TOTAL_BP } from '../../../src/renderer/vue/domain/songCredits/shares';
+import * as releaseInfo from '../../../src/renderer/vue/domain/sheet/releaseInfo';
+import { LANGUAGE_CODES } from '../../../src/renderer/vue/domain/songs/languages';
 import { LyricsLint } from '../../../src/main/Domain/Distribution/LyricsLint';
 import { Lyrics } from '../../../src/main/Domain/Studio/Lyrics';
-import { lyricsChecks } from '../../../src/renderer/vue/sheet/lyricsLint';
+import { lyricsChecks } from '../../../src/renderer/vue/domain/sheet/lyricsLint';
 
 const RENDERER = new URL('../../../src/renderer/', import.meta.url).pathname;
 

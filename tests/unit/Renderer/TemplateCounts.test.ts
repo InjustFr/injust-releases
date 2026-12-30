@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { RELEASE_TYPES } from '../../../src/main/Domain/Catalog/ReleaseType';
 import { PlanTemplates } from '../../../src/main/Domain/Planning/Template/PlanTemplates';
 
-const source = readFileSync(new URL('../../../src/renderer/vue/plan/templates.ts', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../../../src/renderer/vue/domain/plan/templates.ts', import.meta.url), 'utf8');
 
 describe('renderer template counts', () => {
     it('match the plan templates, so the dialogs announce the right number of steps', () => {

@@ -143,7 +143,7 @@ Any post can be given any kind, or none.
 
 ## Publishing on screen
 
-The page **Publishing** (⌘4, `#/publishing`) reads `show-publishing`, `show-footage` and `list-songs` (for the ink); the code is `PublishingPage`, `components/publishing/*`, `components/footage/*` and the pure modules in `src/renderer/vue/publishing/` and `src/renderer/vue/footage/`, each tested.
+The page **Publishing** (⌘4, `#/publishing`) reads `show-publishing`, `show-footage` and `list-songs` (for the ink); the code is `PublishingPage`, `components/publishing/*`, `components/footage/*` and the pure modules in `src/renderer/vue/domain/publishing/` and `src/renderer/vue/domain/footage/`, each tested.
 
 - Under its lede the page has four tabs, synced to the query like the release page (`?tab=plan|footage|stats|series`, ⌘⌥1–4; `publishing/tabs.ts`, `PublishingTabs`): **Plan** (everything below), **Footage** ("{n} not sorted", muted, while clips have no kind), **Stats** ([stats.md](stats.md)) and **Series** ([series.md](series.md)). The header's Add a post and its menu show on the Plan tab only.
 

@@ -2,11 +2,11 @@ import { createApp } from 'vue';
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
-import AppShell from './vue/layouts/AppShell.vue';
-import { installApi } from './vue/composables/useApi';
-import { installEvents } from './vue/composables/useEvents';
-import { translatorOf } from './vue/composables/useTranslator';
-import { loadSession } from './vue/composables/useSession';
+import AppShell from './vue/presentation/layouts/AppShell.vue';
+import { installApi } from './vue/application/useApi';
+import { installEvents } from './vue/application/useEvents';
+import { translatorOf } from './vue/application/useTranslator';
+import { loadSession } from './vue/application/useSession';
 import { createI18nFor } from './vue/i18n/index';
 import { router } from './router';
 

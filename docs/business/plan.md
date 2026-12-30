@@ -102,7 +102,7 @@ Each plan row shows one computed note instead of its hint, built from the releas
 - an open shoot row names the shoots of its family within 3 days (H2, naming the other shoot, or its own title when renamed: "Same day as Life’s So Fucked Up’s video shoot: one session can cover both." or "Life’s So Fucked Up’s video shoot was done on Sat 26 Jun: if that session covered this one, tick it too."; in French "La séance vidéo de … a eu lieu le …"), and an EP or album video shoot lists the songs still to film (H3);
 - a shoot or editing step that holds clips (the video and post-release shoots, the photo shoot, the shot list, "Teaser clips ready" and "Post-release clips edited") counts them in meta under its note ("14 clips, 9 ready.", J12), and its menu offers **Import clips…** (J4), which opens on the step's linked folder when it has one.
 
-— `ReleaseViews`, `GateEvaluator`, `src/renderer/vue/plan/gateNote.ts`
+— `ReleaseViews`, `GateEvaluator`, `src/renderer/vue/domain/plan/gateNote.ts`
 
 ## Phases
 

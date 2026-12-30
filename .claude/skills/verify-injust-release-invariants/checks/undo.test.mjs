@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { undoDelete, undoMove, undoPostChange } from '../../../../src/renderer/vue/publishing/undo';
-import { undoEdit, undoState } from '../../../../src/renderer/vue/series/undo';
+import { undoDelete, undoMove, undoPostChange } from '../../../../src/renderer/vue/domain/publishing/undo';
+import { undoEdit, undoState } from '../../../../src/renderer/vue/domain/series/undo';
 import { STEPS, stillBroken, worlds, rowsOf } from './world.mjs';
 
 const WORLDS = 20;
