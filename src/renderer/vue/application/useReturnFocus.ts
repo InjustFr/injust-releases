@@ -1,4 +1,4 @@
-import { createReturnFocus, type FocusTarget } from '../ui/returnFocus';
+import { createReturnFocus, type FocusTarget } from '../domain/ui/returnFocus';
 
 const store = createReturnFocus();
 

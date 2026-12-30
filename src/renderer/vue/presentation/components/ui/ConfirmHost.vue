@@ -11,9 +11,9 @@ import {
 import { useI18n } from 'vue-i18n';
 import { watch } from 'vue';
 import BaseButton from './BaseButton.vue';
-import type { FocusTarget } from '../../ui/returnFocus';
+import type { FocusTarget } from '../../../domain/ui/returnFocus';
 import { useConfirm } from '../../../application/useConfirm';
-import { takeReturnFocus } from '../../composables/useReturnFocus';
+import { takeReturnFocus } from '../../../application/useReturnFocus';
 
 const { t } = useI18n();
 const { state, settle } = useConfirm();

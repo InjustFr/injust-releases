@@ -12,15 +12,15 @@ import { clock, type Slot } from '../../../domain/player/loudness';
 import { linkTitle } from '../../../domain/files/fileActions';
 import type { MenuEntry } from '../../../domain/ui/menu';
 import { isTyping } from '../../ui/roving';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
+import { useReleaseActions } from '../../../application/useReleaseActions';
 import { usePlayer, type Loaded } from '../../../application/usePlayer';
 import { useToast } from '../../../application/useToast';
 
 const { t } = useI18n();
-const api = useApi();
 const router = useRouter();
 const toast = useToast();
+const { openFile, showFolder } = useReleaseActions();
 const format = useDayFormat();
 const player = usePlayer();
 
@@ -82,18 +82,6 @@ const readout = computed(() => {
     return match.louder === 'B' ? t('player.readoutB', { db }) : t('player.readoutA', { db });
 });
 
-const fail = (error: unknown): void => {
-    toast.failure(error, t('common.unexpected'));
-};
-
-async function openDefault(linkId: string): Promise<void> {
-    try {
-        await api.act('open-linked-file', { linkId });
-    } catch (error) {
-        fail(error);
-    }
-}
-
 const menu = computed<MenuEntry[]>(() => {
     const loaded = current.value;
     if (loaded === null) {
@@ -101,13 +89,13 @@ const menu = computed<MenuEntry[]>(() => {
     }
     const entries: MenuEntry[] = [];
     if (loaded.link.openable !== false) {
-        entries.push({ id: 'open-file', label: t('common.openDefault'), run: () => void openDefault(loaded.link.id) });
+        entries.push({ id: 'open-file', label: t('common.openDefault'), run: () => void openFile(loaded.link.id) });
     }
     entries.push({
         id: 'show-in-finder',
         label: t('common.showInFinder'),
         run: () => {
-            api.act('reveal-linked-file', { linkId: loaded.link.id }).catch(fail);
+            showFolder(loaded.link.id);
         },
     });
     const songId = loaded.songId ?? null;
@@ -145,7 +133,9 @@ watch(
         }
         toast.error(t('errors.file.not_playable', { name: failed.link.name }), {
             label: t('common.openDefault'),
-            run: () => openDefault(failed.link.id),
+            run: async () => {
+                await openFile(failed.link.id);
+            },
         });
     },
 );

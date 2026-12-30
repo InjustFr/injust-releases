@@ -3,8 +3,8 @@ import { X } from '@lucide/vue';
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import { watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { FocusTarget } from '../../ui/returnFocus';
-import { takeReturnFocus } from '../../composables/useReturnFocus';
+import type { FocusTarget } from '../../../domain/ui/returnFocus';
+import { takeReturnFocus } from '../../../application/useReturnFocus';
 
 const props = withDefaults(
     defineProps<{ title: string; width?: 'form' | 'wide' | 'sheet' | 'flat' | 'large'; focus?: string | null; closable?: boolean }>(),

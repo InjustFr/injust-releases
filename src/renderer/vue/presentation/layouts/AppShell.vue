@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue';
 import { ConfigProvider, TooltipProvider } from 'reka-ui';
 import { RouterView, useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import type { ReleasesView, SongsView } from '../../../../contract/views';
 import AppSidebar from '../components/shell/AppSidebar.vue';
 import AppTitlebar from '../components/shell/AppTitlebar.vue';
 import ShortcutsSheet from '../components/shell/ShortcutsSheet.vue';
@@ -24,7 +23,6 @@ import SheetDialogs from '../components/sheet/SheetDialogs.vue';
 import SongDialogs from '../components/songs/SongDialogs.vue';
 import ConfirmHost from '../components/ui/ConfirmHost.vue';
 import ToastHost from '../components/ui/ToastHost.vue';
-import { useApi } from '../../application/useApi';
 import { useDataActions } from '../../application/useDataActions';
 import { useShortcuts } from '../../application/useShortcuts';
 import { translateError } from '../../domain/errors/translateError';
@@ -38,7 +36,7 @@ import { useSession } from '../../application/useSession';
 import { useSongDialogs } from '../../application/useSongDialogs';
 import { useStatsImport } from '../../application/useStatsImport';
 import { useToast } from '../../application/useToast';
-import { rememberToday } from '../../application/useToday';
+import { useShellData } from '../../application/useShellData';
 import { intlLocaleOf } from '../../i18n/locale';
 import { releaseInks } from '../../domain/songs/ink';
 import { translatorOf } from '../../application/useTranslator';
@@ -48,7 +46,6 @@ import { useKeepFocus } from '../composables/useKeepFocus';
 const i18n = useI18n();
 const { t } = i18n;
 const translator = translatorOf({ t: (key, params) => t(key, params), te: (key) => i18n.te(key) });
-const api = useApi();
 const route = useRoute();
 const router = useRouter();
 const bare = computed(() => route.meta.bare === true);
@@ -62,20 +59,10 @@ const data = useDataActions();
 const shortcuts = useShortcuts();
 const toast = useToast();
 
-const releases = ref<ReleasesView | null>(null);
-const songs = ref<SongsView | null>(null);
+const { releases, songs, setPageContext } = useShellData();
 
 useDates();
 useKeepFocus();
-
-void api.load('list-releases', {}, releases).catch(() => undefined);
-void api.load('list-songs', {}, songs).catch(() => undefined);
-
-watch(releases, (view) => {
-    if (view !== null) {
-        rememberToday(view.today);
-    }
-});
 
 const main = useTemplateRef<HTMLElement>('main');
 
@@ -115,7 +102,7 @@ function onKeydown(event: KeyboardEvent): void {
 watch(
     () => route.name,
     (name) => {
-        api.act('set-page-context', { linkFiles: name === 'song' || name === 'release' }).catch(() => undefined);
+        setPageContext(name === 'song' || name === 'release');
     },
     { immediate: true },
 );
