@@ -12,21 +12,19 @@ import { artworkCheck } from '../../../domain/releases/artworkCheck';
 import { countdownMessage, countdownOf } from '../../../domain/releases/countdown';
 import { artworkState, fitLine, folderOf, gapBefore, mastersCount, tracksLeftForSingles } from '../../../domain/releases/facts';
 import { inkOf, releaseInk } from '../../../domain/songs/ink';
-import { useApi } from '../../../application/useApi';
+import { useReleaseActions } from '../../../application/useReleaseActions';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useImageSize } from '../../composables/useImageSize';
 import { useReleaseDialogs } from '../../../application/useReleaseDialogs';
 import { useReleasePage } from '../../../application/useReleasePage';
-import { useToast } from '../../../application/useToast';
 
 const props = defineProps<{ release: ReleaseDetailView }>();
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const format = useDayFormat();
 const dialogs = useReleaseDialogs();
 const page = useReleasePage();
+const actions = useReleaseActions();
 
 const fit = computed(() => fitLine(props.release));
 const masters = computed(() => mastersCount(props.release));
@@ -83,9 +81,7 @@ function singleWhen(single: ReleaseSummaryView): string {
 function showFolder(): void {
     const link = folder.value;
     if (link !== null) {
-        api.act('reveal-linked-file', { linkId: link.id }).catch((error: unknown) => {
-            toast.failure(error, t('common.unexpected'));
-        });
+        actions.showFolder(link.id);
     }
 }
 

@@ -8,14 +8,10 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import { offsetLabel } from '../../../domain/plan/offsets';
 import { initialTicks, skippedKeys, templateUpdateCounts, type TemplateTicks } from '../../../domain/plan/templateUpdate';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useReleasePage } from '../../../application/useReleasePage';
-import { useToast } from '../../../application/useToast';
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const format = useDayFormat();
 const page = useReleasePage();
 
@@ -63,22 +59,14 @@ function toggleHint(step: TemplateUpdateStepView): void {
 }
 
 async function confirm(): Promise<void> {
-    const current = release.value;
-    if (current === null || saving.value) {
+    if (saving.value) {
         return;
     }
     saving.value = true;
-    const added = steps.value.length;
-    const { todo } = counts.value;
-    try {
-        await api.change('restore-template-steps', { releaseId: current.id, skip: skippedKeys(steps.value, ticks.value) });
+    if (await page.updateTemplate(skippedKeys(steps.value, ticks.value), steps.value.length, counts.value.todo)) {
         page.dialogs.updatingTemplate = false;
-        toast.success(t('plan.templateUpdate.toast', { n: added, todo }));
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-    } finally {
-        saving.value = false;
     }
+    saving.value = false;
 }
 </script>
 

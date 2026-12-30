@@ -7,18 +7,16 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
 import TypeCards from './TypeCards.vue';
-import { useApi } from '../../../application/useApi';
+import { useReleaseActions } from '../../../application/useReleaseActions';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
 import type { ReleaseTarget } from '../../../application/useReleaseDialogs';
-import { useToast } from '../../../application/useToast';
 
 const props = defineProps<{ release: ReleaseTarget | null }>();
 const emit = defineEmits<{ close: [] }>();
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const formId = useId();
+const actions = useReleaseActions();
 
 const open = computed({
     get: () => props.release !== null,
@@ -45,11 +43,7 @@ watch(
             return;
         }
         type.value = release.type;
-        try {
-            delivered.value = (await api.get('show-release', { id: release.id })).deliveredToDistributor;
-        } catch {
-            delivered.value = false;
-        }
+        delivered.value = (await actions.detailOf(release.id))?.deliveredToDistributor ?? false;
     },
     { immediate: true },
 );
@@ -65,17 +59,10 @@ async function submit(): Promise<void> {
     }
     saving.value = true;
     fields.clear();
-    try {
-        await api.change('change-release-type', { id: release.id, type: type.value });
+    if (await actions.changeType(release.id, type.value, fields.capture)) {
         emit('close');
-        toast.success(t('release.type.changed', { type: t(`releases.noun.${type.value}`) }));
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
-    } finally {
-        saving.value = false;
     }
+    saving.value = false;
 }
 </script>
 

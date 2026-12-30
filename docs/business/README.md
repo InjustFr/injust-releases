@@ -17,7 +17,7 @@ Injust Release plans Louis's albums, EPs and singles from the first idea to the 
 | Shelf, coming out, countdown words | `src/renderer/vue/domain/releases/{shelf,countdown,lede}.ts` | [releases.md](releases.md) |
 | Release page: flat, facts, tracklist editing, artwork check | `ReleasePage`, `components/release/*`, `src/renderer/vue/domain/releases/{facts,trackLine,artworkCheck,barcode,files}.ts` | [releases.md](releases.md) |
 | Songs list (filter, find, order), song page (status line, facts, stages on screen) | `SongsPage`, `SongPage`, `components/song/*`, `src/renderer/vue/domain/songs/{list,stages,traits}.ts` | [songs.md](songs.md) |
-| Ink-in (titles darken since last seen) | `src/renderer/vue/infrastructure/songs/inkSeen.ts`, `useInkIn` | [songs.md](songs.md) |
+| Ink-in (titles darken since last seen) | `src/renderer/vue/domain/songs/inkIn.ts`, `useInkSeen`, `infrastructure/songs/inkSeen.ts`, `useInkIn` | [songs.md](songs.md) |
 | Plan, step, deadline, pinned | `Domain/Planning/Plan`, `PlanStep`, `Plan::deadlineOf()` | [plan.md](plan.md) |
 | Phase | `PlanPhase` | [plan.md](plan.md) |
 | Template (single, EP, album) | `Planning/Template/*PlanTemplate`, `StepCatalogue` | [plan.md](plan.md) |

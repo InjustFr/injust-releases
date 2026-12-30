@@ -1,14 +1,7 @@
 import { nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type Ref } from 'vue';
 import type { Ink } from '../../domain/songs/ink';
-import {
-    browserStore,
-    INK_DURATION,
-    inkChanges,
-    inkTimeline,
-    readInkSeen,
-    writeInkSeen,
-    type InkChange,
-} from '../../infrastructure/songs/inkSeen';
+import { INK_DURATION, inkTimeline, type InkChange } from '../../domain/songs/inkIn';
+import { useInkSeen } from '../../application/useInkSeen';
 
 export interface InkTrack {
     id: string;
@@ -37,6 +30,7 @@ const reducedMotion = (): boolean => {
 const rootFontSize = (): number => Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 
 export function useInkIn(tracks: Ref<readonly InkTrack[]>, rowOf: (id: string) => HTMLElement | null) {
+    const inkSeen = useInkSeen();
     const phase = ref<Phase>('idle');
     const stagger = ref(0);
     const shown = reactive(new Map<string, Ink>());
@@ -64,7 +58,7 @@ export function useInkIn(tracks: Ref<readonly InkTrack[]>, rowOf: (id: string) =
         locks.clear();
         order.clear();
         phase.value = 'idle';
-        writeInkSeen(browserStore(), tracks.value);
+        inkSeen.remember(tracks.value);
     }
 
     function show(changes: readonly InkChange[], side: 'from' | 'to'): void {
@@ -86,9 +80,9 @@ export function useInkIn(tracks: Ref<readonly InkTrack[]>, rowOf: (id: string) =
             settle();
         }
         const current = [...tracks.value];
-        const changes = inkChanges(current, readInkSeen(browserStore()));
+        const changes = inkSeen.changed(current);
         if (changes.length === 0 || reducedMotion()) {
-            writeInkSeen(browserStore(), current);
+            inkSeen.remember(current);
             return;
         }
         const run = (generation += 1);

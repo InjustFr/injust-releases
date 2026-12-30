@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { FileLinkView, LibraryView, ReleaseDetailView } from '../../../../../contract/views';
+import type { FileLinkView, ReleaseDetailView } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import FileRow from '../files/FileRow.vue';
 import { linkUrl } from '../../../domain/files/mediaUrl';
 import { artworkCheck } from '../../../domain/releases/artworkCheck';
 import { releaseFiles } from '../../../domain/releases/files';
-import { useApi } from '../../../application/useApi';
 import { useFileActions } from '../../../application/useFileActions';
 import { useImageSize } from '../../composables/useImageSize';
 import { useLocate } from '../../../application/useLocate';
@@ -22,12 +21,9 @@ const { t } = useI18n();
 const page = useReleasePage();
 const player = usePlayer();
 const locate = useLocate();
-const api = useApi();
 const fileActions = useFileActions();
-const library = ref<LibraryView | null>(null);
+const library = page.shownLibrary();
 const { rootMissing, openLibrary } = useRootMissing(library);
-
-void api.load('show-library', {}, library).catch(() => undefined);
 
 const grouped = computed(() => releaseFiles(props.release.files, props.release.plan.steps));
 const everything = computed(() => [...props.release.files, ...grouped.value.onSteps.map((entry) => entry.file)]);

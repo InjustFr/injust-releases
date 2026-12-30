@@ -6,16 +6,10 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
-import { useApi } from '../../../application/useApi';
-import { useDayFormat } from '../../../application/useDayFormat';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
 import { useReleasePage } from '../../../application/useReleasePage';
-import { useToast } from '../../../application/useToast';
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
-const format = useDayFormat();
 const page = useReleasePage();
 const formId = useId();
 
@@ -52,17 +46,10 @@ async function submit(): Promise<void> {
     }
     saving.value = true;
     fields.clear();
-    try {
-        await api.change('move-plan-step', { stepId: current.id, deadline: chosen });
+    if (await page.moveStep(current.id, chosen, fields.capture)) {
         page.dialogs.movingStep = null;
-        toast.success(t('plan.move.done', { step: name.value, dayYear: format.value.dayYear(chosen) }));
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
-    } finally {
-        saving.value = false;
     }
+    saving.value = false;
 }
 </script>
 

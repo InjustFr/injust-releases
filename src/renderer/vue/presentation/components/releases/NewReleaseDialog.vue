@@ -10,9 +10,8 @@ import FormField from '../ui/FormField.vue';
 import TextInput from '../ui/TextInput.vue';
 import ReleaseDateHint from './ReleaseDateHint.vue';
 import TypeCards from './TypeCards.vue';
-import { useApi } from '../../../application/useApi';
+import { useReleaseActions } from '../../../application/useReleaseActions';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
-import { useToast } from '../../../application/useToast';
 import { RELEASE_TITLE_MAX } from '../../../domain/forms/limits';
 
 type Field = 'title' | 'type' | 'releaseOn';
@@ -20,10 +19,9 @@ type Field = 'title' | 'type' | 'releaseOn';
 const open = defineModel<boolean>('open', { required: true });
 
 const { t } = useI18n();
-const api = useApi();
 const router = useRouter();
-const toast = useToast();
 const formId = useId();
+const actions = useReleaseActions();
 
 const title = ref('');
 const type = ref<ReleaseType>('single');
@@ -48,23 +46,13 @@ async function submit(): Promise<void> {
     }
     saving.value = true;
     fields.clear();
-    try {
-        const created = await api.change('create-release', {
-            title: title.value,
-            type: type.value,
-            releaseOn: releaseOn.value,
-            tone: null,
-        });
+    const values = { title: title.value, type: type.value, releaseOn: releaseOn.value, tone: null };
+    const created = await actions.create(values, fields.capture);
+    if (created !== null) {
         open.value = false;
-        toast.success(t('release.new.created', { title: title.value.trim() }));
-        await router.push(`/releases/${created.id}`);
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
-    } finally {
-        saving.value = false;
+        await router.push(`/releases/${created}`);
     }
+    saving.value = false;
 }
 </script>
 
