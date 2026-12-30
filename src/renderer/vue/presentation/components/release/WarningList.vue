@@ -5,22 +5,20 @@ import { useI18n } from 'vue-i18n';
 import type { ReleaseDetailView, WarningView } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import { isDay, suggestedFriday } from '../../../domain/dates/days';
-import { useApi } from '../../../application/useApi';
+import { useReleaseActions } from '../../../application/useReleaseActions';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useReleaseDialogs } from '../../../application/useReleaseDialogs';
 import { useReleasePage } from '../../../application/useReleasePage';
-import { useToast } from '../../../application/useToast';
 
 const props = defineProps<{ release: ReleaseDetailView }>();
 const emit = defineEmits<{ plan: []; addSongs: []; tracklist: [] }>();
 
 const { t } = useI18n();
-const api = useApi();
 const router = useRouter();
-const toast = useToast();
-const format = useDayFormat();
 const dialogs = useReleaseDialogs();
 const page = useReleasePage();
+const format = useDayFormat();
+const actions = useReleaseActions();
 
 const text = (value: string | number | undefined): string => (value === undefined ? '' : String(value));
 
@@ -67,10 +65,6 @@ interface WarningAction {
     run: () => void;
 }
 
-const fail = (error: unknown): void => {
-    toast.failure(error, t('common.unexpected'));
-};
-
 function singleOf(id: string) {
     return props.release.singles.find((single) => single.id === id) ?? null;
 }
@@ -86,10 +80,7 @@ function useFriday(): void {
     if (day === null) {
         return;
     }
-    const friday = fridayFor(day);
-    api.change('reschedule-release', { id: props.release.id, releaseOn: friday, shiftSingles: false }).then(() => {
-        toast.success(t('release.date.moved', { dayYear: format.value.dayYear(friday) }));
-    }, fail);
+    actions.moveTo(props.release.id, fridayFor(day));
 }
 
 function skipPitch(): void {

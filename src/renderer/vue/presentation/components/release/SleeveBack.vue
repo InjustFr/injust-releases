@@ -14,7 +14,7 @@ import { inkOf } from '../../../domain/songs/ink';
 import { yearOf } from '../../../domain/dates/days';
 import { SEPARATOR, type MenuEntry } from '../../../domain/ui/menu';
 import { moved } from '../../../domain/ui/reorder';
-import { useApi } from '../../../application/useApi';
+import { useReleaseActions } from '../../../application/useReleaseActions';
 import { useContextMenu } from '../../../application/useContextMenu';
 import { useInkIn } from '../../composables/useInkIn';
 import { useLocate } from '../../../application/useLocate';
@@ -33,7 +33,7 @@ const props = withDefaults(
 );
 
 const { t } = useI18n();
-const api = useApi();
+const actions = useReleaseActions();
 const router = useRouter();
 const toast = useToast();
 const player = usePlayer();
@@ -82,8 +82,9 @@ async function play(track: TrackView): Promise<void> {
     }
     try {
         if (!link.playable) {
-            await api.act('open-linked-file', { linkId: link.id });
-            toast.info(t('release.track.aiffOpened', { song: track.song.title }));
+            if (await actions.openFile(link.id)) {
+                toast.info(t('release.track.aiffOpened', { song: track.song.title }));
+            }
             return;
         }
         const started = await player.toggle({ link, title: track.song.title, songId: track.song.id });

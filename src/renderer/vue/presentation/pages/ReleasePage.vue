@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { Info, Plus } from '@lucide/vue';
 import { TabsContent, TabsIndicator, TabsList, TabsRoot, TabsTrigger, ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import type { ReleaseDetailView, SongsView } from '../../../../contract/views';
 import BaseButton from '../components/ui/BaseButton.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import PageSection from '../components/ui/PageSection.vue';
@@ -25,14 +24,12 @@ import ReleaseNotes from '../components/release/ReleaseNotes.vue';
 import WarningList from '../components/release/WarningList.vue';
 import ReleaseResults from '../components/stats/ReleaseResults.vue';
 import ReleaseSheet from '../components/sheet/ReleaseSheet.vue';
-import type { ApiError } from '../../domain/errors/ApiError';
 import { folderOf } from '../../domain/releases/facts';
 import { releaseFiles } from '../../domain/releases/files';
 import { releaseLede, type LedeClause } from '../../domain/releases/lede';
 import { isOut } from '../../domain/stats/release';
 import { isTyping } from '../ui/roving';
 import { SEPARATOR, type MenuEntry } from '../../domain/ui/menu';
-import { useApi } from '../../application/useApi';
 import { useDayFormat } from '../../application/useDayFormat';
 import { useDropTarget } from '../composables/useDropTarget';
 import { onMenuCommand } from '../../application/useEvents';
@@ -41,8 +38,7 @@ import { usePromotionReview } from '../../application/usePromotionReview';
 import { useReleaseActions } from '../../application/useReleaseActions';
 import { useReleaseDialogs } from '../../application/useReleaseDialogs';
 import { useSheetDialogs } from '../../application/useSheetDialogs';
-import { provideReleasePage } from '../../application/useReleasePage';
-import { useToast } from '../../application/useToast';
+import { provideReleasePage, useShownRelease } from '../../application/useReleasePage';
 import FindFilesMenu from '../components/release/FindFilesMenu.vue';
 
 type Tab = 'overview' | 'plan' | 'files' | 'sheet';
@@ -51,10 +47,8 @@ type PlanView = 'weeks' | 'phases';
 const TABS: readonly Tab[] = ['overview', 'plan', 'files', 'sheet'];
 
 const { t } = useI18n();
-const api = useApi();
 const route = useRoute();
 const router = useRouter();
-const toast = useToast();
 const format = useDayFormat();
 const dialogs = useReleaseDialogs();
 const actions = useReleaseActions();
@@ -62,29 +56,9 @@ const locate = useLocate();
 const review = usePromotionReview();
 const sheetDialogs = useSheetDialogs();
 
-const release = ref<ReleaseDetailView | null>(null);
-const songs = ref<SongsView | null>(null);
 const id = computed(() => (typeof route.params['id'] === 'string' ? route.params['id'] : ''));
+const { release, songs } = useShownRelease(id);
 const page = provideReleasePage(release);
-
-function failed(error: ApiError): void {
-    toast.error(error.message);
-    if (error.isNotFound()) {
-        void router.replace('/releases');
-    }
-}
-
-watch(
-    id,
-    (value) => {
-        release.value = null;
-        if (value !== '') {
-            void api.load('show-release', { id: value }, release, failed).catch(() => undefined);
-        }
-    },
-    { immediate: true },
-);
-void api.load('list-songs', {}, songs).catch(() => undefined);
 
 const tab = computed<Tab>({
     get: () => {
@@ -153,9 +127,7 @@ function showFolder(): void {
         locate.open(link, release.value?.files ?? []);
         return;
     }
-    api.act('reveal-linked-file', { linkId: link.id }).catch((error: unknown) => {
-        toast.failure(error, t('common.unexpected'));
-    });
+    actions.showFolder(link.id);
 }
 
 const menu = computed<MenuEntry[]>(() => {
@@ -238,9 +210,7 @@ function locateLink(linkId: string): void {
 }
 
 function openFile(linkId: string): void {
-    api.act('open-linked-file', { linkId }).catch((error: unknown) => {
-        toast.failure(error, t('common.unexpected'));
-    });
+    void actions.openFile(linkId);
 }
 
 function compose(): void {

@@ -9,18 +9,14 @@ import TextInput from '../ui/TextInput.vue';
 import FileChip from '../files/FileChip.vue';
 import { offsetLabel } from '../../../domain/plan/offsets';
 import { isClosedStatus } from '../../../domain/plan/weeks';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
 import { useFileActions } from '../../../application/useFileActions';
 import { useReleasePage } from '../../../application/useReleasePage';
-import { useToast } from '../../../application/useToast';
 import { STEP_NOTES_MAX, STEP_TITLE_MAX } from '../../../domain/forms/limits';
 
 const i18n = useI18n();
 const { t } = i18n;
-const api = useApi();
-const toast = useToast();
 const format = useDayFormat();
 const page = useReleasePage();
 const fileActions = useFileActions();
@@ -90,21 +86,15 @@ async function save(): Promise<void> {
     }
     saving.value = true;
     fields.clear();
-    try {
-        await api.change('edit-plan-step', {
-            stepId: current.id,
-            title: current.templateKey === null ? title.value : blankToNull(title.value),
-            notes: blankToNull(notes.value),
-        });
+    const change = {
+        stepId: current.id,
+        title: current.templateKey === null ? title.value : blankToNull(title.value),
+        notes: blankToNull(notes.value),
+    };
+    if (await page.editStep(change, fields.capture)) {
         page.dialogs.editingStep = null;
-        toast.success(t('plan.edit.saved', { title: blankToNull(title.value) ?? templateTitle.value ?? '' }));
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
-    } finally {
-        saving.value = false;
     }
+    saving.value = false;
 }
 
 function move(): void {

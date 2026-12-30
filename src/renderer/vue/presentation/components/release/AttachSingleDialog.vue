@@ -19,11 +19,9 @@ import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
 import { searchable } from '../../../domain/releases/addSongs';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
 import { useReleasePage } from '../../../application/useReleasePage';
-import { useToast } from '../../../application/useToast';
 
 const PARENT_ERRORS = [
     'release.parent_not_ep_or_album',
@@ -35,8 +33,6 @@ const PARENT_ERRORS = [
 ];
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const format = useDayFormat();
 const page = useReleasePage();
 const formId = useId();
@@ -62,12 +58,7 @@ watch(open, async (value) => {
     fields.clear();
     parentId.value = null;
     query.value = '';
-    try {
-        const list = await api.get('list-releases', {});
-        parents.value = list.releases.filter((candidate) => candidate.type !== 'single' && candidate.id !== release.value?.parent?.id);
-    } catch {
-        parents.value = [];
-    }
+    parents.value = await page.parents();
 });
 
 const options = computed(() => {
@@ -90,17 +81,10 @@ async function submit(): Promise<void> {
     }
     saving.value = true;
     fields.clear();
-    try {
-        await api.change('attach-single', { id: current.id, parentId: chosen.id });
+    if (await page.attachSingle(chosen, fields.capture)) {
         open.value = false;
-        toast.success(t('release.attachDialog.done', { single: current.title, parent: chosen.title }));
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
-    } finally {
-        saving.value = false;
     }
+    saving.value = false;
 }
 </script>
 

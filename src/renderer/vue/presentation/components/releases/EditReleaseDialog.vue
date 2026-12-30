@@ -6,19 +6,17 @@ import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
 import NotesInput from '../ui/NotesInput.vue';
 import TextInput from '../ui/TextInput.vue';
-import { useApi } from '../../../application/useApi';
+import { useReleaseActions } from '../../../application/useReleaseActions';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
 import type { EditFocus, EditTarget } from '../../../application/useReleaseDialogs';
-import { useToast } from '../../../application/useToast';
 import { RELEASE_NOTES_MAX, RELEASE_TITLE_MAX, UPC_INPUT_MAX } from '../../../domain/forms/limits';
 
 const props = defineProps<{ target: { release: EditTarget; focus: EditFocus } | null }>();
 const emit = defineEmits<{ close: [] }>();
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const formId = useId();
+const actions = useReleaseActions();
 
 const title = ref('');
 const upc = ref('');
@@ -60,23 +58,17 @@ async function save(): Promise<void> {
     }
     saving.value = true;
     fields.clear();
-    try {
-        const updated = await api.change('edit-release', {
-            id: target.release.id,
-            title: title.value,
-            upc: blankToNull(upc.value),
-            notes: blankToNull(notes.value),
-            tone: target.release.tone,
-        });
+    const change = {
+        id: target.release.id,
+        title: title.value,
+        upc: blankToNull(upc.value),
+        notes: blankToNull(notes.value),
+        tone: target.release.tone,
+    };
+    if (await actions.edit(change, fields.capture)) {
         emit('close');
-        toast.success(t('release.edit.saved', { title: updated.title }));
-    } catch (error) {
-        if (!fields.capture(error)) {
-            toast.failure(error, t('common.unexpected'));
-        }
-    } finally {
-        saving.value = false;
     }
+    saving.value = false;
 }
 </script>
 

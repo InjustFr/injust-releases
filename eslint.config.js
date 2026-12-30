@@ -36,28 +36,6 @@ const NO_DYNAMIC_WRITE_API = [
 ];
 const WRITE_ALLOWED = ['src/main/Infrastructure/Persistence/**', 'src/main/Infrastructure/Backup/**', 'src/main/Infrastructure/System/**'];
 const ELECTRON_SHELL = 'src/main/Presentation/Native/ElectronShell.ts';
-const USE_API_UNTIL_41 = [
-    'src/renderer/vue/presentation/components/release/AttachSingleDialog.vue',
-    'src/renderer/vue/presentation/components/release/FindFilesMenu.vue',
-    'src/renderer/vue/presentation/components/release/PromoteSingleDialog.vue',
-    'src/renderer/vue/presentation/components/release/ReleaseFacts.vue',
-    'src/renderer/vue/presentation/components/release/ReleaseFiles.vue',
-    'src/renderer/vue/presentation/components/release/ReleaseNotes.vue',
-    'src/renderer/vue/presentation/components/release/SleeveBack.vue',
-    'src/renderer/vue/presentation/components/release/WarningList.vue',
-    'src/renderer/vue/presentation/components/releases/ChangeTypeDialog.vue',
-    'src/renderer/vue/presentation/components/releases/EditReleaseDialog.vue',
-    'src/renderer/vue/presentation/components/releases/NewReleaseDialog.vue',
-    'src/renderer/vue/presentation/components/releases/RescheduleDialog.vue',
-    'src/renderer/vue/presentation/components/plan/AddStepDialog.vue',
-    'src/renderer/vue/presentation/components/plan/EditStepDialog.vue',
-    'src/renderer/vue/presentation/components/plan/MoveStepDialog.vue',
-    'src/renderer/vue/presentation/components/plan/TemplateUpdateDialog.vue',
-    'src/renderer/vue/presentation/components/celebration/CelebrationLayer.vue',
-    'src/renderer/vue/presentation/pages/ReleasePage.vue',
-    'src/renderer/vue/presentation/pages/ReleasesPage.vue',
-    'src/renderer/vue/presentation/pages/NextPage.vue',
-];
 const USE_API_UNTIL_43 = [
     'src/renderer/vue/presentation/components/publishing/AddPostDialog.vue',
     'src/renderer/vue/presentation/components/publishing/EditPostDialog.vue',
@@ -94,7 +72,6 @@ const USE_API_UNTIL_44 = [
     'src/renderer/vue/presentation/pages/SettingsPage.vue',
     'src/renderer/vue/presentation/pages/WelcomePage.vue',
 ];
-const INK_IN = 'src/renderer/vue/presentation/composables/useInkIn.ts';
 const CONTEXT_MENU = 'src/renderer/vue/application/useContextMenu.ts';
 const RENDERER_BAN = ['electron', 'node:*', 'fs', 'fs/*', 'original-fs', 'child_process', '**/main/**', '**/preload/**'];
 const importGuard = (...regexes) => ['error', { patterns: [{ group: RENDERER_BAN }, ...regexes.map((regex) => ({ regex }))] }];
@@ -151,8 +128,7 @@ export default defineConfig(
     layer('application', NO_PRESENTATION),
     layer('i18n', '/(application|infrastructure|presentation)(/|$)'),
     layer('presentation', NO_INFRASTRUCTURE, NO_USE_API),
-    exception([...USE_API_UNTIL_41, ...USE_API_UNTIL_43, ...USE_API_UNTIL_44], NO_INFRASTRUCTURE),
-    exception([INK_IN], '/infrastructure(?!/songs/inkSeen$)(/|$)', NO_USE_API),
+    exception([...USE_API_UNTIL_43, ...USE_API_UNTIL_44], NO_INFRASTRUCTURE),
     exception([CONTEXT_MENU], '/presentation(?!/composables/useReturnFocus$)(/|$)'),
     {
         files: ['src/main/**/*.ts'],

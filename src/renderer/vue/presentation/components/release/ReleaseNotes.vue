@@ -3,8 +3,7 @@ import { onBeforeUnmount, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ReleaseDetailView } from '../../../../../contract/views';
 import NotesInput from '../ui/NotesInput.vue';
-import { useApi } from '../../../application/useApi';
-import { useToast } from '../../../application/useToast';
+import { useReleaseActions } from '../../../application/useReleaseActions';
 import { RELEASE_NOTES_MAX } from '../../../domain/forms/limits';
 
 const props = defineProps<{ release: ReleaseDetailView }>();
@@ -12,8 +11,7 @@ const props = defineProps<{ release: ReleaseDetailView }>();
 const SAVED_FOR = 2000;
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
+const actions = useReleaseActions();
 const id = useId();
 
 const text = ref(props.release.notes ?? '');
@@ -42,18 +40,16 @@ async function save(): Promise<void> {
     if (notes === current.notes) {
         return;
     }
-    try {
-        await api.change('edit-release', { id: current.id, title: current.title, upc: current.upc, notes, tone: current.tone });
-        saved.value = true;
-        if (timer !== null) {
-            clearTimeout(timer);
-        }
-        timer = setTimeout(() => {
-            saved.value = false;
-        }, SAVED_FOR);
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
+    if (!(await actions.saveNotes(current, notes))) {
+        return;
     }
+    saved.value = true;
+    if (timer !== null) {
+        clearTimeout(timer);
+    }
+    timer = setTimeout(() => {
+        saved.value = false;
+    }, SAVED_FOR);
 }
 
 onBeforeUnmount(() => {

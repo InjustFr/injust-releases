@@ -1,35 +1,22 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { ReleaseSummaryView, ReleasesView, SongsView } from '../../../../contract/views';
+import type { ReleaseSummaryView } from '../../../../contract/views';
 import ReleaseShelf from '../components/releases/ReleaseShelf.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
 import { shelfCounts, shelvesOf } from '../../domain/releases/shelf';
 import { releaseInks } from '../../domain/songs/ink';
-import { useApi } from '../../application/useApi';
 import { useContextMenu } from '../../application/useContextMenu';
-import { useReleaseActions } from '../../application/useReleaseActions';
+import { useReleaseActions, useReleaseList } from '../../application/useReleaseActions';
 import { useReleaseDialogs } from '../../application/useReleaseDialogs';
-import { useToast } from '../../application/useToast';
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const dialogs = useReleaseDialogs();
 const actions = useReleaseActions();
 const contextMenu = useContextMenu();
-
-const view = ref<ReleasesView | null>(null);
-const songs = ref<SongsView | null>(null);
-
-void api
-    .load('list-releases', {}, view, (error) => {
-        toast.failure(error, t('common.unexpected'));
-    })
-    .catch(() => undefined);
-void api.load('list-songs', {}, songs).catch(() => undefined);
+const { view, songs } = useReleaseList();
 
 const releases = computed(() => view.value?.releases ?? []);
 const shelves = computed(() => shelvesOf(releases.value));
