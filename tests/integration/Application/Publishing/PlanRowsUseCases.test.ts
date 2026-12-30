@@ -87,6 +87,48 @@ describe('The plan stored as rows (V2, V3)', () => {
         expect(app.kernel.database.get('SELECT first_on FROM series WHERE id = :hour', { hour })).toEqual({ first_on: '2027-07-06' });
     });
 
+    const worked = async (...days: string[]): Promise<void> => {
+        const rhythm = await byDay('rhythm');
+        await app.data('set-video-progress', { keys: days.map((day) => rhythm[day] ?? ''), progress: 'shot' });
+    };
+    const shot = async (): Promise<Record<string, string>> =>
+        Object.fromEntries((await view()).posts.filter((post) => post.progress === 'shot').map((post) => [post.key, post.day]));
+    const bonus = (day: string) => ({ day, songId: null, kind: null, title: 'Bonus', notes: null });
+
+    it('puts every worked-on video back when the Undo of a move follows a slide off an episode day', async () => {
+        await app.data('create-series', { ...HOUR, state: 'active' });
+        await worked('2027-07-11', '2027-07-15');
+        const before = await shot();
+        const moved = await app.data('move-post', { key: (await byDay('episode'))['2027-07-13'] ?? '', day: '2027-07-04' });
+        expect(await shot()).not.toEqual(before);
+        await app.data('restore-post-days', { days: moved.days, remove: null, series: moved.series });
+        expect(await shot()).toEqual(before);
+    });
+
+    it('puts every worked-on video back when the Undo of a delete follows a slide off an episode day', async () => {
+        await app.data('create-series', { ...HOUR, state: 'active' });
+        await worked('2027-07-11', '2027-07-15');
+        app.clock.advance(1000);
+        const { key } = await app.data('add-post', { ...bonus('2027-07-11'), days: [] });
+        const before = await shot();
+        const deleted = await app.data('delete-post', { key: key ?? '' });
+        expect(await shot()).not.toEqual(before);
+        await app.data('add-post', { ...bonus('2027-07-11'), days: deleted.days });
+        expect(await shot()).toEqual(before);
+    });
+
+    it('puts every worked-on video back when the Undo of an add follows a slide off an episode day', async () => {
+        await app.data('create-series', { ...HOUR, state: 'active' });
+        await worked('2027-07-15', '2027-07-17', '2027-07-19');
+        const second = (await byDay('rhythm'))['2027-07-17'] ?? '';
+        await app.data('restore-post-days', { days: [{ key: second, day: '2027-07-15' }], remove: null, series: null });
+        const before = await shot();
+        const added = await app.data('add-post', bonus('2027-07-13'));
+        expect(await shot()).not.toEqual(before);
+        await app.data('restore-post-days', { days: added.days, remove: added.key, series: null });
+        expect(await shot()).toEqual(before);
+    });
+
     it('keeps the episodes Louis worked on where they are when the first day changes', async () => {
         const hour = hourId(await app.data('create-series', HOUR));
         const episodes = await byDay('episode');
