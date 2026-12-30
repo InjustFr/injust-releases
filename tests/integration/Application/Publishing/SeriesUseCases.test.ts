@@ -403,4 +403,27 @@ describe('Series use cases (Y1–Y12)', () => {
             }),
         ).toEqual(failure('shared.not_found.series', { id: '01J9ZQ3W4X5Y6Z7A8B9C0D0099' }));
     });
+
+    it('slides shot rhythm videos off the days of a new weekly series, and again after an Undo', async () => {
+        const shot = (await app.data('show-publishing', {})).posts
+            .filter((candidate) => candidate.origin === 'rhythm' && candidate.day <= '2027-07-11')
+            .map((candidate) => candidate.key);
+        for (const key of shot) {
+            await app.data('set-video-progress', { keys: [key], progress: 'shot' });
+        }
+        const created = await app.data('create-series', { ...HOUR, name: 'Weekly', firstOn: '2027-07-04', state: 'active' });
+        const weekly = named(created, 'Weekly').id;
+
+        const check = async (): Promise<void> => {
+            const { posts } = await app.data('show-publishing', {});
+            for (const one of posts.filter((candidate) => candidate.key.startsWith(`e:${weekly}:`))) {
+                expect(posts.filter((other) => other.day === one.day && other.origin === 'rhythm')).toEqual([]);
+            }
+            expect(shot.map((key) => posts.find((candidate) => candidate.key === key)?.progress)).toEqual(shot.map(() => 'shot'));
+        };
+        await check();
+
+        await app.data('restore-post-days', { days: [{ key: shot[1], day: '2027-07-04' }], remove: null, series: null });
+        await check();
+    });
 });
