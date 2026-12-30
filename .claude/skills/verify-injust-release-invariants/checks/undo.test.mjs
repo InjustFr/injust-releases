@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { undoDelete, undoMove, undoPostChange } from '../../../../src/renderer/vue/domain/publishing/undo';
 import { undoEdit, undoState } from '../../../../src/renderer/vue/domain/series/undo';
-import { STEPS, stillBroken, worlds, rowsOf } from './world.mjs';
+import { SEED, STEPS, stillBroken, world, worlds, rowsOf } from './world.mjs';
 
 const WORLDS = 20;
 const open = (post) => ['todo', 'in_progress'].includes(post.status);
@@ -125,7 +125,7 @@ const SERIES_ACTIONS = {
 };
 
 async function seriesState(app, player, id) {
-    const series = (await app.data('show-series', {})).series.find((candidate) => candidate.id === id);
+    const series = (await player.read('show-series')).series.find((candidate) => candidate.id === id);
     const episodes = (await player.posts()).filter((post) => post.key.startsWith(`e:${id}:`)).map((post) => ({ key: post.key, day: post.day, status: post.status, number: post.series?.number ?? null }));
     const { name, premise, rules, videos, state, everyDays, firstOn, published } = series;
     return { name, premise, rules, videos, state, everyDays, firstOn, published, episodes };
@@ -133,7 +133,7 @@ async function seriesState(app, player, id) {
 
 async function trySeries(app, player, name) {
     const { offered, command, undo } = SERIES_ACTIONS[name];
-    const list = (await app.data('show-series', {})).series;
+    const list = (await player.read('show-series')).series;
     const series = player.random.pick(list.filter((candidate) => !candidate.feedsRhythm && offered(candidate)));
     if (series === undefined) {
         return null;
@@ -165,35 +165,36 @@ async function trySeries(app, player, name) {
     };
 }
 
-let tried;
-const everything = () =>
-    (tried ??= (async () => {
-        const results = [];
-        await worlds(WORLDS, async (app, player, seed) => {
-            for (let step = 1; step <= STEPS; step += 1) {
-                await app.invoke(...(await player.next()));
-                for (const name of Object.keys(POST_ACTIONS)) {
-                    results.push([await tryPost(app, player, name), seed, step]);
-                }
-                for (const name of Object.keys(SERIES_ACTIONS)) {
-                    results.push([await trySeries(app, player, name), seed, step]);
-                }
-            }
-        });
-        return results.flatMap(([result, seed, step]) =>
-            result === null ? [] : [{ ...result, how: `seed ${String(seed)}, after command ${String(step)}: ${result.how}` }],
-        );
-    })());
-
 const lostProgress = ({ name, wrong }) => name === 'delete' && wrong.join() === 'progress';
 const told = (results) => results.filter(({ wrong }) => wrong.length > 0).map(({ how }) => how);
 
-it('Undo puts a post or a series back as it was', async () => {
-    const results = await everything();
-    for (const name of [...Object.keys(POST_ACTIONS), ...Object.keys(SERIES_ACTIONS)]) {
-        expect(results.filter((result) => result.name === name).length, `${name} was tried too little`).toBeGreaterThan(20);
-    }
+const tried = [];
+
+it.each(Array.from({ length: WORLDS }, (_, index) => SEED + index))('Undo puts a post or a series back as it was (seed %i)', async (seed) => {
+    const results = [];
+    await world(seed, async (app, player) => {
+        for (let step = 1; step <= STEPS; step += 1) {
+            await app.invoke(...(await player.next()));
+            const attempts = [
+                ...Object.keys(POST_ACTIONS).map((name) => () => tryPost(app, player, name)),
+                ...Object.keys(SERIES_ACTIONS).map((name) => () => trySeries(app, player, name)),
+            ];
+            for (const attempt of attempts) {
+                const result = await attempt();
+                if (result !== null) {
+                    results.push({ ...result, how: `seed ${String(seed)}, after command ${String(step)}: ${result.how}` });
+                }
+            }
+        }
+    });
+    tried.push(...results);
     expect(told(results.filter((result) => !lostProgress(result)))).toEqual([]);
+});
+
+it('every Undo was tried often enough over all the seeds', () => {
+    for (const name of [...Object.keys(POST_ACTIONS), ...Object.keys(SERIES_ACTIONS)]) {
+        expect(tried.filter((result) => result.name === name).length, `${name} was tried too little`).toBeGreaterThan(20);
+    }
 });
 
 it('KNOWN U2 still there: Undo of Delete post forgets that the video was shot or cut', async () => {

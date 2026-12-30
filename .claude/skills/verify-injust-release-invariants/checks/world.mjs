@@ -55,6 +55,7 @@ export class Player {
         this.random = random;
         this.names = 0;
         this.files = [];
+        this.reads = new Map();
     }
 
     get today() {
@@ -74,8 +75,17 @@ export class Player {
         return this.random.pick(rowsOf(this.app, table).filter(where))?.[column];
     }
 
+    async read(channel) {
+        const { writes } = this.app.kernel.database.get('SELECT total_changes() AS writes');
+        const at = `${String(writes)} ${this.app.clock.now().toString()}`;
+        if (this.reads.get(channel)?.at !== at) {
+            this.reads.set(channel, { at, view: await this.app.data(channel, {}) });
+        }
+        return this.reads.get(channel).view;
+    }
+
     async posts() {
-        const view = await this.app.data('show-publishing', {});
+        const view = await this.read('show-publishing');
         return [...view.missed, ...view.posts];
     }
 
@@ -301,20 +311,24 @@ export class Player {
 export const SEED = Number(process.env.SEED ?? 1);
 export const STEPS = 45;
 
+export async function world(seed, visit) {
+    const app = TestKernel.boot();
+    try {
+        const player = new Player(app, randomFrom(seed));
+        mkdirSync(app.dir.join('media'));
+        for (const name of ['a.mp4', 'b.mov', 'c.wav', 'd.png', 'e.mp4']) {
+            player.files.push(app.dir.join('media', name));
+            writeFileSync(player.files.at(-1), name);
+        }
+        await player.seed();
+        await visit(app, player, seed);
+    } finally {
+        app.close();
+    }
+}
+
 export async function worlds(count, visit) {
     for (let seed = SEED; seed < SEED + count; seed += 1) {
-        const app = TestKernel.boot();
-        try {
-            const player = new Player(app, randomFrom(seed));
-            mkdirSync(app.dir.join('media'));
-            for (const name of ['a.mp4', 'b.mov', 'c.wav', 'd.png', 'e.mp4']) {
-                player.files.push(app.dir.join('media', name));
-                writeFileSync(player.files.at(-1), name);
-            }
-            await player.seed();
-            await visit(app, player, seed);
-        } finally {
-            app.close();
-        }
+        await world(seed, visit);
     }
 }
