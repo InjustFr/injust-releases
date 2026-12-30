@@ -31,7 +31,7 @@ interface EpisodeChange {
 
 const SAME_VIDEO: readonly ((old: SeriesVideo, video: SeriesVideo) => boolean)[] = [
     (old, video) => old.day === video.day && old.kind === video.kind,
-    (old, video) => old.kind === video.kind,
+    (old, video) => old.kind !== null && old.kind === video.kind,
     (old, video) => old.day === video.day,
     () => true,
 ];
