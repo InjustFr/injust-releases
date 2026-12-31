@@ -2,18 +2,24 @@ import type { StatsConnectionView } from '../../../../contract/views';
 import type { StatsConnectionRepository } from '../../Domain/StatsConnectionRepository';
 import { StatSource } from '../../Domain/StatSource';
 import type { RefreshStatsHandler } from '../RefreshStats/RefreshStatsHandler';
+import type { SignInStatsHandler } from '../SignInStats/SignInStatsHandler';
 import type { StatsConnectionViews } from '../StatsConnectionViews';
+import type { DisconnectStats } from './DisconnectStats';
 
 export class DisconnectStatsHandler {
     constructor(
         private readonly connections: StatsConnectionRepository,
         private readonly refresh: RefreshStatsHandler,
         private readonly views: StatsConnectionViews,
+        private readonly signIn: SignInStatsHandler,
     ) {}
 
-    handle(): StatsConnectionView[] {
-        this.connections.remove(StatSource.Instagram);
-        this.refresh.cancel();
+    handle({ platform }: DisconnectStats): StatsConnectionView[] {
+        if (platform === StatSource.YoutubeShorts) {
+            this.signIn.cancel();
+        }
+        this.connections.remove(platform);
+        this.refresh.cancel(platform);
         this.refresh.notify();
         return this.views.all();
     }

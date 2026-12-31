@@ -7,13 +7,15 @@ import { STATS_TOKEN_MAX } from '../../../domain/forms/limits';
 import BaseButton from '../ui/BaseButton.vue';
 import FormField from '../ui/FormField.vue';
 import TextInput from '../ui/TextInput.vue';
+import SettingsStatsYoutube from './SettingsStatsYoutube.vue';
 
 const props = defineProps<{ settings: SettingsView }>();
 
 const { t } = useI18n();
 const { connecting, failure, when, connect, disconnect } = useStatsConnection();
 
-const connection = computed(() => props.settings.statsConnections[0]);
+const connection = computed(() => props.settings.statsConnections.find((entry) => entry.platform === 'instagram'));
+const youtube = computed(() => props.settings.statsConnections.find((entry) => entry.platform === 'youtube_shorts'));
 const token = ref('');
 const replacing = ref(false);
 const field = ref<InstanceType<typeof TextInput> | null>(null);
@@ -80,8 +82,11 @@ async function save(): Promise<void> {
                 <BaseButton v-if="state === 'connected' && !replacing" key="update" size="compact" @click="replace">{{
                     t('stats.connection.update')
                 }}</BaseButton>
-                <BaseButton key="disconnect" size="compact" @click="disconnect">{{ t('stats.connection.disconnect.action') }}</BaseButton>
+                <BaseButton key="disconnect" size="compact" @click="disconnect('instagram')">{{
+                    t('stats.connection.disconnect.action')
+                }}</BaseButton>
             </div>
+            <SettingsStatsYoutube v-if="youtube !== undefined" :connection="youtube" />
         </div>
     </section>
 </template>

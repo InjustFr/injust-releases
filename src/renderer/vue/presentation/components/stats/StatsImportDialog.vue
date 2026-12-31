@@ -97,7 +97,13 @@ function setAsOf(file: StatsImportPreviewFileView, value: DayString | null): voi
                             <span v-if="file.format !== null" class="stats-import__format">{{ t(`stats.format.${file.format}`) }}</span>
                         </div>
                         <p v-if="statusOf(file) !== null" class="stats-import__note">{{ statusOf(file) }}</p>
-                        <p v-if="file.setAside" class="stats-import__note">{{ t('stats.dialog.setAside') }}</p>
+                        <p v-if="file.setAside" class="stats-import__note">
+                            {{
+                                t('stats.dialog.setAside', {
+                                    platform: t(`stats.source.${file.format === 'yt_table' ? 'youtube_shorts' : 'instagram'}`),
+                                })
+                            }}
+                        </p>
                         <template v-if="isImportable(file)">
                             <div class="stats-import__fields">
                                 <div v-if="file.needsSong" class="stats-import__field stats-import__field--song">

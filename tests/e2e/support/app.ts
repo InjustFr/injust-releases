@@ -30,7 +30,10 @@ export function createSandbox(): Sandbox {
     };
 }
 
-export async function launch(sandbox: Sandbox, options: { now?: string; instagramUrl?: string } = {}): Promise<ElectronApplication> {
+export async function launch(
+    sandbox: Sandbox,
+    options: { now?: string; instagramUrl?: string; googleUrl?: string } = {},
+): Promise<ElectronApplication> {
     const env: Record<string, string> = {};
     for (const [key, value] of Object.entries(process.env)) {
         if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE' && key !== 'ELECTRON_RENDERER_URL') {
@@ -55,11 +58,20 @@ export async function launch(sandbox: Sandbox, options: { now?: string; instagra
             INJUST_SYSTEM_LANGUAGES: 'en-GB',
             INJUST_SP_BRIDGE_DIR: join(sandbox.root, 'sp-bridge'),
             INJUST_INSTAGRAM_URL: options.instagramUrl ?? 'http://127.0.0.1:9',
+            INJUST_GOOGLE_URL: options.googleUrl ?? 'http://127.0.0.1:9',
             TZ: 'Europe/Paris',
             LANG: 'en_GB.UTF-8',
         },
     });
     const focus = await watchFocus(app.context());
+    await app.evaluate(({ shell }) => {
+        const opened: string[] = [];
+        Object.assign(globalThis, { openedUrls: opened });
+        shell.openExternal = (url) => {
+            opened.push(url);
+            return Promise.resolve();
+        };
+    });
     const close = app.close.bind(app);
     app.close = async () => {
         const lost = await focus.take();

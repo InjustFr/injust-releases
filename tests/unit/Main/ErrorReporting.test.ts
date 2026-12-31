@@ -15,4 +15,14 @@ describe('error reporting', () => {
         );
         expect(event).toEqual({ type: undefined });
     });
+
+    it('keeps no breadcrumb that carries a sign-in code, state or secret', () => {
+        const options = errorReportingOptions(true, '1.2.3');
+        const kept = (data: Record<string, string>) => options?.beforeBreadcrumb?.({ category: 'http', data }, {});
+        for (const url of ['http://127.0.0.1:5000/oauth-callback', 'https://x.invalid/auth?state=abc', 'https://x.invalid/?a=1&code=abc']) {
+            expect(kept({ url })).toBeNull();
+        }
+        expect(kept({ 'http.query': '?code=abc' })).toBeNull();
+        expect(kept({ url: 'https://x.invalid/youtube/v3/videos' })).not.toBeNull();
+    });
 });

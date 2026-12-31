@@ -254,5 +254,11 @@
                 "attachments": "Fichiers à joindre"
             }
         }
+    },
+    "signIn": {
+        "title": "Injust Release",
+        "done": "Tu peux revenir à Injust Release.",
+        "refused": "Rien n’a été connecté. Tu peux revenir à Injust Release.",
+        "rejected": "Cette demande a été refusée."
     }
 }

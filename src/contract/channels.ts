@@ -49,6 +49,7 @@ import type {
     SongsView,
     StatPeriod,
     StatsConnectionView,
+    ConnectablePlatform,
     StatsImportPreviewView,
     StatsImportReportView,
     StatsView,
@@ -389,7 +390,9 @@ export interface ChannelMap {
     'import-stats': { request: { files: StatsImportFileRequest[] }; response: StatsImportReportView };
     'connect-stats': { request: { token: string }; response: StatsConnectionView[] };
     'update-stats': { request: Record<string, never>; response: null };
-    'disconnect-stats': { request: Record<string, never>; response: StatsConnectionView[] };
+    'disconnect-stats': { request: { platform: ConnectablePlatform }; response: StatsConnectionView[] };
+    'start-stats-sign-in': { request: { client: { id: string; secret: string } | null }; response: StatsConnectionView[] };
+    'cancel-stats-sign-in': { request: Record<string, never>; response: StatsConnectionView[] };
     'delete-stat-import': { request: { importIds: string[] }; response: StatsView };
     'show-stats': { request: Record<string, never>; response: StatsView };
     'match-stat-row': { request: { rowId: string; to: StatMatchTarget }; response: StatsView };
@@ -577,6 +580,8 @@ export const CHANNELS = {
     'connect-stats': 'action',
     'update-stats': 'action',
     'disconnect-stats': 'command',
+    'start-stats-sign-in': 'action',
+    'cancel-stats-sign-in': 'action',
     'preview-stats-import': 'scan',
     'import-stats': 'command',
     'delete-stat-import': 'command',

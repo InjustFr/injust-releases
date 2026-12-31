@@ -174,6 +174,7 @@ export class Kernel {
     }
 
     close(): void {
+        this.handlers.signInStats.stop();
         this.handlers.refreshStats.stop();
         try {
             this.database.checkpoint();

@@ -254,5 +254,11 @@
                 "attachments": "Files to attach"
             }
         }
+    },
+    "signIn": {
+        "title": "Injust Release",
+        "done": "You can go back to Injust Release.",
+        "refused": "Nothing was connected. You can go back to Injust Release.",
+        "rejected": "This request was refused."
     }
 }

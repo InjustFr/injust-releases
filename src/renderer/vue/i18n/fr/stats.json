@@ -35,7 +35,8 @@
         "tt_content": "Contenu TikTok",
         "tt_overview": "Vue d’ensemble TikTok",
         "yt_table": "Tableau YouTube",
-        "ig_fetched": "Instagram, relevé"
+        "ig_fetched": "Instagram, relevé",
+        "yt_fetched": "YouTube Shorts, relevé"
     },
     "period": {
         "7day": "7 jours",
@@ -129,7 +130,7 @@
         "line": "{format}, au {day}, {n} ligne. | {format}, au {day}, {n} lignes.",
         "period": "{format}, {period}, au {day}, {n} ligne. | {format}, {period}, au {day}, {n} lignes.",
         "song": "{format} de {song}, au {day}, {n} ligne. | {format} de {song}, au {day}, {n} lignes.",
-        "fetched": "Instagram, relevé, au {day}"
+        "fetched": "{format}, au {day}"
     },
     "remove": "Retirer l’import…",
     "confirm": {
@@ -137,7 +138,7 @@
             "title": "Retirer cet import ?",
             "body": "Ses {n} lignes sont retirées ; les fichiers précédents comptent à nouveau. Le fichier sur ton disque reste où il est.",
             "confirm": "Retirer l’import",
-            "fetched": "Les chiffres relevés sont retirés et les fichiers comptent de nouveau. Tant qu’Instagram est connecté, la prochaine mise à jour les ramène."
+            "fetched": "Les chiffres relevés sont retirés et les fichiers comptent de nouveau. Tant que la connexion à {platform} est active, la prochaine mise à jour les ramène."
         }
     },
     "dialog": {
@@ -164,7 +165,7 @@
         "unreadable": "{n} valeur illisible, comptée comme inconnue. | {n} valeurs illisibles, comptées comme inconnues.",
         "submit": "Importer {n} fichier | Importer {n} fichiers",
         "nothing": "Rien à importer",
-        "setAside": "Ses lignes sont gardées mais ne comptent pas pour l’instant : les chiffres relevés sur Instagram comptent à leur place."
+        "setAside": "Ses lignes sont gardées mais ne comptent pas pour l’instant : les chiffres relevés sur {platform} comptent à leur place."
     },
     "toast": {
         "imported": "{files} fichiers importés : {rows} lignes, {unmatched} à rattacher.",
@@ -254,7 +255,7 @@
         "totalViews": "Vues totales",
         "interactions": "Interactions",
         "points": "{n} pt",
-        "actionsHelp": "Interactions : Instagram, commentaires, partages et sauvegardes (l’export n’a pas les j’aime) ; TikTok, j’aime, commentaires et partages. L’engagement, ce sont elles ÷ les vues, sur les vidéos Instagram et TikTok dont tous les chiffres sont connus. YouTube Shorts ne compte que dans les vidéos et les vues, jamais dans les interactions ni l’engagement : son export n’a ni j’aime, ni commentaires, ni partages, et la part moyenne regardée est une autre mesure.",
+        "actionsHelp": "Interactions : Instagram, commentaires, partages et sauvegardes (l’export n’a pas les j’aime) ; TikTok, j’aime, commentaires et partages. L’engagement, ce sont elles ÷ les vues, sur les vidéos Instagram et TikTok dont tous les chiffres sont connus. YouTube Shorts ne compte que dans les vidéos et les vues, jamais dans les interactions ni l’engagement : ses j’aime, commentaires et partages ne sont pas comptés, et la part moyenne regardée est une autre mesure.",
         "monthsTitle": "Par mois de publication",
         "monthsHelp": "Les vues faites à ce jour par les vidéos publiées chaque mois, et leurs autres chiffres. Les vidéos récentes ont eu moins de temps. Un mois ne contient que ce qui est dans les fichiers. Sous chaque mois, ses vidéos. YouTube Shorts n’est ni dans les interactions ni dans l’engagement.",
         "figure": "Chiffre",
@@ -323,8 +324,8 @@
         "more": "Afficher plus"
     },
     "tableLabel": "{title}, {source}",
-    "engagementHelp": "Engagement : Instagram, commentaires, partages et sauvegardes ÷ vues (l’export n’a pas les j’aime) ; TikTok, j’aime, commentaires et partages ÷ vues ; YouTube Shorts, la part moyenne de la vidéo regardée, heures de visionnage ÷ (vues × durée). Un taux ne compte que les vidéos dont tous les chiffres nécessaires sont connus ; « — » veut dire inconnu.",
-    "ledeConnected": "Les chiffres des fichiers que tu télécharges, et d’Instagram, relevés une fois par jour.",
+    "engagementHelp": "Engagement : Instagram, commentaires, partages et sauvegardes ÷ vues (l’export n’a pas les j’aime) ; TikTok, j’aime, commentaires et partages ÷ vues ; YouTube Shorts, la part moyenne de la vidéo regardée, heures de visionnage ÷ (vues × durée), ses j’aime, commentaires et partages n’étant pas comptés. Un taux ne compte que les vidéos dont tous les chiffres nécessaires sont connus ; « — » veut dire inconnu.",
+    "ledeConnected": "Les chiffres des fichiers que tu télécharges, et ceux relevés une fois par jour sur {platforms}.",
     "connection": {
         "title": "Connexions des stats",
         "off": "Non connecté.",
@@ -344,7 +345,43 @@
             "action": "Déconnecter",
             "title": "Déconnecter Instagram ?",
             "body": "Le jeton est supprimé et plus rien n’est envoyé. Les chiffres déjà relevés restent.",
-            "confirm": "Déconnecter"
+            "confirm": "Déconnecter",
+            "youtubeTitle": "Déconnecter YouTube ?",
+            "youtubeBody": "L’ID client, le secret client et les jetons sont supprimés et plus rien n’est envoyé à Google. Les chiffres déjà relevés restent."
+        },
+        "lastShorts": "Dernière mise à jour {when}, {n} Short. | Dernière mise à jour {when}, {n} Shorts.",
+        "line": "{platform} : {status}",
+        "youtube": {
+            "stepProject": "Dans Google Cloud Console (console.cloud.google.com), crée un projet.",
+            "stepApis": "Dans API et services › Bibliothèque, active YouTube Data API v3 et YouTube Analytics API.",
+            "stepPublish": "Dans Google Auth Platform, configure l’application, puis publie-la (Audience › Publier l’application, En production) avant de connecter. Un projet laissé en test cesse de fonctionner au bout de 7 jours.",
+            "stepClient": "Dans Clients, crée un client de type Application de bureau, et copie ici son ID et son secret.",
+            "stepWarning": "Google affiche alors « Google n’a pas validé cette application » : choisis Paramètres avancés, puis Accéder à ton projet, et accepte les deux autorisations.",
+            "readOnly": "Lecture seule : rien n’est publié, modifié ou supprimé.",
+            "clientId": "ID client",
+            "clientSecret": "Secret client",
+            "connect": "Connecter",
+            "again": "Reconnecter",
+            "cancel": "Annuler",
+            "waiting": "En attente de ton accord sur la page de Google, dans ton navigateur.",
+            "needsToken": "YouTube a refusé la connexion. Clique sur Reconnecter dans Réglages › Connexions des stats.",
+            "problem": {
+                "offline": "YouTube est injoignable.",
+                "refused": "YouTube a refusé la connexion.",
+                "limit": "La limite quotidienne de YouTube est atteinte. Réessaie demain.",
+                "incomplete": "La réponse de YouTube était incomplète. Rien n’a changé."
+            },
+            "failed": {
+                "refused": "L’accès a été refusé sur la page de Google. Rien n’a été connecté.",
+                "timeout": "Pas de réponse au bout de 5 minutes. Rien n’a été connecté.",
+                "client": "Google n’a pas accepté l’ID ou le secret client.",
+                "permission": "Une autorisation manque. Accepte les deux autorisations.",
+                "api_off": "L’une des deux API n’est pas activée dans ton projet Google.",
+                "no_channel": "Ce compte Google n’a pas de chaîne YouTube.",
+                "browser": "Impossible d’ouvrir le navigateur.",
+                "unreachable": "Google est injoignable ou sa réponse était incomplète."
+            }
         }
-    }
+    },
+    "lede_and": "{first} et {second}"
 }

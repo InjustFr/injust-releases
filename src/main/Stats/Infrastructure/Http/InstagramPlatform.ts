@@ -1,11 +1,12 @@
 import { Instant } from '../../../Shared/Domain/Instant';
 import { boundedAnswer } from '../../../Shared/Infrastructure/Http/BoundedAnswer';
-import type { FetchedPost, StatsPlatform } from '../../Application/StatsPlatform';
+import type { FetchContext, FetchedPost, TokenPlatform } from '../../Application/StatsPlatform';
 import { StatsPlatformFailed } from '../../Domain/Exception/StatsPlatformFailed';
 import type { MetricKey, MetricValues } from '../../Domain/Metrics';
 import { StatsFailure } from '../../Domain/StatsFailure';
 import { STATS_ROWS_MAX } from '../../Domain/StatLimits';
 import { InstagramRequest } from './InstagramRequest';
+import { incomplete, isRecord, list, parsed, record, text } from './PlatformAnswer';
 
 const ANSWER_MAX_BYTES = 4 * 1024 * 1024;
 const PAGE = 50;
@@ -25,31 +26,6 @@ const METRICS: readonly (readonly [string, MetricKey])[] = [
 
 class NoFigures extends Error {}
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const incomplete = (): StatsPlatformFailed => new StatsPlatformFailed(StatsFailure.Incomplete);
-
-function record(value: unknown): Record<string, unknown> {
-    if (!isRecord(value)) {
-        throw incomplete();
-    }
-    return value;
-}
-
-function list(value: unknown): unknown[] {
-    if (!Array.isArray(value)) {
-        throw incomplete();
-    }
-    return value;
-}
-
-function text(value: unknown): string {
-    if (typeof value !== 'string' || value === '') {
-        throw incomplete();
-    }
-    return value;
-}
-
 function failureOf(status: number, code: unknown): StatsFailure {
     if (typeof code === 'number' && LIMIT_CODES.includes(code)) {
         return StatsFailure.Limit;
@@ -63,15 +39,7 @@ function failureOf(status: number, code: unknown): StatsFailure {
     return StatsFailure.Incomplete;
 }
 
-function parsed(body: string): unknown {
-    try {
-        return JSON.parse(body) as unknown;
-    } catch {
-        return null;
-    }
-}
-
-export class InstagramPlatform implements StatsPlatform {
+export class InstagramPlatform implements TokenPlatform {
     constructor(private readonly base: string) {}
 
     async check(token: string): Promise<void> {
@@ -91,7 +59,7 @@ export class InstagramPlatform implements StatsPlatform {
         return { token: text(answer['access_token']), lastsMs: seconds * 1000 };
     }
 
-    async posts(token: string, signal: AbortSignal): Promise<FetchedPost[]> {
+    async posts(token: string, { signal }: FetchContext): Promise<FetchedPost[]> {
         const posts: FetchedPost[] = [];
         const cursors = new Set<string>();
         let after: string | null = null;

@@ -63,6 +63,10 @@ export class StatsConnection {
         return endsAt === null ? !now.isBefore(savedAt.plusMs(RENEW_FIRST_AFTER_MS)) : !now.isBefore(endsAt.plusMs(-RENEW_BEFORE_END_MS));
     }
 
+    kept(sealedToken: string): void {
+        this.data = { ...this.data, sealedToken };
+    }
+
     renewed(sealedToken: string, endsAt: Instant): void {
         this.data = { ...this.data, sealedToken, endsAt };
     }

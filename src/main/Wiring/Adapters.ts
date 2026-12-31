@@ -11,6 +11,7 @@ import { SqliteTaskSharingRepository } from '../Tasks/Infrastructure/Persistence
 import { CommandQueue } from '../Shared/Presentation/Ipc/CommandQueue';
 import { SqliteStatsConnectionRepository } from '../Stats/Infrastructure/Persistence/Sqlite/SqliteStatsConnectionRepository';
 import { SqliteStatsRepository } from '../Stats/Infrastructure/Persistence/Sqlite/SqliteStatsRepository';
+import type { GoogleAddresses } from '../Stats/Infrastructure/Http/YoutubePlatform';
 import type { Licence } from '../../contract/channels';
 import type { Versions } from '../Shared/Application/AppInfo';
 import { SingleFamilies } from '../Catalog/Application/SingleFamilies';
@@ -53,6 +54,7 @@ export interface KernelConfig {
     licences: Readonly<Record<Licence, string>>;
     spBridgeDir: string;
     instagramUrl: string;
+    google: GoogleAddresses;
     pluginArchive: string;
 }
 

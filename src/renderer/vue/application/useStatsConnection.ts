@@ -1,5 +1,6 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { ConnectablePlatform } from '../../../contract/views';
 import { useApi } from './useApi';
 import { useConfirm } from './useConfirm';
 import { useToast } from './useToast';
@@ -41,10 +42,29 @@ export function useStatsConnection() {
         }
     }
 
-    async function disconnect(): Promise<void> {
+    async function signIn(client: { id: string; secret: string } | null): Promise<void> {
+        try {
+            await api.act('start-stats-sign-in', { client });
+            await api.refreshAll();
+        } catch (error) {
+            toast.failure(error, t('common.unexpected'));
+        }
+    }
+
+    async function cancelSignIn(): Promise<void> {
+        try {
+            await api.act('cancel-stats-sign-in', {});
+            await api.refreshAll();
+        } catch (error) {
+            toast.failure(error, t('common.unexpected'));
+        }
+    }
+
+    async function disconnect(platform: ConnectablePlatform): Promise<void> {
+        const youtube = platform === 'youtube_shorts';
         const confirmed = await confirm.ask({
-            title: t('stats.connection.disconnect.title'),
-            body: t('stats.connection.disconnect.body'),
+            title: t(youtube ? 'stats.connection.disconnect.youtubeTitle' : 'stats.connection.disconnect.title'),
+            body: t(youtube ? 'stats.connection.disconnect.youtubeBody' : 'stats.connection.disconnect.body'),
             action: t('stats.connection.disconnect.confirm'),
             danger: true,
         });
@@ -52,11 +72,11 @@ export function useStatsConnection() {
             return;
         }
         try {
-            await api.change('disconnect-stats', {});
+            await api.change('disconnect-stats', { platform });
         } catch (error) {
             toast.failure(error, t('common.unexpected'));
         }
     }
 
-    return { connecting, failure, when, connect, update, disconnect };
+    return { connecting, failure, when, connect, update, signIn, cancelSignIn, disconnect };
 }

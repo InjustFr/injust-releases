@@ -40,13 +40,13 @@ const localStamp = (instant: Instant, zone: string): string =>
 export class RefreshStatsHandler {
     private readonly running = new Map<StatSource, string>();
     private readonly failedAt = new Map<string, Instant>();
-    private readonly aborts = new Set<AbortController>();
+    private readonly aborts = new Map<AbortController, StatSource>();
     private changed: () => void = () => undefined;
     private stopped = false;
 
     constructor(
         private readonly connections: StatsConnectionRepository,
-        private readonly platform: StatsPlatform,
+        private readonly platforms: ReadonlyMap<StatSource, StatsPlatform>,
         private readonly vault: TokenVault,
         private readonly queue: WorkQueue,
         private readonly transaction: Transaction,
@@ -72,9 +72,11 @@ export class RefreshStatsHandler {
         this.cancel();
     }
 
-    cancel(): void {
-        for (const abort of this.aborts) {
-            abort.abort();
+    cancel(platform?: StatSource): void {
+        for (const [abort, source] of this.aborts) {
+            if (platform === undefined || platform === source) {
+                abort.abort();
+            }
         }
     }
 
@@ -84,38 +86,60 @@ export class RefreshStatsHandler {
     }
 
     async refreshDue(): Promise<void> {
-        const connection = this.stopped ? null : this.connections.find(StatSource.Instagram);
-        if (connection?.dueOn(this.today.date(), this.clock.zone()) !== true) {
-            return;
-        }
-        const failed = this.failedAt.get(connection.id());
-        if (failed === undefined || !this.clock.now().isBefore(failed.plusMs(RETRY_AFTER_MS))) {
-            await this.handle();
-        }
+        await Promise.all(
+            [...this.platforms.keys()].map(async (platform) => {
+                const connection = this.stopped ? null : this.connections.find(platform);
+                if (connection?.dueOn(this.today.date(), this.clock.zone()) !== true) {
+                    return;
+                }
+                const failed = this.failedAt.get(connection.id());
+                if (failed === undefined || !this.clock.now().isBefore(failed.plusMs(RETRY_AFTER_MS))) {
+                    await this.handle(platform);
+                }
+            }),
+        );
     }
 
-    async handle(): Promise<void> {
-        const platform = StatSource.Instagram;
+    async updateAll(): Promise<void> {
+        await Promise.all(
+            [...this.platforms.keys()]
+                .filter((platform) => this.connections.find(platform)?.toState().refused === false)
+                .map((platform) => this.handle(platform)),
+        );
+    }
+
+    async handle(platform: StatSource): Promise<void> {
+        const client = this.platforms.get(platform);
         const connection = this.stopped ? null : this.connections.find(platform);
-        if (connection === null || this.running.get(platform) === connection.id()) {
+        if (client === undefined || connection === null || this.running.get(platform) === connection.id()) {
             return;
         }
         const id = connection.id();
         this.running.set(platform, id);
         this.changed();
         const abort = new AbortController();
-        this.aborts.add(abort);
+        this.aborts.set(abort, platform);
         try {
-            const posts = await this.platform.posts(await this.token(connection, abort.signal), abort.signal);
-            await this.whileCurrent(id, (current) => {
-                this.replace(posts);
+            const secret = await this.secret(client, connection, abort.signal);
+            const posts = await client.posts(secret, {
+                signal: abort.signal,
+                now: this.clock.now(),
+                today: this.today.date(),
+                keep: (renewed) =>
+                    this.whileCurrent(connection, (current) => {
+                        current.kept(this.vault.seal(renewed));
+                        this.connections.save(current);
+                    }),
+            });
+            await this.whileCurrent(connection, (current) => {
+                this.replace(platform, posts);
                 current.succeeded(this.clock.now(), posts.filter((post) => post.isVideo).length);
                 this.connections.save(current);
                 this.failedAt.delete(id);
                 this.noteChange(this.clock.now());
             });
         } catch (error) {
-            await this.fail(id, error);
+            await this.fail(connection, error);
         } finally {
             this.aborts.delete(abort);
             if (this.running.get(platform) === id) {
@@ -127,43 +151,44 @@ export class RefreshStatsHandler {
         }
     }
 
-    private async fail(id: string, error: unknown): Promise<void> {
+    private async fail(connection: StatsConnection, error: unknown): Promise<void> {
         const failure = error instanceof StatsPlatformFailed ? error.failure : StatsFailure.Incomplete;
         if (!(error instanceof StatsPlatformFailed) && !this.stopped) {
             this.logger.error('Stats refresh failed', error);
         }
-        this.failedAt.set(id, this.clock.now());
-        await this.whileCurrent(id, (current) => {
+        this.failedAt.set(connection.id(), this.clock.now());
+        await this.whileCurrent(connection, (current) => {
             current.failed(failure);
             this.connections.save(current);
         });
     }
 
-    private async whileCurrent(id: string, work: (current: StatsConnection) => void): Promise<void> {
+    private async whileCurrent(connection: StatsConnection, work: (current: StatsConnection) => void): Promise<void> {
+        const { platform } = connection.toState();
         await this.queue.enqueue(() => {
             if (this.stopped) {
                 return;
             }
             this.transaction.run(() => {
-                const current = this.connections.find(StatSource.Instagram);
-                if (current?.id() === id) {
+                const current = this.connections.find(platform);
+                if (current?.id() === connection.id()) {
                     work(current);
                 }
             });
         });
     }
 
-    private async token(connection: StatsConnection, signal: AbortSignal): Promise<string> {
+    private async secret(client: StatsPlatform, connection: StatsConnection, signal: AbortSignal): Promise<string> {
         const token = this.vault.open(connection.toState().sealedToken);
         if (token === null) {
             throw new StatsPlatformFailed(StatsFailure.Refused);
         }
-        if (!connection.renewalDue(this.clock.now())) {
+        if (client.renew === undefined || !connection.renewalDue(this.clock.now())) {
             return token;
         }
         try {
-            const renewed = await this.platform.renew(token, signal);
-            await this.whileCurrent(connection.id(), (current) => {
+            const renewed = await client.renew(token, signal);
+            await this.whileCurrent(connection, (current) => {
                 current.renewed(this.vault.seal(renewed.token), this.clock.now().plusMs(renewed.lastsMs));
                 this.connections.save(current);
             });
@@ -176,11 +201,11 @@ export class RefreshStatsHandler {
         }
     }
 
-    private record(post: FetchedPost): StatRecord {
+    private record(source: StatSource, post: FetchedPost): StatRecord {
         const zone = this.clock.zone();
         const caption = clip(post.caption?.trim() ?? '', STAT_LABEL_MAX);
         return {
-            source: StatSource.Instagram,
+            source,
             grain: StatGrain.Post,
             externalKey: clip(post.id, STAT_KEY_MAX),
             day: Day.at(post.publishedAt, zone),
@@ -192,9 +217,11 @@ export class RefreshStatsHandler {
         };
     }
 
-    private replace(fetched: readonly FetchedPost[]): void {
-        const format = StatFormat.InstagramFetched;
-        const source = StatFormats.sourceOf(format);
+    private replace(source: StatSource, fetched: readonly FetchedPost[]): void {
+        const { format, fileName } =
+            source === StatSource.YoutubeShorts
+                ? { format: StatFormat.YoutubeFetched, fileName: 'YouTube' }
+                : { format: StatFormat.InstagramFetched, fileName: 'Instagram' };
         const today = this.today.date();
         const now = this.today.now();
         const index = new CatalogIndex(this.catalog.snapshot());
@@ -203,8 +230,8 @@ export class RefreshStatsHandler {
         const [planned] = StatsImportPlanner.plan(
             [
                 {
-                    file: { format, records: fetched.map((post) => this.record(post)), needsSong: () => false },
-                    fileName: 'Instagram',
+                    file: { format, records: fetched.map((post) => this.record(source, post)), needsSong: () => false },
+                    fileName,
                     entryName: null,
                     sha256: digestOf(importId),
                     asOf: today,
