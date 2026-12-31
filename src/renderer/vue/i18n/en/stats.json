@@ -36,7 +36,8 @@
         "tt_overview": "TikTok overview",
         "yt_table": "YouTube table",
         "ig_fetched": "Instagram, fetched",
-        "yt_fetched": "YouTube Shorts, fetched"
+        "yt_fetched": "YouTube Shorts, fetched",
+        "tt_fetched": "TikTok, fetched"
     },
     "period": {
         "7day": "7 days",
@@ -347,7 +348,9 @@
             "body": "The token is deleted and nothing more is sent. The figures already fetched stay.",
             "confirm": "Disconnect",
             "youtubeTitle": "Disconnect YouTube?",
-            "youtubeBody": "The client ID, client secret and tokens are deleted and nothing more is sent to Google. The figures already fetched stay."
+            "youtubeBody": "The client ID, client secret and tokens are deleted and nothing more is sent to Google. The figures already fetched stay.",
+            "tiktokTitle": "Disconnect TikTok?",
+            "tiktokBody": "The client key, client secret and tokens are deleted and nothing more is sent to TikTok. The figures already fetched stay."
         },
         "lastShorts": "Last update {when}, {n} Short. | Last update {when}, {n} Shorts.",
         "line": "{platform}: {status}",
@@ -381,7 +384,36 @@
                 "browser": "The browser could not be opened.",
                 "unreachable": "Google could not be reached or gave an incomplete answer."
             }
+        },
+        "lastVideos": "Last update {when}, {n} video. | Last update {when}, {n} videos.",
+        "tiktok": {
+            "stepSandbox": "On TikTok for Developers (developers.tiktok.com), create an app, then a sandbox for it.",
+            "stepLoginKit": "In the sandbox, add Login Kit for desktop, and register this redirect address: http://127.0.0.1:*/oauth-callback",
+            "stepScope": "Turn on the video.list permission.",
+            "stepUser": "Add your own TikTok account as a target user.",
+            "stepCopy": "Copy the sandbox’s client key and client secret here.",
+            "readOnly": "Read only: nothing is posted, edited or deleted.",
+            "clientId": "Client key",
+            "clientSecret": "Client secret",
+            "connect": "Connect",
+            "again": "Connect again",
+            "cancel": "Cancel",
+            "waiting": "Waiting for you to accept on TikTok’s page, in your browser.",
+            "needsToken": "TikTok refused the connection. Press Connect again in Settings › Stats connections.",
+            "problem": {
+                "offline": "TikTok could not be reached.",
+                "refused": "TikTok refused the connection.",
+                "limit": "TikTok’s limit is reached. Try again later.",
+                "incomplete": "TikTok’s answer was incomplete. Nothing was changed."
+            },
+            "failed": {
+                "refused": "Access was refused on TikTok’s page. Nothing was connected.",
+                "timeout": "No answer after 5 minutes. Nothing was connected.",
+                "client": "TikTok did not accept the client key or secret.",
+                "permission": "The video.list permission was left out. Accept it.",
+                "browser": "The browser could not be opened.",
+                "unreachable": "TikTok could not be reached or gave an incomplete answer."
+            }
         }
-    },
-    "lede_and": "{first} and {second}"
+    }
 }

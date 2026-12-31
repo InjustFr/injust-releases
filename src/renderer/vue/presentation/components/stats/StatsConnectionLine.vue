@@ -3,32 +3,30 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { StatsConnectionView } from '../../../../../contract/views';
 import { useStatsConnection } from '../../../application/useStatsConnection';
+import { signInScope } from '../../../domain/stats/platforms';
 
 const props = defineProps<{ connection: StatsConnectionView }>();
 
 const { t } = useI18n();
 const { when } = useStatsConnection();
-const youtube = computed(() => props.connection.platform === 'youtube_shorts');
+const scope = computed(() => (props.connection.platform === 'instagram' ? null : signInScope(props.connection.platform)));
+const LAST = { instagram: 'last', youtube_shorts: 'lastShorts', tiktok: 'lastVideos' } as const;
 
 const status = computed(() => {
     const { lastUpdateAt, reels } = props.connection;
     return lastUpdateAt === null
         ? t('stats.connection.noUpdate')
-        : t(
-              youtube.value ? 'stats.connection.lastShorts' : 'stats.connection.last',
-              { when: when(lastUpdateAt), n: reels ?? 0 },
-              reels ?? 0,
-          );
+        : t(`stats.connection.${LAST[props.connection.platform]}`, { when: when(lastUpdateAt), n: reels ?? 0 }, reels ?? 0);
 });
 const problem = computed(() => {
     if (props.connection.state === 'needs_token') {
-        return t(youtube.value ? 'stats.connection.youtube.needsToken' : 'stats.connection.needsToken');
+        return t(scope.value === null ? 'stats.connection.needsToken' : `stats.connection.${scope.value}.needsToken`);
     }
     const { error } = props.connection;
     if (error === null) {
         return '';
     }
-    return t(youtube.value ? `stats.connection.youtube.problem.${error}` : `errors.stats.platform_${error}`);
+    return t(scope.value === null ? `errors.stats.platform_${error}` : `stats.connection.${scope.value}.problem.${error}`);
 });
 </script>
 

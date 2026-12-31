@@ -1,12 +1,14 @@
 import { ConnectStatsHandler } from '../Stats/Application/ConnectStats/ConnectStatsHandler';
 import { DisconnectStatsHandler } from '../Stats/Application/DisconnectStats/DisconnectStatsHandler';
 import { RefreshStatsHandler } from '../Stats/Application/RefreshStats/RefreshStatsHandler';
-import { SignInStatsHandler } from '../Stats/Application/SignInStats/SignInStatsHandler';
+import { SignInStatsHandler, type SignInStatsHandlers } from '../Stats/Application/SignInStats/SignInStatsHandler';
+import type { SignInProvider } from '../Stats/Application/SignIn';
 import type { StatsPlatform } from '../Stats/Application/StatsPlatform';
 import { StatsConnectionViews } from '../Stats/Application/StatsConnectionViews';
 import { UpdateStatsHandler } from '../Stats/Application/UpdateStats/UpdateStatsHandler';
 import { InstagramPlatform } from '../Stats/Infrastructure/Http/InstagramPlatform';
 import { LoopbackSignInServer } from '../Stats/Infrastructure/Http/LoopbackSignInServer';
+import { TiktokPlatform } from '../Stats/Infrastructure/Http/TiktokPlatform';
 import { YoutubePlatform } from '../Stats/Infrastructure/Http/YoutubePlatform';
 import { StatSource } from '../Stats/Domain/StatSource';
 import { cancelStatsSignInChannel } from '../Stats/Presentation/Ipc/CancelStatsSignInChannel';
@@ -41,11 +43,13 @@ export function statsHandlers(shared: Adapters, native: Native) {
     const { config, transaction, queue, changes, today, posts, catalog, stats, statsConnections, preferences } = shared;
     const platform = new InstagramPlatform(config.instagramUrl);
     const youtube = new YoutubePlatform(config.google);
+    const tiktok = new TiktokPlatform(config.tiktok);
     const refreshStats = new RefreshStatsHandler(
         statsConnections,
         new Map<StatSource, StatsPlatform>([
             [StatSource.Instagram, platform],
             [StatSource.YoutubeShorts, youtube],
+            [StatSource.TikTok, tiktok],
         ]),
         native.secrets,
         queue,
@@ -58,21 +62,30 @@ export function statsHandlers(shared: Adapters, native: Native) {
         changes,
         config.logger,
     );
-    const connectionViews: StatsConnectionViews = new StatsConnectionViews(statsConnections, refreshStats, () => signInStats);
-    const signInStats = new SignInStatsHandler(
-        statsConnections,
-        youtube,
-        new LoopbackSignInServer(() => {
-            const language = EffectiveLanguage.of(preferences.get().language(), config.systemLanguages());
-            return { language, ...messagesFor(language).signIn };
-        }),
-        { open: (url) => native.shell.openUrl(url) },
-        native.secrets,
-        queue,
-        today,
-        refreshStats,
-        config.logger,
+    const connectionViews: StatsConnectionViews = new StatsConnectionViews(statsConnections, refreshStats, (source) =>
+        source === StatSource.YoutubeShorts || source === StatSource.TikTok ? signInStats[source] : undefined,
     );
+    const listener = new LoopbackSignInServer(() => {
+        const language = EffectiveLanguage.of(preferences.get().language(), config.systemLanguages());
+        return { language, ...messagesFor(language).signIn };
+    });
+    const signIn = (source: StatSource, provider: SignInProvider): SignInStatsHandler =>
+        new SignInStatsHandler(
+            source,
+            statsConnections,
+            provider,
+            listener,
+            { open: (url) => native.shell.openUrl(url) },
+            native.secrets,
+            queue,
+            today,
+            refreshStats,
+            config.logger,
+        );
+    const signInStats: SignInStatsHandlers = {
+        youtube_shorts: signIn(StatSource.YoutubeShorts, youtube),
+        tiktok: signIn(StatSource.TikTok, tiktok),
+    };
     const showStats = new ShowStatsHandler(catalog, stats, today, () => connectionViews.all());
     const statsFiles = new NodeStatsFileReader();
     return {

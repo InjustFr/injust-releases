@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { ConnectablePlatform } from '../../../contract/views';
+import type { ConnectablePlatform, SignInPlatform } from '../../../contract/views';
+import { signInScope } from '../domain/stats/platforms';
 import { useApi } from './useApi';
 import { useConfirm } from './useConfirm';
 import { useToast } from './useToast';
@@ -42,18 +43,18 @@ export function useStatsConnection() {
         }
     }
 
-    async function signIn(client: { id: string; secret: string } | null): Promise<void> {
+    async function signIn(platform: SignInPlatform, client: { id: string; secret: string } | null): Promise<void> {
         try {
-            await api.act('start-stats-sign-in', { client });
+            await api.act('start-stats-sign-in', { platform, client });
             await api.refreshAll();
         } catch (error) {
             toast.failure(error, t('common.unexpected'));
         }
     }
 
-    async function cancelSignIn(): Promise<void> {
+    async function cancelSignIn(platform: SignInPlatform): Promise<void> {
         try {
-            await api.act('cancel-stats-sign-in', {});
+            await api.act('cancel-stats-sign-in', { platform });
             await api.refreshAll();
         } catch (error) {
             toast.failure(error, t('common.unexpected'));
@@ -61,10 +62,10 @@ export function useStatsConnection() {
     }
 
     async function disconnect(platform: ConnectablePlatform): Promise<void> {
-        const youtube = platform === 'youtube_shorts';
+        const prefix = platform === 'instagram' ? null : signInScope(platform);
         const confirmed = await confirm.ask({
-            title: t(youtube ? 'stats.connection.disconnect.youtubeTitle' : 'stats.connection.disconnect.title'),
-            body: t(youtube ? 'stats.connection.disconnect.youtubeBody' : 'stats.connection.disconnect.body'),
+            title: t(`stats.connection.disconnect.${prefix === null ? 'title' : `${prefix}Title`}`),
+            body: t(`stats.connection.disconnect.${prefix === null ? 'body' : `${prefix}Body`}`),
             action: t('stats.connection.disconnect.confirm'),
             danger: true,
         });

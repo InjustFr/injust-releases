@@ -408,6 +408,21 @@ describe('restore at the next start (B5)', () => {
         });
     });
 
+    it('keeps this install’s TikTok connection too', async () => {
+        const first = boot();
+        first.kernel.database.exec(
+            "INSERT INTO stats_connections VALUES ('tiktok', '01M4FA63F1AFZDN9RDCG2MTB3R', 'sealed:dGlrdG9r', '2026-10-01T07:00:00.000Z', NULL, NULL, NULL, 0, NULL)",
+        );
+        pointTo(await exportNow(first, 'export.json'));
+
+        const second = boot();
+
+        expect(second.kernel.database.get('SELECT platform, sealed_token FROM stats_connections')).toEqual({
+            platform: 'tiktok',
+            sealed_token: 'sealed:dGlrdG9r',
+        });
+    });
+
     it('B5 and T11 keep this install’s task sharing row through a restore, and an export never carries it', async () => {
         const first = boot();
         await first.data('configure-task-sharing', { enabled: true });

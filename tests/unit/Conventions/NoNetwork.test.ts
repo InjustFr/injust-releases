@@ -20,6 +20,7 @@ const ALLOWED_FETCH: Readonly<Record<string, string>> = {
         'the MossyDew target (T14) talks only to the address Louis entered, only while it is on',
     'src/main/Stats/Infrastructure/Http/InstagramRequest.ts': 'Instagram is asked for figures only while it is connected',
     'src/main/Stats/Infrastructure/Http/GoogleRequest.ts': 'Google is asked only while YouTube is connecting or connected',
+    'src/main/Stats/Infrastructure/Http/TiktokRequest.ts': 'TikTok is asked only while TikTok is connecting or connected',
 };
 const ALLOWED_SERVER = 'src/main/Stats/Infrastructure/Http/LoopbackSignInServer.ts';
 

@@ -19,6 +19,7 @@ export interface TestKernelOptions {
     spBridgeDir?: string;
     instagramUrl?: string;
     googleUrl?: string;
+    tiktokUrl?: string;
 }
 
 const googleAt = (url: string): KernelConfig['google'] => ({
@@ -61,6 +62,7 @@ export class TestKernel {
             licences: { electron: dir.join('licenses', 'LICENSE'), chromium: dir.join('licenses', 'LICENSES.chromium.html') },
             spBridgeDir: options.spBridgeDir ?? dir.join('sp-bridge'),
             instagramUrl: options.instagramUrl ?? 'http://127.0.0.1:9',
+            tiktok: { consent: 'https://tiktok.invalid/auth', api: `${options.tiktokUrl ?? 'http://127.0.0.1:9'}/v2` },
             google: googleAt(options.googleUrl ?? 'http://127.0.0.1:9'),
             pluginArchive: options.pluginArchive ?? dir.join('sp-plugin', 'injust-releases-sp.zip'),
         };

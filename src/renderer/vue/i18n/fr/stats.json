@@ -36,7 +36,8 @@
         "tt_overview": "Vue d’ensemble TikTok",
         "yt_table": "Tableau YouTube",
         "ig_fetched": "Instagram, relevé",
-        "yt_fetched": "YouTube Shorts, relevé"
+        "yt_fetched": "YouTube Shorts, relevé",
+        "tt_fetched": "TikTok, relevé"
     },
     "period": {
         "7day": "7 jours",
@@ -347,7 +348,9 @@
             "body": "Le jeton est supprimé et plus rien n’est envoyé. Les chiffres déjà relevés restent.",
             "confirm": "Déconnecter",
             "youtubeTitle": "Déconnecter YouTube ?",
-            "youtubeBody": "L’ID client, le secret client et les jetons sont supprimés et plus rien n’est envoyé à Google. Les chiffres déjà relevés restent."
+            "youtubeBody": "L’ID client, le secret client et les jetons sont supprimés et plus rien n’est envoyé à Google. Les chiffres déjà relevés restent.",
+            "tiktokTitle": "Déconnecter TikTok ?",
+            "tiktokBody": "La clé client, le secret client et les jetons sont supprimés et plus rien n’est envoyé à TikTok. Les chiffres déjà relevés restent."
         },
         "lastShorts": "Dernière mise à jour {when}, {n} Short. | Dernière mise à jour {when}, {n} Shorts.",
         "line": "{platform} : {status}",
@@ -381,7 +384,36 @@
                 "browser": "Impossible d’ouvrir le navigateur.",
                 "unreachable": "Google est injoignable ou sa réponse était incomplète."
             }
+        },
+        "lastVideos": "Dernière mise à jour {when}, {n} vidéo. | Dernière mise à jour {when}, {n} vidéos.",
+        "tiktok": {
+            "stepSandbox": "Sur TikTok for Developers (developers.tiktok.com), crée une app, puis une sandbox pour elle.",
+            "stepLoginKit": "Dans la sandbox, ajoute Login Kit pour ordinateur, et enregistre cette adresse de redirection : http://127.0.0.1:*/oauth-callback",
+            "stepScope": "Active l’autorisation video.list.",
+            "stepUser": "Ajoute ton propre compte TikTok comme utilisateur cible.",
+            "stepCopy": "Copie ici la clé client et le secret client de la sandbox.",
+            "readOnly": "Lecture seule : rien n’est publié, modifié ou supprimé.",
+            "clientId": "Clé client",
+            "clientSecret": "Secret client",
+            "connect": "Connecter",
+            "again": "Reconnecter",
+            "cancel": "Annuler",
+            "waiting": "En attente de ton accord sur la page de TikTok, dans ton navigateur.",
+            "needsToken": "TikTok a refusé la connexion. Clique sur Reconnecter dans Réglages › Connexions des stats.",
+            "problem": {
+                "offline": "TikTok est injoignable.",
+                "refused": "TikTok a refusé la connexion.",
+                "limit": "La limite de TikTok est atteinte. Réessaie plus tard.",
+                "incomplete": "La réponse de TikTok était incomplète. Rien n’a changé."
+            },
+            "failed": {
+                "refused": "L’accès a été refusé sur la page de TikTok. Rien n’a été connecté.",
+                "timeout": "Pas de réponse au bout de 5 minutes. Rien n’a été connecté.",
+                "client": "TikTok n’a pas accepté la clé ou le secret client.",
+                "permission": "L’autorisation video.list manque. Accepte-la.",
+                "browser": "Impossible d’ouvrir le navigateur.",
+                "unreachable": "TikTok est injoignable ou sa réponse était incomplète."
+            }
         }
-    },
-    "lede_and": "{first} et {second}"
+    }
 }

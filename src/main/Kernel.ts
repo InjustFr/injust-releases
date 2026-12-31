@@ -174,7 +174,9 @@ export class Kernel {
     }
 
     close(): void {
-        this.handlers.signInStats.stop();
+        Object.values(this.handlers.signInStats).forEach((signIn) => {
+            signIn.stop();
+        });
         this.handlers.refreshStats.stop();
         try {
             this.database.checkpoint();

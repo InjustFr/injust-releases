@@ -32,7 +32,7 @@ describe('YouTube connection', () => {
     };
 
     const begin = async (): Promise<{ redirect: string; state: string }> => {
-        await app.data('start-stats-sign-in', { client });
+        await app.data('start-stats-sign-in', { platform: 'youtube_shorts', client });
         const consent = new URL(app.native.shell.urls.at(-1) ?? '');
         return { redirect: consent.searchParams.get('redirect_uri') ?? '', state: consent.searchParams.get('state') ?? '' };
     };
@@ -100,7 +100,7 @@ describe('YouTube connection', () => {
         }
         expect((await fetch(`${redirect}?code=x&state=${state}`, { method: 'POST' })).status).toBe(400);
         expect((await youtube())?.waiting).toBe(true);
-        await app.data('start-stats-sign-in', { client });
+        await app.data('start-stats-sign-in', { platform: 'youtube_shorts', client });
         expect(app.native.shell.urls).toHaveLength(1);
         const page = await (await fetch(`${redirect}?error=access_denied&state=${state}`)).text();
         expect(page).toContain('Nothing was connected');
@@ -112,7 +112,7 @@ describe('YouTube connection', () => {
 
     it('stops listening on cancel, on quit and after 5 minutes', async () => {
         const cancelled = await begin();
-        await app.data('cancel-stats-sign-in', {});
+        await app.data('cancel-stats-sign-in', { platform: 'youtube_shorts' });
         await expect(fetch(cancelled.redirect)).rejects.toThrow();
         expect(await youtube()).toMatchObject({ waiting: false, signInError: null });
 
@@ -125,7 +125,7 @@ describe('YouTube connection', () => {
         await expect(fetch(late.redirect)).rejects.toThrow();
 
         const quit = await begin();
-        app.kernel.handlers.signInStats.stop();
+        app.kernel.handlers.signInStats.youtube_shorts.stop();
         await expect(fetch(quit.redirect)).rejects.toThrow();
     });
 
@@ -169,7 +169,7 @@ describe('YouTube connection', () => {
         await update();
         expect(fake.received).toHaveLength(sent);
         fake.faults.clear();
-        await app.data('start-stats-sign-in', { client: null });
+        await app.data('start-stats-sign-in', { platform: 'youtube_shorts', client: null });
         expect(new URL(app.native.shell.urls.at(-1) ?? '').searchParams.get('client_id')).toBe('client-id');
     });
 

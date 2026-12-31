@@ -34,11 +34,11 @@ A command whose answer is one of Overview's pages only changes its data: its han
 
 ## Stats connections
 
-`connect-stats`, `update-stats`, `start-stats-sign-in` and `cancel-stats-sign-in` are `action` channels: they wait for a platform outside the `CommandQueue` and enqueue only their write (`RefreshStatsHandler` checks there that the connection is still the one it started with). `disconnect-stats` is a command. Each platform is a `StatsPlatform` port in the map `RefreshStatsHandler` takes (`InstagramPlatform`, `YoutubePlatform`); they refresh side by side, each with its own abort, so disconnecting or reconnecting one never stops the other; quitting stops all. The stored secret is one sealed string per connection (YouTube: client id, client secret and renewal token); the access token lives in memory.
+`connect-stats`, `update-stats`, `start-stats-sign-in` and `cancel-stats-sign-in` (both take the platform, one `SignInStatsHandler` each) are `action` channels: they wait for a platform outside the `CommandQueue` and enqueue only their write (`RefreshStatsHandler` checks there that the connection is still the one it started with). `disconnect-stats` is a command. Each platform is a `StatsPlatform` port in the map `RefreshStatsHandler` takes (`InstagramPlatform`, `YoutubePlatform`, `TiktokPlatform`); they refresh side by side, each with its own abort, so disconnecting or reconnecting one never stops the other; quitting stops all. The stored secret is one sealed string per connection (YouTube and TikTok: client id or key, client secret and renewal token); the access token lives in memory.
 
 The sign-in in progress belongs to `SignInStatsHandler` (`state`, PKCE verifier, 5-minute timer, abort) behind the `SignInProvider`, `SignInListener` and `Browser` ports; `LoopbackSignInServer` is the app's only server. Its state reaches the window in `StatsConnectionView` (`waiting`, `signInError`) with `stats-changed`.
 
-Addresses are `KernelConfig.instagramUrl` and `KernelConfig.google` (`INJUST_INSTAGRAM_URL`, `INJUST_GOOGLE_URL` when unpackaged; e2e and tests point them at a dead or fake address, and the consent page at `https://google.invalid`). `index.ts` checks every minute whether a refresh is due.
+Addresses are `KernelConfig.instagramUrl`, `KernelConfig.google` and `KernelConfig.tiktok` (`INJUST_INSTAGRAM_URL`, `INJUST_GOOGLE_URL`, `INJUST_TIKTOK_URL` when unpackaged; e2e and tests point them at a dead or fake address, and the consent page at `https://google.invalid` or `https://tiktok.invalid`). `index.ts` checks every minute whether a refresh is due.
 
 ## Files and library
 

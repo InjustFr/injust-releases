@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fileSource } from '../../../domain/stats/platforms';
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { DayString, StatPeriod, StatsImportPreviewFileView } from '../../../../../contract/views';
@@ -100,7 +101,7 @@ function setAsOf(file: StatsImportPreviewFileView, value: DayString | null): voi
                         <p v-if="file.setAside" class="stats-import__note">
                             {{
                                 t('stats.dialog.setAside', {
-                                    platform: t(`stats.source.${file.format === 'yt_table' ? 'youtube_shorts' : 'instagram'}`),
+                                    platform: t(`stats.source.${fileSource(file.format ?? '')}`),
                                 })
                             }}
                         </p>
