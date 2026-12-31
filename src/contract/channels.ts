@@ -47,6 +47,7 @@ import type {
     SongDetailView,
     SongsView,
     StatPeriod,
+    StatsConnectionView,
     StatsImportPreviewView,
     StatsImportReportView,
     StatsView,
@@ -381,6 +382,9 @@ export interface ChannelMap {
     'save-sp-plugin': { request: Record<string, never>; response: { canceled: true } | SavedPluginView };
     'preview-stats-import': { request: { paths: string[] }; response: StatsImportPreviewView };
     'import-stats': { request: { files: StatsImportFileRequest[] }; response: StatsImportReportView };
+    'connect-stats': { request: { token: string }; response: StatsConnectionView[] };
+    'update-stats': { request: Record<string, never>; response: StatsConnectionView[] };
+    'disconnect-stats': { request: Record<string, never>; response: StatsConnectionView[] };
     'delete-stat-import': { request: { importIds: string[] }; response: StatsView };
     'show-stats': { request: Record<string, never>; response: StatsView };
     'match-stat-row': { request: { rowId: string; to: StatMatchTarget }; response: StatsView };
@@ -565,6 +569,9 @@ export const CHANNELS = {
     'configure-publishing': 'command',
     'configure-task-sharing': 'command',
     'save-sp-plugin': 'action',
+    'connect-stats': 'action',
+    'update-stats': 'action',
+    'disconnect-stats': 'command',
     'preview-stats-import': 'scan',
     'import-stats': 'command',
     'delete-stat-import': 'command',

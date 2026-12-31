@@ -67,7 +67,9 @@ export class ImportStatsHandler {
             for (const plan of written) {
                 if (plan.statImport !== null) {
                     this.stats.add(plan.statImport);
-                    keepMatchedPosts(plan.statImport.rows(), this.posts, this.today.now());
+                    if (!plan.setAside) {
+                        keepMatchedPosts(plan.statImport.rows(), this.posts, this.today.now());
+                    }
                 }
             }
             return {

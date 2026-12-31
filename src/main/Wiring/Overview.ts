@@ -17,7 +17,7 @@ import { showNextChannel } from '../Overview/Presentation/Ipc/ShowNextChannel';
 import { showSettingsChannel } from '../Overview/Presentation/Ipc/ShowSettingsChannel';
 import { listSongsChannel } from '../Overview/Presentation/Ipc/ListSongsChannel';
 import { showSongChannel } from '../Overview/Presentation/Ipc/ShowSongChannel';
-import type { TaskSharingView } from '../../contract/views';
+import type { StatsConnectionView, TaskSharingView } from '../../contract/views';
 import type { Adapters } from './Adapters';
 
 export function overviewHandlers(
@@ -25,6 +25,7 @@ export function overviewHandlers(
     showSession: ShowSessionHandler,
     showReleaseSheet: ShowReleaseSheetHandler,
     taskSharing: () => TaskSharingView,
+    statsConnections: () => StatsConnectionView[],
 ) {
     const { config, database, preferences, today, roots, catalog, probe, reader, stats, walker } = shared;
     const app: AppInfo = { versions: config.versions, userDataDir: config.userDataDir, home: config.home };
@@ -38,6 +39,7 @@ export function overviewHandlers(
         app,
         config.systemLanguages,
         taskSharing,
+        statsConnections,
     );
     return {
         showSettings,

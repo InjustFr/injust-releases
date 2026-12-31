@@ -17,4 +17,5 @@ export type AppEvent =
     | { type: 'navigate'; to: NavigationTarget }
     | { type: 'command'; name: MenuCommand }
     | { type: 'backup-finished'; at: string; error: string | null }
-    | { type: 'tasks-applied'; count: number };
+    | { type: 'tasks-applied'; count: number }
+    | { type: 'stats-changed' };

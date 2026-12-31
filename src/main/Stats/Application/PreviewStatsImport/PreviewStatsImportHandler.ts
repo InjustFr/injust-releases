@@ -88,6 +88,7 @@ export class PreviewStatsImportHandler {
                     needsSong: entry.file?.needsSong() ?? false,
                     songGuess: guess,
                     counts: plan?.counts ?? ZERO,
+                    setAside: plan?.setAside ?? false,
                     alreadyImportedOn: plan?.alreadyImportedOn?.toString() ?? null,
                 };
             }),

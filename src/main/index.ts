@@ -32,6 +32,8 @@ import { StartupDialog } from './Shared/Presentation/Window/StartupDialog';
 import { errorReportingOptions } from './ErrorReporting';
 import { startupFailureOf } from './StartupFailures';
 
+const INSTAGRAM_URL = 'https://graph.instagram.com';
+const NOWHERE_URL = 'http://127.0.0.1:9';
 const unpackaged = !app.isPackaged;
 const e2e = unpackaged && process.env['INJUST_E2E'] === '1';
 const env = {
@@ -40,6 +42,7 @@ const env = {
     now: e2e ? (process.env['INJUST_NOW'] ?? null) : null,
     systemLanguages: e2e ? (process.env['INJUST_SYSTEM_LANGUAGES']?.split(',') ?? null) : null,
     spBridgeDir: unpackaged ? (process.env['INJUST_SP_BRIDGE_DIR'] ?? null) : null,
+    instagramUrl: (unpackaged ? process.env['INJUST_INSTAGRAM_URL'] : undefined) ?? (e2e ? NOWHERE_URL : INSTAGRAM_URL),
     e2e,
     hidden: e2e && process.env['INJUST_E2E_VISIBLE'] !== '1',
 };
@@ -53,6 +56,7 @@ const userDataDir = env.userDataDir ?? join(app.getPath('appData'), unpackaged ?
 app.setPath('userData', userDataDir);
 
 const BACKUP_CHECK_MS = 60_000;
+const STATS_CHECK_MS = 60_000;
 const TASK_SHARING_CHECK_MS = 1000;
 
 let mainWindow: BrowserWindow | null = null;
@@ -177,6 +181,7 @@ function boot(): void {
             chromium: join(licenceFolder, 'LICENSES.chromium.html'),
         },
         spBridgeDir: env.spBridgeDir ?? join(app.getPath('appData'), SP_BRIDGE_FOLDER),
+        instagramUrl: env.instagramUrl,
         pluginArchive: unpackaged
             ? join(app.getAppPath(), 'out', 'sp-plugin', PLUGIN_ARCHIVE_FILE)
             : join(process.resourcesPath, 'sp-plugin', PLUGIN_ARCHIVE_FILE),
@@ -251,6 +256,7 @@ function boot(): void {
     });
     scheduleBackups(kernel);
     schedulePlanFill(kernel);
+    scheduleStatsRefresh(kernel);
     scheduleTaskSharing(kernel);
     logger.info(`Started ${app.getVersion()} with ${userDataDir}`);
 }
@@ -283,6 +289,19 @@ function schedulePlanFill(booted: Kernel): void {
         });
     }, BACKUP_CHECK_MS);
     timer.unref();
+}
+
+function scheduleStatsRefresh(booted: Kernel): void {
+    booted.handlers.refreshStats.listen(() => {
+        send({ type: 'stats-changed' });
+    });
+    const refresh = (): void => {
+        if (kernel === booted) {
+            void booted.handlers.refreshStats.refreshDue();
+        }
+    };
+    refresh();
+    setInterval(refresh, STATS_CHECK_MS).unref();
 }
 
 function runTaskWork(booted: Kernel, work: () => Promise<void>): void {

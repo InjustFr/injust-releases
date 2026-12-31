@@ -18,6 +18,7 @@ import MonthChart from './MonthChart.vue';
 import OverviewTables from './OverviewTables.vue';
 import SpotifySongsTable from './SpotifySongsTable.vue';
 import StatRowItem from './StatRowItem.vue';
+import StatsConnectionLine from './StatsConnectionLine.vue';
 import StatsHowTo from './StatsHowTo.vue';
 import StatsTabs from './StatsTabs.vue';
 import VideosTable from './VideosTable.vue';
@@ -56,7 +57,8 @@ const root = ref<HTMLElement | null>(null);
 const today = computed(() => view.value?.today ?? '');
 const empty = computed(() => view.value !== null && view.value.imports.length === 0);
 const inks = computed<ReadonlyMap<string, Ink>>(() => new Map((songs.value?.songs ?? []).map((song) => [song.id, inkOf(song)])));
-const coverage = computed(() => coverageOf(view.value?.imports ?? []));
+const coverage = computed(() => coverageOf((view.value?.imports ?? []).filter((entry) => !entry.setAside)));
+const connections = computed(() => (view.value?.connections ?? []).filter((connection) => connection.state !== 'disconnected'));
 const coverageLine = computed(() =>
     coverage.value.known.length === 0 ? null : t('stats.coverageLine', { list: text.coverageText(coverage.value.known, today.value) }),
 );
@@ -160,6 +162,9 @@ watch(
 
 function fileLine(entry: StatImportView): string {
     const params = { format: t(`stats.format.${entry.format}`), day: format.value.day(entry.asOf, today.value), n: entry.rows };
+    if (entry.format === 'ig_fetched') {
+        return t('stats.files.fetched', params);
+    }
     if (entry.song !== null) {
         return t('stats.files.song', { ...params, song: entry.song.title }, entry.rows);
     }
@@ -233,7 +238,7 @@ watch(
 
 <template>
     <div ref="root" :class="['stats', { 'stats--drop': drop.active.value }]" v-on="drop.on">
-        <p class="stats__lede">{{ t('stats.lede') }}</p>
+        <p class="stats__lede">{{ t(connections.length === 0 ? 'stats.lede' : 'stats.ledeConnected') }}</p>
         <EmptyState v-if="empty" :text="t('stats.empty')">
             <BaseButton variant="primary" @click="statsImport.choose()">{{ t('stats.import') }}</BaseButton>
         </EmptyState>
@@ -242,6 +247,7 @@ watch(
                 <BaseButton variant="primary" @click="statsImport.choose()">{{ t('stats.import') }}</BaseButton>
             </div>
             <StatsHowTo v-model:open="howTo" />
+            <StatsConnectionLine v-for="connection in connections" :key="connection.platform" :connection="connection" />
             <p v-if="!empty && coverageText !== ''" class="stats__coverage tnum">{{ coverageText }}</p>
         </div>
 

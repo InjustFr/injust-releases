@@ -30,6 +30,7 @@ import * as settings from '../../../src/renderer/vue/domain/publishing/settings'
 import { COVER_KINDS, FILE_KINDS, isVersioned, kindAllowed } from '../../../src/renderer/vue/domain/files/kinds';
 import { MOSSYDEW_URL_MAX } from '../../../src/main/Tasks/Domain/MossyDewUrl';
 import { MOSSYDEW_TOKEN_MAX } from '../../../src/main/Tasks/Domain/TaskSharing';
+import { STATS_TOKEN_MAX } from '../../../src/main/Stats/Domain/StatLimits';
 import * as limits from '../../../src/renderer/vue/domain/forms/limits';
 import { SHOOT_KEYS } from '../../../src/renderer/vue/domain/plan/shoots';
 import { CLIP_STEP_KEYS } from '../../../src/renderer/vue/domain/footage/steps';
@@ -95,6 +96,7 @@ describe('renderer mirrors of domain rules', () => {
             CODE_INPUT_MAX: limits.CODE_INPUT_MAX,
             MOSSYDEW_URL_MAX,
             MOSSYDEW_TOKEN_MAX,
+            STATS_TOKEN_MAX,
             SERIES_NAME_MAX: seriesConstants.SERIES_NAME_MAX,
             SERIES_PREMISE_MAX: seriesConstants.SERIES_PREMISE_MAX,
             SERIES_RULES_MAX: seriesConstants.SERIES_RULES_MAX,

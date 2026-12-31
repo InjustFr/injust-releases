@@ -16,7 +16,7 @@ import { StatSnapshots, type StatSnapshot } from './StatSnapshot';
 import type { StatSource } from './StatSource';
 
 export interface PlanEntry {
-    readonly file: StatFile;
+    readonly file: Pick<StatFile, 'format' | 'records' | 'needsSong'>;
     readonly fileName: string;
     readonly entryName: string | null;
     readonly sha256: string;
@@ -29,6 +29,7 @@ export interface PlannerState {
     readonly imported: ReadonlyMap<string, Instant>;
     readonly snapshots: readonly StatSnapshot[];
     readonly aliases: readonly StatAlias[];
+    readonly hints?: ReadonlyMap<string, string>;
 }
 
 export interface PlanCounts {
@@ -45,6 +46,7 @@ export interface PlannedFile {
     readonly alreadyImportedOn: Instant | null;
     readonly counts: PlanCounts;
     readonly postedNotTicked: number;
+    readonly setAside: boolean;
     readonly statImport: StatImport | null;
 }
 
@@ -106,6 +108,7 @@ export const StatsImportPlanner = {
     plan(entries: readonly PlanEntry[], state: PlannerState, context: StatMatchContext, now: Instant, ids: PlannerIds): PlannedFile[] {
         const overlay = new ImportOverlay(state.snapshots);
         const aliases = new Map(state.aliases.map((alias) => [StatAliases.keyOf(alias.source, alias.externalKey), alias]));
+        const fetched = StatSnapshots.fetchedSources(state.snapshots);
         const seen = new Set<string>();
         const posts = new Map(context.posts.map((post) => [post.key, post]));
         return entries.map((entry): PlannedFile => {
@@ -117,6 +120,7 @@ export const StatsImportPlanner = {
                     alreadyImportedOn: earlier,
                     counts: EMPTY_COUNTS(file.records.length),
                     postedNotTicked: 0,
+                    setAside: false,
                     statImport: null,
                 };
             }
@@ -125,7 +129,7 @@ export const StatsImportPlanner = {
             const timelineKey = entry.songId === null ? null : `${SONG_TIMELINE_KEY}:${entry.songId}`;
             if (file.needsSong() && timelineKey === null) {
                 const counts = { ...EMPTY_COUNTS(file.records.length), new: file.records.length };
-                return { entry, alreadyImportedOn: null, counts, postedNotTicked: 0, statImport: null };
+                return { entry, alreadyImportedOn: null, counts, postedNotTicked: 0, setAside: false, statImport: null };
             }
             const rows: MatchableRow[] = file.records.map((record) => ({
                 source: record.source,
@@ -138,11 +142,17 @@ export const StatsImportPlanner = {
                 songHint: record.songHint,
                 songId: record.grain === StatGrain.SongDay ? entry.songId : null,
             }));
-            const matches = StatMatcher.matchAll(rows, context, {
-                aliases,
-                claims: overlay.claims(),
-                previous: overlay.previous(),
-            });
+            const setAside =
+                !StatFormats.isFetched(file.format) &&
+                StatFormats.grainOf(file.format) === StatGrain.Post &&
+                fetched.has(StatFormats.sourceOf(file.format));
+            const matches = setAside
+                ? rows.map((row) => ({ match: row.isVideo ? StatMatch.None : StatMatch.NotVideo, songId: null, postKey: null }))
+                : StatMatcher.matchAll(rows, context, {
+                      aliases,
+                      claims: overlay.claims(),
+                      previous: new Map([...(state.hints ?? []), ...overlay.previous()]),
+                  });
             const importId = ids.importId();
             const statRows = file.records.map((record, index) => {
                 const row = rows[index] ?? rows[0];
@@ -201,13 +211,14 @@ export const StatsImportPlanner = {
                     new: fresh,
                     updated,
                     unchanged,
-                    unmatched: states.filter((row) => row.match === StatMatch.None).length,
+                    unmatched: setAside ? 0 : states.filter((row) => row.match === StatMatch.None).length,
                     notVideo: states.filter((row) => row.match === StatMatch.NotVideo).length,
                 },
                 postedNotTicked: states.filter((row) => {
                     const post = row.postKey === null ? undefined : posts.get(row.postKey);
                     return post !== undefined && post.status !== WorkStatus.Done;
                 }).length,
+                setAside,
                 statImport,
             };
         });

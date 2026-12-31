@@ -6,6 +6,7 @@ import type {
     MossyDewResult,
     MossyDewTask,
 } from '../../Application/MossyDewApi';
+import { boundedAnswer } from '../../../Shared/Infrastructure/Http/BoundedAnswer';
 import { Instant } from '../../../Shared/Domain/Instant';
 import { MossyDewRefusedToken } from '../../Domain/Exception/MossyDewRefusedToken';
 import { MossyDewUnreachable } from '../../Domain/Exception/MossyDewUnreachable';
@@ -114,34 +115,13 @@ export class HttpMossyDewApi implements MossyDewApi {
                 await response.body?.cancel();
                 throw MossyDewRequest.refused(response) ? new MossyDewRefusedToken() : new MossyDewUnreachable();
             }
-            return read(record(JSON.parse(await this.bounded(response))));
-        } catch (error) {
-            throw error instanceof MossyDewRefusedToken ? error : new MossyDewUnreachable();
-        }
-    }
-
-    private async bounded(response: Response): Promise<string> {
-        if (response.body === null) {
-            return '';
-        }
-        if (Number(response.headers.get('content-length') ?? 0) > MOSSYDEW_ANSWER_MAX_BYTES) {
-            await response.body.cancel();
-            throw new MossyDewUnreachable();
-        }
-        const reader: ReadableStreamDefaultReader<Uint8Array> = response.body.getReader();
-        const chunks: Uint8Array[] = [];
-        let length = 0;
-        for (;;) {
-            const { done, value } = await reader.read();
-            if (done) {
-                return Buffer.concat(chunks).toString('utf8');
-            }
-            length += value.byteLength;
-            if (length > MOSSYDEW_ANSWER_MAX_BYTES) {
-                await reader.cancel();
+            const answer = await boundedAnswer(response, MOSSYDEW_ANSWER_MAX_BYTES);
+            if (answer === null) {
                 throw new MossyDewUnreachable();
             }
-            chunks.push(value);
+            return read(record(JSON.parse(answer)));
+        } catch (error) {
+            throw error instanceof MossyDewRefusedToken ? error : new MossyDewUnreachable();
         }
     }
 }

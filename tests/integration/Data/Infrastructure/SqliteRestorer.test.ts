@@ -390,6 +390,24 @@ describe('restore at the next start (B5)', () => {
         expect((await second.data('show-series', {})).rhythmSeries).toEqual({ id: gear, name: 'Gear' });
     });
 
+    it('keeps this install’s Instagram connection, due for a refresh, and an export never carries it', async () => {
+        const first = boot();
+        first.kernel.database.exec(
+            "INSERT INTO stats_connections VALUES ('instagram', '01M4FA63F1AFZDN9RDCG2MTB3Q', 'sealed:dG9rZW4=', '2026-10-01T07:00:00.000Z', NULL, '2026-10-08T07:00:00.000Z', NULL, 0, 2)",
+        );
+        const exported = await exportNow(first, 'export.json');
+        expect(readFileSync(exported, 'utf8')).not.toContain('sealed:');
+        pointTo(exported);
+
+        const second = boot();
+
+        expect(second.kernel.database.get('SELECT sealed_token, last_good_at, reels FROM stats_connections')).toEqual({
+            sealed_token: 'sealed:dG9rZW4=',
+            last_good_at: null,
+            reels: 2,
+        });
+    });
+
     it('B5 and T11 keep this install’s task sharing row through a restore, and an export never carries it', async () => {
         const first = boot();
         await first.data('configure-task-sharing', { enabled: true });

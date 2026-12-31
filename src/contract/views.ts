@@ -101,9 +101,19 @@ export interface SettingsView extends SessionView {
     database: { path: string; displayPath: string; sizeBytes: number; schemaVersion: number };
     publishing: PublishingSettingsView;
     taskSharing: TaskSharingView;
+    statsConnections: StatsConnectionView[];
     artist: ArtistView;
     versions: { app: string; electron: string; chrome: string; node: string; sqlite: string };
     dataFolder: string;
+}
+
+export interface StatsConnectionView {
+    platform: 'instagram';
+    state: 'disconnected' | 'connected' | 'needs_token';
+    lastUpdateAt: InstantString | null;
+    error: 'offline' | 'refused' | 'limit' | 'incomplete' | null;
+    reels: number | null;
+    running: boolean;
 }
 
 export type JournalIssue = 'unreadable' | 'unknown_format' | 'newer_version' | 'other_instance';
@@ -730,6 +740,7 @@ export interface StatsImportPreviewFileView {
     entry: string | null;
     name: string;
     format: string | null;
+    setAside: boolean;
     refusal: ErrorView | null;
     encodingNote: 'western' | null;
     dayFirst: boolean;
@@ -766,6 +777,7 @@ export interface StatImportView {
     rows: number;
     importedAt: InstantString;
     song: SongRefView | null;
+    setAside: boolean;
 }
 
 export interface StatRowView {
@@ -919,6 +931,7 @@ export interface StatVideoView {
 export interface StatsView {
     today: DayString;
     imports: StatImportView[];
+    connections: StatsConnectionView[];
     unmatched: StatRowView[];
     unmatchedCount: number;
     ignoredCount: number;

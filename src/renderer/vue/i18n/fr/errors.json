@@ -143,7 +143,11 @@
         },
         "ambiguous_dates": "{name} mélange des dates jour/mois et mois/jour. Télécharge-le à nouveau sans l’ouvrir dans Excel.",
         "song_needed": "Choisis le titre de {name}.",
-        "row_not_video": "Cette ligne est une photo ou un carrousel : elle ne peut être rattachée qu’à un titre."
+        "row_not_video": "Cette ligne est une photo ou un carrousel : elle ne peut être rattachée qu’à un titre.",
+        "platform_offline": "Instagram est injoignable.",
+        "platform_refused": "Instagram a refusé le jeton. Génères-en un nouveau et colle-le.",
+        "platform_limit": "La limite de requêtes d’Instagram est atteinte. Réessaie plus tard.",
+        "platform_incomplete": "La réponse d’Instagram était incomplète. Rien n’a changé."
     },
     "contributor": {
         "duplicate_name": "Quelqu’un est déjà crédité sous le nom {name}.",

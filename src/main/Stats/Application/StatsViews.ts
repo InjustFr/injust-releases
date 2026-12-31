@@ -1,4 +1,4 @@
-import type { PostView, SongRefView, StatImportView, StatRowView, StatsView } from '../../../contract/views';
+import type { PostView, SongRefView, StatImportView, StatRowView, StatsConnectionView, StatsView } from '../../../contract/views';
 import type { Day } from '../../Shared/Domain/Day';
 import type { Id } from '../../Shared/Domain/Id';
 import { WorkStatus } from '../../Shared/Domain/WorkStatus';
@@ -11,7 +11,7 @@ import { STAT_POST_WINDOW_DAYS, STAT_SUGGESTIONS_MAX, STAT_UNMATCHED_SHOWN } fro
 import { StatMatch } from '../Domain/StatMatch';
 import type { StatImportSummary } from '../Domain/StatsRepository';
 import type { StatSnapshot } from '../Domain/StatSnapshot';
-import { STAT_SOURCES } from '../Domain/StatSource';
+import { STAT_SOURCES, type StatSource } from '../Domain/StatSource';
 import { StatValues } from '../Domain/StatValues';
 import type { CatalogIndex } from '../../Publishing/Application/CatalogIndex';
 import type { PublishingViews } from '../../Publishing/Application/PublishingViews';
@@ -42,7 +42,7 @@ export class StatsViews {
         private readonly publishing: PublishingViews,
     ) {}
 
-    page(imports: readonly StatImportSummary[]): StatsView {
+    page(imports: readonly StatImportSummary[], fetched: ReadonlySet<StatSource>, connections: StatsConnectionView[]): StatsView {
         const figures = this.results.stats();
         const current = figures.current();
         const unmatched = current
@@ -52,7 +52,14 @@ export class StatsViews {
             today: this.today.toString(),
             imports: [...imports]
                 .sort((a, b) => b.importedAt.epochMs() - a.importedAt.epochMs() || b.id.localeCompare(a.id))
-                .map((summary) => this.importView(summary)),
+                .map((summary) => ({
+                    ...this.importView(summary),
+                    setAside:
+                        !StatFormats.isFetched(summary.format) &&
+                        StatFormats.grainOf(summary.format) === StatGrain.Post &&
+                        fetched.has(StatFormats.sourceOf(summary.format)),
+                })),
+            connections,
             unmatched: unmatched.slice(0, STAT_UNMATCHED_SHOWN).map((row) => this.row(row)),
             unmatchedCount: unmatched.length,
             ignoredCount: current.filter((row) => row.match === StatMatch.Ignored).length,
@@ -70,7 +77,7 @@ export class StatsViews {
         };
     }
 
-    importView(summary: StatImportSummary): StatImportView {
+    importView(summary: StatImportSummary): Omit<StatImportView, 'setAside'> {
         const song = summary.songId === null ? null : this.index.findSong(summary.songId);
         return {
             id: summary.id,

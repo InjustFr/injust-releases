@@ -43,3 +43,7 @@ Preconditions: empty sandbox; folders and export paths under `sandbox`; `answerD
 - Appearance follows `nativeTheme`; the e2e launch uses `colorScheme: null` so it is not forced.
 - The quit-time backup runs only when something changed after the last backup.
 - Backups and database never go in a synced folder (the page says so in `Data`).
+
+## Stats connections
+
+See [stats.md](stats.md), Instagram connection.

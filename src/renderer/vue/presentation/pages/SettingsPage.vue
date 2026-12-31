@@ -6,6 +6,7 @@ import type { Appearance, Language } from '../../../../contract/views';
 import AppearancePicker from '../components/settings/AppearancePicker.vue';
 import SettingsArtist from '../components/settings/SettingsArtist.vue';
 import SettingsPublishing from '../components/settings/SettingsPublishing.vue';
+import SettingsStats from '../components/settings/SettingsStats.vue';
 import SettingsTaskSharing from '../components/settings/SettingsTaskSharing.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseSelect, { type SelectOption } from '../components/ui/BaseSelect.vue';
@@ -209,6 +210,8 @@ onMounted(() => {
             </section>
 
             <SettingsTaskSharing :settings="settings" />
+
+            <SettingsStats :settings="settings" />
 
             <section class="settings__row settings__row--ruled" aria-labelledby="settings-data">
                 <h2 id="settings-data" class="settings__label">{{ t('settings.data.title') }}</h2>

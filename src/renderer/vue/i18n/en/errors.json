@@ -143,7 +143,11 @@
         },
         "ambiguous_dates": "{name} mixes day/month and month/day dates. Download it again without opening it in Excel.",
         "song_needed": "Choose the song of {name}.",
-        "row_not_video": "This row is a photo or a carousel: it can only match a song."
+        "row_not_video": "This row is a photo or a carousel: it can only match a song.",
+        "platform_offline": "Instagram could not be reached.",
+        "platform_refused": "Instagram refused the token. Generate a new one and paste it.",
+        "platform_limit": "Instagram’s request limit is reached. Try again later.",
+        "platform_incomplete": "Instagram’s answer was incomplete. Nothing was changed."
     },
     "contributor": {
         "duplicate_name": "Someone is already credited as {name}.",

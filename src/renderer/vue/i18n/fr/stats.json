@@ -34,7 +34,8 @@
         "ig_posts": "Publications Instagram",
         "tt_content": "Contenu TikTok",
         "tt_overview": "Vue d’ensemble TikTok",
-        "yt_table": "Tableau YouTube"
+        "yt_table": "Tableau YouTube",
+        "ig_fetched": "Instagram, relevé"
     },
     "period": {
         "7day": "7 jours",
@@ -127,14 +128,16 @@
         "title": "Fichiers",
         "line": "{format}, au {day}, {n} ligne. | {format}, au {day}, {n} lignes.",
         "period": "{format}, {period}, au {day}, {n} ligne. | {format}, {period}, au {day}, {n} lignes.",
-        "song": "{format} de {song}, au {day}, {n} ligne. | {format} de {song}, au {day}, {n} lignes."
+        "song": "{format} de {song}, au {day}, {n} ligne. | {format} de {song}, au {day}, {n} lignes.",
+        "fetched": "Instagram, relevé, au {day}"
     },
     "remove": "Retirer l’import…",
     "confirm": {
         "remove": {
             "title": "Retirer cet import ?",
             "body": "Ses {n} lignes sont retirées ; les fichiers précédents comptent à nouveau. Le fichier sur ton disque reste où il est.",
-            "confirm": "Retirer l’import"
+            "confirm": "Retirer l’import",
+            "fetched": "Les chiffres relevés sont retirés et les fichiers comptent de nouveau. Tant qu’Instagram est connecté, la prochaine mise à jour les ramène."
         }
     },
     "dialog": {
@@ -160,7 +163,8 @@
         "dayFirst": "Dates lues en jour/mois.",
         "unreadable": "{n} valeur illisible, comptée comme inconnue. | {n} valeurs illisibles, comptées comme inconnues.",
         "submit": "Importer {n} fichier | Importer {n} fichiers",
-        "nothing": "Rien à importer"
+        "nothing": "Rien à importer",
+        "setAside": "Ses lignes sont gardées mais ne comptent pas pour l’instant : les chiffres relevés sur Instagram comptent à leur place."
     },
     "toast": {
         "imported": "{files} fichiers importés : {rows} lignes, {unmatched} à rattacher.",
@@ -319,5 +323,27 @@
         "more": "Afficher plus"
     },
     "tableLabel": "{title}, {source}",
-    "engagementHelp": "Engagement : Instagram, commentaires, partages et sauvegardes ÷ vues (l’export n’a pas les j’aime) ; TikTok, j’aime, commentaires et partages ÷ vues ; YouTube Shorts, la part moyenne de la vidéo regardée, heures de visionnage ÷ (vues × durée). Un taux ne compte que les vidéos dont tous les chiffres nécessaires sont connus ; « — » veut dire inconnu."
+    "engagementHelp": "Engagement : Instagram, commentaires, partages et sauvegardes ÷ vues (l’export n’a pas les j’aime) ; TikTok, j’aime, commentaires et partages ÷ vues ; YouTube Shorts, la part moyenne de la vidéo regardée, heures de visionnage ÷ (vues × durée). Un taux ne compte que les vidéos dont tous les chiffres nécessaires sont connus ; « — » veut dire inconnu.",
+    "ledeConnected": "Les chiffres des fichiers que tu télécharges, et d’Instagram, relevés une fois par jour.",
+    "connection": {
+        "title": "Connexions des stats",
+        "off": "Non connecté.",
+        "needsToken": "Instagram a besoin d’un nouveau jeton : il a refusé celui enregistré. Colles-en un nouveau dans Réglages › Connexions des stats.",
+        "first": "Connecté. La première mise à jour est en cours.",
+        "on": "Connecté. Dernière mise à jour {when}.",
+        "noUpdate": "Aucune mise à jour pour l’instant.",
+        "last": "Dernière mise à jour {when}, {n} reel. | Dernière mise à jour {when}, {n} reels.",
+        "steps": "Il te faut un compte Instagram professionnel. Dans l’App Dashboard de Meta (developers.facebook.com), crée une app, ouvre Instagram › API setup with Instagram business login, ajoute ton compte, puis clique sur Generate token et colle-le ici. Il vaut 60 jours ; Injust Release le renouvelle. Lecture seule : rien n’est publié, modifié ou supprimé.",
+        "token": "Jeton d’accès",
+        "connect": "Connecter",
+        "save": "Enregistrer le jeton",
+        "update": "Changer de jeton",
+        "updateNow": "Mettre à jour",
+        "disconnect": {
+            "action": "Déconnecter",
+            "title": "Déconnecter Instagram ?",
+            "body": "Le jeton est supprimé et plus rien n’est envoyé. Les chiffres déjà relevés restent.",
+            "confirm": "Déconnecter"
+        }
+    }
 }

@@ -15,6 +15,10 @@ Read it before touching the main process: contexts, errors, snapshots, file prob
 - After a successful command the renderer re-runs the queries it follows (`useApi().change`). An Undo is one command too: `add-track` takes a `position`, `add-stage` a `status` and `notes`, and `add-plan-step` a `pinnedOn`, `notes` and `status`, so a restore is never half-applied. Attaching a file to a stage or to its song is one command as well (`attach-file-link`, `FileLink::retarget()`), never link + edit + unlink.
 - Query handlers that need facts from several aggregates read one `CatalogReader.snapshot()` (releases, songs, plans, file links, library roots) and index it (`Publishing/Application/CatalogIndex`); files are probed afterwards through `LinkReader` (the cached `FileProbe` port, 30 s, cleared on focus and after link commands), so a view is one consistent snapshot.
 
+## Stats connections
+
+`connect-stats` and `update-stats` are `action` channels: they wait for Instagram outside the `CommandQueue` and enqueue only their write (`RefreshStatsHandler` checks there that the connection is still the one it started with). `disconnect-stats` is a command. The platform is the `StatsPlatform` port (`InstagramPlatform`); its address is `KernelConfig.instagramUrl` (`INJUST_INSTAGRAM_URL` when unpackaged; e2e and tests point it at a dead or fake address). `index.ts` checks every minute whether a refresh is due, and the `stats-changed` event makes the window re-query.
+
 ## Files and library
 
 - Header probes (U13): the `MediaHeaders` port (`Library/Application`) reads only the headers of a cover (`image`) and of a final master (`audio`) by positional reads, bounded (512 KB of an image; 64 chunks and 64 KB of audio), through `NodeMediaHeaders` (`Library/Infrastructure/Files`, read APIs only, `ReadOnlyLint.test.ts`) wrapped by `CachedMediaHeaders` (in memory only, by real path, size and mtime, 500 entries LRU). They probe only links `LinkReader` found present; a malformed file gives format `other`, never an exception. Tests build byte-exact headers in a temp dir with `tests/support/MediaFixtures.ts`.

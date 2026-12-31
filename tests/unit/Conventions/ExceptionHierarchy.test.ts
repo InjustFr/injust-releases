@@ -13,7 +13,7 @@ const BASES: Readonly<Record<string, readonly string[]>> = {
     Data: ['InvalidExport'],
     Publishing: ['InvalidPost', 'InvalidPromotion', 'InvalidClip', 'InvalidShoot', 'InvalidSeries'],
     Tasks: ['InvalidTaskSharing'],
-    Stats: ['InvalidStatsFile', 'InvalidStatMatch'],
+    Stats: ['InvalidStatsFile', 'InvalidStatMatch', 'InvalidStatsConnection'],
     Credits: ['InvalidContributor', 'InvalidSongCredits'],
 };
 

@@ -18,6 +18,7 @@ const ALLOWED_FETCH: Readonly<Record<string, string>> = {
     'src/main/Shared/Presentation/Protocol/AppProtocol.ts': 'the app:// protocol serves the renderer bundle from disk',
     'src/main/Tasks/Infrastructure/Http/MossyDewRequest.ts':
         'the MossyDew target (T14) talks only to the address Louis entered, only while it is on',
+    'src/main/Stats/Infrastructure/Http/InstagramRequest.ts': 'Instagram is asked for figures only while it is connected',
 };
 
 function sources(folder: string, pattern: RegExp): string[] {
