@@ -88,8 +88,14 @@ describe('Super Productivity node scripts (§10.4, §10.9)', () => {
 
     it('refuse paths that climb out of the home folder', async () => {
         const home = dir.join('home');
-        expect(await runDirectly(READ_SCRIPT, [['..', 'etc', 'passwd']], home)).toBeNull();
+        fs.writeFileSync(dir.join('outside.json'), '{"seq":1}');
+        for (const script of [READ_SCRIPT, STAT_SCRIPT]) {
+            expect(await runDirectly(script, [['..', 'outside.json']], home)).toBeNull();
+            expect(await runDirectly(script, [['../outside.json']], home)).toBeNull();
+        }
+        expect(await runDirectly(WRITE_ATOMIC_SCRIPT, [['..'], 'journal.json', 'x', 's'], home)).toBe(false);
         expect(await runDirectly(WRITE_ATOMIC_SCRIPT, [['a/b'], 'journal.json', 'x', 's'], home)).toBe(false);
-        expect(await runDirectly(WRITE_ATOMIC_SCRIPT, [['ok'], '../journal.json', 'x', 's'], home)).toBe(false);
+        expect(await runDirectly(WRITE_ATOMIC_SCRIPT, [['ok'], '/../../journal.json', 'x', 's'], home)).toBe(false);
+        expect(fs.readdirSync(dir.path).filter((entry) => entry !== 'home')).toEqual(['outside.json']);
     });
 });
