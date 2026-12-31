@@ -82,8 +82,10 @@ if (!app.requestSingleInstanceLock()) {
         window.focus();
     });
 
-    app.enableSandbox();
-    if (env.e2e) {
+    if (!(env.e2e && process.platform === 'linux' && process.getuid?.() === 0)) {
+        app.enableSandbox();
+    }
+    if (env.e2e && process.platform === 'darwin') {
         app.setActivationPolicy('accessory');
     }
 

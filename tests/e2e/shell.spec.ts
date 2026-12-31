@@ -13,6 +13,12 @@ test('the app starts on What’s next with its own data folder', async ({ page, 
     expect(existsSync(join(sandbox.home, 'Library'))).toBe(false);
 });
 
+test('in end-to-end mode the app is an accessory app, without a Dock icon', async ({ app }) => {
+    test.skip(process.platform !== 'darwin', 'only macOS has a Dock and accessory apps');
+    await app.firstWindow();
+    expect(await app.evaluate(({ app: electronApp }) => electronApp.dock?.isVisible())).toBe(false);
+});
+
 test('the sidebar navigates between the sections', async ({ page }) => {
     for (const [link, heading] of [
         ['Releases', 'Releases'],

@@ -1,6 +1,7 @@
 import { chmodSync, mkdirSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { missing } from '../../../support/FileSystemConditions';
 import { LibraryFixture } from '../../../support/LibraryFixture';
 import { Studio } from '../../../support/Studio';
 import { TestKernel } from '../../../support/TestKernel';
@@ -24,7 +25,8 @@ describe('Import song folders', () => {
     const preview = (folder = library.music) => app.data('preview-song-folder-import', { folder });
 
     describe('preview-song-folder-import', () => {
-        it('classifies the direct subfolders and skips hidden folders and packages (I1, I2, I5)', async () => {
+        it('classifies the direct subfolders and skips hidden folders and packages (I1, I2, I5)', async ({ skip }) => {
+            skip(...missing.ignoredCase);
             const helped = await studio.createSong('She Needs Help');
 
             const view = await preview(join(app.dir.join('home'), 'music', 'injust'));
@@ -68,7 +70,8 @@ describe('Import song folders', () => {
             ]);
         });
 
-        it('skips the backup folder and reports unreadable folders', async () => {
+        it('skips the backup folder and reports unreadable folders', async ({ skip }) => {
+            skip(...missing.permissions);
             const preferences = app.kernel.preferences.get();
             preferences.backUpInto(library.backup);
             app.kernel.preferences.save(preferences);
@@ -212,7 +215,8 @@ describe('Import song folders', () => {
             ]);
         });
 
-        it('lists unreadable folders as failures without stopping (I6)', async () => {
+        it('lists unreadable folders as failures without stopping (I6)', async ({ skip }) => {
+            skip(...missing.permissions);
             chmodSync(join(library.music, 'Old stuff'), 0o000);
             const report = await app.data('import-song-folders', { folder: library.music, names: ['Old stuff', 'Dark Anger'] });
             expect(report).toMatchObject({ created: 1, failures: [{ name: 'Old stuff', reason: 'unreadable' }] });

@@ -2,6 +2,7 @@ import { mkdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FileLinkView, LinkReportView } from '../../../../src/contract/views';
+import { missing } from '../../../support/FileSystemConditions';
 import { AudioFixtures } from '../../../support/AudioFixtures';
 import { CatalogRows } from '../../../support/CatalogRows';
 import { LibraryFixture } from '../../../support/LibraryFixture';
@@ -86,12 +87,14 @@ describe('Library use cases', () => {
     });
 
     describe('add-library-root', () => {
-        it('stores the real path on disk, whatever the case of the input (F5)', async () => {
+        it('stores the real path on disk, whatever the case of the input (F5)', async ({ skip }) => {
+            skip(...missing.ignoredCase);
             const view = await addRoot(join(app.dir.join('home'), 'music', 'INJUST'), '  Music ');
             expect(view.roots.map((root) => [root.name, root.path])).toEqual([['Music', library.music]]);
         });
 
-        it('stores names that are NFD on disk in NFC (F5)', async () => {
+        it('stores names that are NFD on disk in NFC (F5)', async ({ skip }) => {
+            skip(...missing.ignoredUnicodeForm);
             const view = await addRoot(join(library.nextcloud, 'Enregistrements téléphones'), 'Mémos');
             expect(view.roots[0]?.path).toBe(join(library.nextcloud, 'Enregistrements téléphones'));
             expect(view.roots[0]?.path.normalize('NFC')).toBe(view.roots[0]?.path);
@@ -235,7 +238,8 @@ describe('Library use cases', () => {
     });
 
     describe('link-files', () => {
-        it('links files, folders and packages with inferred kinds and versions (F4, S8)', async () => {
+        it('links files, folders and packages with inferred kinds and versions (F4, S8)', async ({ skip }) => {
+            skip(...missing.ignoredUnicodeForm);
             const song = await studio.createSong('Break Me');
             await addRoot(library.music, 'Music');
             const breakMe = join(library.music, 'Break Me');
@@ -312,7 +316,8 @@ describe('Library use cases', () => {
             });
         });
 
-        it('skips files already linked to the target and paths that are not found (F6)', async () => {
+        it('skips files already linked to the target and paths that are not found (F6)', async ({ skip }) => {
+            skip(...missing.ignoredCase);
             const song = await studio.createSong('Break Me');
             const other = await studio.createSong('Dark Anger');
             const wav = join(library.music, 'Break Me', 'Bounces', 'Break Me - Mix 3.wav');

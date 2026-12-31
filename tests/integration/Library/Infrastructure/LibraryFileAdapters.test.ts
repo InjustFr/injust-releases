@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CachedFileProbe, PROBE_TTL_MS } from '../../../../src/main/Library/Infrastructure/Files/CachedFileProbe';
 import { NodeFileSystem } from '../../../../src/main/Library/Infrastructure/Files/NodeFileSystem';
 import { NodeMediaSource } from '../../../../src/main/Library/Infrastructure/Files/NodeMediaSource';
+import { missing } from '../../../support/FileSystemConditions';
 import { FrozenClock } from '../../../support/FrozenClock';
 import { LibraryFixture } from '../../../support/LibraryFixture';
 import { createTempDir, type TempDir } from '../../../support/TempDir';
@@ -23,7 +24,9 @@ describe('library file adapters', () => {
     });
 
     describe('NodeFileSystem', () => {
-        it('canonicalises to the case on disk and to NFC (F5)', async () => {
+        it('canonicalises to the case on disk and to NFC (F5)', async ({ skip }) => {
+            skip(...missing.ignoredCase);
+            skip(...missing.ignoredUnicodeForm);
             expect(await fileSystem.canonical(dir.join('home', 'MUSIC', 'injust', 'break me'))).toBe(join(library.music, 'Break Me'));
             const nfd = join(library.nextcloud, 'Enregistrements téléphones');
             expect(await fileSystem.canonical(`${nfd}/`)).toBe(join(library.nextcloud, 'Enregistrements téléphones'));
