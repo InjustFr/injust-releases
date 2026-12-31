@@ -76,7 +76,9 @@ export function useCreditsDialog() {
                     }
                 })
                 .catch((failure: unknown) => {
-                    dialogs.state.credits = null;
+                    if (dialogs.state.credits === current) {
+                        dialogs.state.credits = null;
+                    }
                     toast.failure(failure, t('common.unexpected'));
                 });
         },
@@ -95,8 +97,12 @@ export function useCreditsDialog() {
         }
         const title = sameAsOptions.value.find((option) => option.value === id)?.label ?? '';
         sameAs.value = null;
+        const current = target.value;
         api.get('show-song', { id })
             .then((other) => {
+                if (dialogs.state.credits !== current) {
+                    return;
+                }
                 if (other.credits.writers.length === 0 && other.credits.credits.length === 0) {
                     notice.value = t('songCredits.sameAsNone', { song: title });
                     return;
