@@ -23,6 +23,9 @@ export function useReleaseSteps(release: Ref<ReleaseDetailView | null>) {
         step.title ?? t(`steps.${step.templateKey ?? ''}.title`);
     const stepById = (id: string | null): PlanStepView | null => release.value?.plan.steps.find((step) => step.id === id) ?? null;
 
+    const titleIn = (view: ReleaseDetailView, stepId: string): string =>
+        view.plan.steps.filter((step) => step.id === stepId).map(stepTitle)[0] ?? '';
+
     async function setStepStatus(step: PlanStepView, status: WorkStatus): Promise<void> {
         try {
             await api.change('set-step-status', { stepId: step.id, status });
@@ -163,14 +166,14 @@ export function useReleaseSteps(release: Ref<ReleaseDetailView | null>) {
 
     const editStep = (change: RequestOf<'edit-plan-step'>, capture: Capture): Promise<boolean> =>
         submit(capture, async () => {
-            await api.change('edit-plan-step', change);
-            toast.success(t('plan.edit.saved', { title: change.title ?? '' }));
+            const updated = await api.change('edit-plan-step', change);
+            toast.success(t('plan.edit.saved', { title: titleIn(updated, change.stepId) }));
         });
 
     const moveStep = (stepId: string, deadline: DayString, capture: Capture): Promise<boolean> =>
         submit(capture, async () => {
-            await api.change('move-plan-step', { stepId, deadline });
-            toast.success(t('plan.move.done', { step: '', dayYear: format.value.dayYear(deadline) }));
+            const updated = await api.change('move-plan-step', { stepId, deadline });
+            toast.success(t('plan.move.done', { step: titleIn(updated, stepId), dayYear: format.value.dayYear(deadline) }));
         });
 
     async function updateTemplate(skip: string[], n: number, todo: number): Promise<boolean> {
