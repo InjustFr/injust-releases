@@ -855,6 +855,7 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         await edit(id, { firstOn: '2027-07-11' });
         await edit(id, { firstOn: '2027-07-07', everyDays: 8 });
         const whole = await rows(id);
+        expect(whole[0]?.slice(1, 3)).toEqual(['2027-07-07', 'blooper']);
         app.kernel.database.run('DELETE FROM posts WHERE blank = 1 AND series_id = :id AND day = :day', { id, day: '2027-07-07' });
         app.kernel.fillPlan();
         expect(await rows(id)).toEqual(whole);
