@@ -25,15 +25,7 @@ const LINKS = {
     },
     Tasks: { Domain: ['Publishing'], Application: ['Catalog', 'Data', 'Overview', 'Planning', 'Preferences', 'Publishing', 'Studio'] },
 };
-const WRONG_LINKS = {
-    '#37': [
-        'Library/Application -> Studio/Domain',
-        'Library/Application -> Catalog/Domain',
-        'Library/Application -> Catalog/Application',
-        'Library/Application -> Planning/Domain',
-        'Library/Application -> Publishing/Domain',
-    ],
-};
+const WRONG_LINKS = {};
 const wrongTargets = (source) =>
     Object.values(WRONG_LINKS)
         .flat()

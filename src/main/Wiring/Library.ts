@@ -11,7 +11,7 @@ import { RemoveLibraryRootHandler } from '../Library/Application/RemoveLibraryRo
 import { RenameLibraryRootHandler } from '../Library/Application/RenameLibraryRoot/RenameLibraryRootHandler';
 import { ResolveLinkedFileHandler } from '../Library/Application/ResolveLinkedFile/ResolveLinkedFileHandler';
 import { ShowLibraryHandler } from '../Library/Application/ShowLibrary/ShowLibraryHandler';
-import { LinkChoices } from '../Library/Application/LinkChoices';
+import { RepositoryLinkChoices } from '../Catalog/Application/RepositoryLinkChoices';
 import { UnlinkFileHandler } from '../Library/Application/UnlinkFile/UnlinkFileHandler';
 import { NodeMediaSource } from '../Library/Infrastructure/Files/NodeMediaSource';
 import type { AnyChannel } from '../Shared/Presentation/Ipc/Channel';
@@ -47,7 +47,7 @@ export function libraryHandlers(shared: Adapters) {
         walker,
     } = shared;
     const showLibrary = new ShowLibraryHandler(roots, links, reader, probe, fileSystem);
-    const choices = new LinkChoices(songs, releases, releaseLinks);
+    const choices = new RepositoryLinkChoices(songs, releases, releaseLinks);
     const resolveLinkedFile = new ResolveLinkedFileHandler(links, presenter, fileSystem);
     return {
         showLibrary,

@@ -19,6 +19,7 @@ Read it before touching the main process: contexts, errors, snapshots, file prob
 
 - Header probes (U13): the `MediaHeaders` port (`Library/Application`) reads only the headers of a cover (`image`) and of a final master (`audio`) by positional reads, bounded (512 KB of an image; 64 chunks and 64 KB of audio), through `NodeMediaHeaders` (`Library/Infrastructure/Files`, read APIs only, `ReadOnlyLint.test.ts`) wrapped by `CachedMediaHeaders` (in memory only, by real path, size and mtime, 500 entries LRU). They probe only links `LinkReader` found present; a malformed file gives format `other`, never an exception. Tests build byte-exact headers in a temp dir with `tests/support/MediaFixtures.ts`.
 - Library: a link stores a root id and a relative path, or an absolute path (`LinkLocation`); the absolute path is derived. Paths from the window are canonicalised by `FileSystem::canonical()` (native `realpath` + NFC) and only read. `injust-media://link/<id>` (`Shared/Presentation/Protocol/MediaRequest`) serves only linked playable or previewable files, with ranges, and CORS only for the app's own origin.
+- Library asks the other contexts through three interfaces of its own (`Library/Application`), connected in `Wiring/`: `LinkTargets` (does the target exist) is answered by Publishing's `RepositoryLinkTargets`, `LinkChoices` (recheck the final master or the cover, inside the caller's transaction) by Catalog's `RepositoryLinkChoices`, and `FinalMasters` by Studio's `SongFinalMasters`.
 
 ## Views, publishing plan and footage
 

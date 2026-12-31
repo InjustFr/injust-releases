@@ -12,12 +12,13 @@ import { SqliteStatsRepository } from '../Stats/Infrastructure/Persistence/Sqlit
 import type { Licence } from '../../contract/channels';
 import type { Versions } from '../Shared/Application/AppInfo';
 import { SingleFamilies } from '../Catalog/Application/SingleFamilies';
+import { RepositoryLinkTargets } from '../Publishing/Application/RepositoryLinkTargets';
+import { SongFinalMasters } from '../Studio/Application/SongFinalMasters';
 import type { Clock } from '../Shared/Application/Clock';
 import { BackupScheduler } from '../Data/Application/BackupScheduler';
 import { FileLinkPresenter } from '../Library/Application/FileLinkPresenter';
 import { FolderWalker } from '../Library/Application/FolderWalker';
 import { LinkReader } from '../Library/Application/LinkReader';
-import { LinkTargets } from '../Library/Application/LinkTargets';
 import { LinkWriter } from '../Library/Application/LinkWriter';
 import type { Logger } from '../Shared/Application/Logger';
 import type { SystemLanguages } from '../Shared/Application/SystemLanguages';
@@ -93,8 +94,8 @@ export function adapters(config: KernelConfig, database: SqliteDatabase) {
     const stats = new SqliteStatsRepository(database);
     const families = new SingleFamilies(releases, songs);
     const releaseLinks = new SqliteReleaseLinks(linkPaths);
-    const presenter = new FileLinkPresenter(roots, songs, reader);
-    const targets = new LinkTargets(songs, releases, plans, shoots);
+    const presenter = new FileLinkPresenter(roots, new SongFinalMasters(songs), reader);
+    const targets = new RepositoryLinkTargets(songs, releases, plans, shoots);
     const writer = new LinkWriter(links, roots, targets, fileSystem, probe, reader, transaction, today);
     const walker = new FolderWalker(fileSystem);
     const sharing = new SqliteTaskSharingRepository(database);
