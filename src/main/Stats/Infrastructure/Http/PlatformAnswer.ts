@@ -1,5 +1,8 @@
+import { boundedAnswer } from '../../../Shared/Infrastructure/Http/BoundedAnswer';
 import { StatsPlatformFailed } from '../../Domain/Exception/StatsPlatformFailed';
 import { StatsFailure } from '../../Domain/StatsFailure';
+
+const ANSWER_MAX_BYTES = 4 * 1024 * 1024;
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -32,5 +35,15 @@ export function parsed(body: string): unknown {
         return JSON.parse(body) as unknown;
     } catch {
         return null;
+    }
+}
+
+export async function answerOf(request: Promise<Response>): Promise<{ status: number; answer: unknown }> {
+    try {
+        const response = await request;
+        const body = await boundedAnswer(response, ANSWER_MAX_BYTES);
+        return { status: response.status, answer: body === null ? null : parsed(body) };
+    } catch {
+        throw new StatsPlatformFailed(StatsFailure.Offline);
     }
 }

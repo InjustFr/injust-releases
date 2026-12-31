@@ -21,7 +21,6 @@ test('connects TikTok with the keyboard, shows the fetched videos, then disconne
         await expect(connect).toHaveAttribute('aria-disabled', 'true');
         await page.setViewportSize({ width: 720, height: 560 });
         expect(await section.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
-        await section.screenshot({ path: 'var/tiktok-720.png' });
         await section.getByLabel('Client key').fill('client-key');
         await section.getByLabel('Client secret').fill('client-secret');
         await page.keyboard.press('Enter');

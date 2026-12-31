@@ -196,4 +196,12 @@ describe('TikTok connection', () => {
         expect(after.ignoredCount).toBe(1);
         expect(after.unmatchedCount).toBe(0);
     });
+
+    it('sets aside the content file once videos are fetched, not the overview file', async () => {
+        await connect();
+        const preview = await app.data('preview-stats-import', {
+            paths: [samplePath(SAMPLE.tiktokContent), samplePath(SAMPLE.tiktokOverview)],
+        });
+        expect(preview.files.map((file) => file.setAside)).toEqual([true, false]);
+    });
 });

@@ -1,13 +1,12 @@
 import { createHash } from 'node:crypto';
 import { Instant } from '../../../Shared/Domain/Instant';
-import { boundedAnswer } from '../../../Shared/Infrastructure/Http/BoundedAnswer';
 import { SignInFailed, type SignInClient, type SignInProvider, type SignInRequest } from '../../Application/SignIn';
 import type { FetchContext, FetchedPost, StatsPlatform } from '../../Application/StatsPlatform';
 import { StatsPlatformFailed } from '../../Domain/Exception/StatsPlatformFailed';
 import { SignInFailure } from '../../Domain/SignInFailure';
 import { StatsFailure } from '../../Domain/StatsFailure';
 import { STATS_ROWS_MAX } from '../../Domain/StatLimits';
-import { incomplete, isRecord, list, parsed, record, text } from './PlatformAnswer';
+import { answerOf, incomplete, isRecord, list, parsed, record, text } from './PlatformAnswer';
 import { TiktokRequest } from './TiktokRequest';
 
 export interface TiktokAddresses {
@@ -21,7 +20,6 @@ interface Secret {
     readonly refreshToken: string;
 }
 
-const ANSWER_MAX_BYTES = 4 * 1024 * 1024;
 const PAGE = 20;
 const SCOPE = 'video.list';
 const FIELDS = 'id,title,video_description,create_time,duration,view_count,like_count,comment_count,share_count';
@@ -135,7 +133,7 @@ export class TiktokPlatform implements StatsPlatform, SignInProvider {
         const cursors = new Set<number>();
         let cursor: number | null = null;
         do {
-            const { status, answer }: { status: number; answer: unknown } = await this.answer(
+            const { status, answer }: { status: number; answer: unknown } = await answerOf(
                 TiktokRequest.list(url, access, { max_count: PAGE, ...(cursor === null ? {} : { cursor }) }, signal),
             );
             const error = errorOf(answer);
@@ -187,16 +185,6 @@ export class TiktokPlatform implements StatsPlatform, SignInProvider {
     }
 
     private token(form: Readonly<Record<string, string>>, signal: AbortSignal): Promise<{ status: number; answer: unknown }> {
-        return this.answer(TiktokRequest.token(`${this.addresses.api}/oauth/token/`, form, signal));
-    }
-
-    private async answer(request: Promise<Response>): Promise<{ status: number; answer: unknown }> {
-        try {
-            const response = await request;
-            const body = await boundedAnswer(response, ANSWER_MAX_BYTES);
-            return { status: response.status, answer: body === null ? null : parsed(body) };
-        } catch {
-            throw new StatsPlatformFailed(StatsFailure.Offline);
-        }
+        return answerOf(TiktokRequest.token(`${this.addresses.api}/oauth/token/`, form, signal));
     }
 }

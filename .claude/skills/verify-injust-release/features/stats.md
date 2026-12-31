@@ -1,6 +1,6 @@
 # Stats
 
-Figures from the files Louis downloads from Spotify for Artists, Meta Business Suite, TikTok and YouTube Studio. Nothing is fetched or sent unless Instagram or YouTube is connected (see the connections below). Rows are matched once to a song or a post, then read per release, song, series and kind of video, and over time.
+Figures from the files Louis downloads from Spotify for Artists, Meta Business Suite, TikTok and YouTube Studio. Nothing is fetched or sent unless Instagram, YouTube or TikTok is connected (see the connections below). Rows are matched once to a song or a post, then read per release, song, series and kind of video, and over time.
 
 ## Sub-features
 
