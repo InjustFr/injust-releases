@@ -20,7 +20,7 @@ Injust Release plans Louis's albums, EPs and singles from the first idea to the 
 | Ink-in (titles darken since last seen) | `src/renderer/vue/domain/songs/inkIn.ts`, `useInkSeen`, `infrastructure/songs/inkSeen.ts`, `useInkIn` | [songs.md](songs.md) |
 | Plan, step, deadline, pinned | `Planning/Domain/Plan`, `PlanStep`, `Plan::deadlineOf()` | [plan.md](plan.md) |
 | Phase | `PlanPhase` | [plan.md](plan.md) |
-| Template (single, EP, album) | `Planning/Template/*PlanTemplate`, `StepCatalogue` | [plan.md](plan.md) |
+| Template (single, EP, album) | `Planning/Domain/Template/*PlanTemplate`, `StepCatalogue` | [plan.md](plan.md) |
 | Shoot (photo, video, post-release), shot list, footage folder, new template steps | `SHOOT_KEYS`, `ShootNotes`, `Plan::newTemplateSteps()`, `TemplateUpdateDialog`, `src/renderer/vue/domain/plan/templateUpdate.ts` | [plan.md](plan.md) |
 | Gate, needed by, single slot | `Gate`, `GateEvaluator`, `NeededBy` | [plan.md](plan.md) |
 | Plan tab: Friday weeks, today rule, release-day row | `src/renderer/vue/domain/plan/{weeks,offsets}.ts`, `components/plan/*` | [plan.md](plan.md) |
@@ -31,7 +31,7 @@ Injust Release plans Louis's albums, EPs and singles from the first idea to the 
 | Stock (clips left per song), catalogue day | `FootageStock`, `PlannedPost.stockLeft` | [publishing.md](publishing.md) |
 | Import clips from a folder, video header | `ClipFolderScanner`, `ImportClipsHandler`, `VideoHeaders`, `NodeVideoHeaders` | [publishing.md](publishing.md) |
 | Posting step (a step that is also a post) | `StepPosts`, `PlanStepView.video` | [plan.md](plan.md) |
-| Series, episode, cadence, pilot, rhythm series, ready ahead, Series tab | `Publishing/Domain/Series`, `SeriesCadence`, `SeriesSlots`, `Episodes`, `SeriesViews`, `SeriesTab` | [series.md](series.md) |
+| Series, episode, cadence, pilot, rhythm series, ready ahead, Series tab | `Publishing/Domain/Series`, `SeriesCadence`, `Episodes`, `SeriesViews`, `SeriesTab` | [series.md](series.md) |
 | Publishing settings (every N days, release-week counts, platforms) | `PublishingSettings`, `PostPlatforms` | [preferences.md](preferences.md) |
 | File link, kind, missing, relink | `Library/Domain/FileLink`, `FileKindPolicy`, `CachedFileProbe` | [files.md](files.md) |
 | Files on a song page, attach, drops | `SongFiles`, `src/renderer/vue/domain/songs/files.ts`, `files/kinds.ts`, `useDropTarget` | [files.md](files.md) |

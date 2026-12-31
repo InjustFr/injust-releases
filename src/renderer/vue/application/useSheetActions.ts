@@ -1,7 +1,7 @@
 import type { Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { RequestOf } from '../../../contract/channels';
-import type { DayString, ReleaseSheetView, SongDetailView, SongRefView, WorkStatus } from '../../../contract/views';
+import type { DayString, ReleaseSheetView, SongDetailView, SongRefView } from '../../../contract/views';
 import { metadataRequest } from '../domain/sheet/releaseInfo';
 import { useApi } from './useApi';
 import { useSheetDialogs, type GenresTarget } from './useSheetDialogs';
@@ -37,22 +37,6 @@ export function useSheetActions() {
             if (!saved.canceled) {
                 toast.success(t('sheet.toast.saved', { file: fileName(saved.file) }));
             }
-        } catch (error) {
-            fail(error);
-        }
-    }
-
-    async function tickStep(step: { stepId: string; title: string; previous: WorkStatus }): Promise<void> {
-        try {
-            await api.change('set-step-status', { stepId: step.stepId, status: 'done' });
-            toast.success(t('sheet.works.stepTicked', { step: step.title }), {
-                label: t('common.undo'),
-                run: () =>
-                    api
-                        .change('set-step-status', { stepId: step.stepId, status: step.previous })
-                        .then(() => undefined)
-                        .catch(fail),
-            });
         } catch (error) {
             fail(error);
         }
@@ -157,7 +141,6 @@ export function useSheetActions() {
     return {
         declare,
         saveText,
-        tickStep,
         fail,
         followSheet,
         openSongDetails,

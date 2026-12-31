@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -23,6 +23,37 @@ const declarations = new Map(
 
 const declared = (name: string): { path: string; text: string } | undefined =>
     declarations.get(name) ?? sources.find((source) => basename(source.path).replace(/\.(ts|vue)$/u, '') === name);
+
+const documents = [
+    'CLAUDE.md',
+    ...readdirSync(join(ROOT, 'docs'), { recursive: true, encoding: 'utf8' })
+        .filter((name) => name.endsWith('.md'))
+        .map((name) => `docs/${name}`),
+];
+
+const repo = ['src', 'tests', 'integrations', 'eslint', 'scripts'].flatMap((top) =>
+    readdirSync(join(ROOT, top), { recursive: true, encoding: 'utf8' }).map((name) => `${top}/${name}`),
+);
+
+const contexts = readdirSync(join(ROOT, 'src', 'main'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+
+const SOURCE_PATH = new RegExp(`^(?!.*://)(?!~)(?:\\S+\\.(?:ts|vue|css|sql)|(?:${contexts.join('|')}|<Context>)/\\S+)$`, 'u');
+
+function pathEnd(path: string): RegExp {
+    const source = path
+        .replace(/\/$/u, '')
+        .replace(/[.+^$()|[\]\\]/gu, '\\$&')
+        .replace(/<[^>]*>/gu, '[^/]+')
+        .replaceAll('*', '[^/]*');
+    return new RegExp(`(?:^|/)${source}(?:\\.ts|\\.vue)?$`, 'u');
+}
+
+function spelledOut(path: string): string[] {
+    const [group = '', names = ''] = /\{([^}]*)\}/u.exec(path) ?? [];
+    return group === '' ? [path] : names.split(',').flatMap((name) => spelledOut(path.replace(group, name)));
+}
 
 function enforcingNames(text: string): string[] {
     return text.split('\n').flatMap((line) => {
@@ -50,13 +81,22 @@ describe('business rules documentation', () => {
         expect(unresolved).toEqual([]);
     });
 
-    it('points the glossary at code paths that exist', () => {
-        const readme = pages.find((page) => page.name === 'README.md')?.text ?? '';
-        const paths = [...readme.matchAll(/`([A-Z][A-Za-z]+\/(?:Domain|Application)\/[A-Za-z/]+)`/gu)].map((match) => match[1] ?? '');
-        expect(paths.length).toBeGreaterThan(0);
-        for (const path of paths) {
-            const file = join(ROOT, 'src', 'main', path);
-            expect(existsSync(`${file}.ts`) || existsSync(file), path).toBe(true);
+    it('names files and folders that exist in CLAUDE.md and docs/', () => {
+        const unresolved: string[] = [];
+        let checked = 0;
+        for (const document of documents) {
+            const text = readFileSync(join(ROOT, document), 'utf8');
+            for (const [, path = ''] of text.matchAll(/`([^`\s]+)`/gu)) {
+                if (!SOURCE_PATH.test(path)) {
+                    continue;
+                }
+                checked += 1;
+                if (!spelledOut(path).every((name) => repo.some((entry) => pathEnd(name).test(entry)))) {
+                    unresolved.push(`${document}: ${path}`);
+                }
+            }
         }
+        expect(checked).toBeGreaterThan(0);
+        expect(unresolved).toEqual([]);
     });
 });

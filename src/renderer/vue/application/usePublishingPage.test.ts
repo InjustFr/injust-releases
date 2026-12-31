@@ -51,7 +51,8 @@ describe('usePostActions.setStepStatus', () => {
 
     it('ticks with one command and undoes to the previous status with one', async () => {
         const actions = await inSetup(() => usePostActions());
-        await actions.setStepStatus(step, 'done', 'Shoot');
+        await actions.setStepStatus(step, 'done', 'Marked Shoot as done.');
+        expect(toasts().map((toast) => toast.message)).toEqual(['Marked Shoot as done.']);
         expect(bridge.sent).toEqual([['set-step-status', { stepId: 'step', status: 'done' }]]);
         bridge.sent.splice(0);
         await toasts()[0]?.action?.run();
