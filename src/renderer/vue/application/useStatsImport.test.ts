@@ -123,21 +123,34 @@ describe('useStatsImport', () => {
         expect(toasts().at(-1)).toMatchObject({ type: 'error', message: 'Refused' });
     });
 
-    it.each([{ files: 1, rows: 2, unmatched: 0, importIds: ['one'] }, new Refusal('file.refused')])(
-        'leaves a dialog opened since open and unchanged by a late import',
-        async (late) => {
-            const slow = deferred();
-            bridge.answers['import-stats'] = () => slow.promise;
-            const imports = await opened();
-            const first = imports.submit();
-            imports.close();
-            imports.preview(['/new.csv']);
-            await imports.read();
-            slow.resolve(late);
-            await first;
-            expect([imports.state.open, imports.state.phase, imports.state.imported]).toEqual([true, 'preview', false]);
-            expect(imports.state.paths).toEqual(['/new.csv']);
-            expect(toasts()).toHaveLength(1);
-        },
-    );
+    it('leaves a dialog opened since open and unchanged by a late import', async () => {
+        const slow = deferred();
+        bridge.answers['import-stats'] = () => slow.promise;
+        const imports = await opened();
+        const first = imports.submit();
+        imports.close();
+        imports.preview(['/new.csv']);
+        await imports.read();
+        slow.resolve({ files: 1, rows: 2, unmatched: 0, importIds: ['one'] });
+        await first;
+        expect([imports.state.open, imports.state.phase, imports.state.imported]).toEqual([true, 'preview', false]);
+        expect(imports.state.paths).toEqual(['/new.csv']);
+        expect(toasts()).toHaveLength(1);
+    });
+
+    it('leaves a dialog opened since still reading when a late import is refused', async () => {
+        const slow = deferred();
+        bridge.answers['import-stats'] = () => slow.promise;
+        const imports = await opened();
+        const first = imports.submit();
+        imports.close();
+        bridge.answers['preview-stats-import'] = () => deferred().promise;
+        imports.preview(['/new.csv']);
+        void imports.read();
+        slow.resolve(new Refusal('file.refused'));
+        await first;
+        expect([imports.state.open, imports.state.phase]).toEqual([true, 'reading']);
+        expect(imports.state.paths).toEqual(['/new.csv']);
+        expect(toasts().at(-1)).toMatchObject({ type: 'error', message: 'Refused' });
+    });
 });

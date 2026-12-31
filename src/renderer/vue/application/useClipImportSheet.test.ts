@@ -177,7 +177,7 @@ describe('useClipImportSheet', () => {
         expect(dialogs.state.importing).toBe(other);
     });
 
-    it.each([report(['late']), new Refusal('folder.gone')])('leaves a sheet opened since untouched by a late import', async (late) => {
+    it('leaves a sheet opened since untouched by a late import', async () => {
         const slow = deferred();
         bridge.answers['import-clips'] = () => slow.promise;
         const sheet = await open();
@@ -185,14 +185,26 @@ describe('useClipImportSheet', () => {
         dialogs.importInto({ type: 'step', id: 'step' }, 'Shoot', '/other');
         await sheet.start();
         sheet.choice.value = { ...sheet.choice.value, selected: new Set(['/other/a.mov']) };
-        slow.resolve(late);
+        slow.resolve(report(['late']));
         await first;
         expect([sheet.phase.value, sheet.preview.value?.folder, sheet.report.value]).toEqual(['preview', '/other', null]);
         expect(sheet.choice.value.selected).toEqual(new Set(['/other/a.mov']));
-        const refused = late instanceof Refusal;
-        expect(toasts().at(-1)?.type === 'error').toBe(refused);
-        expect(toasts().at(-1)?.action === null).toBe(refused);
-        expect(refused || isFreshLink('late')).toBe(true);
+        expect(toasts().at(-1)?.action).not.toBeNull();
+        expect(isFreshLink('late')).toBe(true);
+    });
+
+    it('leaves a sheet opened since still scanning when a late import is refused', async () => {
+        const slow = deferred();
+        bridge.answers['import-clips'] = () => slow.promise;
+        const sheet = await open();
+        const first = sheet.submit();
+        dialogs.importInto({ type: 'step', id: 'step' }, 'Shoot', '/other');
+        bridge.answers['preview-clip-import'] = () => deferred().promise;
+        void sheet.start();
+        slow.resolve(new Refusal('folder.gone'));
+        await first;
+        expect([sheet.phase.value, sheet.report.value]).toEqual(['scanning', null]);
+        expect(toasts().at(-1)).toMatchObject({ type: 'error', message: 'Refused' });
     });
 
     it('sends one removal between the message and the report, and leaves a sheet opened before it answers', async () => {
