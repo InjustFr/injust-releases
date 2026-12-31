@@ -262,12 +262,12 @@ export function usePostActions() {
         }
     }
 
-    async function setStepStatus(step: { id: string; status: WorkStatus }, status: WorkStatus, title: string): Promise<void> {
+    async function setStepStatus(step: { id: string; status: WorkStatus }, status: WorkStatus, ticked: string): Promise<void> {
         const previous = step.status;
         try {
             await api.change('set-step-status', { stepId: step.id, status });
             if (status === 'done') {
-                toast.success(t('next.ticked', { title }), undoAction(undoStepTick(step.id, previous)));
+                toast.success(ticked, undoAction(undoStepTick(step.id, previous)));
             }
         } catch (error) {
             fail(error);

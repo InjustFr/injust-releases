@@ -76,7 +76,7 @@ const menuOf = (shoot: ShootView): MenuEntry[] => [
 const planLink = (shoot: ShootView) => ({ path: `/releases/${shoot.release.id}`, query: { tab: 'plan' }, hash: `#step-${shoot.step.id}` });
 
 async function toggle(shoot: ShootView, status: WorkStatus): Promise<void> {
-    await actions.setStepStatus(shoot.step, status, titleOf(shoot.step));
+    await actions.setStepStatus(shoot.step, status, t('next.ticked', { title: titleOf(shoot.step) }));
 }
 </script>
 

@@ -68,6 +68,15 @@ export function useFileActions() {
         }
     }
 
+    async function chooseFinal(songId: string, file: FileLinkView): Promise<void> {
+        try {
+            await api.change('choose-final-master', { songId, linkId: file.id });
+            toast.success(t('files.finalSet', { n: file.version ?? 0 }));
+        } catch (error) {
+            fail(error);
+        }
+    }
+
     function builtIn(file: FileLinkView, context: FileContext): FileHandlers {
         return {
             'open-file': () => {
@@ -82,9 +91,7 @@ export function useFileActions() {
                 }, fail);
             },
             'mark-final': () => {
-                api.change('choose-final-master', { songId: file.target.id, linkId: file.id }).then(() => {
-                    toast.success(t('files.finalSet', { n: file.version ?? 0 }));
-                }, fail);
+                void chooseFinal(file.target.id, file);
             },
             'use-as-artwork': () => {
                 api.change('choose-cover', { releaseId: file.target.id, linkId: file.id }).then(() => {
@@ -142,5 +149,5 @@ export function useFileActions() {
         return run === undefined ? null : { label: t(openLabelKey(file)), run };
     }
 
-    return { menu, primary, unlink };
+    return { menu, primary, unlink, chooseFinal };
 }

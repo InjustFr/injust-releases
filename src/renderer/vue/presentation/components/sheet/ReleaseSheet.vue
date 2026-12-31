@@ -9,6 +9,7 @@ import CopyButton from './CopyButton.vue';
 import SheetFieldRow from './SheetFieldRow.vue';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useReleaseDialogs } from '../../../application/useReleaseDialogs';
+import { usePostActions } from '../../../application/usePostActions';
 import { useSheetActions } from '../../../application/useSheetActions';
 import { useSheetDialogs } from '../../../application/useSheetDialogs';
 import { useSheetWords } from '../../../application/useSheetWords';
@@ -25,6 +26,7 @@ const format = useDayFormat();
 const releaseDialogs = useReleaseDialogs();
 const dialogs = useSheetDialogs();
 const actions = useSheetActions();
+const postActions = usePostActions();
 
 const sheet = ref<ReleaseSheetView | null>(null);
 const announced = ref('');
@@ -139,7 +141,11 @@ function tick(): void {
     const target = sheet.value?.sacem.stepToTick ?? null;
     const step = stepPrevious.value;
     if (target !== null && step !== null) {
-        void actions.tickStep({ stepId: target.stepId, title: stepTitle.value, previous: step.status });
+        void postActions.setStepStatus(
+            { id: target.stepId, status: step.status },
+            'done',
+            t('sheet.works.stepTicked', { step: stepTitle.value }),
+        );
     }
 }
 </script>

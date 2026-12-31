@@ -4,6 +4,7 @@ import type { ChoosePathsPurpose } from '../../../contract/channels';
 import type { FileLinkView, SongDetailView, StageView } from '../../../contract/views';
 import { everySongFile, newestMix } from '../domain/songs/files';
 import { useApi } from './useApi';
+import { useFileActions } from './useFileActions';
 import { useLinkFiles, useLinkPaths } from './useLinkFiles';
 import { useLocate } from './useLocate';
 import { usePlayer } from './usePlayer';
@@ -17,6 +18,7 @@ export function useSongFiles(song: Ref<SongDetailView | null>, stageTitle: (stag
     const player = usePlayer();
     const linkFiles = useLinkFiles();
     const linkPaths = useLinkPaths();
+    const fileActions = useFileActions();
     const { t } = useI18n();
     const { fail } = useSubmit();
 
@@ -57,14 +59,8 @@ export function useSongFiles(song: Ref<SongDetailView | null>, stageTitle: (stag
 
     async function chooseFinal(master: FileLinkView): Promise<void> {
         const current = song.value;
-        if (current === null) {
-            return;
-        }
-        try {
-            await api.change('choose-final-master', { songId: current.id, linkId: master.id });
-            toast.success(t('files.finalSet', { n: master.version ?? 0 }));
-        } catch (error) {
-            fail(error);
+        if (current !== null) {
+            await fileActions.chooseFinal(current.id, master);
         }
     }
 
