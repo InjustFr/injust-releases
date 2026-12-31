@@ -1,6 +1,7 @@
 import type { PublishingView } from '../../../../contract/views';
 import { CatalogIndex } from '../CatalogIndex';
-import { ReleaseViews } from '../../../Overview/Application/ReleaseViews';
+import { PublishingViews } from '../PublishingViews';
+import { ReleaseReadings } from '../ReleaseReadings';
 import type { CatalogReader } from '../CatalogReader';
 import type { Today } from '../../../Shared/Application/Today';
 
@@ -12,7 +13,7 @@ export class ShowPublishingHandler {
 
     handle(): PublishingView {
         const index = new CatalogIndex(this.reader.snapshot());
-        const releases = new ReleaseViews(index, this.today.date(), new Set());
-        return releases.publishing().page(releases);
+        const today = this.today.date();
+        return new PublishingViews(index, today).page(new ReleaseReadings(index, today));
     }
 }

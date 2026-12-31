@@ -3,7 +3,7 @@ import { Release } from '../../../Catalog/Domain/Release';
 import { ReleaseLaunch } from '../../Domain/ReleaseLaunch';
 import type { ReleaseRepository } from '../../../Catalog/Domain/ReleaseRepository';
 import { ReleaseType } from '../../../Catalog/Domain/ReleaseType';
-import { SingleSchedule } from '../../../Catalog/Domain/SingleSchedule';
+import { SingleDates } from '../../Domain/SingleDates';
 import type { PlanRepository } from '../../Domain/PlanRepository';
 import { PlanTemplates } from '../../Domain/Template/PlanTemplates';
 import { newId } from '../../../Shared/Domain/Id';
@@ -30,7 +30,7 @@ export class PromoteTrackToSingleHandler {
             const parent = this.releases.get(command.releaseId);
             const song = this.songs.get(command.songId);
             const singles = this.releases.childrenOf(parent.id());
-            const day = command.releaseOn ?? SingleSchedule.defaultDate(parent, this.plans.of(parent.id()), singles, today)?.day ?? null;
+            const day = command.releaseOn ?? SingleDates.defaultDate(parent, this.plans.of(parent.id()), singles, today)?.day ?? null;
             const single = Release.create(newId<'Release'>(), song.title(), ReleaseType.Single, day, parent.tone(), now);
             single.addTrack(song, now);
             this.families.attach(single, parent, now);
