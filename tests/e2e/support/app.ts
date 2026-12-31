@@ -63,6 +63,7 @@ export async function launch(
             LANG: 'en_GB.UTF-8',
         },
     });
+    const focus = await watchFocus(app.context());
     await app.evaluate(({ shell }) => {
         const opened: string[] = [];
         Object.assign(globalThis, { openedUrls: opened });
@@ -71,7 +72,6 @@ export async function launch(
             return Promise.resolve();
         };
     });
-    const focus = await watchFocus(app.context());
     const close = app.close.bind(app);
     app.close = async () => {
         const lost = await focus.take();
