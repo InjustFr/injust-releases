@@ -188,7 +188,7 @@ export const PlanFill = {
                 }
                 wanted.delete(name);
                 if (post.seriesId() === series.id()) {
-                    rows.save(post.refreshed(planned.kind, several ? planned.from : post.episodeFrom(), now));
+                    rows.save(post.refreshed(planned.kind, planned.from, now));
                 }
             }
             for (const { slot, from, kind } of wanted.values()) {

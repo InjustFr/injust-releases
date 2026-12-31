@@ -801,6 +801,47 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         return [...episodes.values()];
     };
 
+    const ONE: SeriesVideoRequest[] = [{ day: 1, kind: 'blooper' }];
+    const BACK: SeriesVideoRequest[] = [...ONE, { day: 2, kind: 'performance' }];
+
+    it('gives a day one video after the series goes to one video and back', async () => {
+        const id = await create();
+        await edit(id, { videos: ONE, everyDays: 3 });
+        await shoot(id, '2027-07-09');
+        await edit(id, { videos: BACK });
+        expect((await rows(id)).slice(0, 4).map(([key, on, , n, progress]) => [key, on, n, progress])).toEqual([
+            [slot(id, '2027-07-06'), '2027-07-06', 1, 'unshot'],
+            [slot(id, '2027-07-07'), '2027-07-07', 1, 'unshot'],
+            [slot(id, '2027-07-09'), '2027-07-09', 2, 'shot'],
+            [slot(id, '2027-07-10'), '2027-07-10', 2, 'unshot'],
+        ]);
+    });
+
+    it('gives each blank video its own number with one video, also one stored with an old week', async () => {
+        const id = await create();
+        await edit(id, { videos: ONE, everyDays: 3 });
+        const whole = await rows(id);
+        expect(new Set(whole.map(([, , , n]) => n)).size).toBe(whole.length);
+        app.kernel.database.run("UPDATE posts SET episode_from = '2027-07-06' WHERE series_id = :id AND day = '2027-07-09'", { id });
+        app.kernel.fillPlan();
+        expect(await rows(id)).toEqual(whole);
+    });
+
+    it('gives the plan back when the change to one video, or the video added back, is undone', async () => {
+        const id = await create();
+        const two = await rows(id);
+        const toOne = await edit(id, { videos: ONE, everyDays: 3 });
+        await app.data('edit-series', { ...TWO, seriesId: id, everyDays: 7, firstOn: '2027-07-06', days: toOne.days });
+        expect(await rows(id)).toEqual(two);
+
+        await edit(id, { videos: ONE, everyDays: 3 });
+        await shoot(id, '2027-07-09');
+        const one = await rows(id);
+        const back = await edit(id, { videos: BACK });
+        await app.data('edit-series', { ...TWO, seriesId: id, videos: ONE, everyDays: 3, days: back.days });
+        expect(await rows(id)).toEqual(one);
+    });
+
     it.each([
         { days: [1, 4], shot: '2027-07-09', removed: 0 },
         { days: [1, 6], shot: '2027-07-11', removed: 0 },
