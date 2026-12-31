@@ -40,10 +40,17 @@ const GOOGLE = {
     data: 'https://www.googleapis.com/youtube/v3',
     analytics: 'https://youtubeanalytics.googleapis.com/v2/reports',
 };
+
+const TIKTOK = {
+    consent: 'https://www.tiktok.com/v2/auth/authorize/',
+    api: 'https://open.tiktokapis.com/v2',
+};
 const unpackaged = !app.isPackaged;
 const e2e = unpackaged && process.env['INJUST_E2E'] === '1';
+const tiktokUrl = (unpackaged ? process.env['INJUST_TIKTOK_URL'] : undefined) ?? (e2e ? NOWHERE_URL : null);
 const googleUrl = (unpackaged ? process.env['INJUST_GOOGLE_URL'] : undefined) ?? (e2e ? NOWHERE_URL : null);
 const env = {
+    tiktok: tiktokUrl === null ? TIKTOK : { consent: 'https://tiktok.invalid/auth', api: `${tiktokUrl}/v2` },
     google:
         googleUrl === null
             ? GOOGLE
@@ -199,6 +206,7 @@ function boot(): void {
         spBridgeDir: env.spBridgeDir ?? join(app.getPath('appData'), SP_BRIDGE_FOLDER),
         instagramUrl: env.instagramUrl,
         google: env.google,
+        tiktok: env.tiktok,
         pluginArchive: unpackaged
             ? join(app.getAppPath(), 'out', 'sp-plugin', PLUGIN_ARCHIVE_FILE)
             : join(process.resourcesPath, 'sp-plugin', PLUGIN_ARCHIVE_FILE),

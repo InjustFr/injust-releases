@@ -46,4 +46,4 @@ Preconditions: empty sandbox; folders and export paths under `sandbox`; `answerD
 
 ## Stats connections
 
-See [stats.md](stats.md), Instagram connection and YouTube connection (`settings-stats-youtube`).
+See [stats.md](stats.md), Instagram connection, YouTube connection (`settings-stats-youtube`) and TikTok connection (`settings-stats-tiktok`).

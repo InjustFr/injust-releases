@@ -1,6 +1,6 @@
 # Stats
 
-Figures from the files Louis downloads from Spotify for Artists, Meta Business Suite, TikTok and YouTube Studio. Nothing is fetched or sent unless Instagram or YouTube is connected (see the connections below). Rows are matched once to a song or a post, then read per release, song, series and kind of video, and over time.
+Figures from the files Louis downloads from Spotify for Artists, Meta Business Suite, TikTok and YouTube Studio. Nothing is fetched or sent unless Instagram, YouTube or TikTok is connected (see the connections below). Rows are matched once to a song or a post, then read per release, song, series and kind of video, and over time.
 
 ## Sub-features
 
@@ -65,3 +65,8 @@ Preconditions: `writeStatsFiles(sandbox, await plannedVideos(sandbox))` after `s
 - Reach it: Settings › Stats connections, under Instagram (`settings-stats-youtube`): steps, **Client ID**, **Client secret**, **Connect** (disabled while one is empty), then `stats-youtube-status` with **Cancel** while waiting for the browser, **Disconnect** (confirmed) once connected, **Connect again** after a refusal. Publishing › Stats: one **Update now** above a `stats-connection` line per connected platform (`1 Short`). Files: `YouTube Shorts, fetched, as of …`.
 - Drive it only against the fake platform: `launch(sandbox, { googleUrl })` with `tests/support/FakeGoogle.ts`; the helper records opened addresses in `globalThis.openedUrls`, and the sign-in is answered by fetching its `redirect_uri` with `code` and `state`, as in `tests/e2e/youtube-connection.spec.ts`. Never the real Google.
 
+
+## TikTok connection
+
+- Reach it: Settings › Stats connections, under YouTube (`settings-stats-tiktok`): steps, **Client key**, **Client secret**, **Connect** (disabled while one is empty), then `stats-tiktok-status` with **Cancel** while waiting for the browser, **Disconnect** (confirmed) once connected, **Connect again** after a refusal. Publishing › Stats: a `stats-connection` line (`1 video`). Files: `TikTok, fetched, as of …`.
+- Drive it only against the fake platform: `launch(sandbox, { tiktokUrl })` with `tests/support/FakeTiktok.ts`, the sign-in answered as for YouTube, as in `tests/e2e/tiktok-connection.spec.ts`. Never the real TikTok.

@@ -1,16 +1,22 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { StatsConnectionView } from '../../../../../contract/views';
+import type { SignInPlatform, StatsConnectionView } from '../../../../../contract/views';
 import { useStatsConnection } from '../../../application/useStatsConnection';
 import { STATS_TOKEN_MAX } from '../../../domain/forms/limits';
+import { signInScope } from '../../../domain/stats/platforms';
 import BaseButton from '../ui/BaseButton.vue';
 import FormField from '../ui/FormField.vue';
 import TextInput from '../ui/TextInput.vue';
 
-const props = defineProps<{ connection: StatsConnectionView }>();
+const props = defineProps<{ connection: StatsConnectionView; platform: SignInPlatform }>();
 
-const STEPS = ['stepProject', 'stepApis', 'stepPublish', 'stepClient', 'stepWarning', 'readOnly'] as const;
+const STEPS = {
+    youtube: ['stepProject', 'stepApis', 'stepPublish', 'stepClient', 'stepWarning', 'readOnly'],
+    tiktok: ['stepSandbox', 'stepLoginKit', 'stepScope', 'stepUser', 'stepCopy', 'readOnly'],
+} as const;
+const scope = signInScope(props.platform);
+const key = `stats.connection.${scope}`;
 
 const { t } = useI18n();
 const { when, signIn, cancelSignIn, disconnect } = useStatsConnection();
@@ -28,7 +34,7 @@ const connected = computed(() => {
         return t('stats.connection.off');
     }
     if (state === 'needs_token') {
-        return t('stats.connection.youtube.needsToken');
+        return t(`${key}.needsToken`);
     }
     if (lastUpdateAt !== null) {
         return t('stats.connection.on', { when: when(lastUpdateAt) });
@@ -37,14 +43,14 @@ const connected = computed(() => {
         return t('stats.connection.first');
     }
     const waiting = t('stats.connection.waiting');
-    return error === null ? waiting : `${waiting} ${t(`stats.connection.youtube.problem.${error}`)}`;
+    return error === null ? waiting : `${waiting} ${t(`${key}.problem.${error}`)}`;
 });
 const status = computed(() => {
     if (props.connection.waiting) {
-        return t('stats.connection.youtube.waiting');
+        return t(`${key}.waiting`);
     }
     const failure = props.connection.signInError;
-    return failure === null ? connected.value : `${connected.value} ${t(`stats.connection.youtube.failed.${failure}`)}`;
+    return failure === null ? connected.value : `${connected.value} ${t(`${key}.failed.${failure}`)}`;
 });
 
 watch(phase, async (next) => {
@@ -62,37 +68,35 @@ watch(phase, async (next) => {
 
 async function connect(): Promise<void> {
     if (!incomplete.value) {
-        await signIn({ id: clientId.value.trim(), secret: clientSecret.value.trim() });
+        await signIn(props.platform, { id: clientId.value.trim(), secret: clientSecret.value.trim() });
     }
 }
 </script>
 
 <template>
-    <div ref="root" class="stats-youtube" data-test="settings-stats-youtube">
-        <h3 class="stats-youtube__platform">{{ t('stats.source.youtube_shorts') }}</h3>
-        <p class="stats-youtube__status" role="status" data-test="stats-youtube-status">{{ status }}</p>
-        <div v-if="phase === 'waiting'" class="stats-youtube__actions">
-            <BaseButton key="cancel" size="compact" data-focus @click="cancelSignIn">{{ t('stats.connection.youtube.cancel') }}</BaseButton>
+    <div ref="root" class="stats-sign-in" :data-test="`settings-stats-${scope}`">
+        <h3 class="stats-sign-in__platform">{{ t(`stats.source.${platform}`) }}</h3>
+        <p class="stats-sign-in__status" role="status" :data-test="`stats-${scope}-status`">{{ status }}</p>
+        <div v-if="phase === 'waiting'" class="stats-sign-in__actions">
+            <BaseButton key="cancel" size="compact" data-focus @click="cancelSignIn(platform)">{{ t(`${key}.cancel`) }}</BaseButton>
         </div>
-        <form v-else-if="phase === 'disconnected'" class="stats-youtube__form" @submit.prevent="connect">
-            <ol class="stats-youtube__notes">
-                <li v-for="step in STEPS" :key="step">{{ t(`stats.connection.youtube.${step}`) }}</li>
+        <form v-else-if="phase === 'disconnected'" class="stats-sign-in__form" @submit.prevent="connect">
+            <ol class="stats-sign-in__notes">
+                <li v-for="step in STEPS[scope]" :key="step">{{ t(`${key}.${step}`) }}</li>
             </ol>
-            <FormField v-slot="{ id, describedBy }" :label="t('stats.connection.youtube.clientId')">
+            <FormField v-slot="{ id, describedBy }" :label="t(`${key}.clientId`)">
                 <TextInput :id="id" v-model="clientId" :maxlength="STATS_TOKEN_MAX" :described-by="describedBy" />
             </FormField>
-            <FormField v-slot="{ id, describedBy }" :label="t('stats.connection.youtube.clientSecret')">
+            <FormField v-slot="{ id, describedBy }" :label="t(`${key}.clientSecret`)">
                 <TextInput :id="id" v-model="clientSecret" secret :maxlength="STATS_TOKEN_MAX" :described-by="describedBy" />
             </FormField>
-            <BaseButton type="submit" size="compact" data-focus :disabled="incomplete">{{
-                t('stats.connection.youtube.connect')
-            }}</BaseButton>
+            <BaseButton type="submit" size="compact" data-focus :disabled="incomplete">{{ t(`${key}.connect`) }}</BaseButton>
         </form>
-        <div v-else class="stats-youtube__actions">
-            <BaseButton v-if="phase === 'needs_token'" key="again" size="compact" data-focus @click="signIn(null)">{{
-                t('stats.connection.youtube.again')
+        <div v-else class="stats-sign-in__actions">
+            <BaseButton v-if="phase === 'needs_token'" key="again" size="compact" data-focus @click="signIn(platform, null)">{{
+                t(`${key}.again`)
             }}</BaseButton>
-            <BaseButton key="disconnect" size="compact" data-focus @click="disconnect('youtube_shorts')">{{
+            <BaseButton key="disconnect" size="compact" data-focus @click="disconnect(platform)">{{
                 t('stats.connection.disconnect.action')
             }}</BaseButton>
         </div>
@@ -100,8 +104,8 @@ async function connect(): Promise<void> {
 </template>
 
 <style scoped>
-.stats-youtube,
-.stats-youtube__form {
+.stats-sign-in,
+.stats-sign-in__form {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -110,16 +114,16 @@ async function connect(): Promise<void> {
     min-width: 0;
 }
 
-.stats-youtube__platform {
+.stats-sign-in__platform {
     padding-top: var(--space-4);
     font-weight: 500;
 }
 
-.stats-youtube__status {
+.stats-sign-in__status {
     max-width: var(--measure);
 }
 
-.stats-youtube__notes {
+.stats-sign-in__notes {
     max-width: var(--measure);
     padding-left: var(--space-5);
     color: var(--color-muted);
@@ -128,7 +132,7 @@ async function connect(): Promise<void> {
     list-style: decimal;
 }
 
-.stats-youtube__actions {
+.stats-sign-in__actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);

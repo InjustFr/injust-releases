@@ -9,6 +9,7 @@ export const StatFormat = {
     InstagramFetched: 'ig_fetched',
     TikTokContent: 'tt_content',
     TikTokOverview: 'tt_overview',
+    TiktokFetched: 'tt_fetched',
     YoutubeTable: 'yt_table',
     YoutubeFetched: 'yt_fetched',
 } as const;
@@ -33,6 +34,7 @@ const SHAPES: Readonly<Record<StatFormat, { source: StatSource; grain: StatGrain
     [StatFormat.InstagramFetched]: { source: StatSource.Instagram, grain: StatGrain.Post },
     [StatFormat.TikTokContent]: { source: StatSource.TikTok, grain: StatGrain.Post },
     [StatFormat.TikTokOverview]: { source: StatSource.TikTok, grain: StatGrain.ArtistDay },
+    [StatFormat.TiktokFetched]: { source: StatSource.TikTok, grain: StatGrain.Post },
     [StatFormat.YoutubeTable]: { source: StatSource.YoutubeShorts, grain: StatGrain.Post },
     [StatFormat.YoutubeFetched]: { source: StatSource.YoutubeShorts, grain: StatGrain.Post },
 };
@@ -55,7 +57,7 @@ export const StatFormats = {
     },
 
     isFetched(format: StatFormat): boolean {
-        return format === StatFormat.InstagramFetched || format === StatFormat.YoutubeFetched;
+        return format === StatFormat.InstagramFetched || format === StatFormat.YoutubeFetched || format === StatFormat.TiktokFetched;
     },
 
     hasPeriod(format: StatFormat): boolean {

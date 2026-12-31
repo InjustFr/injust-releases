@@ -1,10 +1,11 @@
+import type { SignInPlatform } from '../../../../contract/views';
 import type { Logger } from '../../../Shared/Application/Logger';
 import type { Today } from '../../../Shared/Application/Today';
 import { newId } from '../../../Shared/Domain/Id';
 import { SignInFailure } from '../../Domain/SignInFailure';
 import { StatsConnection } from '../../Domain/StatsConnection';
 import type { StatsConnectionRepository } from '../../Domain/StatsConnectionRepository';
-import { StatSource } from '../../Domain/StatSource';
+import type { StatSource } from '../../Domain/StatSource';
 import type { RefreshStatsHandler } from '../RefreshStats/RefreshStatsHandler';
 import {
     SignInFailed,
@@ -20,6 +21,8 @@ import type { SignInStats } from './SignInStats';
 
 export const SIGN_IN_WAIT_MS = 5 * 60_000;
 
+export type SignInStatsHandlers = Readonly<Record<SignInPlatform, SignInStatsHandler>>;
+
 const random = (): string => `${crypto.randomUUID()}${crypto.randomUUID()}`.replaceAll('-', '');
 
 export class SignInStatsHandler {
@@ -27,6 +30,7 @@ export class SignInStatsHandler {
     private lastFailure: SignInFailure | null = null;
 
     constructor(
+        private readonly platform: StatSource,
         private readonly connections: StatsConnectionRepository,
         private readonly provider: SignInProvider,
         private readonly listener: SignInListener,
@@ -39,12 +43,12 @@ export class SignInStatsHandler {
         private readonly waitMs = SIGN_IN_WAIT_MS,
     ) {}
 
-    waiting(platform: StatSource): boolean {
-        return platform === StatSource.YoutubeShorts && this.pending !== null;
+    waiting(): boolean {
+        return this.pending !== null;
     }
 
-    failure(platform: StatSource): SignInFailure | null {
-        return platform === StatSource.YoutubeShorts ? this.lastFailure : null;
+    failure(): SignInFailure | null {
+        return this.lastFailure;
     }
 
     async start(command: SignInStats): Promise<void> {
@@ -61,7 +65,7 @@ export class SignInStatsHandler {
         this.pending = abort;
         this.lastFailure = null;
         this.refresh.notify();
-        const before = this.connections.find(StatSource.YoutubeShorts)?.id();
+        const before = this.connections.find(this.platform)?.id();
         let listening: SignInListening | null = null;
         try {
             const state = random();
@@ -135,8 +139,8 @@ export class SignInStatsHandler {
             const saved = await this.queue.enqueue(() => this.save(abort, secret, before));
             this.end(abort, null);
             if (saved) {
-                this.refresh.cancel(StatSource.YoutubeShorts);
-                void this.refresh.handle(StatSource.YoutubeShorts);
+                this.refresh.cancel(this.platform);
+                void this.refresh.handle(this.platform);
             }
         } catch (error) {
             clearTimeout(timer);
@@ -146,12 +150,12 @@ export class SignInStatsHandler {
     }
 
     private save(abort: AbortController, secret: string, before: string | undefined): boolean {
-        const current = this.connections.find(StatSource.YoutubeShorts);
+        const current = this.connections.find(this.platform);
         if (abort.signal.aborted || current?.id() !== before) {
             return false;
         }
         this.connections.save(
-            StatsConnection.open(StatSource.YoutubeShorts, newId<'StatsConnection'>(), this.vault.seal(secret), this.today.now(), current),
+            StatsConnection.open(this.platform, newId<'StatsConnection'>(), this.vault.seal(secret), this.today.now(), current),
         );
         return true;
     }
@@ -171,7 +175,7 @@ export class SignInStatsHandler {
     }
 
     private storedClient(): SignInClient | null {
-        const sealed = this.connections.find(StatSource.YoutubeShorts)?.toState().sealedToken;
+        const sealed = this.connections.find(this.platform)?.toState().sealedToken;
         const secret = sealed === undefined ? null : this.vault.open(sealed);
         return secret === null ? null : this.provider.clientOf(secret);
     }

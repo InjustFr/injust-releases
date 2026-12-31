@@ -434,6 +434,7 @@ const PARSERS: Readonly<Record<StatFormat, (input: ParseInput) => Parsed>> = {
             ],
             true,
         ),
+    [StatFormat.TiktokFetched]: tiktokContent,
     [StatFormat.YoutubeTable]: youtube,
     [StatFormat.YoutubeFetched]: youtube,
 };

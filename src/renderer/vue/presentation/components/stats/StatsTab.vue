@@ -22,6 +22,7 @@ import StatsConnectionLine from './StatsConnectionLine.vue';
 import StatsHowTo from './StatsHowTo.vue';
 import StatsTabs from './StatsTabs.vue';
 import VideosTable from './VideosTable.vue';
+import { isFetchedFormat } from '../../../domain/stats/platforms';
 import { coverageOf } from '../../../domain/stats/figures';
 import { postedNotTicked } from '../../../domain/stats/posted';
 import { statsTabOf, statsTabs, type StatsTabId } from '../../../domain/stats/tabs';
@@ -62,11 +63,8 @@ const inks = computed<ReadonlyMap<string, Ink>>(() => new Map((songs.value?.song
 const coverage = computed(() => coverageOf((view.value?.imports ?? []).filter((entry) => !entry.setAside)));
 const connections = computed(() => (view.value?.connections ?? []).filter((connection) => connection.state !== 'disconnected'));
 const lede = computed(() => {
-    const [first, second] = connections.value.map((connection) => t(`stats.source.${connection.platform}`));
-    if (first === undefined) {
-        return t('stats.lede');
-    }
-    return t('stats.ledeConnected', { platforms: second === undefined ? first : t('stats.lede_and', { first, second }) });
+    const names = connections.value.map((connection) => t(`stats.source.${connection.platform}`));
+    return names.length === 0 ? t('stats.lede') : t('stats.ledeConnected', { platforms: format.value.list(names) });
 });
 const updatable = computed(() => connections.value.some((connection) => connection.state === 'connected'));
 const updating = computed(() => connections.value.some((connection) => connection.running));
@@ -173,7 +171,7 @@ watch(
 
 function fileLine(entry: StatImportView): string {
     const params = { format: t(`stats.format.${entry.format}`), day: format.value.day(entry.asOf, today.value), n: entry.rows };
-    if (entry.format === 'ig_fetched' || entry.format === 'yt_fetched') {
+    if (isFetchedFormat(entry.format)) {
         return t('stats.files.fetched', params);
     }
     if (entry.song !== null) {

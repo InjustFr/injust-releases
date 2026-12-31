@@ -8,6 +8,6 @@ import { StatSource } from '../../Domain/StatSource';
 export const disconnectStatsChannel = (handler: DisconnectStatsHandler): Channel<'disconnect-stats'> =>
     defineChannel({
         name: 'disconnect-stats',
-        schema: object({ platform: v.picklist([StatSource.Instagram, StatSource.YoutubeShorts]) }),
+        schema: object({ platform: v.picklist([StatSource.Instagram, StatSource.YoutubeShorts, StatSource.TikTok]) }),
         run: (input) => handler.handle(input),
     });

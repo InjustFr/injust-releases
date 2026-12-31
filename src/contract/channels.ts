@@ -48,6 +48,7 @@ import type {
     SongDetailView,
     SongsView,
     StatPeriod,
+    SignInPlatform,
     StatsConnectionView,
     ConnectablePlatform,
     StatsImportPreviewView,
@@ -391,8 +392,11 @@ export interface ChannelMap {
     'connect-stats': { request: { token: string }; response: StatsConnectionView[] };
     'update-stats': { request: Record<string, never>; response: null };
     'disconnect-stats': { request: { platform: ConnectablePlatform }; response: StatsConnectionView[] };
-    'start-stats-sign-in': { request: { client: { id: string; secret: string } | null }; response: StatsConnectionView[] };
-    'cancel-stats-sign-in': { request: Record<string, never>; response: StatsConnectionView[] };
+    'start-stats-sign-in': {
+        request: { platform: SignInPlatform; client: { id: string; secret: string } | null };
+        response: StatsConnectionView[];
+    };
+    'cancel-stats-sign-in': { request: { platform: SignInPlatform }; response: StatsConnectionView[] };
     'delete-stat-import': { request: { importIds: string[] }; response: StatsView };
     'show-stats': { request: Record<string, never>; response: StatsView };
     'match-stat-row': { request: { rowId: string; to: StatMatchTarget }; response: StatsView };

@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import { Instant } from '../../../Shared/Domain/Instant';
-import { boundedAnswer } from '../../../Shared/Infrastructure/Http/BoundedAnswer';
 import { SignInFailed, type SignInClient, type SignInProvider, type SignInRequest } from '../../Application/SignIn';
 import type { FetchContext, FetchedPost, StatsPlatform } from '../../Application/StatsPlatform';
 import { StatsPlatformFailed } from '../../Domain/Exception/StatsPlatformFailed';
@@ -9,7 +8,7 @@ import { SignInFailure } from '../../Domain/SignInFailure';
 import { StatsFailure } from '../../Domain/StatsFailure';
 import { STATS_ROWS_MAX } from '../../Domain/StatLimits';
 import { GoogleRequest } from './GoogleRequest';
-import { incomplete, isRecord, list, parsed, record, text } from './PlatformAnswer';
+import { answerOf, incomplete, isRecord, list, parsed, record, text } from './PlatformAnswer';
 
 export interface GoogleAddresses {
     readonly consent: string;
@@ -24,7 +23,6 @@ interface Secret {
     readonly refreshToken: string;
 }
 
-const ANSWER_MAX_BYTES = 4 * 1024 * 1024;
 const PAGE = 50;
 const REPORT_PAGE = 200;
 const AT_ONCE = 4;
@@ -121,7 +119,7 @@ export class YoutubePlatform implements StatsPlatform, SignInProvider {
 
     async complete({ client, redirectUri, verifier, today }: SignInRequest, code: string, signal: AbortSignal): Promise<string> {
         try {
-            const { status, answer } = await this.answer(
+            const { status, answer } = await answerOf(
                 GoogleRequest.token(
                     this.addresses.token,
                     {
@@ -216,7 +214,7 @@ export class YoutubePlatform implements StatsPlatform, SignInProvider {
         if (secret === null) {
             throw new StatsPlatformFailed(StatsFailure.Refused);
         }
-        const { status, answer } = await this.answer(
+        const { status, answer } = await answerOf(
             GoogleRequest.token(
                 this.addresses.token,
                 {
@@ -371,18 +369,8 @@ export class YoutubePlatform implements StatsPlatform, SignInProvider {
         return figures;
     }
 
-    private async answer(request: Promise<Response>): Promise<{ status: number; answer: unknown }> {
-        try {
-            const response = await request;
-            const body = await boundedAnswer(response, ANSWER_MAX_BYTES);
-            return { status: response.status, answer: body === null ? null : parsed(body) };
-        } catch {
-            throw new StatsPlatformFailed(StatsFailure.Offline);
-        }
-    }
-
     private async call(url: string, access: string, signal: AbortSignal): Promise<Record<string, unknown>> {
-        const { status, answer } = await this.answer(GoogleRequest.get(url, access, signal));
+        const { status, answer } = await answerOf(GoogleRequest.get(url, access, signal));
         if (status === 200) {
             return record(answer);
         }

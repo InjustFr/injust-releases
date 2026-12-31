@@ -107,7 +107,8 @@ export interface SettingsView extends SessionView {
     dataFolder: string;
 }
 
-export type ConnectablePlatform = 'instagram' | 'youtube_shorts';
+export type SignInPlatform = 'youtube_shorts' | 'tiktok';
+export type ConnectablePlatform = 'instagram' | SignInPlatform;
 
 export interface StatsConnectionView {
     platform: ConnectablePlatform;

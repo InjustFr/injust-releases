@@ -7,7 +7,7 @@ import { STATS_TOKEN_MAX } from '../../../domain/forms/limits';
 import BaseButton from '../ui/BaseButton.vue';
 import FormField from '../ui/FormField.vue';
 import TextInput from '../ui/TextInput.vue';
-import SettingsStatsYoutube from './SettingsStatsYoutube.vue';
+import SettingsStatsSignIn from './SettingsStatsSignIn.vue';
 
 const props = defineProps<{ settings: SettingsView }>();
 
@@ -15,7 +15,11 @@ const { t } = useI18n();
 const { connecting, failure, when, connect, disconnect } = useStatsConnection();
 
 const connection = computed(() => props.settings.statsConnections.find((entry) => entry.platform === 'instagram'));
-const youtube = computed(() => props.settings.statsConnections.find((entry) => entry.platform === 'youtube_shorts'));
+const signIns = computed(() =>
+    props.settings.statsConnections.flatMap((entry) =>
+        entry.platform === 'instagram' ? [] : [{ platform: entry.platform, connection: entry }],
+    ),
+);
 const token = ref('');
 const replacing = ref(false);
 const field = ref<InstanceType<typeof TextInput> | null>(null);
@@ -86,7 +90,7 @@ async function save(): Promise<void> {
                     t('stats.connection.disconnect.action')
                 }}</BaseButton>
             </div>
-            <SettingsStatsYoutube v-if="youtube !== undefined" :connection="youtube" />
+            <SettingsStatsSignIn v-for="entry in signIns" :key="entry.platform" :platform="entry.platform" :connection="entry.connection" />
         </div>
     </section>
 </template>

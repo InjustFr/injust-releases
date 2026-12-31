@@ -27,6 +27,12 @@ import { StatRematch } from '../StatRematch';
 
 const RETRY_AFTER_MS = 3_600_000;
 
+const FETCHED_AS: Readonly<Record<Exclude<StatSource, typeof StatSource.Spotify>, { format: StatFormat; fileName: string }>> = {
+    [StatSource.Instagram]: { format: StatFormat.InstagramFetched, fileName: 'Instagram' },
+    [StatSource.TikTok]: { format: StatFormat.TiktokFetched, fileName: 'TikTok' },
+    [StatSource.YoutubeShorts]: { format: StatFormat.YoutubeFetched, fileName: 'YouTube' },
+};
+
 const clip = (text: string, max: number): string => Array.from(text).slice(0, max).join('');
 
 const digestOf = (id: string): string =>
@@ -218,10 +224,7 @@ export class RefreshStatsHandler {
     }
 
     private replace(source: StatSource, fetched: readonly FetchedPost[]): void {
-        const { format, fileName } =
-            source === StatSource.YoutubeShorts
-                ? { format: StatFormat.YoutubeFetched, fileName: 'YouTube' }
-                : { format: StatFormat.InstagramFetched, fileName: 'Instagram' };
+        const { format, fileName } = FETCHED_AS[source as keyof typeof FETCHED_AS];
         const today = this.today.date();
         const now = this.today.now();
         const index = new CatalogIndex(this.catalog.snapshot());

@@ -32,7 +32,7 @@ export function createSandbox(): Sandbox {
 
 export async function launch(
     sandbox: Sandbox,
-    options: { now?: string; instagramUrl?: string; googleUrl?: string } = {},
+    options: { now?: string; instagramUrl?: string; googleUrl?: string; tiktokUrl?: string } = {},
 ): Promise<ElectronApplication> {
     const env: Record<string, string> = {};
     for (const [key, value] of Object.entries(process.env)) {
@@ -59,6 +59,7 @@ export async function launch(
             INJUST_SP_BRIDGE_DIR: join(sandbox.root, 'sp-bridge'),
             INJUST_INSTAGRAM_URL: options.instagramUrl ?? 'http://127.0.0.1:9',
             INJUST_GOOGLE_URL: options.googleUrl ?? 'http://127.0.0.1:9',
+            INJUST_TIKTOK_URL: options.tiktokUrl ?? 'http://127.0.0.1:9',
             TZ: 'Europe/Paris',
             LANG: 'en_GB.UTF-8',
         },

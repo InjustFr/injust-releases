@@ -1,3 +1,4 @@
+import { fileSource, isFetchedFormat } from '../domain/stats/platforms';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { StatMatchTarget } from '../../../contract/channels';
@@ -68,12 +69,11 @@ export function useStatActions() {
     async function remove(entry: StatImportView): Promise<void> {
         const confirmed = await confirm.ask({
             title: t('stats.confirm.remove.title'),
-            body:
-                entry.format === 'ig_fetched' || entry.format === 'yt_fetched'
-                    ? t('stats.confirm.remove.fetched', {
-                          platform: t(`stats.source.${entry.format === 'yt_fetched' ? 'youtube_shorts' : 'instagram'}`),
-                      })
-                    : t('stats.confirm.remove.body', { n: entry.rows }),
+            body: isFetchedFormat(entry.format)
+                ? t('stats.confirm.remove.fetched', {
+                      platform: t(`stats.source.${fileSource(entry.format)}`),
+                  })
+                : t('stats.confirm.remove.body', { n: entry.rows }),
             action: t('stats.confirm.remove.confirm'),
             danger: true,
         });
