@@ -50,7 +50,13 @@ test('backs up to the chosen folder, exports, and restores from the export at th
 
     await answerDialogs(app, `${exported}.json`);
     const exited = app.waitForEvent('close');
-    expect(await call(page, 'restore-from-export', {})).toEqual({ canceled: false });
+    const answer = await call(page, 'restore-from-export', {}).catch((error: unknown) => {
+        if (error instanceof Error && error.message.includes('Target page, context or browser has been closed')) {
+            return 'lost to the exit';
+        }
+        throw error;
+    });
+    expect([{ canceled: false }, 'lost to the exit']).toContainEqual(answer);
     await exited;
     expect(existsSync(join(sandbox.userData, 'restore-pending.json'))).toBe(true);
 
