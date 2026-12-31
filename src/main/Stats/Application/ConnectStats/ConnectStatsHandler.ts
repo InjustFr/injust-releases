@@ -6,13 +6,13 @@ import type { StatsConnectionRepository } from '../../Domain/StatsConnectionRepo
 import { StatSource } from '../../Domain/StatSource';
 import type { RefreshStatsHandler } from '../RefreshStats/RefreshStatsHandler';
 import type { StatsConnectionViews } from '../StatsConnectionViews';
-import type { StatsPlatform, TokenVault, WorkQueue } from '../StatsPlatform';
+import type { TokenPlatform, TokenVault, WorkQueue } from '../StatsPlatform';
 import type { ConnectStats } from './ConnectStats';
 
 export class ConnectStatsHandler {
     constructor(
         private readonly connections: StatsConnectionRepository,
-        private readonly platform: StatsPlatform,
+        private readonly platform: TokenPlatform,
         private readonly vault: TokenVault,
         private readonly queue: WorkQueue,
         private readonly today: Today,
@@ -40,8 +40,8 @@ export class ConnectStatsHandler {
             return true;
         });
         if (saved) {
-            this.refresh.cancel();
-            void this.refresh.handle();
+            this.refresh.cancel(platform);
+            void this.refresh.handle(platform);
         }
         return this.views.all();
     }

@@ -1,9 +1,18 @@
 import { ConnectStatsHandler } from '../Stats/Application/ConnectStats/ConnectStatsHandler';
 import { DisconnectStatsHandler } from '../Stats/Application/DisconnectStats/DisconnectStatsHandler';
 import { RefreshStatsHandler } from '../Stats/Application/RefreshStats/RefreshStatsHandler';
+import { SignInStatsHandler } from '../Stats/Application/SignInStats/SignInStatsHandler';
+import type { StatsPlatform } from '../Stats/Application/StatsPlatform';
 import { StatsConnectionViews } from '../Stats/Application/StatsConnectionViews';
 import { UpdateStatsHandler } from '../Stats/Application/UpdateStats/UpdateStatsHandler';
 import { InstagramPlatform } from '../Stats/Infrastructure/Http/InstagramPlatform';
+import { LoopbackSignInServer } from '../Stats/Infrastructure/Http/LoopbackSignInServer';
+import { YoutubePlatform } from '../Stats/Infrastructure/Http/YoutubePlatform';
+import { StatSource } from '../Stats/Domain/StatSource';
+import { cancelStatsSignInChannel } from '../Stats/Presentation/Ipc/CancelStatsSignInChannel';
+import { startStatsSignInChannel } from '../Stats/Presentation/Ipc/StartStatsSignInChannel';
+import { EffectiveLanguage } from '../Preferences/Application/EffectiveLanguage';
+import { messagesFor } from '../Shared/Presentation/Window/i18n/messages';
 import { connectStatsChannel } from '../Stats/Presentation/Ipc/ConnectStatsChannel';
 import { disconnectStatsChannel } from '../Stats/Presentation/Ipc/DisconnectStatsChannel';
 import { updateStatsChannel } from '../Stats/Presentation/Ipc/UpdateStatsChannel';
@@ -29,11 +38,15 @@ import type { AnyChannel } from '../Shared/Presentation/Ipc/Channel';
 import type { Adapters } from './Adapters';
 
 export function statsHandlers(shared: Adapters, native: Native) {
-    const { config, transaction, queue, changes, today, posts, catalog, stats, statsConnections } = shared;
+    const { config, transaction, queue, changes, today, posts, catalog, stats, statsConnections, preferences } = shared;
     const platform = new InstagramPlatform(config.instagramUrl);
+    const youtube = new YoutubePlatform(config.google);
     const refreshStats = new RefreshStatsHandler(
         statsConnections,
-        platform,
+        new Map<StatSource, StatsPlatform>([
+            [StatSource.Instagram, platform],
+            [StatSource.YoutubeShorts, youtube],
+        ]),
         native.secrets,
         queue,
         transaction,
@@ -45,7 +58,21 @@ export function statsHandlers(shared: Adapters, native: Native) {
         changes,
         config.logger,
     );
-    const connectionViews = new StatsConnectionViews(statsConnections, refreshStats);
+    const connectionViews: StatsConnectionViews = new StatsConnectionViews(statsConnections, refreshStats, () => signInStats);
+    const signInStats = new SignInStatsHandler(
+        statsConnections,
+        youtube,
+        new LoopbackSignInServer(() => {
+            const language = EffectiveLanguage.of(preferences.get().language(), config.systemLanguages());
+            return { language, ...messagesFor(language).signIn };
+        }),
+        { open: (url) => native.shell.openUrl(url) },
+        native.secrets,
+        queue,
+        today,
+        refreshStats,
+        config.logger,
+    );
     const showStats = new ShowStatsHandler(catalog, stats, today, () => connectionViews.all());
     const statsFiles = new NodeStatsFileReader();
     return {
@@ -53,7 +80,8 @@ export function statsHandlers(shared: Adapters, native: Native) {
         connectionViews,
         connectStats: new ConnectStatsHandler(statsConnections, platform, native.secrets, queue, today, refreshStats, connectionViews),
         updateStats: new UpdateStatsHandler(refreshStats),
-        disconnectStats: new DisconnectStatsHandler(statsConnections, refreshStats, connectionViews),
+        disconnectStats: new DisconnectStatsHandler(statsConnections, refreshStats, connectionViews, signInStats),
+        signInStats,
         previewStatsImport: new PreviewStatsImportHandler(statsFiles, catalog, stats, today),
         importStats: new ImportStatsHandler(statsFiles, catalog, stats, posts, transaction, today),
         deleteStatImport: new DeleteStatImportHandler(stats, catalog, posts, today, transaction, showStats),
@@ -70,6 +98,8 @@ export function statsChannels(handlers: ReturnType<typeof statsHandlers>): AnyCh
         connectStatsChannel(handlers.connectStats),
         updateStatsChannel(handlers.updateStats),
         disconnectStatsChannel(handlers.disconnectStats),
+        startStatsSignInChannel(handlers.signInStats, handlers.connectionViews),
+        cancelStatsSignInChannel(handlers.signInStats, handlers.connectionViews),
         previewStatsImportChannel(handlers.previewStatsImport),
         importStatsChannel(handlers.importStats),
         deleteStatImportChannel(handlers.deleteStatImport),

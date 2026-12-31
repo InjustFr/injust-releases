@@ -18,7 +18,15 @@ export interface TestKernelOptions {
     pluginArchive?: string;
     spBridgeDir?: string;
     instagramUrl?: string;
+    googleUrl?: string;
 }
+
+const googleAt = (url: string): KernelConfig['google'] => ({
+    consent: 'https://google.invalid/auth',
+    token: `${url}/token`,
+    data: `${url}/youtube/v3`,
+    analytics: `${url}/v2/reports`,
+});
 
 export const TRUSTED_EVENT: GuardedEvent = { sender: { mainFrame: null }, senderFrame: null };
 
@@ -53,6 +61,7 @@ export class TestKernel {
             licences: { electron: dir.join('licenses', 'LICENSE'), chromium: dir.join('licenses', 'LICENSES.chromium.html') },
             spBridgeDir: options.spBridgeDir ?? dir.join('sp-bridge'),
             instagramUrl: options.instagramUrl ?? 'http://127.0.0.1:9',
+            google: googleAt(options.googleUrl ?? 'http://127.0.0.1:9'),
             pluginArchive: options.pluginArchive ?? dir.join('sp-plugin', 'injust-releases-sp.zip'),
         };
         const kernel = Kernel.boot(config, native);

@@ -19,7 +19,9 @@ const ALLOWED_FETCH: Readonly<Record<string, string>> = {
     'src/main/Tasks/Infrastructure/Http/MossyDewRequest.ts':
         'the MossyDew target (T14) talks only to the address Louis entered, only while it is on',
     'src/main/Stats/Infrastructure/Http/InstagramRequest.ts': 'Instagram is asked for figures only while it is connected',
+    'src/main/Stats/Infrastructure/Http/GoogleRequest.ts': 'Google is asked only while YouTube is connecting or connected',
 };
+const ALLOWED_SERVER = 'src/main/Stats/Infrastructure/Http/LoopbackSignInServer.ts';
 
 function sources(folder: string, pattern: RegExp): string[] {
     return readdirSync(join(ROOT, folder), { recursive: true, encoding: 'utf8' })
@@ -35,6 +37,7 @@ describe('no network (hard constraint 1, §10.9)', () => {
             const text = readFileSync(join(ROOT, file), 'utf8');
             return NETWORK_CODE.filter((pattern) => pattern.test(text))
                 .filter((pattern) => !(pattern.source.includes('fetch') && ALLOWED_FETCH[file] !== undefined))
+                .filter((pattern) => !(pattern.source.includes('https|http2') && file === ALLOWED_SERVER))
                 .map((pattern) => `${file}: ${pattern.source}`);
         });
         expect(offenders).toEqual([]);

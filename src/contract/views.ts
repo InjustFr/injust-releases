@@ -107,8 +107,12 @@ export interface SettingsView extends SessionView {
     dataFolder: string;
 }
 
+export type ConnectablePlatform = 'instagram' | 'youtube_shorts';
+
 export interface StatsConnectionView {
-    platform: 'instagram';
+    platform: ConnectablePlatform;
+    waiting: boolean;
+    signInError: 'refused' | 'timeout' | 'client' | 'permission' | 'api_off' | 'no_channel' | 'browser' | 'unreachable' | null;
     state: 'disconnected' | 'connected' | 'needs_token';
     lastUpdateAt: InstantString | null;
     error: 'offline' | 'refused' | 'limit' | 'incomplete' | null;

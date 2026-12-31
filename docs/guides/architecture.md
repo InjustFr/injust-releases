@@ -34,7 +34,11 @@ A command whose answer is one of Overview's pages only changes its data: its han
 
 ## Stats connections
 
-`connect-stats` and `update-stats` are `action` channels: they wait for Instagram outside the `CommandQueue` and enqueue only their write (`RefreshStatsHandler` checks there that the connection is still the one it started with). Disconnecting, saving another token and quitting also abort the requests of a running refresh. `disconnect-stats` is a command. The platform is the `StatsPlatform` port (`InstagramPlatform`); its address is `KernelConfig.instagramUrl` (`INJUST_INSTAGRAM_URL` when unpackaged; e2e and tests point it at a dead or fake address). `index.ts` checks every minute whether a refresh is due, and the `stats-changed` event makes the window re-query.
+`connect-stats`, `update-stats`, `start-stats-sign-in` and `cancel-stats-sign-in` are `action` channels: they wait for a platform outside the `CommandQueue` and enqueue only their write (`RefreshStatsHandler` checks there that the connection is still the one it started with). `disconnect-stats` is a command. Each platform is a `StatsPlatform` port in the map `RefreshStatsHandler` takes (`InstagramPlatform`, `YoutubePlatform`); they refresh side by side, each with its own abort, so disconnecting or reconnecting one never stops the other; quitting stops all. The stored secret is one sealed string per connection (YouTube: client id, client secret and renewal token); the access token lives in memory.
+
+The sign-in in progress belongs to `SignInStatsHandler` (`state`, PKCE verifier, 5-minute timer, abort) behind the `SignInProvider`, `SignInListener` and `Browser` ports; `LoopbackSignInServer` is the app's only server. Its state reaches the window in `StatsConnectionView` (`waiting`, `signInError`) with `stats-changed`.
+
+Addresses are `KernelConfig.instagramUrl` and `KernelConfig.google` (`INJUST_INSTAGRAM_URL`, `INJUST_GOOGLE_URL` when unpackaged; e2e and tests point them at a dead or fake address, and the consent page at `https://google.invalid`). `index.ts` checks every minute whether a refresh is due.
 
 ## Files and library
 

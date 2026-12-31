@@ -4,7 +4,7 @@ export class UpdateStatsHandler {
     constructor(private readonly refresh: RefreshStatsHandler) {}
 
     async handle(): Promise<null> {
-        await this.refresh.handle();
+        await this.refresh.updateAll();
         return null;
     }
 }

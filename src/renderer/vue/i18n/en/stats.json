@@ -35,7 +35,8 @@
         "tt_content": "TikTok content",
         "tt_overview": "TikTok overview",
         "yt_table": "YouTube table",
-        "ig_fetched": "Instagram, fetched"
+        "ig_fetched": "Instagram, fetched",
+        "yt_fetched": "YouTube Shorts, fetched"
     },
     "period": {
         "7day": "7 days",
@@ -129,7 +130,7 @@
         "line": "{format}, as of {day}, {n} row. | {format}, as of {day}, {n} rows.",
         "period": "{format}, {period}, as of {day}, {n} row. | {format}, {period}, as of {day}, {n} rows.",
         "song": "{format} of {song}, as of {day}, {n} row. | {format} of {song}, as of {day}, {n} rows.",
-        "fetched": "Instagram, fetched, as of {day}"
+        "fetched": "{format}, as of {day}"
     },
     "remove": "Remove import…",
     "confirm": {
@@ -137,7 +138,7 @@
             "title": "Remove this import?",
             "body": "Its {n} rows are removed; earlier files count again. The file on your disk stays where it is.",
             "confirm": "Remove import",
-            "fetched": "The fetched figures are removed and the files count again. While Instagram is connected, the next update brings them back."
+            "fetched": "The fetched figures are removed and the files count again. While {platform} is connected, the next update brings them back."
         }
     },
     "dialog": {
@@ -164,7 +165,7 @@
         "unreadable": "{n} unreadable value, counted as unknown. | {n} unreadable values, counted as unknown.",
         "submit": "Import {n} file | Import {n} files",
         "nothing": "Nothing to import",
-        "setAside": "Its rows are kept but don’t count for now: the figures fetched from Instagram count instead."
+        "setAside": "Its rows are kept but don’t count for now: the figures fetched from {platform} count instead."
     },
     "toast": {
         "imported": "Imported {files} files: {rows} rows, {unmatched} to match.",
@@ -254,7 +255,7 @@
         "totalViews": "Total views",
         "interactions": "Interactions",
         "points": "{n} pts",
-        "actionsHelp": "Interactions: Instagram, comments, shares and saves (the export has no likes); TikTok, likes, comments and shares. Engagement is those ÷ views, over the Instagram and TikTok videos where every figure is known. YouTube Shorts counts in videos and views only, never in interactions or engagement: its export has no likes, comments or shares, and its average share watched is another measure.",
+        "actionsHelp": "Interactions: Instagram, comments, shares and saves (the export has no likes); TikTok, likes, comments and shares. Engagement is those ÷ views, over the Instagram and TikTok videos where every figure is known. YouTube Shorts counts in videos and views only, never in interactions or engagement: its likes, comments and shares are not counted, and its average share watched is another measure.",
         "monthsTitle": "By month posted",
         "monthsHelp": "The views collected so far by the videos posted each month, and their other figures. Recent videos have had less time. A month holds only what the files contain. Under each month, its videos. YouTube Shorts is not in interactions or engagement.",
         "figure": "Figure",
@@ -323,8 +324,8 @@
         "more": "Show more"
     },
     "tableLabel": "{title}, {source}",
-    "engagementHelp": "Engagement: Instagram, comments, shares and saves ÷ views (the export has no likes); TikTok, likes, comments and shares ÷ views; YouTube Shorts, the average share of the video watched, watch hours ÷ (views × duration). A rate counts only the videos where every figure it needs is known; “—” is unknown.",
-    "ledeConnected": "Figures from the files you download, and from Instagram, fetched once a day.",
+    "engagementHelp": "Engagement: Instagram, comments, shares and saves ÷ views (the export has no likes); TikTok, likes, comments and shares ÷ views; YouTube Shorts, the average share of the video watched, watch hours ÷ (views × duration), its likes, comments and shares not counted. A rate counts only the videos where every figure it needs is known; “—” is unknown.",
+    "ledeConnected": "Figures from the files you download, and from {platforms}, fetched once a day.",
     "connection": {
         "title": "Stats connections",
         "off": "Not connected.",
@@ -344,7 +345,43 @@
             "action": "Disconnect",
             "title": "Disconnect Instagram?",
             "body": "The token is deleted and nothing more is sent. The figures already fetched stay.",
-            "confirm": "Disconnect"
+            "confirm": "Disconnect",
+            "youtubeTitle": "Disconnect YouTube?",
+            "youtubeBody": "The client ID, client secret and tokens are deleted and nothing more is sent to Google. The figures already fetched stay."
+        },
+        "lastShorts": "Last update {when}, {n} Short. | Last update {when}, {n} Shorts.",
+        "line": "{platform}: {status}",
+        "youtube": {
+            "stepProject": "In Google Cloud Console (console.cloud.google.com), create a project.",
+            "stepApis": "In APIs & Services › Library, turn on YouTube Data API v3 and YouTube Analytics API.",
+            "stepPublish": "In Google Auth Platform, set up the app, then publish it (Audience › Publish app, In production) before connecting. A project left in Testing stops working after 7 days.",
+            "stepClient": "In Clients, create a client of type Desktop app, and copy its ID and secret here.",
+            "stepWarning": "Google then shows “Google hasn’t verified this app”: choose Advanced, then Go to your project, and accept both permissions.",
+            "readOnly": "Read only: nothing is posted, edited or deleted.",
+            "clientId": "Client ID",
+            "clientSecret": "Client secret",
+            "connect": "Connect",
+            "again": "Connect again",
+            "cancel": "Cancel",
+            "waiting": "Waiting for you to accept on Google’s page, in your browser.",
+            "needsToken": "YouTube refused the connection. Press Connect again in Settings › Stats connections.",
+            "problem": {
+                "offline": "YouTube could not be reached.",
+                "refused": "YouTube refused the connection.",
+                "limit": "YouTube’s daily limit is reached. Try again tomorrow.",
+                "incomplete": "YouTube’s answer was incomplete. Nothing was changed."
+            },
+            "failed": {
+                "refused": "Access was refused on Google’s page. Nothing was connected.",
+                "timeout": "No answer after 5 minutes. Nothing was connected.",
+                "client": "Google did not accept the client ID or secret.",
+                "permission": "A permission was left out. Accept both permissions.",
+                "api_off": "One of the two APIs is not turned on in your Google project.",
+                "no_channel": "This Google account has no YouTube channel.",
+                "browser": "The browser could not be opened.",
+                "unreachable": "Google could not be reached or gave an incomplete answer."
+            }
         }
-    }
+    },
+    "lede_and": "{first} and {second}"
 }

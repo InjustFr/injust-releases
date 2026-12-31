@@ -34,9 +34,25 @@ import { startupFailureOf } from './StartupFailures';
 
 const INSTAGRAM_URL = 'https://graph.instagram.com';
 const NOWHERE_URL = 'http://127.0.0.1:9';
+const GOOGLE = {
+    consent: 'https://accounts.google.com/o/oauth2/v2/auth',
+    token: 'https://oauth2.googleapis.com/token',
+    data: 'https://www.googleapis.com/youtube/v3',
+    analytics: 'https://youtubeanalytics.googleapis.com/v2/reports',
+};
 const unpackaged = !app.isPackaged;
 const e2e = unpackaged && process.env['INJUST_E2E'] === '1';
+const googleUrl = (unpackaged ? process.env['INJUST_GOOGLE_URL'] : undefined) ?? (e2e ? NOWHERE_URL : null);
 const env = {
+    google:
+        googleUrl === null
+            ? GOOGLE
+            : {
+                  consent: 'https://google.invalid/auth',
+                  token: `${googleUrl}/token`,
+                  data: `${googleUrl}/youtube/v3`,
+                  analytics: `${googleUrl}/v2/reports`,
+              },
     rendererUrl: unpackaged ? (process.env['ELECTRON_RENDERER_URL'] ?? null) : null,
     userDataDir: unpackaged ? (process.env['INJUST_USER_DATA_DIR'] ?? null) : null,
     now: e2e ? (process.env['INJUST_NOW'] ?? null) : null,
@@ -182,6 +198,7 @@ function boot(): void {
         },
         spBridgeDir: env.spBridgeDir ?? join(app.getPath('appData'), SP_BRIDGE_FOLDER),
         instagramUrl: env.instagramUrl,
+        google: env.google,
         pluginArchive: unpackaged
             ? join(app.getAppPath(), 'out', 'sp-plugin', PLUGIN_ARCHIVE_FILE)
             : join(process.resourcesPath, 'sp-plugin', PLUGIN_ARCHIVE_FILE),

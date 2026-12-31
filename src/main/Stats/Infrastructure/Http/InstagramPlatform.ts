@@ -1,6 +1,6 @@
 import { Instant } from '../../../Shared/Domain/Instant';
 import { boundedAnswer } from '../../../Shared/Infrastructure/Http/BoundedAnswer';
-import type { FetchedPost, StatsPlatform } from '../../Application/StatsPlatform';
+import type { FetchContext, FetchedPost, TokenPlatform } from '../../Application/StatsPlatform';
 import { StatsPlatformFailed } from '../../Domain/Exception/StatsPlatformFailed';
 import type { MetricKey, MetricValues } from '../../Domain/Metrics';
 import { StatsFailure } from '../../Domain/StatsFailure';
@@ -71,7 +71,7 @@ function parsed(body: string): unknown {
     }
 }
 
-export class InstagramPlatform implements StatsPlatform {
+export class InstagramPlatform implements TokenPlatform {
     constructor(private readonly base: string) {}
 
     async check(token: string): Promise<void> {
@@ -91,7 +91,7 @@ export class InstagramPlatform implements StatsPlatform {
         return { token: text(answer['access_token']), lastsMs: seconds * 1000 };
     }
 
-    async posts(token: string, signal: AbortSignal): Promise<FetchedPost[]> {
+    async posts(token: string, { signal }: FetchContext): Promise<FetchedPost[]> {
         const posts: FetchedPost[] = [];
         const cursors = new Set<string>();
         let after: string | null = null;

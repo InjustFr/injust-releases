@@ -435,4 +435,5 @@ const PARSERS: Readonly<Record<StatFormat, (input: ParseInput) => Parsed>> = {
             true,
         ),
     [StatFormat.YoutubeTable]: youtube,
+    [StatFormat.YoutubeFetched]: youtube,
 };

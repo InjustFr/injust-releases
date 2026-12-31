@@ -169,7 +169,7 @@ describe('Instagram connection', () => {
             release = resolve;
         });
         const running = app.data('update-stats', {});
-        await app.data('disconnect-stats', {});
+        await app.data('disconnect-stats', { platform: 'instagram' });
         release();
         await running;
         expect((await app.data('show-stats', {})).imports).toEqual([]);
@@ -210,7 +210,7 @@ describe('Instagram connection', () => {
         let sent = fake.received.length;
         const running = app.data('update-stats', {});
         await arrived(sent + 1);
-        await app.data('disconnect-stats', {});
+        await app.data('disconnect-stats', { platform: 'instagram' });
         release();
         await running;
         expect(fake.received).toHaveLength(sent + 1);
@@ -219,7 +219,7 @@ describe('Instagram connection', () => {
         sent = fake.received.length;
         const checking = app.data('connect-stats', { token: 'good-token' });
         await arrived(sent + 1);
-        await app.data('disconnect-stats', {});
+        await app.data('disconnect-stats', { platform: 'instagram' });
         release();
         await checking;
         expect((await connection())?.state).toBe('disconnected');
