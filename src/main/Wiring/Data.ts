@@ -3,7 +3,6 @@ import { ChooseBackupFolderHandler } from '../Data/Application/ChooseBackupFolde
 import { ConfigureBackupHandler } from '../Data/Application/ConfigureBackup/ConfigureBackupHandler';
 import { ExportDataHandler } from '../Data/Application/ExportData/ExportDataHandler';
 import { RestoreFromExportHandler } from '../Data/Application/RestoreFromExport/RestoreFromExportHandler';
-import type { ShowSettingsHandler } from '../Overview/Application/ShowSettings/ShowSettingsHandler';
 import { NodeExportReader } from '../Data/Infrastructure/Backup/NodeExportReader';
 import { SqliteDataDump } from '../Data/Infrastructure/Backup/SqliteDataDump';
 import { JsonPendingRestore } from '../Data/Infrastructure/Persistence/JsonPendingRestore';
@@ -16,17 +15,18 @@ import { exportDataChannel } from '../Data/Presentation/Ipc/ExportDataChannel';
 import { restoreFromExportChannel } from '../Data/Presentation/Ipc/RestoreFromExportChannel';
 import type { Native } from '../Shared/Presentation/Native/Native';
 import type { Adapters, KernelConfig } from './Adapters';
+import type { overviewHandlers } from './Overview';
 
 export function restoreFromExportHandler(config: KernelConfig): RestoreFromExportHandler {
     return new RestoreFromExportHandler(new NodeExportReader(), new JsonPendingRestore(config.userDataDir), config.clock, EXPORT_SHAPE);
 }
 
-export function dataHandlers(shared: Adapters, showSettings: ShowSettingsHandler) {
+export function dataHandlers(shared: Adapters) {
     const { config, database, transaction, preferences, today, backupScheduler, backupStore, fileSystem } = shared;
     const dump = new SqliteDataDump(database);
     return {
-        configureBackup: new ConfigureBackupHandler(preferences, backupStore, transaction, showSettings, config.home),
-        chooseBackupFolder: new ChooseBackupFolderHandler(preferences, backupStore, fileSystem, transaction, showSettings, config.home),
+        configureBackup: new ConfigureBackupHandler(preferences, backupStore, transaction, config.home),
+        chooseBackupFolder: new ChooseBackupFolderHandler(preferences, backupStore, fileSystem, transaction, config.home),
         backUpNow: new BackUpNowHandler(
             preferences,
             backupStore,
@@ -43,10 +43,13 @@ export function dataHandlers(shared: Adapters, showSettings: ShowSettingsHandler
     };
 }
 
-export function dataChannels(handlers: ReturnType<typeof dataHandlers>, native: Native): AnyChannel[] {
+export function dataChannels(
+    handlers: ReturnType<typeof dataHandlers> & Pick<ReturnType<typeof overviewHandlers>, 'showSettings'>,
+    native: Native,
+): AnyChannel[] {
     return [
-        configureBackupChannel(handlers.configureBackup),
-        chooseBackupFolderChannel(handlers.chooseBackupFolder, native.dialogs),
+        configureBackupChannel(handlers.configureBackup, handlers.showSettings),
+        chooseBackupFolderChannel(handlers.chooseBackupFolder, handlers.showSettings, native.dialogs),
         backUpNowChannel(handlers.backUpNow),
         exportDataChannel(handlers.exportData, native.dialogs),
         restoreFromExportChannel(handlers.restoreFromExport, native.dialogs, native.lifecycle),

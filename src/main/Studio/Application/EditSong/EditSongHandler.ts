@@ -1,4 +1,3 @@
-import type { SongDetailView } from '../../../../contract/views';
 import { DuplicateIsrc } from '../../Domain/Exception/DuplicateIsrc';
 import { Isrc } from '../../Domain/Isrc';
 import { MusicalKey } from '../../Domain/MusicalKey';
@@ -6,7 +5,6 @@ import type { SongRepository } from '../../Domain/SongRepository';
 import { SongTraits } from '../../Domain/SongTraits';
 import type { Today } from '../../../Shared/Application/Today';
 import type { Transaction } from '../../../Shared/Application/Transaction';
-import type { ShowSongHandler } from '../../../Overview/Application/ShowSong/ShowSongHandler';
 import type { EditSong } from './EditSong';
 
 const blankToNull = (raw: string | null): string | null => (raw === null || raw.trim() === '' ? null : raw);
@@ -16,10 +14,9 @@ export class EditSongHandler {
         private readonly songs: SongRepository,
         private readonly transaction: Transaction,
         private readonly today: Today,
-        private readonly show: ShowSongHandler,
     ) {}
 
-    handle(command: EditSong): Promise<SongDetailView> {
+    handle(command: EditSong): void {
         const key = blankToNull(command.key);
         const rawIsrc = blankToNull(command.isrc);
         const traits = SongTraits.of({
@@ -42,6 +39,5 @@ export class EditSongHandler {
             song.assignIsrc(isrc, now);
             this.songs.save(song);
         });
-        return this.show.handle(command.id);
     }
 }

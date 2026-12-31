@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import type { SetSongCreditsHandler } from '../../Application/SetSongCredits/SetSongCreditsHandler';
+import type { ShowSongHandler } from '../../../Overview/Application/ShowSong/ShowSongHandler';
 import { CREDIT_ROLES } from '../../../Credits/Domain/CreditRole';
 import { CREDITS_MAX, INSTRUMENT_MAX, WRITERS_MAX } from '../../../Credits/Domain/SongCredits';
 import { idOf } from '../../../Shared/Domain/Id';
@@ -9,7 +10,7 @@ import { choice, flag, id, integer, list, object, text } from '../../../Shared/P
 
 const LIST_SLACK = 2;
 
-export const setSongCreditsChannel = (handler: SetSongCreditsHandler): Channel<'set-song-credits'> =>
+export const setSongCreditsChannel = (handler: SetSongCreditsHandler, show: ShowSongHandler): Channel<'set-song-credits'> =>
     defineChannel({
         name: 'set-song-credits',
         schema: object({
@@ -23,10 +24,12 @@ export const setSongCreditsChannel = (handler: SetSongCreditsHandler): Channel<'
                 CREDITS_MAX * LIST_SLACK,
             ),
         }),
-        run: (input) =>
+        run: (input) => {
             handler.handle({
                 songId: idOf(input.songId),
                 writers: input.writers.map((writer) => ({ ...writer, contributorId: idOf(writer.contributorId) })),
                 credits: input.credits.map((credit) => ({ ...credit, contributorId: idOf(credit.contributorId) })),
-            }),
+            });
+            return show.handle(idOf(input.songId));
+        },
     });

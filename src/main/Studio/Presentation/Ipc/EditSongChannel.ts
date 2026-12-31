@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import type { EditSongHandler } from '../../Application/EditSong/EditSongHandler';
+import type { ShowSongHandler } from '../../../Overview/Application/ShowSong/ShowSongHandler';
 import { idOf } from '../../../Shared/Domain/Id';
 import { SONG_NOTES_MAX, SONG_TITLE_MAX } from '../../Domain/Song';
 import { TUNING_MAX } from '../../Domain/SongTraits';
@@ -9,7 +10,7 @@ import { id, number, object, text, title } from '../../../Shared/Presentation/Ip
 
 const CODE_MAX = 32;
 
-export const editSongChannel = (handler: EditSongHandler): Channel<'edit-song'> =>
+export const editSongChannel = (handler: EditSongHandler, show: ShowSongHandler): Channel<'edit-song'> =>
     defineChannel({
         name: 'edit-song',
         schema: object({
@@ -22,5 +23,8 @@ export const editSongChannel = (handler: EditSongHandler): Channel<'edit-song'> 
             isrc: v.nullable(text(CODE_MAX)),
             notes: v.nullable(text(SONG_NOTES_MAX)),
         }),
-        run: (input) => handler.handle({ ...input, id: idOf(input.id) }),
+        run: (input) => {
+            handler.handle({ ...input, id: idOf(input.id) });
+            return show.handle(idOf(input.id));
+        },
     });

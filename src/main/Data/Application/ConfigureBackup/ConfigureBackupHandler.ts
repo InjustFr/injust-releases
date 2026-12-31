@@ -1,9 +1,7 @@
-import type { SettingsView } from '../../../../contract/views';
 import { LibraryPath } from '../../../Library/Domain/LibraryPath';
 import { BackupFolderUnavailable } from '../../../Preferences/Domain/Exception/BackupFolderUnavailable';
 import { BackupNotConfigured } from '../../../Preferences/Domain/Exception/BackupNotConfigured';
 import type { PreferencesRepository } from '../../../Preferences/Domain/PreferencesRepository';
-import type { ShowSettingsHandler } from '../../../Overview/Application/ShowSettings/ShowSettingsHandler';
 import type { Transaction } from '../../../Shared/Application/Transaction';
 import type { BackupStore } from '../BackupStore';
 
@@ -12,11 +10,10 @@ export class ConfigureBackupHandler {
         private readonly preferences: PreferencesRepository,
         private readonly store: BackupStore,
         private readonly transaction: Transaction,
-        private readonly settings: ShowSettingsHandler,
         private readonly home: string,
     ) {}
 
-    handle(enabled: boolean): SettingsView {
+    handle(enabled: boolean): void {
         this.transaction.run(() => {
             const preferences = this.preferences.get();
             if (enabled) {
@@ -33,6 +30,5 @@ export class ConfigureBackupHandler {
             }
             this.preferences.save(preferences);
         });
-        return this.settings.handle();
     }
 }
