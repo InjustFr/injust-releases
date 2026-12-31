@@ -945,6 +945,19 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         },
     );
 
+    it('marks done and moves the video planned on an old day without touching the shot one', async () => {
+        const id = await create();
+        await shoot(id, '2027-07-16');
+        await edit(id, { firstOn: '2027-07-09' });
+        const shot = async () => (await rows(id)).find(([key]) => key === slot(id, '2027-07-16'));
+        const before = await shot();
+        await done(id, '2027-07-16a');
+        expect(await shot()).toEqual(before);
+        await done(id, '2027-07-16a', 'skipped');
+        await app.data('move-post', { key: slot(id, '2027-07-16a'), day: '2027-07-17' });
+        expect(await shot()).toEqual(before);
+    });
+
     const state = async (id: string) => (await rows(id)).slice(0, 6).map(([, ...row]) => row);
 
     it('keeps a shot video as its week’s video when From and N change together, and Undo gives the plan back', async () => {

@@ -70,5 +70,14 @@ describe('PostKey (V9)', () => {
         for (const pattern of [POST_KEY_PATTERN, SLOT_KEY_PATTERN, CLIP_POST_KEY_PATTERN, ANY_POST_KEY_PATTERN]) {
             expect(pattern.test(key.toString()), pattern.source).toBe(true);
         }
+        const second = PostKey.episode(SERIES, Day.of('2027-07-06'), 'a');
+        expect(second.toString()).toHaveLength(40);
+        expect(PostKey.parse(second.toString()).equals(second)).toBe(true);
+        expect(PostKey.parse(second.toString()).episodeDay()?.toString()).toBe('2027-07-06');
+        for (const pattern of [POST_KEY_PATTERN, SLOT_KEY_PATTERN, CLIP_POST_KEY_PATTERN, ANY_POST_KEY_PATTERN]) {
+            expect(pattern.test(second.toString()), pattern.source).toBe(true);
+            expect(pattern.test(`${second.toString()}b`), pattern.source).toBe(false);
+        }
+        expect(() => PostKey.parse(`${second.toString()}b`)).toThrow();
     });
 });
