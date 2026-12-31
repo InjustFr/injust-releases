@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
 import { songDetail } from '../testing/fixtures';
+import { deferred, fakeBridge, Refusal } from '../testing/fakeBridge';
 import { heldSongs } from '../testing/heldSongs';
 import { inSetup } from '../testing/inSetup';
 import { mounted } from '../testing/mounted';
@@ -121,5 +122,71 @@ describe('useCreditsDialog, late answers', () => {
         expect(dialog.writers.value).toHaveLength(1);
         expect(dialog.setShares.value).toBe(true);
         expect(dialog.notice.value).not.toBeNull();
+    });
+});
+
+describe('useCreditsDialog, late saves', () => {
+    const dialogs = useSheetDialogs();
+    const toasts = () => useToast().toasts;
+
+    async function saving() {
+        dialogs.state.credits = null;
+        const saves: ReturnType<typeof deferred>[] = [];
+        const bridge = fakeBridge({
+            'show-song': (request) => songDetail({ id: (request as { id: string }).id }),
+            'list-contributors': () => ({ contributors: [] }),
+            'list-songs': () => ({ songs: [] }),
+            'show-settings': () => ({ artist: {} }),
+            'set-song-credits': () => {
+                const save = deferred();
+                saves.push(save);
+                return save.promise;
+            },
+        });
+        const dialog = mounted(useCreditsDialog);
+        const show = async (songId: string) => {
+            dialogs.state.credits = null;
+            await nextTick();
+            dialogs.credits(songId);
+            await settle();
+        };
+        await show('first');
+        const first = dialog.save();
+        return { bridge, dialog, saves, show, first };
+    }
+
+    const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+    it.each([null, new Refusal('credits.shares_not_100')])('leaves a dialog opened since as typed', async (late) => {
+        const { dialog, saves, show, first } = await saving();
+        await show('other');
+        dialog.setShares.value = false;
+        saves[0]?.resolve(late);
+        await first;
+        expect([dialog.open.value, dialog.setShares.value]).toEqual([true, false]);
+        expect([dialog.error.value, dialog.sharesError.value]).toEqual([null, null]);
+        expect(toasts().map((toast) => toast.type)).toEqual([late === null ? 'success' : 'error']);
+    });
+
+    it('shows a save refused once its dialog is closed', async () => {
+        const { saves, first } = await saving();
+        dialogs.state.credits = null;
+        saves[0]?.resolve(new Refusal('credits.other'));
+        await first;
+        expect(toasts().at(-1)).toMatchObject({ type: 'error', message: 'Refused' });
+    });
+
+    it('saves the dialog opened since, and stays busy when the earlier answer arrives', async () => {
+        const { bridge, dialog, saves, show, first } = await saving();
+        await show('other');
+        expect(dialog.saving.value).toBe(false);
+        const second = dialog.save();
+        saves[0]?.resolve(null);
+        await first;
+        expect(dialog.saving.value).toBe(true);
+        expect(bridge.of('set-song-credits')).toHaveLength(2);
+        saves[1]?.resolve(null);
+        await second;
+        expect(dialogs.state.credits).toBeNull();
     });
 });

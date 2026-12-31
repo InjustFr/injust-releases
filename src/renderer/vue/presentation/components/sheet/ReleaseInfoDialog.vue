@@ -13,6 +13,7 @@ import TextInput from '../ui/TextInput.vue';
 import { useSheetActions } from '../../../application/useSheetActions';
 import { useFieldErrors } from '../../../i18n/useFieldErrors';
 import { useSheetDialogs } from '../../../application/useSheetDialogs';
+import { useBusyOpening } from '../../../application/useSubmit';
 import { CODE_INPUT_MAX, DURATION_INPUT_MAX, PUBLISHER_MAX, VERSION_LABEL_MAX } from '../../../domain/forms/limits';
 import { formatDuration } from '../../../domain/releases/durations';
 import { previewLimit } from '../../../domain/sheet/releaseInfo';
@@ -58,7 +59,7 @@ const iswc = ref('');
 const publisher = ref('');
 const followPhono = ref(false);
 const previewError = ref<string | null>(null);
-const saving = ref(false);
+const { busy: saving, during } = useBusyOpening(() => dialogs.state.info);
 const fields = useFieldErrors<Field>((error) => FIELD_OF[error.type] ?? null);
 
 const target = computed(() => dialogs.state.info);
@@ -134,9 +135,8 @@ async function save(): Promise<void> {
         previewError.value = t('sheet.info.previewInvalid');
         return;
     }
-    saving.value = true;
-    try {
-        await actions.saveReleaseInfo(
+    await during(() =>
+        actions.saveReleaseInfo(
             current,
             {
                 songId: current.id,
@@ -153,10 +153,8 @@ async function save(): Promise<void> {
                 dialogs.state.info = null;
             },
             fields.capture,
-        );
-    } finally {
-        saving.value = false;
-    }
+        ),
+    );
 }
 
 function chooseExplicit(value: unknown): void {

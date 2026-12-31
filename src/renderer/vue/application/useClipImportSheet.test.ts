@@ -3,6 +3,7 @@ import { deferred, fakeBridge, Refusal, type FakeBridge } from '../testing/fakeB
 import { inSetup } from '../testing/inSetup';
 import { useClipImportSheet } from './useClipImportSheet';
 import { useFootageDialogs } from './useFootageDialogs';
+import { isFreshLink } from './useLinkFiles';
 import { useToast } from './useToast';
 
 const row = (path: string, state = 'new') => ({ path, state, guess: { songId: 'song', kind: 'teaser' } });
@@ -158,5 +159,55 @@ describe('useClipImportSheet', () => {
         await Promise.all([sheet.undo(), sheet.undo()]);
         expect(bridge.of('undo-clip-import')).toEqual([{ linkIds: ['link'] }, { linkIds: ['link'] }]);
         expect(dialogs.state.importing).toBeNull();
+    });
+
+    it.each(['closed', 'opened on another target'])('undoes from the message once the sheet is %s', async (then) => {
+        const sheet = await open();
+        await sheet.submit();
+        const message = toasts().at(-1);
+        dialogs.state.importing = null;
+        await sheet.start();
+        if (then !== 'closed') {
+            dialogs.importInto({ type: 'step', id: 'other' }, 'Other', '/other');
+            await sheet.start();
+        }
+        const other = dialogs.state.importing;
+        await message?.action?.run();
+        expect(bridge.of('undo-clip-import')).toEqual([{ linkIds: ['link'] }]);
+        expect(dialogs.state.importing).toBe(other);
+    });
+
+    it.each([report(['late']), new Refusal('folder.gone')])('leaves a sheet opened since untouched by a late import', async (late) => {
+        const slow = deferred();
+        bridge.answers['import-clips'] = () => slow.promise;
+        const sheet = await open();
+        const first = sheet.submit();
+        dialogs.importInto({ type: 'step', id: 'step' }, 'Shoot', '/other');
+        await sheet.start();
+        sheet.choice.value = { ...sheet.choice.value, selected: new Set(['/other/a.mov']) };
+        slow.resolve(late);
+        await first;
+        expect([sheet.phase.value, sheet.preview.value?.folder, sheet.report.value]).toEqual(['preview', '/other', null]);
+        expect(sheet.choice.value.selected).toEqual(new Set(['/other/a.mov']));
+        const refused = late instanceof Refusal;
+        expect(toasts().at(-1)?.type === 'error').toBe(refused);
+        expect(toasts().at(-1)?.action === null).toBe(refused);
+        expect(refused || isFreshLink('late')).toBe(true);
+    });
+
+    it('sends one removal between the message and the report, and leaves a sheet opened before it answers', async () => {
+        const slow = deferred();
+        bridge.answers['undo-clip-import'] = () => slow.promise;
+        const sheet = await open();
+        await sheet.submit();
+        const first = sheet.undo();
+        await toasts().at(-1)?.action?.run();
+        expect(sheet.undone.value).toBe(true);
+        dialogs.importInto({ type: 'step', id: 'other' }, 'Other', '/other');
+        const other = dialogs.state.importing;
+        slow.resolve(null);
+        await first;
+        expect(bridge.of('undo-clip-import')).toHaveLength(1);
+        expect(dialogs.state.importing).toBe(other);
     });
 });

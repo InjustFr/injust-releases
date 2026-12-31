@@ -51,6 +51,7 @@ async function run(id: number, action: () => void | Promise<void>): Promise<void
 }
 
 .toast {
+    pointer-events: auto;
     display: flex;
     align-items: flex-start;
     gap: var(--space-3);

@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue';
+import { computed, ref, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ClipImportPreviewView, ClipImportReportView } from '../../../contract/views';
 import { importFiles, initialChoice, libraryRows, newRows, type ImportChoice } from '../domain/footage/importRows';
@@ -25,7 +25,8 @@ export function useClipImportSheet() {
     const linkFolder = ref(true);
     const report = ref<ClipImportReportView | null>(null);
     const failure = ref<string | null>(null);
-    const undone = ref(false);
+    const reportUndo = shallowRef<ReturnType<typeof importUndo> | null>(null);
+    const undone = computed(() => reportUndo.value?.undone.value ?? false);
     let run = 0;
 
     const request = computed(() => dialogs.state.importing);
@@ -80,7 +81,7 @@ export function useClipImportSheet() {
         preview.value = null;
         report.value = null;
         failure.value = null;
-        undone.value = false;
+        reportUndo.value = null;
         linkFolder.value = true;
         folder.value = current?.folder ?? null;
         if (current === null) {
@@ -93,21 +94,30 @@ export function useClipImportSheet() {
         }
     }
 
+    function importUndo(done: ClipImportReportView, sender: typeof request.value) {
+        const undone = ref(false);
+        async function run(): Promise<void> {
+            const command = undoImport(done);
+            if (command === null || undone.value) {
+                return;
+            }
+            undone.value = true;
+            try {
+                await actions.run(command);
+                if (request.value === sender) {
+                    dialogs.state.importing = null;
+                }
+                toast.success(t('footage.import.undone'));
+            } catch (error) {
+                undone.value = false;
+                toast.failure(error, t('common.unexpected'));
+            }
+        }
+        return { undone, run };
+    }
+
     async function undo(): Promise<void> {
-        const done = report.value;
-        const command = done === null ? null : undoImport(done);
-        if (command === null || undone.value) {
-            return;
-        }
-        undone.value = true;
-        try {
-            await actions.run(command);
-            dialogs.state.importing = null;
-            toast.success(t('footage.import.undone'));
-        } catch (error) {
-            undone.value = false;
-            toast.failure(error, t('common.unexpected'));
-        }
+        await reportUndo.value?.run();
     }
 
     async function submit(): Promise<void> {
@@ -124,16 +134,22 @@ export function useClipImportSheet() {
                 files: files.value,
                 linkFolder: offerFolderLink.value && linkFolder.value,
             });
-            report.value = done;
+            const reverse = importUndo(done, current);
             rememberFreshLinks(done.linkIds);
-            phase.value = 'report';
+            if (request.value === current) {
+                report.value = done;
+                reportUndo.value = reverse;
+                phase.value = 'report';
+            }
             toast.success(
                 t('footage.import.toast', { n: done.imported }, done.imported),
-                undoImport(done) === null ? null : { label: t('common.undo'), run: undo },
+                undoImport(done) === null ? null : { label: t('common.undo'), run: reverse.run },
             );
         } catch (error) {
             toast.failure(error, t('common.unexpected'));
-            phase.value = 'preview';
+            if (request.value === current) {
+                phase.value = 'preview';
+            }
         }
     }
 

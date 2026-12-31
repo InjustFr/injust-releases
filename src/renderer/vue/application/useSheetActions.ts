@@ -129,10 +129,14 @@ export function useSheetActions() {
         done: () => void,
         capture: Capture,
     ): Promise<void> {
+        const sent = dialogs.state.info;
         const before = metadataRequest(song);
-        await submit(capture, async () => {
+        const inPlace: Capture = (error) => dialogs.state.info === sent && capture(error);
+        await submit(inPlace, async () => {
             await api.change('edit-song-metadata', request);
-            done();
+            if (dialogs.state.info === sent) {
+                done();
+            }
             toast.success(
                 t('sheet.toast.info', { song: song.title }),
                 undoWith(() => api.change('edit-song-metadata', before)),

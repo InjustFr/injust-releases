@@ -105,10 +105,14 @@ export function useStatsImport() {
         if (!canImport.value) {
             return;
         }
+        const mine = state.opened;
         state.phase = 'importing';
         try {
             const report = await api.change('import-stats', { files: requests.value });
-            close();
+            const late = mine !== state.opened;
+            if (!late) {
+                close();
+            }
             toast.success(
                 t('stats.toast.imported', {
                     files: format.value.number(report.files),
@@ -117,13 +121,18 @@ export function useStatsImport() {
                 }),
                 report.importIds.length === 0 ? null : { label: t('common.undo'), run: () => undo(report.importIds) },
             );
+            if (late) {
+                return;
+            }
             if (route.path !== '/publishing' || route.query['tab'] !== 'stats') {
                 await router.push({ path: '/publishing', query: { tab: 'stats' } });
             }
             state.imported = true;
         } catch (error) {
             toast.failure(error, t('common.unexpected'));
-            state.phase = 'preview';
+            if (mine === state.opened) {
+                state.phase = 'preview';
+            }
         }
     }
 

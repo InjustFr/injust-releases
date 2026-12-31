@@ -122,4 +122,22 @@ describe('useStatsImport', () => {
         expect(bridge.of('delete-stat-import')).toEqual([{ importIds: ['one', 'two'] }]);
         expect(toasts().at(-1)).toMatchObject({ type: 'error', message: 'Refused' });
     });
+
+    it.each([{ files: 1, rows: 2, unmatched: 0, importIds: ['one'] }, new Refusal('file.refused')])(
+        'leaves a dialog opened since open and unchanged by a late import',
+        async (late) => {
+            const slow = deferred();
+            bridge.answers['import-stats'] = () => slow.promise;
+            const imports = await opened();
+            const first = imports.submit();
+            imports.close();
+            imports.preview(['/new.csv']);
+            await imports.read();
+            slow.resolve(late);
+            await first;
+            expect([imports.state.open, imports.state.phase, imports.state.imported]).toEqual([true, 'preview', false]);
+            expect(imports.state.paths).toEqual(['/new.csv']);
+            expect(toasts()).toHaveLength(1);
+        },
+    );
 });
