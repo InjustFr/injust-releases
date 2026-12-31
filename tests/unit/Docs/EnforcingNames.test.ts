@@ -45,10 +45,14 @@ function pathEnd(path: string): RegExp {
     const source = path
         .replace(/\/$/u, '')
         .replace(/[.+^$()|[\]\\]/gu, '\\$&')
-        .replace(/\{([^}]*)\}/gu, (_, names: string) => `(?:${names.replaceAll(',', '|')})`)
         .replace(/<[^>]*>/gu, '[^/]+')
         .replaceAll('*', '[^/]*');
     return new RegExp(`(?:^|/)${source}(?:\\.ts|\\.vue)?$`, 'u');
+}
+
+function spelledOut(path: string): string[] {
+    const [group = '', names = ''] = /\{([^}]*)\}/u.exec(path) ?? [];
+    return group === '' ? [path] : names.split(',').flatMap((name) => spelledOut(path.replace(group, name)));
 }
 
 function enforcingNames(text: string): string[] {
@@ -87,8 +91,7 @@ describe('business rules documentation', () => {
                     continue;
                 }
                 checked += 1;
-                const end = pathEnd(path);
-                if (!repo.some((entry) => end.test(entry))) {
+                if (!spelledOut(path).every((name) => repo.some((entry) => pathEnd(name).test(entry)))) {
                     unresolved.push(`${document}: ${path}`);
                 }
             }
