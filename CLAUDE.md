@@ -63,7 +63,7 @@ Read the guide before touching its area (plain links, not imports: open one only
 - Agents never open, quit or change Super Productivity or its data, and never install the plugin.
 - The app's only network code is `Tasks/Infrastructure/Http/MossyDewRequest.ts`, `Stats/Infrastructure/Http/InstagramRequest.ts` (only while Instagram is connected, `GET` only) and the Sentry SDK in `src/main/ErrorReporting.ts`; the plugin has none.
 - An Undo is one command, never a chain of commands.
-- Commits: one per feature, conventional messages, **no co-author or attribution lines** (this replaces the global `Assisted-by` rule here).
+- Commits: one per feature, conventional messages.
 
 ## Data
 
