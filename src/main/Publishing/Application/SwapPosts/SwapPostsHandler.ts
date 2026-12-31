@@ -59,14 +59,8 @@ export class SwapPostsHandler {
     private entry(resolved: ResolvedPost, before: Post, now: Instant): PostDayView {
         const stepId = resolved.key.stepId();
         if (stepId !== null) {
-            const state = this.steps.state(stepId);
             const day = this.dayOf(resolved, now);
-            return {
-                key: resolved.key.toString(),
-                day: day.toString(),
-                left: { day: (state.day ?? day).toString(), status: state.status },
-                blankAsOf: null,
-            };
+            return PostShifts.stepView(this.steps, resolved.key, stepId, day, day);
         }
         const after = this.posts.all().find((post) => post.key().equals(resolved.key)) ?? before;
         return PostShifts.view(before, after, before.isBlank() ? after.updatedAt() : null);

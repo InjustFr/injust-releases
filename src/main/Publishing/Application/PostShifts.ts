@@ -6,6 +6,7 @@ import type { Post } from '../Domain/Post';
 import type { PostKey } from '../Domain/PostKey';
 import type { PostRepository } from '../Domain/PostRepository';
 import type { Day } from '../../Shared/Domain/Day';
+import type { Id } from '../../Shared/Domain/Id';
 import type { Instant } from '../../Shared/Domain/Instant';
 import type { WorkStatus } from '../../Shared/Domain/WorkStatus';
 import type { StepVideos } from './StepVideos';
@@ -61,6 +62,16 @@ export const PostShifts = {
             day: before.day().toString(),
             left: PostShifts.state(after),
             blankAsOf: blankAsOf?.toString() ?? null,
+        };
+    },
+
+    stepView(steps: StepVideos, key: PostKey, stepId: Id<'PlanStep'>, before: Day, moved: Day): PostDayView {
+        const state = steps.state(stepId);
+        return {
+            key: key.toString(),
+            day: before.toString(),
+            left: { day: (state.day ?? moved).toString(), status: state.status },
+            blankAsOf: null,
         };
     },
 
