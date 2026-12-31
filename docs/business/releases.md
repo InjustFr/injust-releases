@@ -34,7 +34,7 @@ A song belongs to the catalogue, not to a release. An album and its singles shar
   - There is **no default** (the single is created unscheduled, and the dialog asks for a date) when the parent has no D, or when the default would fall before today.
   - The release page shows the default as `nextSingleDate`, with `nextSingleSlot` (the slot's rank, or null for the fallback) so the dialog can say where it comes from.
   - A song is promoted **at most once** per parent: no other single of that parent may carry it.
-  — `PromoteTrackToSingleHandler`, `SingleSchedule::defaultDate()`, `ReleaseLaunch`, `SingleFamily::ensureValid()`, `SongAlreadyASingle`, `SongNotOnRelease`, `SingleParentMustBeEpOrAlbum`
+  — `PromoteTrackToSingleHandler`, `SingleDates::defaultDate()`, `ReleaseLaunch`, `SingleFamily::ensureValid()`, `SongAlreadyASingle`, `SongNotOnRelease`, `SingleParentMustBeEpOrAlbum`
 - **K8** A single's D is **strictly before** its parent's D when both are set. This is enforced on both sides:
   - scheduling the single on or after the parent's day is refused;
   - moving the parent to a day on or before one of its singles is refused, unless "move the singles too" shifts every scheduled single **that is not out** by the same number of days (their plans follow through P3);

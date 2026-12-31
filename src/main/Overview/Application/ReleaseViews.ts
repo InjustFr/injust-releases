@@ -4,7 +4,6 @@ import type {
     ReleaseResultsView,
     ReleaseSummaryView,
     ReusedIsrcView,
-    ShootNoteView,
     SongRefView,
     TrackView,
     WarningView,
@@ -14,11 +13,9 @@ import type { ReleaseWarning } from '../../Planning/Domain/Check/ReleaseWarning'
 import type { Release } from '../../Catalog/Domain/Release';
 import { ReleaseTypes } from '../../Catalog/Domain/ReleaseType';
 import { ReleaseTypeClassifier } from '../../Catalog/Domain/ReleaseTypeClassifier';
-import { SingleSchedule } from '../../Catalog/Domain/SingleSchedule';
+import { SingleDates } from '../../Planning/Domain/SingleDates';
 import { LinkTargetType } from '../../Library/Domain/LinkTarget';
 import { PitchCandidates } from '../../Planning/Domain/PitchCandidates';
-import type { PlanStep } from '../../Planning/Domain/PlanStep';
-import { ShootNotes, type PlannedRelease } from '../../Planning/Domain/ShootNotes';
 import { StepKey } from '../../Planning/Domain/Template/StepKey';
 import type { Day } from '../../Shared/Domain/Day';
 import type { Id } from '../../Shared/Domain/Id';
@@ -29,6 +26,7 @@ import { FileLinkViews } from '../../Library/Application/FileLinkViews';
 import type { LinkReadings } from '../../Library/Application/LinkReader';
 import { PlanViews, type StepReading } from '../../Planning/Application/PlanViews';
 import { PublishingViews } from '../../Publishing/Application/PublishingViews';
+import { ReleaseReadings } from '../../Publishing/Application/ReleaseReadings';
 import { SongViews } from './SongViews';
 import type { CatalogIndex } from '../../Publishing/Application/CatalogIndex';
 import { releaseRef } from '../../Catalog/Application/ReleaseRef';
@@ -49,9 +47,9 @@ const warningView = (warning: ReleaseWarning): WarningView => ({
 });
 
 export class ReleaseViews {
-    private readonly readingsCache = new Map<string, StepReading[]>();
     private readonly warningsCache = new Map<string, ReleaseWarning[]>();
     private publishingViews: PublishingViews | null = null;
+    private readonly releaseReadings: ReleaseReadings;
 
     constructor(
         private readonly index: CatalogIndex,
@@ -60,7 +58,9 @@ export class ReleaseViews {
         private readonly files: ReleaseFiles | null = null,
         private readonly checks: ReleaseChecks = ReleaseChecks.standard(),
         private readonly results: ReleaseResults = () => null,
-    ) {}
+    ) {
+        this.releaseReadings = new ReleaseReadings(index, today);
+    }
 
     overdueCount(): number {
         return this.index.releases().reduce((sum, release) => sum + this.readings(release).filter((reading) => reading.overdue).length, 0);
@@ -88,7 +88,7 @@ export class ReleaseViews {
         const fit = ReleaseTypeClassifier.acceptable(durations);
         const readings = this.readings(release);
         const nextSingle = ReleaseTypes.canHaveSingles(release.type())
-            ? SingleSchedule.defaultDate(release, this.index.planOf(release), this.index.childrenOf(release), today)
+            ? SingleDates.defaultDate(release, this.index.planOf(release), this.index.childrenOf(release), today)
             : null;
         return {
             ...this.summary(release),
@@ -110,7 +110,7 @@ export class ReleaseViews {
             ),
             plan: PlanViews.view(readings, release, today, {
                 files: (stepId) => this.filesOn(LinkTargetType.PlanStep, stepId),
-                shoot: (step) => this.shootNote(step, release),
+                shoot: (step) => this.releaseReadings.shootNote(step, release),
                 video: (step) => this.publishing().video(release, step),
                 clips: (step) => this.publishing().footage.stepCounts(step.id()),
                 plan: this.index.planOf(release),
@@ -127,33 +127,8 @@ export class ReleaseViews {
         return this.publishingViews;
     }
 
-    shootNote(step: PlanStep, release: Release): ShootNoteView | null {
-        const planned = (candidate: Release): PlannedRelease => ({ release: candidate, plan: this.index.planOf(candidate) });
-        const parent = this.index.parentOf(release);
-        const family = parent === null ? this.index.childrenOf(release) : [parent, ...this.index.childrenOf(parent)];
-        const note = ShootNotes.of(step, planned(release), family.map(planned), (songId) => this.index.releasesOf(songId).map(planned));
-        if (note === null) {
-            return null;
-        }
-        const songs = new Map(this.index.songsOf(release).map((song) => [song.id(), song]));
-        return {
-            sharedWith: note.sharedWith.map((shared) => ({
-                release: releaseRef(shared.release, this.today),
-                templateKey: shared.step.key() ?? '',
-                title: shared.step.title(),
-                deadline: shared.deadline.toString(),
-                daysApart: shared.daysApart,
-                done: shared.done,
-                completedAt: shared.step.completedAt()?.toString() ?? null,
-            })),
-            toFilm:
-                note.toFilm === null
-                    ? null
-                    : note.toFilm.flatMap((id) => {
-                          const song = songs.get(id);
-                          return song === undefined ? [] : [songRef(song)];
-                      }),
-        };
+    readings(release: Release): StepReading[] {
+        return this.releaseReadings.readings(release);
     }
 
     private filesOn(type: LinkTargetType, id: string): FileLinkView[] {
@@ -201,19 +176,6 @@ export class ReleaseViews {
             return [];
         }
         return [{ song: songRef(song), isrc: song.isrc()?.toString() ?? null, firstRelease: releaseRef(first, this.today) }];
-    }
-
-    readings(release: Release): StepReading[] {
-        let readings = this.readingsCache.get(release.id());
-        if (readings === undefined) {
-            readings = PlanViews.read(this.index.planOf(release), release, {
-                songs: this.index.songsOf(release),
-                singles: this.index.childrenOf(release),
-                today: this.today,
-            });
-            this.readingsCache.set(release.id(), readings);
-        }
-        return readings;
     }
 
     private warnings(release: Release): ReleaseWarning[] {

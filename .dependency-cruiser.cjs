@@ -43,11 +43,6 @@ const WRONG_LINKS = {
         'Library/Application -> Planning/Domain',
         'Library/Application -> Publishing/Domain',
     ],
-    '#38': [
-        'Catalog/Domain -> Planning/Domain',
-        'Planning/Application -> Publishing/Domain',
-        'Publishing/Application -> Overview/Application',
-    ],
 };
 const wrongTargets = (source) =>
     Object.values(WRONG_LINKS)

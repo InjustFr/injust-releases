@@ -17,8 +17,8 @@ import { GateEvaluator, type GateContext, type GateResult } from '../Domain/Gate
 import type { Plan } from '../Domain/Plan';
 import type { PlanStep } from '../Domain/PlanStep';
 import { PlanTemplates } from '../Domain/Template/PlanTemplates';
+import { isPostingStep } from '../Domain/Template/PostingSteps';
 import { StepKey } from '../Domain/Template/StepKey';
-import { StepPosts } from '../../Publishing/Domain/StepPosts';
 import type { Day } from '../../Shared/Domain/Day';
 import { WorkStatuses, type WorkStatus } from '../../Shared/Domain/WorkStatus';
 import { releaseRef } from '../../Catalog/Application/ReleaseRef';
@@ -68,7 +68,7 @@ export interface PlanExtras {
 const NO_EXTRAS: PlanExtras = { files: () => [], shoot: () => null, video: () => null, clips: () => null, plan: null };
 
 function videoMissing(step: PlanStep, release: Release, deadline: Day | null): VideoMissing | null {
-    if (StepPosts.kindOf(step.key()) === null) {
+    if (!isPostingStep(step.key())) {
         return null;
     }
     if (release.tracks().length === 0) {

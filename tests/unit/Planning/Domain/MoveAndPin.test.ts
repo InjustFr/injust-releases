@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SingleSchedule } from '../../../../src/main/Catalog/Domain/SingleSchedule';
 import { OffsetOutOfRange } from '../../../../src/main/Planning/Domain/Exception/OffsetOutOfRange';
 import { PlanNeedsReleaseDate } from '../../../../src/main/Planning/Domain/Exception/PlanNeedsReleaseDate';
+import { SingleDates } from '../../../../src/main/Planning/Domain/SingleDates';
 import { TODAY, day, newRelease, planOf, stepOf } from '../../../support/ReleaseFixtures';
 
 const D = day('2027-09-17');
@@ -88,8 +88,8 @@ describe('Moving and pinning steps (P4)', () => {
         const plan = planOf(ep);
         const slot = stepOf(plan, 'lead_single_out').id();
         plan.moveStep(slot, day('2027-07-23'), D);
-        expect(SingleSchedule.defaultDate(ep, plan, [], TODAY)?.day.toString()).toBe('2027-07-23');
+        expect(SingleDates.defaultDate(ep, plan, [], TODAY)?.day.toString()).toBe('2027-07-23');
         plan.pinStep(slot, day('2027-07-16'), D);
-        expect(SingleSchedule.defaultDate(ep, plan, [], TODAY)?.day.toString()).toBe('2027-07-16');
+        expect(SingleDates.defaultDate(ep, plan, [], TODAY)?.day.toString()).toBe('2027-07-16');
     });
 });
