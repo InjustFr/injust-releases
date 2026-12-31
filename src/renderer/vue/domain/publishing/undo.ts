@@ -9,8 +9,7 @@ type UndoChannel =
     | 'start-promotion'
     | 'stop-promotion'
     | 'set-step-status'
-    | 'set-video-progress'
-    | 'swap-posts';
+    | 'set-video-progress';
 
 export type UndoCommand = { [C in UndoChannel]: { channel: C; request: RequestOf<C> } }[UndoChannel];
 
@@ -29,10 +28,6 @@ export function undoPostChange(before: PostView): UndoCommand {
             seriesId: before.series?.id ?? null,
         },
     };
-}
-
-export function undoSwap(first: string, second: string): UndoCommand {
-    return { channel: 'swap-posts', request: { first, second } };
 }
 
 export function undoMove(change: Pick<PostChangeView, 'days' | 'series'>): UndoCommand {

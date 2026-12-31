@@ -28,6 +28,14 @@ const POST_ACTIONS = {
         command: (post, player) => ['move-post', { key: post.key, day: player.day(0, 50) }],
         undo: (_, change) => undoMove(change),
     },
+    swap: {
+        offered: (post) => open(post),
+        command: async (post, player) => {
+            const other = await player.post((found) => open(found) && found.key !== post.key && found.day !== post.day);
+            return ['swap-posts', { first: post.key, second: other?.key }];
+        },
+        undo: (_, change) => undoMove(change),
+    },
     tick: {
         offered: (post) => post.step === null && open(post),
         command: (post) => ['set-post-status', { key: post.key, status: 'done' }],
@@ -65,7 +73,7 @@ async function tryPost(app, player, name) {
     }
     const others = new Map((await player.posts()).map((other) => [other.key, other]));
     const blank = new Set(rowsOf(app, 'posts').filter((row) => row.blank).map((row) => row.slot));
-    const moved = await app.invoke(...command(post, player));
+    const moved = await app.invoke(...(await command(post, player)));
     if (!moved.ok) {
         return null;
     }

@@ -17,7 +17,7 @@ const HOUR = {
 };
 const BONUS = { songId: null, kind: null, title: 'Bonus', notes: null };
 
-describe('Undo of a moved, added or deleted post leaves what changed since (V2, V8)', () => {
+describe('Undo of a moved, swapped, added or deleted post leaves what changed since (V2, V8)', () => {
     let app: TestKernel;
     let studio: Studio;
     let dm: string;
@@ -242,5 +242,79 @@ describe('Undo of a moved, added or deleted post leaves what changed since (V2, 
         await undoMove(moved);
         await run('reschedule-release', { id: single, releaseOn: '2027-08-06', shiftSingles: false });
         expect((await post(key)).day).toBe('2027-08-05');
+    });
+
+    const clashingDay = async (): Promise<{ episode: string; rhythm: string }> => {
+        const ids: string[] = [];
+        for (const name of ['One', 'Two', 'Three']) {
+            await run('create-series', { ...HOUR, name, firstOn: '2027-07-16' });
+            ids.push((await app.data('show-series', {})).series.find((one) => one.name === name)?.id ?? '');
+        }
+        const rhythm = await keyOn('2027-07-17');
+        return { episode: `e:${ids[0] ?? ''}:2027-07-16`, rhythm };
+    };
+    const daysOf = async (...keys: string[]): Promise<string[]> => {
+        const found: string[] = [];
+        for (const key of keys) {
+            found.push((await post(key)).day);
+        }
+        return found;
+    };
+
+    it('puts both swapped videos back when the fill slid the rhythm video off an episode day', async () => {
+        const { episode, rhythm } = await clashingDay();
+        const swapped = await run('swap-posts', { first: episode, second: rhythm });
+        expect(await daysOf(episode, rhythm)).toEqual(['2027-07-17', '2027-07-19']);
+        await undoMove(swapped);
+        expect(await daysOf(episode, rhythm)).toEqual(['2027-07-16', '2027-07-17']);
+        app.kernel.fillPlan();
+        app.kernel.close();
+        app = TestKernel.boot({ now: '2027-07-01T10:00:00+02:00', userDataDir: app.dir.join('userData') });
+        expect(await daysOf(episode, rhythm)).toEqual(['2027-07-16', '2027-07-17']);
+    });
+
+    it('puts back every other worked video the swap made slide', async () => {
+        const later = await keyOn('2027-07-19');
+        await worked(later);
+        const { episode, rhythm } = await clashingDay();
+        const swapped = await run('swap-posts', { first: episode, second: rhythm });
+        expect((await post(later)).day).not.toBe('2027-07-19');
+        await undoMove(swapped);
+        expect(await daysOf(episode, rhythm, later)).toEqual(['2027-07-16', '2027-07-17', '2027-07-19']);
+    });
+
+    it('leaves a swapped video that changed since and restores the other', async () => {
+        const first = await keyOn('2027-07-03');
+        const second = await keyOn('2027-07-05');
+        await worked(second);
+        const swapped = await run('swap-posts', { first, second });
+        await run('set-post-status', { key: first, status: 'done' });
+        await undoMove(swapped);
+        expect(await daysOf(first, second)).toEqual(['2027-07-05', '2027-07-05']);
+    });
+
+    it.each(['untouched', 'shot'])('gives a swapped blank video back as blank only when %s', async (work) => {
+        const first = await keyOn('2027-07-03');
+        const second = await keyOn('2027-07-05');
+        const swapped = await run('swap-posts', { first, second });
+        if (work === 'shot') {
+            await worked(first);
+        }
+        await undoMove(swapped);
+        expect(await daysOf(first, second)).toEqual(['2027-07-03', '2027-07-05']);
+        expect(app.kernel.database.get('SELECT blank FROM posts WHERE id = :id', { id: first.slice(2) })).toEqual({
+            blank: work === 'shot' ? 0 : 1,
+        });
+    });
+
+    it('puts a swapped posting step and the other video back', async () => {
+        const single = await studio.createRelease('Single', 'single', '2027-07-30');
+        await studio.addTrack(single, dm);
+        const key = `s:${(await studio.planStep(single, 'cover_reveal')).id}`;
+        const other = await keyOn('2027-07-03');
+        const before = await daysOf(key, other);
+        const swapped = await run('swap-posts', { first: key, second: other });
+        await undoMove(swapped);
+        expect(await daysOf(key, other)).toEqual(before);
     });
 });

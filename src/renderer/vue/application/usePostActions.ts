@@ -19,7 +19,6 @@ import {
     undoStart,
     undoStepTick,
     undoStop,
-    undoSwap,
     type UndoCommand,
 } from '../domain/publishing/undo';
 import { useApi } from './useApi';
@@ -176,10 +175,10 @@ export function usePostActions() {
     }
 
     async function swap(post: PostView, other: PostView): Promise<void> {
-        await api.change('swap-posts', { first: post.key, second: other.key });
+        const change = await api.change('swap-posts', { first: post.key, second: other.key });
         toast.success(
             t('publishing.toast.swapped', { first: format.value.dayYear(post.day), second: format.value.dayYear(other.day) }),
-            undoAction(undoSwap(post.key, other.key)),
+            undoAction(undoMove(change)),
         );
     }
 
