@@ -3,14 +3,14 @@ import type { FileLink } from '../Domain/FileLink';
 import type { LibraryRootRepository } from '../Domain/LibraryRootRepository';
 import { LinkTargetType } from '../Domain/LinkTarget';
 import type { Id } from '../../Shared/Domain/Id';
-import type { SongRepository } from '../../Studio/Domain/SongRepository';
 import { FileLinkViews } from './FileLinkViews';
+import type { FinalMasters } from './FinalMasters';
 import { LinkReader, type LinkReading } from './LinkReader';
 
 export class FileLinkPresenter {
     constructor(
         private readonly roots: LibraryRootRepository,
-        private readonly songs: SongRepository,
+        private readonly finalMasters: FinalMasters,
         private readonly reader: LinkReader,
     ) {}
 
@@ -28,6 +28,6 @@ export class FileLinkPresenter {
 
     private finalOf(link: FileLink): string | null {
         const target = link.target();
-        return target.type === LinkTargetType.Song ? this.songs.get(target.id as Id<'Song'>).finalMasterLinkId() : null;
+        return target.type === LinkTargetType.Song ? this.finalMasters.of(target.id as Id<'Song'>) : null;
     }
 }
