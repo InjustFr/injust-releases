@@ -1,9 +1,7 @@
-import type { ReleaseDetailView } from '../../../../contract/views';
 import type { ReleaseRepository } from '../../Domain/ReleaseRepository';
 import type { SongRepository } from '../../../Studio/Domain/SongRepository';
 import type { Today } from '../../../Shared/Application/Today';
 import type { Transaction } from '../../../Shared/Application/Transaction';
-import type { ShowReleaseHandler } from '../../../Overview/Application/ShowRelease/ShowReleaseHandler';
 import type { SingleFamilies } from '../SingleFamilies';
 import type { AddTrack } from './AddTrack';
 
@@ -14,10 +12,9 @@ export class AddTrackHandler {
         private readonly families: SingleFamilies,
         private readonly transaction: Transaction,
         private readonly today: Today,
-        private readonly show: ShowReleaseHandler,
     ) {}
 
-    handle(command: AddTrack): Promise<ReleaseDetailView> {
+    handle(command: AddTrack): void {
         const now = this.today.now();
         this.transaction.run(() => {
             const release = this.releases.get(command.releaseId);
@@ -31,6 +28,5 @@ export class AddTrackHandler {
             }
             this.releases.save(release);
         });
-        return this.show.handle(command.releaseId);
     }
 }

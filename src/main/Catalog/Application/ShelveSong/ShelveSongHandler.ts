@@ -1,10 +1,8 @@
-import type { SongDetailView } from '../../../../contract/views';
 import type { ReleaseRepository } from '../../Domain/ReleaseRepository';
 import { SongOnUpcomingRelease } from '../../../Studio/Domain/Exception/SongOnUpcomingRelease';
 import type { SongRepository } from '../../../Studio/Domain/SongRepository';
 import type { Today } from '../../../Shared/Application/Today';
 import type { Transaction } from '../../../Shared/Application/Transaction';
-import type { ShowSongHandler } from '../../../Overview/Application/ShowSong/ShowSongHandler';
 import type { ShelveSong } from './ShelveSong';
 
 export class ShelveSongHandler {
@@ -13,10 +11,9 @@ export class ShelveSongHandler {
         private readonly releases: ReleaseRepository,
         private readonly transaction: Transaction,
         private readonly today: Today,
-        private readonly show: ShowSongHandler,
     ) {}
 
-    handle(command: ShelveSong): Promise<SongDetailView> {
+    handle(command: ShelveSong): void {
         const today = this.today.date();
         this.transaction.run(() => {
             const song = this.songs.get(command.id);
@@ -27,6 +24,5 @@ export class ShelveSongHandler {
             song.shelve(this.today.now());
             this.songs.save(song);
         });
-        return this.show.handle(command.id);
     }
 }
