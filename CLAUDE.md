@@ -12,7 +12,7 @@ Business rules live in [`docs/business/`](docs/business/README.md): read the rel
 
 No Docker: tests run on the host, on Electron's own Node (`ELECTRON_RUN_AS_NODE`), so integration tests hit the exact SQLite (`node:sqlite`) that production uses.
 
-- **Linux**: `npm ci`, then `xvfb-run -a npm run qa` runs the whole gate (`xvfb-run` hides the e2e window there). The macOS `gate` still decides: only macOS proves the accessory start, the tests Linux skips and the app as it ships.
+- **Linux**: `npm ci`, then `xvfb-run -a npm run qa` runs the whole gate (`xvfb-run` hides the e2e window there; without a `DISPLAY`, `npm run e2e` starts it itself). The macOS `gate` still decides: only macOS proves the accessory start, the tests Linux skips and the app as it ships.
   - A test skips itself only when a condition it needs is missing, found by trying it (`tests/support/FileSystemConditions.ts`): file names that match whatever their case, or whatever their Unicode form (NFC or NFD), and folder permissions that apply to the user running the tests (not to root). `FileSystemConditions.test.ts` fails on macOS when one is missing, so no such test is ever skipped there. A test about something only macOS has skips on the platform.
   - `npm test -- --reporter=verbose` shows why a test was skipped; for e2e, the HTML report (`tests/e2e/report`).
   - As root on Linux, the e2e app starts without `app.enableSandbox()` (Chromium refuses it); every other start is sandboxed.

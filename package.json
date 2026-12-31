@@ -22,7 +22,7 @@
         "test:unit": "ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run --project unit --project renderer --project plugin",
         "test:integration": "ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs run --project integration",
         "test:watch": "ELECTRON_RUN_AS_NODE=1 electron node_modules/vitest/vitest.mjs",
-        "e2e": "npm run build && playwright test",
+        "e2e": "npm run build && $([ \"$(uname)\" = Linux ] && [ -z \"$DISPLAY\" ] && echo xvfb-run -a) playwright test",
         "icons": "electron scripts/render-icon.mjs && iconutil -c icns build/icon.iconset -o build/icon.icns",
         "dist": "npm run build && electron-builder --mac --arm64",
         "qa": "npm run lint && npm run typecheck && npm run depcruise && npm test && npm run e2e"
