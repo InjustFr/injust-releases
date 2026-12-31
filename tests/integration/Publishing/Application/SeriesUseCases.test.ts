@@ -458,9 +458,12 @@ describe('Series use cases (Y1–Y12)', () => {
         const fields = { seriesId: hour, ...FIELDS };
         const { days } = await app.data('edit-series', { ...fields, everyDays: 2, firstOn: '2027-07-03' });
         expect(await plannedDays()).not.toEqual(before);
+        const slid = days.find((entry) => entry.key.startsWith('r:'))?.key ?? '';
+        await app.data('set-post-status', { key: slid, status: 'done' });
 
         await app.data('edit-series', { ...fields, everyDays: 7, firstOn: '2027-07-06', days });
         expect(await plannedDays()).toEqual(before);
+        expect(post(await app.data('show-publishing', {}), slid)?.status).toBe('done');
     });
 
     it.each([{ state: 'paused' as const }, { state: 'ended' as const }, { state: 'active' as const, firstOn: '2027-07-08', everyDays: 2 }])(
@@ -502,6 +505,39 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         const view = await app.data('show-series-episodes', { seriesId: id });
         return [...[...view.past].reverse(), ...view.upcoming].map((post) => [post.day, post.kind, post.series?.number]);
     };
+
+    it('Undo of a pilot edited to two videos gives its episodes their numbers back', async () => {
+        const one = { ...TWO, videos: [{ day: 1, kind: null }] };
+        const created = await app.data('create-series', { ...one, everyDays: 1, firstOn: '2027-07-06', state: 'pilot' });
+        const id = created.series.find((series) => series.name === TWO.name)?.id ?? '';
+        const before = await numbers(id, 20);
+        const { days } = await app.data('edit-series', { ...TWO, seriesId: id, everyDays: 7, firstOn: '2027-07-06' });
+
+        await app.data('edit-series', { ...one, seriesId: id, everyDays: 1, firstOn: '2027-07-06', days });
+        expect(await numbers(id, 20)).toEqual(before);
+    });
+
+    it('Undo of an edit keeps the numbers right when an episode is shot meanwhile', async () => {
+        const id = await create();
+        const before = await numbers(id, 20);
+        const { days } = await app.data('edit-series', { ...TWO, seriesId: id, firstOn: '2027-07-08' });
+        await app.data('set-video-progress', { keys: [`e:${id}:2027-07-08`], progress: 'shot' });
+
+        await app.data('edit-series', { ...TWO, seriesId: id, firstOn: '2027-07-06', days });
+        expect(await numbers(id, 20)).toEqual([['2027-07-08', 1], ...before.slice(1)]);
+    });
+
+    it('Undo of an edit keeps a later move of a video the edit had not moved', async () => {
+        const id = await create();
+        const keys = ['2027-07-06', '2027-07-09', '2027-07-13'].map((day) => `e:${id}:${day}`);
+        await app.data('set-video-progress', { keys, progress: 'shot' });
+        const { days } = await app.data('edit-series', { ...TWO, seriesId: id, everyDays: 7, firstOn: '2027-07-08' });
+        const key = `e:${id}:2027-07-13`;
+        await app.data('move-post', { key, day: '2027-07-25' });
+
+        await app.data('edit-series', { ...TWO, seriesId: id, everyDays: 7, firstOn: '2027-07-06', days });
+        expect(post(await app.data('show-publishing', {}), key)?.day).toBe('2027-07-25');
+    });
 
     it('plans both videos of each week under one number, and writes nothing when the videos are refused', async () => {
         const id = await create();
@@ -678,7 +714,7 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         await done(id, '2027-07-06');
         app.walkTo('2027-07-07T09:00:00+02:00');
         await shoot(id, '2027-07-13');
-        const before = await numbers(id);
+        const before = await numbers(id, 20);
         await edit(id, { firstOn: '2027-07-12' });
         expect(await numbers(id)).toEqual([
             ['2027-07-06', 1],
@@ -687,7 +723,7 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
             ['2027-07-19', 3],
         ]);
         await edit(id, { firstOn: '2027-07-06' });
-        expect(await numbers(id)).toEqual(before);
+        expect(await numbers(id, 20)).toEqual(before);
     });
 
     it('gives the numbers back when the removal of the first video is undone', async () => {
@@ -698,10 +734,10 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         await done(id, '2027-07-10');
         app.walkTo('2027-07-12T09:00:00+02:00');
         await shoot(id, '2027-07-13');
-        const before = await numbers(id);
+        const before = await numbers(id, 20);
         await edit(id, { videos: [{ day: 5, kind: 'performance' }] });
         await edit(id, { videos: days, firstOn: '2027-07-06' });
-        expect(await numbers(id)).toEqual(before);
+        expect(await numbers(id, 20)).toEqual(before);
     });
 
     it('keeps the number of a moved video left alone in its episode', async () => {

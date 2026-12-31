@@ -515,7 +515,8 @@ export interface SeriesListView {
     series: SeriesView[];
 }
 
-export interface SeriesDayView extends PostDayView {
+export interface SeriesDayView extends Omit<PostDayView, 'day'> {
+    day: DayString | null;
     covers: DayString | null;
     from: DayString | null;
 }
