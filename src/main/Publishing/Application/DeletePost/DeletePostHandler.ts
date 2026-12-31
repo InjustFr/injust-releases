@@ -43,6 +43,6 @@ export class DeletePostHandler {
             this.fill.handle();
             days = PostShifts.changed(this.posts, rows);
         });
-        return { ...this.show.handle(), key: null, days, series: null };
+        return { ...this.show.handle(), key: null, left: null, days, series: null };
     }
 }

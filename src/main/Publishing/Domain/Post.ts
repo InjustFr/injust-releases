@@ -303,6 +303,10 @@ export class Post {
         return this.onDay(day, this.data.blank, now);
     }
 
+    blankedOn(day: Day, now: Instant): Post {
+        return this.onDay(day, true, now);
+    }
+
     kept(now: Instant): Post {
         return this.data.blank ? new Post({ ...this.data, blank: false, updatedAt: now }) : this;
     }

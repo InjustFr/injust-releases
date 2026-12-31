@@ -23,14 +23,15 @@ describe('undo of publishing actions (§9.1)', () => {
     });
 
     it('writes the days back for a move, removes an added post, and adds back a deleted one on its day', () => {
-        const days = [{ key: 'r:01J0000000000000000000000C', day: '2027-07-03' }];
-        const series = { id: '01KBY1HOUR1NSP1RAT10N00000', firstOn: '2027-07-01' };
+        const left = { day: '2027-07-05', status: 'todo' as const };
+        const days = [{ key: 'r:01J0000000000000000000000C', day: '2027-07-03', left, blankAsOf: null }];
+        const series = { id: '01KBY1HOUR1NSP1RAT10N00000', firstOn: '2027-07-01', kept: [] };
         expect(undoMove({ days, series })).toEqual({ channel: 'restore-post-days', request: { days, remove: null, series } });
-        expect(undoAdd({ key: '01J0000000000000000000000A', days })).toEqual({
+        expect(undoAdd({ key: '01J0000000000000000000000A', left, days })).toEqual({
             channel: 'restore-post-days',
-            request: { days, remove: '01J0000000000000000000000A', series: null },
+            request: { days, remove: { key: '01J0000000000000000000000A', left }, series: null },
         });
-        expect(undoAdd({ key: null, days })).toBeNull();
+        expect(undoAdd({ key: null, left: null, days })).toBeNull();
         expect(undoDelete(postView({ origin: 'added', song: null, status: 'done' }), { days })).toEqual({
             channel: 'add-post',
             request: {

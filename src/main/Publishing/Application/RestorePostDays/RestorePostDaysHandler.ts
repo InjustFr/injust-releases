@@ -23,17 +23,24 @@ export class RestorePostDaysHandler {
     handle(command: RestorePostDays): PublishingView {
         const now = this.today.now();
         this.transaction.run(() => {
+            const [moved] = command.days;
+            const series =
+                moved !== undefined && PostShifts.isAsLeft(this.posts, this.steps, moved.key, moved.left) ? command.series : null;
+            const stays = new Set(series === null ? command.series?.kept.map((entry) => entry.key.toString()) : []);
+            const days = command.days.filter((entry) => !stays.has(entry.key.toString()));
             const target = command.remove;
-            const removed = target === null ? undefined : this.posts.all().find((post) => post.key().equals(target));
-            if (removed !== undefined) {
-                this.posts.remove(removed.id());
-                this.clips.releasePicks(removed.key(), now);
+            if (target !== null && PostShifts.isAsLeft(this.posts, this.steps, target.key, target.left)) {
+                const removed = this.posts.all().find((post) => post.key().equals(target.key));
+                if (removed !== undefined) {
+                    this.posts.remove(removed.id());
+                    this.clips.releasePicks(removed.key(), now);
+                }
             }
-            PostShifts.restore(this.posts, this.steps, command.days, now);
-            if (command.series !== null) {
-                const series = this.series.get(command.series.id);
-                series.reanchor(command.series.firstOn, this.today.date(), now);
-                this.series.save(series);
+            PostShifts.restore(this.posts, this.steps, this.clips, [...days, ...(series?.kept ?? [])], now);
+            if (series !== null) {
+                const restored = this.series.get(series.id);
+                restored.reanchor(series.firstOn, this.today.date(), now);
+                this.series.save(restored);
             }
         });
         return this.show.handle();

@@ -128,6 +128,7 @@ async function seriesState(app, player, id) {
     const series = (await player.read('show-series')).series.find((candidate) => candidate.id === id);
     const episodes = (await player.posts()).filter((post) => post.key.startsWith(`e:${id}:`)).map((post) => ({ key: post.key, day: post.day, status: post.status, number: post.series?.number ?? null }));
     const { name, premise, rules, videos, state, everyDays, firstOn, published } = series;
+    episodes.sort((a, b) => a.key.localeCompare(b.key));
     return { name, premise, rules, videos, state, everyDays, firstOn, published, episodes };
 }
 

@@ -46,6 +46,10 @@ export function day() {
     return v.pipe(v.string(ValidationKey.InvalidDate), v.isoDate(ValidationKey.InvalidDate));
 }
 
+export function instant() {
+    return v.pipe(v.string(ValidationKey.InvalidDate), v.isoTimestamp(ValidationKey.InvalidDate));
+}
+
 export function title(max: number) {
     return v.pipe(
         v.string(ValidationKey.Required),

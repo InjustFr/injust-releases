@@ -389,8 +389,8 @@ describe('Publishing use cases', () => {
             const second = k('2027-07-05');
             const moved = await app.data('move-post', { key: first, day: '2027-07-04' });
             expect(post(moved, first)).toMatchObject({ day: '2027-07-04', status: 'todo' });
-            expect(moved.days[0]).toEqual({ key: first, day: '2027-07-03' });
-            expect(moved.days.slice(1)[0]).toEqual({ key: second, day: '2027-07-05' });
+            expect(moved.days[0]).toMatchObject({ key: first, day: '2027-07-03' });
+            expect(moved.days.slice(1)[0]).toMatchObject({ key: second, day: '2027-07-05' });
             expect(await dayOf(second)).toBe('2027-07-03');
             const days = (await app.data('show-publishing', {})).posts.filter((one) => one.origin === 'rhythm').map((one) => one.day);
             expect(new Set(days).size).toBe(days.length);
@@ -513,7 +513,11 @@ describe('Publishing use cases', () => {
             const during = await app.data('show-publishing', {});
             expect(post(during, k('2027-07-03')).day).toBe('2027-07-05');
             expect(post(during, k('2027-07-05')).day).toBe('2027-07-07');
-            await app.data('restore-post-days', { days: added.days, remove: added.key, series: null });
+            await app.data('restore-post-days', {
+                days: added.days,
+                remove: { key: added.key ?? '', left: added.left ?? { day: '', status: 'todo' } },
+                series: null,
+            });
             const after = await app.data('show-publishing', {});
             const kept = after.posts.filter((one) => one.key in daysBefore);
             expect(kept.length).toBeGreaterThanOrEqual(before.posts.length - 1);
