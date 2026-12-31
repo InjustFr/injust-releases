@@ -58,15 +58,19 @@ test('the page can neither download a file nor open a File System Access picker'
         save(URL.createObjectURL(new Blob(['not a master'], { type: 'audio/wav' })), 'Break Me - Master.wav');
         save('data:text/plain,hello', 'evil.command');
     });
-    await expect
-        .poll(() =>
-            app.evaluate(() => (globalThis as unknown as { downloadsInTest: { name: string; prevented: boolean }[] }).downloadsInTest),
-        )
-        .toEqual([
-            { name: 'Break Me - Master.wav', prevented: true },
-            { name: 'evil.command', prevented: true },
-        ]);
+    const reported = () =>
+        app.evaluate(() =>
+            (globalThis as unknown as { downloadsInTest: { name: string; prevented: boolean }[] }).downloadsInTest.toSorted((a, b) =>
+                a.name.localeCompare(b.name),
+            ),
+        );
+    const bothBlocked = [
+        { name: 'Break Me - Master.wav', prevented: true },
+        { name: 'evil.command', prevented: true },
+    ];
+    await expect.poll(reported).toEqual(bothBlocked);
     await page.waitForTimeout(300);
+    expect(await reported()).toEqual(bothBlocked);
     expect(existsSync(join(sandbox.home, 'Downloads'))).toBe(false);
     expect(
         await page.evaluate(() =>
