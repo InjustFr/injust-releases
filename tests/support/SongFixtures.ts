@@ -1,10 +1,10 @@
-import { newId, type Id } from '../../src/main/Domain/Shared/Id';
-import { Instant } from '../../src/main/Domain/Shared/Instant';
-import type { WorkStatus } from '../../src/main/Domain/Shared/WorkStatus';
-import { DefaultStageTemplate } from '../../src/main/Domain/Studio/DefaultStageTemplate';
-import { Song } from '../../src/main/Domain/Studio/Song';
-import type { Stage } from '../../src/main/Domain/Studio/Stage';
-import type { StageKey } from '../../src/main/Domain/Studio/StageKey';
+import { newId, type Id } from '../../src/main/Shared/Domain/Id';
+import { Instant } from '../../src/main/Shared/Domain/Instant';
+import type { WorkStatus } from '../../src/main/Shared/Domain/WorkStatus';
+import { DefaultStageTemplate } from '../../src/main/Studio/Domain/DefaultStageTemplate';
+import { Song } from '../../src/main/Studio/Domain/Song';
+import type { Stage } from '../../src/main/Studio/Domain/Stage';
+import type { StageKey } from '../../src/main/Studio/Domain/StageKey';
 
 export const NOW = Instant.of('2026-10-08T07:00:00Z');
 export const LATER = Instant.of('2026-10-09T07:00:00Z');

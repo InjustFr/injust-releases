@@ -33,12 +33,12 @@ const offset = computed(() => {
     align-items: flex-end;
     padding: 0.625rem 0.75rem 0 0;
     text-align: right;
-    white-space: nowrap;
 }
 
 .plan-gutter__offset {
     font: 600 var(--text-lead) / 1.25 var(--font-sleeve);
     letter-spacing: -0.005em;
+    white-space: nowrap;
 }
 
 .plan-gutter__date {

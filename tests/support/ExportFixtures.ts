@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ExportTables } from '../../src/main/Infrastructure/Persistence/Sqlite/ExportTables';
-import { Migrator } from '../../src/main/Infrastructure/Persistence/Sqlite/Migrator';
-import { SCHEMA_MIGRATIONS } from '../../src/main/Infrastructure/Persistence/Sqlite/SchemaMigrations';
-import { SqliteDatabase } from '../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase';
+import { ExportTables } from '../../src/main/Data/Infrastructure/Persistence/Sqlite/ExportTables';
+import { Migrator } from '../../src/main/Shared/Infrastructure/Persistence/Sqlite/Migrator';
+import { SCHEMA_MIGRATIONS } from '../../src/main/Shared/Infrastructure/Persistence/Sqlite/SchemaMigrations';
+import { SqliteDatabase } from '../../src/main/Shared/Infrastructure/Persistence/Sqlite/SqliteDatabase';
 import { FrozenClock } from './FrozenClock';
 
 export interface ExportFixture {

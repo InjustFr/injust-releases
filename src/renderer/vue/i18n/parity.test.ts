@@ -15,11 +15,26 @@ const fr = flatten(MESSAGES['fr'] ?? {});
 const placeholders = (message: string): string[] => [...new Set([...message.matchAll(/\{(\w+)\}/g)].map((match) => match[1] ?? ''))].sort();
 const forms = (message: string): number => message.split('|').length;
 
-const exceptionSources = import.meta.glob<string>('../../../main/Domain/**/Exception/*.ts', {
-    query: '?raw',
-    import: 'default',
-    eager: true,
-});
+const domainSources = import.meta.glob<string>(
+    [
+        '../../../main/*/Domain/**/Exception/*.ts',
+        '../../../main/Stats/Domain/StatFormat.ts',
+        '!../../../main/Shared/Domain/Exception/DomainException.ts',
+    ],
+    { query: '?raw', import: 'default', eager: true },
+);
+
+const KEY_FAMILIES: Record<string, { prefix: string; values: string }> = {
+    '`shared.not_found.${subject}`': { prefix: 'shared.not_found.', values: 'NotFoundSubject' },
+    '`stats.unreadable.${reason}`': { prefix: 'stats.unreadable.', values: 'UnreadableReason' },
+    '`stats.not_imported.${reason}`': { prefix: 'stats.not_imported.', values: 'RefusedStatFile' },
+};
+
+const valuesOf = (sources: string[], name: string): string[] => {
+    const declaration = new RegExp(`export const ${name} = \\{([^}]*)\\} as const`);
+    const body = sources.map((source) => declaration.exec(source)?.[1]).find((found) => found !== undefined) ?? '';
+    return [...body.matchAll(/: '([^']+)'/g)].map((match) => match[1] ?? '');
+};
 
 describe('i18n', () => {
     it('loads every namespace in both languages', () => {
@@ -60,14 +75,17 @@ describe('i18n', () => {
     });
 
     it('translates every error key the domain throws', () => {
-        const sources = Object.values(exceptionSources);
-        expect(sources.length).toBeGreaterThan(0);
-        const keys = sources.flatMap((source) => [...source.matchAll(/super\('([a-z_.]+)'/g)].map((match) => match[1] ?? ''));
-        const subjects = sources.flatMap((source) =>
-            source.includes('shared.not_found.') ? [...source.matchAll(/: '([a-z]+)',/g)].map((match) => match[1] ?? '') : [],
-        );
-        expect(subjects.length).toBeGreaterThan(0);
-        for (const key of [...keys, ...subjects.map((subject) => `shared.not_found.${subject}`)]) {
+        const sources = Object.values(domainSources);
+        const thrown = sources.flatMap((source) => [...source.matchAll(/super\(\s*([^,)]+)/g)].map((match) => match[1] ?? ''));
+        const literals = thrown.filter((argument) => argument.startsWith("'")).map((argument) => argument.slice(1, -1));
+        expect(literals.length).toBeGreaterThan(0);
+        expect(thrown.filter((argument) => !argument.startsWith("'") && !(argument in KEY_FAMILIES))).toEqual([]);
+        const built = Object.values(KEY_FAMILIES).flatMap(({ prefix, values }) => {
+            const found = valuesOf(sources, values);
+            expect(found, values).not.toEqual([]);
+            return found.map((value) => `${prefix}${value}`);
+        });
+        for (const key of [...literals, ...built]) {
             expect(en[`errors.${key}`], key).toBeDefined();
         }
     });

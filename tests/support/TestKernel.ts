@@ -1,9 +1,9 @@
 import { Kernel, type KernelConfig } from '../../src/main/Kernel';
 import type { ChannelName, ResponseOf } from '../../src/contract/channels';
 import type { Envelope } from '../../src/contract/envelope';
-import type { Dispatcher } from '../../src/main/Presentation/Ipc/Dispatcher';
-import type { GuardedEvent } from '../../src/main/Presentation/Ipc/SenderGuard';
-import { Instant } from '../../src/main/Domain/Shared/Instant';
+import type { Dispatcher } from '../../src/main/Shared/Presentation/Ipc/Dispatcher';
+import type { GuardedEvent } from '../../src/main/Shared/Presentation/Ipc/SenderGuard';
+import { Instant } from '../../src/main/Shared/Domain/Instant';
 import { FakeNative } from './FakeNative';
 import { FrozenClock } from './FrozenClock';
 import { RecordingLogger } from './RecordingLogger';

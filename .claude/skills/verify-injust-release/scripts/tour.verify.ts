@@ -275,7 +275,7 @@ test('tour 4: footage library', async () => {
         const page = await mainWindow(app);
         await answerDialogs(app, [world.folder]);
         const performance = (await call(page, 'show-series', {})).series.find((entry) => entry.feedsRhythm);
-        await call(page, 'edit-series', { seriesId: performance?.id ?? '', name: performance?.name ?? '', premise: null, rules: null, kind: null, videosPerShoot: 20 });
+        await call(page, 'edit-series', { seriesId: performance?.id ?? '', name: performance?.name ?? '', premise: null, rules: null, videosPerShoot: 20, videos: performance?.videos ?? [] });
 
         await visit(page, '#/publishing?tab=footage', 'Publishing', 'footage-empty-shoots');
         await see(page, 'footage empty', page.getByText('No video linked yet.', { exact: false }), page.getByRole('button', { name: 'Import clips…' }).first());

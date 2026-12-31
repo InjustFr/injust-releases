@@ -16,14 +16,14 @@ const READ_ONLY_FS = [
 ];
 const NO_WRITE_MODULES = ['node:sqlite', 'sqlite', 'node:module', 'module', 'node:worker_threads', 'worker_threads'].map((name) => ({
     name,
-    message: 'Write-capable module: only Infrastructure/{Persistence,Backup,System} may use it.',
+    message: 'Write-capable module: only <Context>/Infrastructure/{Persistence,Backup,System} may use it.',
 }));
 const ENUM_SELECTOR = { selector: 'TSEnumDeclaration', message: 'Use an as-const object.' };
 const NO_DYNAMIC_WRITE_API = [
     ENUM_SELECTOR,
     {
         selector: 'ImportExpression[source.value=/^(node:)?(fs|fs\\/promises|original-fs|sqlite|module|child_process|worker_threads)$/]',
-        message: 'No dynamic import of a write-capable module outside Infrastructure/{Persistence,Backup,System}.',
+        message: 'No dynamic import of a write-capable module outside <Context>/Infrastructure/{Persistence,Backup,System}.',
     },
     {
         selector: 'MemberExpression[property.name=/^(getBuiltinModule|dlopen)$/]',
@@ -34,8 +34,8 @@ const NO_DYNAMIC_WRITE_API = [
         message: 'No process.binding: it bypasses the read-only import rules.',
     },
 ];
-const WRITE_ALLOWED = ['src/main/Infrastructure/Persistence/**', 'src/main/Infrastructure/Backup/**', 'src/main/Infrastructure/System/**'];
-const ELECTRON_SHELL = 'src/main/Presentation/Native/ElectronShell.ts';
+const WRITE_ALLOWED = ['src/main/*/Infrastructure/{Persistence,Backup,System}/**'];
+const ELECTRON_SHELL = 'src/main/Shared/Presentation/Native/ElectronShell.ts';
 const RENDERER_BAN = ['electron', 'node:*', 'fs', 'fs/*', 'original-fs', 'child_process', '**/main/**', '**/preload/**'];
 const importGuard = (...regexes) => ['error', { patterns: [{ group: RENDERER_BAN }, ...regexes.map((regex) => ({ regex }))] }];
 const NO_INFRASTRUCTURE = '/infrastructure(/|$)';
@@ -116,8 +116,8 @@ export default defineConfig(
             'no-restricted-properties': [
                 'error',
                 { object: 'shell', property: 'trashItem' },
-                { object: 'shell', property: 'openExternal', message: 'Use the Shell port (Presentation/Native).' },
-                { object: 'shell', property: 'openPath', message: 'Use the Shell port (Presentation/Native).' },
+                { object: 'shell', property: 'openExternal', message: 'Use the Shell port (Shared/Presentation/Native).' },
+                { object: 'shell', property: 'openPath', message: 'Use the Shell port (Shared/Presentation/Native).' },
             ],
         },
     },
@@ -126,7 +126,7 @@ export default defineConfig(
         rules: { 'no-restricted-properties': ['error', { object: 'shell', property: 'trashItem' }] },
     },
     {
-        files: ['src/main/Infrastructure/Persistence/**/*.ts'],
+        files: ['src/main/*/Infrastructure/Persistence/**/*.ts'],
         rules: { '@typescript-eslint/no-unnecessary-type-parameters': 'off' },
     },
     {

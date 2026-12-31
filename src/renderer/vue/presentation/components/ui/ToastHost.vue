@@ -69,6 +69,8 @@ async function run(id: number, action: () => void | Promise<void>): Promise<void
 
 .toast__message {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
     font: 400 var(--notes-small) / 1.55 var(--font-notes);
 }
 
