@@ -58,7 +58,7 @@ describe('useCreditsDialog, late answers', () => {
     const dialogs = useSheetDialogs();
     const credited = songDetail({
         id: 'picked',
-        credits: { writers: [{ contributorId: 'w', name: 'Writer', role: 'composer', share: 100 }], credits: [] } as never,
+        credits: { writers: [{ contributor: { id: 'w' }, lyrics: true, music: true, shareBp: 10000 }], credits: [] } as never,
     });
 
     async function opened(songId: string) {
