@@ -27,6 +27,7 @@ export class UnmatchStatRowHandler {
             const rows = this.stats.rowsWithKey(row.source(), row.externalKey());
             for (const sibling of rows) {
                 sibling.settle({ match: StatMatch.None, songId: null, postKey: null });
+                this.stats.saveRow(sibling);
             }
             StatRematch.run(rows, new CatalogIndex(this.catalog.snapshot()), this.today.date(), this.stats, this.posts, this.today.now());
         });

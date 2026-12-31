@@ -1,8 +1,10 @@
 import type { Day } from '../../Shared/Domain/Day';
 import type { Instant } from '../../Shared/Domain/Instant';
-import type { StatFormat } from './StatFormat';
+import { StatFormats, type StatFormat } from './StatFormat';
+import { StatGrain } from './StatGrain';
 import type { StatPeriod } from './StatPeriod';
 import type { StatRowData } from './StatRow';
+import type { StatSource } from './StatSource';
 
 export interface StatSnapshot extends StatRowData {
     readonly format: StatFormat;
@@ -26,9 +28,24 @@ export const StatSnapshots = {
         return a.importId > b.importId;
     },
 
+    fetchedSources(snapshots: readonly StatSnapshot[]): ReadonlySet<StatSource> {
+        return new Set(snapshots.filter((entry) => StatFormats.isFetched(entry.format) && entry.isVideo).map((entry) => entry.source));
+    },
+
+    setAside(format: StatFormat, fetched: ReadonlySet<StatSource>): boolean {
+        return (
+            !StatFormats.isFetched(format) && StatFormats.grainOf(format) === StatGrain.Post && fetched.has(StatFormats.sourceOf(format))
+        );
+    },
+
+    counting(snapshots: readonly StatSnapshot[]): readonly StatSnapshot[] {
+        const fetched = StatSnapshots.fetchedSources(snapshots);
+        return fetched.size === 0 ? snapshots : snapshots.filter((entry) => !StatSnapshots.setAside(entry.format, fetched));
+    },
+
     current(snapshots: readonly StatSnapshot[]): StatSnapshot[] {
         const best = new Map<string, StatSnapshot>();
-        for (const snapshot of snapshots) {
+        for (const snapshot of StatSnapshots.counting(snapshots)) {
             const key = StatSnapshots.key(snapshot);
             const held = best.get(key);
             if (held === undefined || StatSnapshots.isNewer(snapshot, held)) {

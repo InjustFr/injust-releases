@@ -6,12 +6,12 @@ import type { Appearance, Language } from '../../../../contract/views';
 import AppearancePicker from '../components/settings/AppearancePicker.vue';
 import SettingsArtist from '../components/settings/SettingsArtist.vue';
 import SettingsPublishing from '../components/settings/SettingsPublishing.vue';
+import SettingsStats from '../components/settings/SettingsStats.vue';
 import SettingsTaskSharing from '../components/settings/SettingsTaskSharing.vue';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseSelect, { type SelectOption } from '../components/ui/BaseSelect.vue';
 import BaseSwitch from '../components/ui/BaseSwitch.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
-import { localToday } from '../../domain/dates/days';
 import { fileSize } from '../../domain/files/size';
 import { pathCrumbs } from '../../domain/library/roots';
 import { useDataActions } from '../../application/useDataActions';
@@ -20,7 +20,7 @@ import { useSession } from '../../application/useSession';
 import { useSettingsViews } from '../../application/useSettingsViews';
 import { useShortcuts } from '../../application/useShortcuts';
 import { useToast } from '../../application/useToast';
-import { useToday } from '../../application/useToday';
+import { useWhen } from '../../application/useWhen';
 import { backupErrorText } from '../../domain/settings/backupStatus';
 import { takeLanguageChange } from '../../domain/settings/languageNotice';
 import { translatorOf } from '../../application/useTranslator';
@@ -32,7 +32,6 @@ const router = useRouter();
 const toast = useToast();
 const session = useSession();
 const format = useDayFormat();
-const today = useToday();
 const data = useDataActions();
 const { openDataFolder: showDataFolder } = data;
 const shortcuts = useShortcuts();
@@ -74,18 +73,7 @@ const backupFolder = computed(() => {
     return folder === null ? null : pathCrumbs(folder, settings.value?.backup.displayFolder ?? null).join(' › ');
 });
 
-const timeFormat = computed(
-    () => new Intl.DateTimeFormat(session.value?.language === 'fr' ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' }),
-);
-
-function when(instant: string): string {
-    const date = new Date(instant);
-    const day = localToday(date);
-    const time = timeFormat.value.format(date);
-    return day === today.value
-        ? t('settings.when.today', { time })
-        : t('settings.when.on', { day: format.value.day(day, today.value), time });
-}
+const { when } = useWhen();
 
 const backupStatus = computed(() => {
     const backup = settings.value?.backup;
@@ -209,6 +197,8 @@ onMounted(() => {
             </section>
 
             <SettingsTaskSharing :settings="settings" />
+
+            <SettingsStats :settings="settings" />
 
             <section class="settings__row settings__row--ruled" aria-labelledby="settings-data">
                 <h2 id="settings-data" class="settings__label">{{ t('settings.data.title') }}</h2>

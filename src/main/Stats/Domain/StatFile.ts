@@ -419,6 +419,7 @@ const PARSERS: Readonly<Record<StatFormat, (input: ParseInput) => Parsed>> = {
     [StatFormat.SpotifySongTimeline]: (input) =>
         daily(StatFormat.SpotifySongTimeline, input, [['streams', ColumnKey.Streams, 'integer']], false),
     [StatFormat.InstagramPosts]: instagram,
+    [StatFormat.InstagramFetched]: instagram,
     [StatFormat.TikTokContent]: tiktokContent,
     [StatFormat.TikTokOverview]: (input) =>
         daily(

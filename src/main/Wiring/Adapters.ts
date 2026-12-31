@@ -8,6 +8,8 @@ import { SqliteSongPromotionRepository } from '../Publishing/Infrastructure/Pers
 import { TaskSharingScheduler } from '../Tasks/Application/TaskSharingScheduler';
 import type { Instant } from '../Shared/Domain/Instant';
 import { SqliteTaskSharingRepository } from '../Tasks/Infrastructure/Persistence/Sqlite/SqliteTaskSharingRepository';
+import { CommandQueue } from '../Shared/Presentation/Ipc/CommandQueue';
+import { SqliteStatsConnectionRepository } from '../Stats/Infrastructure/Persistence/Sqlite/SqliteStatsConnectionRepository';
 import { SqliteStatsRepository } from '../Stats/Infrastructure/Persistence/Sqlite/SqliteStatsRepository';
 import type { Licence } from '../../contract/channels';
 import type { Versions } from '../Shared/Application/AppInfo';
@@ -50,11 +52,13 @@ export interface KernelConfig {
     logger: Logger;
     licences: Readonly<Record<Licence, string>>;
     spBridgeDir: string;
+    instagramUrl: string;
     pluginArchive: string;
 }
 
 export function adapters(config: KernelConfig, database: SqliteDatabase) {
     const transaction = new SqliteTransaction(database);
+    const queue = new CommandQueue();
     const preferences = new SqlitePreferencesRepository(database);
     const today = new Today(config.clock);
     const backupScheduler = new BackupScheduler(() => preferences.get().backup().enabled, preferences.get().lastBackupAt());
@@ -92,6 +96,7 @@ export function adapters(config: KernelConfig, database: SqliteDatabase) {
     const probe = new CachedFileProbe(fileSystem, config.clock);
     const reader = new LinkReader(probe, config.urlSchemes, config.home);
     const stats = new SqliteStatsRepository(database);
+    const statsConnections = new SqliteStatsConnectionRepository(database);
     const families = new SingleFamilies(releases, songs);
     const releaseLinks = new SqliteReleaseLinks(linkPaths);
     const presenter = new FileLinkPresenter(roots, new SongFinalMasters(songs), reader);
@@ -108,6 +113,8 @@ export function adapters(config: KernelConfig, database: SqliteDatabase) {
         config,
         database,
         transaction,
+        queue,
+        statsConnections,
         preferences,
         today,
         backupScheduler,

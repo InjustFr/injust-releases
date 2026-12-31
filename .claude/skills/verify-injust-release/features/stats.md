@@ -1,6 +1,6 @@
 # Stats
 
-Figures from the files Louis downloads from Spotify for Artists, Meta Business Suite, TikTok and YouTube Studio. Nothing is fetched or sent. Rows are matched once to a song or a post, then read per release, song, series and kind of video, and over time.
+Figures from the files Louis downloads from Spotify for Artists, Meta Business Suite, TikTok and YouTube Studio. Nothing is fetched or sent unless Instagram is connected (see Instagram connection below). Rows are matched once to a song or a post, then read per release, song, series and kind of video, and over time.
 
 ## Sub-features
 
@@ -54,3 +54,8 @@ Preconditions: `writeStatsFiles(sandbox, await plannedVideos(sandbox))` after `s
 - Dates and `as of` days come from the frozen clock.
 - A median needs three videos: tiny catalogues show dashes.
 - Stats never change a post's status; `Mark as published` on the list is a separate command.
+
+## Instagram connection
+
+- Reach it: Settings › Stats connections (`settings-stats`): steps, **Access token** (Enter or **Connect**), then `stats-connection-status`, **Update token** and **Disconnect** (confirmed). Publishing › Stats, once connected: `stats-connection` line with **Update now**, the last good update and the last problem. Files: the line "Instagram, fetched, as of …" with Remove.
+- Drive it only against the fake platform: `launch(sandbox, { instagramUrl })` with `tests/support/FakeInstagram.ts` (token `good-token`), as in `tests/e2e/stats-connection.spec.ts`. Never the real Instagram.

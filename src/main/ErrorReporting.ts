@@ -10,6 +10,7 @@ export function errorReportingOptions(packaged: boolean, release: string): Elect
         dsn: DSN,
         release,
         environment: 'prod',
+        beforeBreadcrumb: (breadcrumb) => (JSON.stringify(breadcrumb).includes('access_token') ? null : breadcrumb),
         beforeSend: (event) => {
             delete event.user;
             delete event.request;
