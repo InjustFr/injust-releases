@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { StatsImportFileRequest } from '../../../../src/contract/channels';
 import type { StatsImportPreviewFileView, StatsView } from '../../../../src/contract/views';
-import { SAMPLE, samplePath, samplesFingerprint, sampleBytes, zipOf } from '../../../support/StatsFixtures';
+import { SAMPLE, samplePath, samplesFingerprint, sampleBytes, STATS_SAMPLES, zipOf } from '../../../support/StatsFixtures';
 import { Studio } from '../../../support/Studio';
 import { TestKernel } from '../../../support/TestKernel';
 
@@ -265,7 +265,8 @@ describe('Stats use cases', () => {
                 as_of: '2026-09-28',
                 period: '7day',
             });
-            expect(JSON.stringify(app.kernel.database.all('SELECT * FROM stat_imports'))).not.toContain(app.dir.path);
+            const stored = ['stat_imports', 'stat_rows'].map((table) => app.kernel.database.all(`SELECT * FROM ${table}`));
+            expect(JSON.stringify(stored)).not.toContain(STATS_SAMPLES);
         });
     });
 

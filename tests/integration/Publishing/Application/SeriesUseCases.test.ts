@@ -417,7 +417,18 @@ describe('Series use cases (Y1–Y12)', () => {
 
         const check = async (): Promise<void> => {
             const { posts } = await app.data('show-publishing', {});
-            for (const one of posts.filter((candidate) => candidate.key.startsWith(`e:${weekly}:`))) {
+            const episodes = posts.filter((candidate) => candidate.key.startsWith(`e:${weekly}:`));
+            expect(episodes.map((episode) => episode.day)).toEqual([
+                '2027-07-04',
+                '2027-07-11',
+                '2027-07-18',
+                '2027-07-25',
+                '2027-08-01',
+                '2027-08-08',
+                '2027-08-15',
+                '2027-08-22',
+            ]);
+            for (const one of episodes) {
                 expect(posts.filter((other) => other.day === one.day && other.origin === 'rhythm')).toEqual([]);
             }
             expect(shot.map((key) => posts.find((candidate) => candidate.key === key)?.progress)).toEqual(shot.map(() => 'shot'));
