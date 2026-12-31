@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { nextTick } from 'vue';
+import { songDetail } from '../testing/fixtures';
+import { heldSongs } from '../testing/heldSongs';
 import { inSetup } from '../testing/inSetup';
+import { mounted } from '../testing/mounted';
 import { installApi } from './useApi';
 import { useCreditsDialog } from './useCreditsDialog';
 import { useSheetDialogs } from './useSheetDialogs';
@@ -47,5 +51,75 @@ describe('useCreditsDialog', () => {
         expect(dialog.error.value).toBe('Refused');
         expect(dialog.sharesError.value).toBeNull();
         expect(useToast().toasts).toHaveLength(0);
+    });
+});
+
+describe('useCreditsDialog, late answers', () => {
+    const dialogs = useSheetDialogs();
+    const credited = songDetail({
+        id: 'picked',
+        credits: { writers: [{ contributor: { id: 'w' }, lyrics: true, music: true, shareBp: 10000 }], credits: [] } as never,
+    });
+
+    async function opened(songId: string) {
+        dialogs.state.credits = null;
+        const bridge = heldSongs();
+        const dialog = mounted(useCreditsDialog);
+        dialogs.credits(songId);
+        await nextTick();
+        return { bridge, dialog };
+    }
+
+    async function reopen(songId: string): Promise<void> {
+        dialogs.state.credits = null;
+        await nextTick();
+        dialogs.credits(songId);
+        await nextTick();
+    }
+
+    it('leaves a dialog opened since open when a late read fails', async () => {
+        const { bridge, dialog } = await opened('slow');
+        await reopen('other');
+        await bridge.answer('other', songDetail({ id: 'other' }));
+        await bridge.refuse('slow');
+        expect(dialog.open.value).toBe(true);
+        expect(dialog.song.value?.id).toBe('other');
+        expect(useToast().toasts).toHaveLength(1);
+    });
+
+    it('closes the dialog whose read failed', async () => {
+        const { bridge } = await opened('slow');
+        await bridge.refuse('slow');
+        expect(dialogs.state.credits).toBeNull();
+        expect(useToast().toasts).toHaveLength(1);
+    });
+
+    it.each([
+        ['credits', credited],
+        ['no credits', songDetail({ id: 'picked' })],
+    ])('ignores a late "same as" answer with %s', async (_, picked) => {
+        const { bridge, dialog } = await opened('song');
+        await bridge.answer('song', songDetail({ id: 'song' }));
+        dialog.sameAs.value = 'picked';
+        await nextTick();
+        await reopen('other');
+        await bridge.answer('other', songDetail({ id: 'other' }));
+        dialog.setShares.value = false;
+        await bridge.answer('picked', picked);
+        expect(dialog.writers.value).toEqual([]);
+        expect(dialog.credits.value).toEqual([]);
+        expect(dialog.setShares.value).toBe(false);
+        expect(dialog.notice.value).toBeNull();
+    });
+
+    it('fills the dialog where "same as" was picked', async () => {
+        const { bridge, dialog } = await opened('song');
+        await bridge.answer('song', songDetail({ id: 'song' }));
+        dialog.sameAs.value = 'picked';
+        await nextTick();
+        await bridge.answer('picked', credited);
+        expect(dialog.writers.value).toHaveLength(1);
+        expect(dialog.setShares.value).toBe(true);
+        expect(dialog.notice.value).not.toBeNull();
     });
 });

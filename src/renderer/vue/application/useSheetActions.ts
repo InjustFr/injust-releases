@@ -115,7 +115,9 @@ export function useSheetActions() {
             const loaded = await api.get('show-song', { id: target.songId });
             return dialogs.state.info === target ? loaded : null;
         } catch (error) {
-            dialogs.state.info = null;
+            if (dialogs.state.info === target) {
+                dialogs.state.info = null;
+            }
             fail(error);
             return null;
         }
