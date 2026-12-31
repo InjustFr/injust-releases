@@ -14,6 +14,7 @@ import {
 import { sharesFor } from '../domain/songCredits/shares';
 import { useApi } from './useApi';
 import { useSheetDialogs } from './useSheetDialogs';
+import { useBusyOpening } from './useSubmit';
 import { useToast } from './useToast';
 
 export function useCreditsDialog() {
@@ -30,7 +31,7 @@ export function useCreditsDialog() {
     const writers = ref<WriterDraft[]>([]);
     const credits = ref<CreditDraft[]>([]);
     const setShares = ref(true);
-    const saving = ref(false);
+    const { busy: saving, during } = useBusyOpening(() => dialogs.state.credits);
     const error = ref<string | null>(null);
     const sharesError = ref<string | null>(null);
     const notice = ref<string | null>(null);
@@ -131,34 +132,40 @@ export function useCreditsDialog() {
             sharesError.value = t('songCredits.shareInvalid');
             return;
         }
-        saving.value = true;
+        const sent = dialogs.state.credits;
         const before = viewRequest(current.credits);
-        try {
-            await api.change('set-song-credits', {
-                songId: current.id,
-                ...requestOf({ writers: writers.value, credits: credits.value }, shares),
-            });
-            dialogs.state.credits = null;
-            toast.success(t('songCredits.toast.saved', { song: current.title }), {
-                label: t('common.undo'),
-                run: () =>
-                    api
-                        .change('set-song-credits', { songId: current.id, ...before })
-                        .then(() => undefined)
-                        .catch((failure: unknown) => {
-                            toast.failure(failure, t('common.unexpected'));
-                        }),
-            });
-        } catch (failure) {
-            const message = failure instanceof Error ? failure.message : t('common.unexpected');
-            if (failure instanceof ApiError && failure.type === 'credits.shares_not_100') {
-                sharesError.value = message;
-            } else {
-                error.value = message;
+        await during(async () => {
+            try {
+                await api.change('set-song-credits', {
+                    songId: current.id,
+                    ...requestOf({ writers: writers.value, credits: credits.value }, shares),
+                });
+                if (dialogs.state.credits === sent) {
+                    dialogs.state.credits = null;
+                }
+                toast.success(t('songCredits.toast.saved', { song: current.title }), {
+                    label: t('common.undo'),
+                    run: () =>
+                        api
+                            .change('set-song-credits', { songId: current.id, ...before })
+                            .then(() => undefined)
+                            .catch((failure: unknown) => {
+                                toast.failure(failure, t('common.unexpected'));
+                            }),
+                });
+            } catch (failure) {
+                if (dialogs.state.credits !== sent) {
+                    toast.failure(failure, t('common.unexpected'));
+                    return;
+                }
+                const message = failure instanceof Error ? failure.message : t('common.unexpected');
+                if (failure instanceof ApiError && failure.type === 'credits.shares_not_100') {
+                    sharesError.value = message;
+                } else {
+                    error.value = message;
+                }
             }
-        } finally {
-            saving.value = false;
-        }
+        });
     }
 
     return {

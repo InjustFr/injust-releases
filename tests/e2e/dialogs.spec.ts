@@ -252,3 +252,36 @@ test('at the minimum window, the clip import, pick, tag and mark-used dialogs ke
     await page.getByRole('menuitem', { name: 'Pick clips…' }).click();
     await within(/^Pick clips: /u, ['Cancel', 'Pick 0 clips']);
 });
+
+test('a message can be used while a dialog is open, which stays open and keeps the focus', async ({ app, page }) => {
+    const { id } = await call(page, 'create-song', { title: 'She Needs Help' });
+    await page.evaluate((target) => {
+        window.location.hash = target;
+    }, `#/songs/${id}`);
+    const saveInfo = async (publisher: string): Promise<void> => {
+        await page.getByRole('button', { name: 'Edit release info…' }).click();
+        const info = page.getByRole('dialog', { name: 'Release info: She Needs Help' });
+        await info.getByRole('textbox', { name: 'Publisher' }).fill(publisher);
+        await info.getByRole('button', { name: 'Save' }).click();
+        await expect(info).toBeHidden();
+    };
+    await saveInfo('Acme');
+    const message = page.getByTestId('toast');
+    await expect(message).toHaveCount(1);
+    await clickMenuItem(app, 'Shift+CmdOrCtrl+N');
+    const dialog = page.getByRole('dialog', { name: 'New release' });
+    await expect(dialog).toBeVisible();
+    const keptFocus = () => expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    await message.getByRole('button', { name: 'Undo', includeHidden: true }).click();
+    await expect.poll(async () => (await call(page, 'show-song', { id })).metadata.publisher).toBeNull();
+    await expect(dialog).toBeVisible();
+    await keptFocus();
+
+    await page.keyboard.press('Escape');
+    await saveInfo('Acme');
+    await clickMenuItem(app, 'Shift+CmdOrCtrl+N');
+    await message.getByRole('button', { name: 'Dismiss', includeHidden: true }).click();
+    await expect(message).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+    await keptFocus();
+});
