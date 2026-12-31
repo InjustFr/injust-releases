@@ -1,4 +1,3 @@
-import type { SongDetailView } from '../../../../contract/views';
 import type { FileLinkRepository } from '../../../Library/Domain/FileLinkRepository';
 import { LinkLocation } from '../../../Library/Domain/LinkLocation';
 import { LinkTargetType, type LinkTarget } from '../../../Library/Domain/LinkTarget';
@@ -6,7 +5,6 @@ import type { Id } from '../../../Shared/Domain/Id';
 import type { SongRepository } from '../../Domain/SongRepository';
 import type { Today } from '../../../Shared/Application/Today';
 import type { Transaction } from '../../../Shared/Application/Transaction';
-import type { ShowSongHandler } from '../../../Overview/Application/ShowSong/ShowSongHandler';
 import type { RemoveStage } from './RemoveStage';
 
 export class RemoveStageHandler {
@@ -15,10 +13,9 @@ export class RemoveStageHandler {
         private readonly links: FileLinkRepository,
         private readonly transaction: Transaction,
         private readonly today: Today,
-        private readonly show: ShowSongHandler,
     ) {}
 
-    handle(command: RemoveStage): Promise<SongDetailView> {
+    handle(command: RemoveStage): Id<'Song'> {
         const song = this.transaction.run(() => {
             const owner = this.songs.getByStage(command.stageId);
             this.moveLinksToSong(command.stageId, { type: LinkTargetType.Song, id: owner.id() });
@@ -26,7 +23,7 @@ export class RemoveStageHandler {
             this.songs.save(owner);
             return owner;
         });
-        return this.show.handle(song.id());
+        return song.id();
     }
 
     private moveLinksToSong(stageId: Id<'Stage'>, song: LinkTarget): void {

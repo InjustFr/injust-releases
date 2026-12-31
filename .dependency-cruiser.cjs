@@ -26,11 +26,6 @@ const LINKS = {
     Tasks: { Domain: ['Publishing'], Application: ['Catalog', 'Data', 'Overview', 'Planning', 'Preferences', 'Publishing', 'Studio'] },
 };
 const WRONG_LINKS = {
-    '#36': [
-        'Studio/Application -> Overview/Application',
-        'Data/Application -> Overview/Application',
-        'Preferences/Application -> Overview/Application',
-    ],
     '#37': [
         'Library/Application -> Studio/Domain',
         'Library/Application -> Catalog/Domain',

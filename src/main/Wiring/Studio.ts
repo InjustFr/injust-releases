@@ -17,7 +17,6 @@ import { RemoveStageHandler } from '../Studio/Application/RemoveStage/RemoveStag
 import { RenameStageHandler } from '../Studio/Application/RenameStage/RenameStageHandler';
 import { ReorderStagesHandler } from '../Studio/Application/ReorderStages/ReorderStagesHandler';
 import { SetStageStatusHandler } from '../Studio/Application/SetStageStatus/SetStageStatusHandler';
-import type { ShowSongHandler } from '../Overview/Application/ShowSong/ShowSongHandler';
 import { UnshelveSongHandler } from '../Studio/Application/UnshelveSong/UnshelveSongHandler';
 import { SqliteSongLinks } from '../Studio/Infrastructure/Persistence/Sqlite/SqliteSongLinks';
 import type { AnyChannel } from '../Shared/Presentation/Ipc/Channel';
@@ -34,47 +33,50 @@ import { reorderStagesChannel } from '../Studio/Presentation/Ipc/ReorderStagesCh
 import { setStageStatusChannel } from '../Studio/Presentation/Ipc/SetStageStatusChannel';
 import { unshelveSongChannel } from '../Studio/Presentation/Ipc/UnshelveSongChannel';
 import type { Adapters } from './Adapters';
+import type { overviewHandlers } from './Overview';
 
-export function studioHandlers(shared: Adapters, showSong: ShowSongHandler) {
+export function studioHandlers(shared: Adapters) {
     const { transaction, today, songs, linkPaths, links, roots, contributors, credits, presenter } = shared;
     const songLinks = new SqliteSongLinks(linkPaths);
     return {
         createSong: new CreateSongHandler(songs, transaction, today),
-        editSong: new EditSongHandler(songs, transaction, today, showSong),
-        unshelveSong: new UnshelveSongHandler(songs, transaction, today, showSong),
-        setStageStatus: new SetStageStatusHandler(songs, transaction, today, showSong),
-        addStage: new AddStageHandler(songs, transaction, today, showSong),
-        renameStage: new RenameStageHandler(songs, transaction, today, showSong),
-        describeStage: new DescribeStageHandler(songs, transaction, today, showSong),
-        reorderStages: new ReorderStagesHandler(songs, transaction, today, showSong),
-        removeStage: new RemoveStageHandler(songs, links, transaction, today, showSong),
-        completeSongStages: new CompleteSongStagesHandler(songs, transaction, today, showSong),
-        chooseFinalMaster: new ChooseFinalMasterHandler(songs, songLinks, transaction, today, showSong),
+        editSong: new EditSongHandler(songs, transaction, today),
+        unshelveSong: new UnshelveSongHandler(songs, transaction, today),
+        setStageStatus: new SetStageStatusHandler(songs, transaction, today),
+        addStage: new AddStageHandler(songs, transaction, today),
+        renameStage: new RenameStageHandler(songs, transaction, today),
+        describeStage: new DescribeStageHandler(songs, transaction, today),
+        reorderStages: new ReorderStagesHandler(songs, transaction, today),
+        removeStage: new RemoveStageHandler(songs, links, transaction, today),
+        completeSongStages: new CompleteSongStagesHandler(songs, transaction, today),
+        chooseFinalMaster: new ChooseFinalMasterHandler(songs, songLinks, transaction, today),
         attachFileLink: new AttachFileLinkHandler(links, songs, roots, transaction, presenter),
-        editSongMetadata: new EditSongMetadataHandler(songs, credits, transaction, today, showSong),
-        editSongLyrics: new EditSongLyricsHandler(songs, transaction, today, showSong),
-        recordSacemDeclaration: new RecordSacemDeclarationHandler(songs, transaction, today, showSong),
-        setSongCredits: new SetSongCreditsHandler(songs, contributors, credits, transaction, showSong),
+        editSongMetadata: new EditSongMetadataHandler(songs, credits, transaction, today),
+        editSongLyrics: new EditSongLyricsHandler(songs, transaction, today),
+        recordSacemDeclaration: new RecordSacemDeclarationHandler(songs, transaction, today),
+        setSongCredits: new SetSongCreditsHandler(songs, contributors, credits, transaction),
     };
 }
 
-export function studioChannels(handlers: ReturnType<typeof studioHandlers>): AnyChannel[] {
+export function studioChannels(
+    handlers: ReturnType<typeof studioHandlers> & Pick<ReturnType<typeof overviewHandlers>, 'showSong'>,
+): AnyChannel[] {
     return [
         createSongChannel(handlers.createSong),
-        editSongChannel(handlers.editSong),
-        unshelveSongChannel(handlers.unshelveSong),
-        setStageStatusChannel(handlers.setStageStatus),
-        addStageChannel(handlers.addStage),
-        renameStageChannel(handlers.renameStage),
-        describeStageChannel(handlers.describeStage),
-        reorderStagesChannel(handlers.reorderStages),
-        removeStageChannel(handlers.removeStage),
-        completeSongStagesChannel(handlers.completeSongStages),
-        chooseFinalMasterChannel(handlers.chooseFinalMaster),
+        editSongChannel(handlers.editSong, handlers.showSong),
+        unshelveSongChannel(handlers.unshelveSong, handlers.showSong),
+        setStageStatusChannel(handlers.setStageStatus, handlers.showSong),
+        addStageChannel(handlers.addStage, handlers.showSong),
+        renameStageChannel(handlers.renameStage, handlers.showSong),
+        describeStageChannel(handlers.describeStage, handlers.showSong),
+        reorderStagesChannel(handlers.reorderStages, handlers.showSong),
+        removeStageChannel(handlers.removeStage, handlers.showSong),
+        completeSongStagesChannel(handlers.completeSongStages, handlers.showSong),
+        chooseFinalMasterChannel(handlers.chooseFinalMaster, handlers.showSong),
         attachFileLinkChannel(handlers.attachFileLink),
-        editSongMetadataChannel(handlers.editSongMetadata),
-        editSongLyricsChannel(handlers.editSongLyrics),
-        recordSacemDeclarationChannel(handlers.recordSacemDeclaration),
-        setSongCreditsChannel(handlers.setSongCredits),
+        editSongMetadataChannel(handlers.editSongMetadata, handlers.showSong),
+        editSongLyricsChannel(handlers.editSongLyrics, handlers.showSong),
+        recordSacemDeclarationChannel(handlers.recordSacemDeclaration, handlers.showSong),
+        setSongCreditsChannel(handlers.setSongCredits, handlers.showSong),
     ];
 }

@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import type { EditSongMetadataHandler } from '../../Application/EditSongMetadata/EditSongMetadataHandler';
+import type { ShowSongHandler } from '../../../Overview/Application/ShowSong/ShowSongHandler';
 import { idOf } from '../../../Shared/Domain/Id';
 import { PUBLISHER_MAX, VERSION_LABEL_MAX } from '../../Domain/SongMetadata';
 import type { Channel } from '../../../Shared/Presentation/Ipc/Channel';
@@ -9,7 +10,7 @@ import { flag, id, integer, object, text } from '../../../Shared/Presentation/Ip
 const CODE_MAX = 32;
 const BRACKETS = 2;
 
-export const editSongMetadataChannel = (handler: EditSongMetadataHandler): Channel<'edit-song-metadata'> =>
+export const editSongMetadataChannel = (handler: EditSongMetadataHandler, show: ShowSongHandler): Channel<'edit-song-metadata'> =>
     defineChannel({
         name: 'edit-song-metadata',
         schema: object({
@@ -23,5 +24,8 @@ export const editSongMetadataChannel = (handler: EditSongMetadataHandler): Chann
             publisher: v.nullable(text(PUBLISHER_MAX)),
             followPhono: flag(),
         }),
-        run: (input) => handler.handle({ ...input, songId: idOf(input.songId) }),
+        run: (input) => {
+            handler.handle({ ...input, songId: idOf(input.songId) });
+            return show.handle(idOf(input.songId));
+        },
     });
