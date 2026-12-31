@@ -1,7 +1,8 @@
 import { computed, reactive } from 'vue';
 import type { FileLinkView } from '../../../contract/views';
 import { mediaUrl } from '../domain/files/mediaUrl';
-import { levelMatch, rms, type LevelMatch, type Slot } from '../domain/player/loudness';
+import { levelMatch, type LevelMatch, type Slot } from '../domain/player/loudness';
+import { createAudioDevice, type DeckEvent } from '../infrastructure/player/audioDevice';
 
 export type PlayableLink = Pick<FileLinkView, 'id' | 'name' | 'missing' | 'playable' | 'previewable'> &
     Partial<Pick<FileLinkView, 'kind' | 'version' | 'label' | 'openable'>>;
@@ -25,11 +26,6 @@ interface PlayerState {
     match: LevelMatch | null;
 }
 
-interface Deck {
-    element: HTMLAudioElement;
-    gain: GainNode | null;
-}
-
 const SKIP_SECONDS = 5;
 
 const state = reactive<PlayerState>({
@@ -45,94 +41,45 @@ const state = reactive<PlayerState>({
     match: null,
 });
 
-const decks = new Map<Slot, Deck>();
 const loudness = new Map<string, Promise<number>>();
-let context: AudioContext | null = null;
-let contextFailed = false;
+const device = createAudioDevice(handle);
 
-function audioContext(): AudioContext | null {
-    if (context !== null || contextFailed) {
-        return context;
-    }
-    try {
-        context = new AudioContext();
-    } catch {
-        contextFailed = true;
-    }
-    return context;
-}
+const finiteOrZero = (value: number): number => (Number.isFinite(value) ? value : 0);
 
-function listen(slot: Slot, element: HTMLAudioElement): void {
-    const isActive = (): boolean => state.active === slot;
-    element.addEventListener('playing', () => {
-        if (isActive()) {
+function handle(slot: Slot, event: DeckEvent): void {
+    if (state.active !== slot) {
+        return;
+    }
+    switch (event) {
+        case 'playing':
             state.playing = true;
             state.loading = false;
-        }
-    });
-    element.addEventListener('pause', () => {
-        if (isActive()) {
+            break;
+        case 'pause':
             state.playing = false;
-        }
-    });
-    element.addEventListener('waiting', () => {
-        if (isActive()) {
+            break;
+        case 'waiting':
             state.loading = true;
-        }
-    });
-    element.addEventListener('canplay', () => {
-        if (isActive()) {
+            break;
+        case 'canplay':
             state.loading = false;
-        }
-    });
-    element.addEventListener('ended', () => {
-        if (isActive()) {
+            break;
+        case 'ended':
             state.playing = false;
             state.position = 0;
-        }
-    });
-    element.addEventListener('timeupdate', () => {
-        if (isActive()) {
-            state.position = element.currentTime;
-        }
-    });
-    element.addEventListener('loadedmetadata', () => {
-        if (isActive()) {
-            state.duration = Number.isFinite(element.duration) ? element.duration : 0;
-        }
-    });
-    element.addEventListener('error', () => {
-        if (isActive() && element.getAttribute('src') !== null) {
+            break;
+        case 'timeupdate':
+            state.position = device.position(slot) ?? 0;
+            break;
+        case 'loadedmetadata':
+            state.duration = finiteOrZero(device.duration(slot));
+            break;
+        case 'error':
             state.playing = false;
             state.loading = false;
             state.failed = state.slots[slot];
-        }
-    });
-}
-
-function deck(slot: Slot): Deck {
-    const known = decks.get(slot);
-    if (known !== undefined) {
-        return known;
+            break;
     }
-    const element = new Audio();
-    element.preload = 'auto';
-    element.crossOrigin = 'anonymous';
-    listen(slot, element);
-    const audio = audioContext();
-    let gain: GainNode | null = null;
-    if (audio !== null) {
-        try {
-            const source = audio.createMediaElementSource(element);
-            gain = audio.createGain();
-            source.connect(gain).connect(audio.destination);
-        } catch {
-            gain = null;
-        }
-    }
-    const created = { element, gain };
-    decks.set(slot, created);
-    return created;
 }
 
 function levelOf(slot: Slot): number {
@@ -143,28 +90,13 @@ function levelOf(slot: Slot): number {
 }
 
 function applyGains(): void {
-    const audio = context;
     for (const slot of ['A', 'B'] as const) {
-        const current = decks.get(slot);
-        if (current === undefined) {
-            continue;
-        }
-        const level = levelOf(slot);
-        if (current.gain !== null && audio !== null) {
-            current.gain.gain.setValueAtTime(level, audio.currentTime);
-        } else {
-            current.element.volume = Math.min(1, Math.max(0, level));
-        }
+        device.setLevel(slot, levelOf(slot));
     }
 }
 
 function unload(slot: Slot): void {
-    const current = decks.get(slot);
-    if (current !== undefined) {
-        current.element.pause();
-        current.element.removeAttribute('src');
-        current.element.load();
-    }
+    device.unload(slot);
     state.slots[slot] = null;
 }
 
@@ -173,10 +105,9 @@ function load(slot: Slot, loaded: Loaded): boolean {
     if (url === null) {
         return false;
     }
-    const current = deck(slot);
     state.slots[slot] = { ...loaded, songId: loaded.songId ?? null };
     state.failed = null;
-    current.element.src = url;
+    device.load(slot, url);
     if (slot === state.active) {
         state.position = 0;
         state.duration = 0;
@@ -186,13 +117,13 @@ function load(slot: Slot, loaded: Loaded): boolean {
 }
 
 async function start(slot: Slot): Promise<boolean> {
-    const audio = context;
-    if (audio !== null && audio.state === 'suspended') {
-        await audio.resume().catch(() => undefined);
+    const waking = device.wake();
+    if (waking !== null) {
+        await waking;
     }
     applyGains();
     try {
-        await deck(slot).element.play();
+        await device.play(slot);
         return true;
     } catch {
         if (slot === state.active) {
@@ -204,9 +135,8 @@ async function start(slot: Slot): Promise<boolean> {
 
 function activate(slot: Slot): void {
     state.active = slot;
-    const element = decks.get(slot)?.element;
-    state.position = element?.currentTime ?? 0;
-    state.duration = element !== undefined && Number.isFinite(element.duration) ? element.duration : 0;
+    state.position = device.position(slot) ?? 0;
+    state.duration = finiteOrZero(device.duration(slot));
 }
 
 async function play(loaded: Loaded): Promise<boolean> {
@@ -218,7 +148,7 @@ async function play(loaded: Loaded): Promise<boolean> {
         return state.playing ? true : start(slot);
     }
     unload('B');
-    decks.get('A')?.element.pause();
+    device.pause('A');
     activate('A');
     state.match = null;
     if (!load('A', loaded)) {
@@ -228,7 +158,7 @@ async function play(loaded: Loaded): Promise<boolean> {
 }
 
 function pause(): void {
-    decks.get(state.active)?.element.pause();
+    device.pause(state.active);
 }
 
 async function resume(): Promise<boolean> {
@@ -249,19 +179,19 @@ function stop(): void {
 }
 
 function seek(seconds: number): void {
-    const element = decks.get(state.active)?.element;
-    if (element === undefined) {
+    if (device.position(state.active) === null) {
         return;
     }
-    const end = Number.isFinite(element.duration) ? element.duration : seconds;
-    element.currentTime = Math.max(0, Math.min(seconds, end));
-    state.position = element.currentTime;
+    const length = device.duration(state.active);
+    const end = Number.isFinite(length) ? length : seconds;
+    device.seek(state.active, Math.max(0, Math.min(seconds, end)));
+    state.position = device.position(state.active) ?? 0;
 }
 
 function skip(delta: number): void {
-    const element = decks.get(state.active)?.element;
-    if (element !== undefined) {
-        seek(element.currentTime + delta * SKIP_SECONDS);
+    const position = device.position(state.active);
+    if (position !== null) {
+        seek(position + delta * SKIP_SECONDS);
     }
 }
 
@@ -277,15 +207,11 @@ async function switchTo(slot: Slot): Promise<boolean> {
     if (slot === state.active || state.slots[slot] === null) {
         return slot === state.active;
     }
-    const from = deck(state.active).element;
-    const to = deck(slot).element;
+    const from = state.active;
     const wasPlaying = state.playing;
-    const position = from.currentTime;
-    if (Number.isFinite(to.duration) && to.duration > 0) {
-        to.currentTime = Math.min(position, to.duration);
-    } else {
-        to.currentTime = position;
-    }
+    const position = device.position(from) ?? 0;
+    const length = device.duration(slot);
+    device.seek(slot, Number.isFinite(length) && length > 0 ? Math.min(position, length) : position);
     activate(slot);
     state.position = position;
     state.playing = wasPlaying;
@@ -295,7 +221,7 @@ async function switchTo(slot: Slot): Promise<boolean> {
     } else {
         applyGains();
     }
-    from.pause();
+    device.pause(from);
     applyGains();
     return started;
 }
@@ -306,19 +232,10 @@ async function measure(link: PlayableLink): Promise<number> {
         return known;
     }
     const url = mediaUrl(link);
-    const audio = audioContext();
-    if (url === null || audio === null) {
+    const measured = url === null ? null : device.measure(url);
+    if (measured === null) {
         return Promise.reject(new Error('unmeasurable'));
     }
-    const measured = fetch(url)
-        .then((response) => {
-            if (!response.ok) {
-                throw new Error(String(response.status));
-            }
-            return response.arrayBuffer();
-        })
-        .then((bytes) => audio.decodeAudioData(bytes))
-        .then((buffer) => rms(Array.from({ length: buffer.numberOfChannels }, (_, index) => buffer.getChannelData(index))));
     loudness.set(link.id, measured);
     measured.catch(() => {
         loudness.delete(link.id);
@@ -368,22 +285,15 @@ async function playAsB(loaded: Loaded): Promise<boolean> {
     if (state.slots.A === null || state.slots.A.link.id === loaded.link.id) {
         return play(loaded);
     }
-    const position = decks.get(state.active)?.element.currentTime ?? 0;
-    decks.get(state.active)?.element.pause();
+    const position = device.position(state.active) ?? 0;
+    device.pause(state.active);
     unload('B');
     activate('B');
     state.match = null;
     if (!load('B', loaded)) {
         return false;
     }
-    const element = deck('B').element;
-    element.addEventListener(
-        'loadedmetadata',
-        () => {
-            element.currentTime = Math.min(position, Number.isFinite(element.duration) ? element.duration : position);
-        },
-        { once: true },
-    );
+    device.seekOnceLoaded('B', position);
     void rematch();
     return start('B');
 }

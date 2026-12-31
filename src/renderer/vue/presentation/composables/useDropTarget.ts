@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue';
+import { droppedPaths } from '../../application/useDroppedFiles';
 
 const current = ref<symbol | null>(null);
 const count = ref(0);
@@ -49,7 +50,7 @@ export function useDropTarget(onDrop: (paths: string[]) => void | Promise<void>)
         event.preventDefault();
         current.value = null;
         const files = [...(event.dataTransfer?.files ?? [])];
-        const paths = files.map((file) => window.injust.pathForFile(file)).filter((path) => path !== '');
+        const paths = droppedPaths(files);
         if (paths.length > 0) {
             void onDrop(paths);
         }

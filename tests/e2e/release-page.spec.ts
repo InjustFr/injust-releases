@@ -40,6 +40,16 @@ test('a track marked as single gets its own plan and shows on the singles shelf'
     const tracklist = page.getByRole('list', { name: 'Tracklist' });
     await expect(tracklist.getByRole('listitem')).toHaveCount(2);
     await expect(page.getByText('EP of 2 songs, out Friday 18 December 2026, in 71 days.', { exact: false })).toBeVisible();
+    const title = tracklist.getByRole('link', { name: 'Life’s So Fucked Up' }).locator('.ink');
+    const transitions = await title.evaluateHandle((ink) => {
+        const durations: number[] = [];
+        ink.addEventListener('transitionend', (event) => {
+            if (event instanceof TransitionEvent) {
+                durations.push(event.elapsedTime);
+            }
+        });
+        return durations;
+    });
 
     await page.evaluate(async () => {
         const release = await window.injust.invoke('list-songs', {});
@@ -51,8 +61,9 @@ test('a track marked as single gets its own plan and shows on the singles shelf'
     });
     await refresh(app);
     await expect(tracklist.getByRole('listitem').filter({ hasText: 'Life’s So Fucked Up' })).toContainText('No final master linked');
-    const title = tracklist.getByRole('link', { name: 'Life’s So Fucked Up' }).locator('.ink');
-    await expect(title).toHaveCSS('font-weight', '750', { timeout: 100 });
+    await expect.poll(() => transitions.evaluate((durations) => durations.length)).toBeGreaterThan(0);
+    expect(Math.max(...(await transitions.jsonValue()))).toBeLessThan(0.001);
+    await expect(title).toHaveCSS('font-weight', '750');
     await expect(tracklist.getByRole('link', { name: 'She Needs Help' }).locator('.ink')).toHaveCSS('font-weight', '250');
 
     await page.getByRole('button', { name: 'Mark a track as single' }).click();

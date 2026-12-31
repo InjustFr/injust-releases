@@ -36,22 +36,6 @@ const NO_DYNAMIC_WRITE_API = [
 ];
 const WRITE_ALLOWED = ['src/main/Infrastructure/Persistence/**', 'src/main/Infrastructure/Backup/**', 'src/main/Infrastructure/System/**'];
 const ELECTRON_SHELL = 'src/main/Presentation/Native/ElectronShell.ts';
-const USE_API_UNTIL_44 = [
-    'src/renderer/vue/presentation/components/files/EditLinkDialog.vue',
-    'src/renderer/vue/presentation/components/files/LocateDialog.vue',
-    'src/renderer/vue/presentation/components/library/ImportWizard.vue',
-    'src/renderer/vue/presentation/components/library/LibraryBanner.vue',
-    'src/renderer/vue/presentation/components/library/LinkSuggestionsDialog.vue',
-    'src/renderer/vue/presentation/components/settings/SettingsArtist.vue',
-    'src/renderer/vue/presentation/components/settings/SettingsPublishing.vue',
-    'src/renderer/vue/presentation/components/settings/SettingsTaskSharing.vue',
-    'src/renderer/vue/presentation/components/player/AppTransport.vue',
-    'src/renderer/vue/presentation/layouts/AppShell.vue',
-    'src/renderer/vue/presentation/pages/LibraryPage.vue',
-    'src/renderer/vue/presentation/pages/SettingsPage.vue',
-    'src/renderer/vue/presentation/pages/WelcomePage.vue',
-];
-const CONTEXT_MENU = 'src/renderer/vue/application/useContextMenu.ts';
 const RENDERER_BAN = ['electron', 'node:*', 'fs', 'fs/*', 'original-fs', 'child_process', '**/main/**', '**/preload/**'];
 const importGuard = (...regexes) => ['error', { patterns: [{ group: RENDERER_BAN }, ...regexes.map((regex) => ({ regex }))] }];
 const NO_INFRASTRUCTURE = '/infrastructure(/|$)';
@@ -62,7 +46,6 @@ const layer = (name, ...regexes) => ({
     ignores: ['**/*.test.ts'],
     rules: { 'no-restricted-imports': importGuard(...regexes) },
 });
-const exception = (files, ...regexes) => ({ files, rules: { 'no-restricted-imports': importGuard(...regexes) } });
 
 export default defineConfig(
     { ignores: ['out/**', 'dist/**', 'build/**', 'tests/e2e/report/**', 'test-results/**', '.claude/**', '.verify/**'] },
@@ -107,8 +90,6 @@ export default defineConfig(
     layer('application', NO_PRESENTATION),
     layer('i18n', '/(application|infrastructure|presentation)(/|$)'),
     layer('presentation', NO_INFRASTRUCTURE, NO_USE_API),
-    exception(USE_API_UNTIL_44, NO_INFRASTRUCTURE),
-    exception([CONTEXT_MENU], '/presentation(?!/composables/useReturnFocus$)(/|$)'),
     {
         files: ['src/main/**/*.ts'],
         ignores: WRITE_ALLOWED,
