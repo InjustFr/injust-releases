@@ -1,5 +1,6 @@
 import type { ElectronApplication, Page } from '@playwright/test';
 import { expect, test } from './support/app';
+import { call, toast } from './support/helpers';
 
 async function createEp(page: Page, title: string, day: RegExp, label: string): Promise<void> {
     await page.getByRole('navigation', { name: 'Navigation' }).getByRole('button', { name: 'New release' }).first().click();
@@ -145,4 +146,49 @@ test('changing the release date moves the plan, and done steps stay done', async
             }),
         ).toBe(true);
     }
+});
+
+test('deleting a release from its page shows only the confirmation', async ({ page }) => {
+    const open = async (id: string, title: string): Promise<void> => {
+        await page.evaluate((target) => {
+            window.location.hash = target;
+        }, `#/releases/${id}`);
+        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    };
+    const askToDelete = async (): Promise<void> => {
+        await page.locator('#strip-actions').getByRole('button', { name: 'More actions' }).click();
+        await page.getByRole('menuitem', { name: 'Delete release…' }).click();
+    };
+    const gone = toast(page, 'This release no longer exists.');
+    const parent = await call(page, 'create-release', { title: 'Parent EP', type: 'ep', releaseOn: null, tone: null });
+    const single = await call(page, 'create-release', { title: 'Lone single', type: 'single', releaseOn: null, tone: null });
+    const song = await call(page, 'create-song', { title: 'Lone song' });
+    await call(page, 'add-track', { releaseId: parent.id, songId: song.id });
+    await call(page, 'add-track', { releaseId: single.id, songId: song.id });
+    await call(page, 'attach-single', { id: single.id, parentId: parent.id });
+
+    await open(parent.id, 'Parent EP');
+    await open(single.id, 'Lone single');
+    await askToDelete();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Lone single' })).toBeVisible();
+
+    await askToDelete();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete single' }).click();
+    await expect(toast(page, 'Deleted Lone single.')).toBeVisible();
+    await expect(gone).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Releases' })).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('heading', { level: 1, name: 'Parent EP' })).toBeVisible();
+
+    await askToDelete();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete release' }).click();
+    await expect(toast(page, 'Deleted Parent EP.')).toBeVisible();
+    await expect(gone).toHaveCount(0);
+
+    await page.evaluate((target) => {
+        window.location.hash = target;
+    }, `#/releases/${parent.id}`);
+    await expect(gone).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Releases' })).toBeVisible();
 });
