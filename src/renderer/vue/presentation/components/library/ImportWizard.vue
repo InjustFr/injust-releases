@@ -1,53 +1,50 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { ChevronRight } from '@lucide/vue';
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import type { ImportCandidateView, ImportPreviewView, ImportReportView, LibraryRootView } from '../../../../../contract/views';
+import type { ImportCandidateView, LibraryRootView } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import { localToday } from '../../../domain/dates/days';
 import { isVersioned } from '../../../domain/files/kinds';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
-import { forgetFreshSongs, rememberFreshSongs, useImportWizard } from '../../../application/useImportWizard';
-import { rememberFreshLinks } from '../../../application/useLinkFiles';
+import { useImportSteps } from '../../../application/useImportSteps';
+import { useImportWizard } from '../../../application/useImportWizard';
 import { useLinkSuggestions } from '../../../application/useLinkSuggestions';
-import { useToast } from '../../../application/useToast';
-import {
-    defaultImportRoot,
-    defaultSelection,
-    importGroups,
-    isSelectable,
-    selectedNames,
-    suggestionRoot,
-    type ImportGroup,
-} from '../../../domain/library/importGroups';
+import { importGroups, isSelectable, suggestionRoot, type ImportGroup } from '../../../domain/library/importGroups';
 import { folderCrumbs } from '../../../domain/library/roots';
 import { moveBetweenChecks } from '../../ui/roving';
 
-type Phase = 'choose' | 'scanning' | 'preview' | 'failed' | 'importing' | 'report';
-
 const i18n = useI18n();
 const { t } = i18n;
-const api = useApi();
 const router = useRouter();
-const toast = useToast();
 const format = useDayFormat();
 const wizard = useImportWizard();
 const suggestions = useLinkSuggestions();
-
-const phase = ref<Phase>('choose');
-const roots = ref<LibraryRootView[]>([]);
-const trail = ref<string[]>([]);
-const preview = ref<ImportPreviewView | null>(null);
-const selection = ref(new Set<string>());
-const report = ref<ImportReportView | null>(null);
-const failure = ref<string | null>(null);
-const undone = ref(false);
-let run = 0;
+const {
+    phase,
+    roots,
+    trail,
+    preview,
+    selection,
+    report,
+    failure,
+    undone,
+    folder,
+    chosen,
+    start,
+    chooseFolder,
+    openCollection,
+    back,
+    setSelected,
+    allSelected,
+    toggleGroup,
+    submit,
+    undo,
+} = useImportSteps();
 
 const open = computed({
     get: () => wizard.state.open,
@@ -58,115 +55,12 @@ const open = computed({
     },
 });
 
-const folder = computed(() => trail.value.at(-1) ?? null);
 const parent = computed(() => trail.value.at(-2) ?? null);
 const folderLabel = (path: string): string => folderCrumbs(path, roots.value).join(' › ');
 const groups = computed(() => importGroups(preview.value?.candidates ?? []));
-const chosen = computed(() => selectedNames(preview.value?.candidates ?? [], selection.value));
 const findRoot = computed(() => suggestionRoot(roots.value, trail.value[0] ?? null));
 
-const fail = (error: unknown): string => (error instanceof Error && error.message !== '' ? error.message : t('common.unexpected'));
-
-watch(
-    () => wizard.state.opened,
-    async () => {
-        run += 1;
-        const current = run;
-        phase.value = 'choose';
-        preview.value = null;
-        report.value = null;
-        failure.value = null;
-        undone.value = false;
-        trail.value = [];
-        try {
-            roots.value = (await api.get('show-library', {})).roots;
-        } catch {
-            roots.value = [];
-        }
-        if (current !== run) {
-            return;
-        }
-        const start = wizard.state.folder ?? defaultImportRoot(roots.value)?.path ?? null;
-        if (start !== null) {
-            trail.value = [start];
-            await scan(start);
-        }
-    },
-);
-
-async function scan(path: string): Promise<void> {
-    const current = run;
-    phase.value = 'scanning';
-    failure.value = null;
-    try {
-        const found = await api.get('preview-song-folder-import', { folder: path });
-        if (current !== run) {
-            return;
-        }
-        preview.value = found;
-        selection.value = defaultSelection(found.candidates);
-        phase.value = 'preview';
-    } catch (error) {
-        if (current === run) {
-            failure.value = fail(error);
-            phase.value = 'failed';
-        }
-    }
-}
-
-async function chooseFolder(): Promise<void> {
-    try {
-        const picked = await api.act('choose-paths', { purpose: 'import-folder' });
-        const path = picked.paths[0];
-        if (picked.canceled || path === undefined) {
-            return;
-        }
-        trail.value = [path];
-        await scan(path);
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-    }
-}
-
-function openCollection(candidate: ImportCandidateView): void {
-    trail.value = [...trail.value, candidate.path];
-    void scan(candidate.path);
-}
-
-function back(): void {
-    trail.value = trail.value.slice(0, -1);
-    const previous = trail.value.at(-1);
-    if (previous !== undefined) {
-        void scan(previous);
-    }
-}
-
-function setSelected(candidate: ImportCandidateView, value: boolean): void {
-    const next = new Set(selection.value);
-    if (value) {
-        next.add(candidate.name);
-    } else {
-        next.delete(candidate.name);
-    }
-    selection.value = next;
-}
-
-function allSelected(candidates: readonly ImportCandidateView[]): boolean {
-    return candidates.every((candidate) => selection.value.has(candidate.name));
-}
-
-function toggleGroup(candidates: readonly ImportCandidateView[]): void {
-    const next = new Set(selection.value);
-    const select = !allSelected(candidates);
-    for (const candidate of candidates) {
-        if (select) {
-            next.add(candidate.name);
-        } else {
-            next.delete(candidate.name);
-        }
-    }
-    selection.value = next;
-}
+watch(() => wizard.state.opened, start);
 
 const selectableGroup = (group: ImportGroup): boolean => group === 'song' || group === 'matched' || group === 'variant';
 
@@ -212,48 +106,6 @@ function rowLines(candidate: ImportCandidateView): string[] {
             return [t('importer.row.empty')];
         case 'unreadable':
             return [t('importer.row.unreadable')];
-    }
-}
-
-async function submit(): Promise<void> {
-    const path = folder.value;
-    if (path === null || chosen.value.length === 0 || phase.value !== 'preview') {
-        return;
-    }
-    phase.value = 'importing';
-    try {
-        const done = await api.change('import-song-folders', { folder: path, names: chosen.value });
-        report.value = done;
-        rememberFreshSongs(done.songIds);
-        rememberFreshLinks(done.linkIds);
-        phase.value = 'report';
-        toast.success(
-            t('importer.toast.text', {
-                songs: t('importer.toast.songs', { n: done.created }, done.created),
-                files: t('importer.toast.files', { n: done.linksAdded }, done.linksAdded),
-            }),
-            done.songIds.length + done.linkIds.length > 0 ? { label: t('common.undo'), run: undo } : null,
-        );
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-        phase.value = 'preview';
-    }
-}
-
-async function undo(): Promise<void> {
-    const done = report.value;
-    if (done === null || undone.value) {
-        return;
-    }
-    undone.value = true;
-    try {
-        await api.change('undo-song-folder-import', { songIds: done.songIds, linkIds: done.linkIds });
-        forgetFreshSongs(done.songIds);
-        wizard.close();
-        toast.success(t('importer.undone', { n: done.songIds.length }, done.songIds.length));
-    } catch (error) {
-        undone.value = false;
-        toast.failure(error, t('common.unexpected'));
     }
 }
 

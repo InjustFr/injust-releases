@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '../ui/BaseButton.vue';
 import { useReleasePage } from '../../../application/useReleasePage';
 import { useLinkSuggestions } from '../../../application/useLinkSuggestions';
-import { setReturnFocus } from '../../composables/useReturnFocus';
+import { setReturnFocus } from '../../../application/useReturnFocus';
 
 const { t } = useI18n();
 const suggestions = useLinkSuggestions();

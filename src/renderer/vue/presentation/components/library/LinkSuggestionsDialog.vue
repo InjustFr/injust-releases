@@ -1,40 +1,22 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { FileType, LinkSuggestionView, LinkSuggestionsView, ReleaseType } from '../../../../../contract/views';
+import type { FileType, LinkSuggestionView } from '../../../../../contract/views';
 import FileTypeTile from '../files/FileTypeTile.vue';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import { isVersioned } from '../../../domain/files/kinds';
-import { useApi } from '../../../application/useApi';
-import { rememberFreshLinks } from '../../../application/useLinkFiles';
 import { useLinkSuggestions } from '../../../application/useLinkSuggestions';
-import { useToast } from '../../../application/useToast';
-import {
-    acceptedItems,
-    defaultSuggestionSelection,
-    songsGainingMasters,
-    suggestionGroups,
-    type SuggestionGroup,
-} from '../../../domain/library/suggestions';
+import { useSuggestionScan } from '../../../application/useSuggestionScan';
+import { suggestionGroups, type SuggestionGroup } from '../../../domain/library/suggestions';
 import { baseName, folderCrumbs } from '../../../domain/library/roots';
 import { moveBetweenChecks } from '../../ui/roving';
 
 const { t } = useI18n();
-const api = useApi();
-const router = useRouter();
-const toast = useToast();
 const dialog = useLinkSuggestions();
-
-const view = ref<LinkSuggestionsView | null>(null);
-const rootName = ref('');
-const types = ref(new Map<string, ReleaseType>());
-const scanning = ref(false);
-const saving = ref(false);
-const selection = ref(new Set<string>());
-let run = 0;
+const { view, rootName, types, scanning, saving, selection, chosen, scan, setSelected, allSelected, toggleGroup, submit } =
+    useSuggestionScan();
 
 const open = computed({
     get: () => dialog.state.open,
@@ -44,43 +26,8 @@ const open = computed({
 });
 
 const groups = computed(() => suggestionGroups(view.value?.suggestions ?? []));
-const chosen = computed(() => (view.value?.suggestions ?? []).filter((suggestion) => selection.value.has(suggestion.key)).length);
 
-watch(
-    () => dialog.state.opened,
-    async () => {
-        run += 1;
-        const current = run;
-        const rootId = dialog.state.rootId;
-        view.value = null;
-        selection.value = new Set();
-        if (rootId === null) {
-            return;
-        }
-        scanning.value = true;
-        try {
-            const library = await api.get('show-library', {});
-            rootName.value = library.roots.find((root) => root.id === rootId)?.name ?? '';
-            const [found, releases] = await Promise.all([api.get('scan-link-suggestions', { rootId }), api.get('list-releases', {})]);
-            if (current !== run) {
-                return;
-            }
-            types.value = new Map(releases.releases.map((release) => [release.id, release.type]));
-            rootName.value = found.root.name;
-            view.value = found;
-            selection.value = defaultSuggestionSelection(found.suggestions);
-        } catch (error) {
-            if (current === run) {
-                toast.failure(error, t('common.unexpected'));
-                dialog.state.open = false;
-            }
-        } finally {
-            if (current === run) {
-                scanning.value = false;
-            }
-        }
-    },
-);
+watch(() => dialog.state.opened, scan);
 
 function groupTitle(group: SuggestionGroup): string {
     const type = group.target.type === 'release' ? types.value.get(group.target.id) : undefined;
@@ -100,72 +47,6 @@ function kindLabel(suggestion: LinkSuggestionView): string {
 
 const location = (suggestion: LinkSuggestionView): string =>
     folderCrumbs(suggestion.path.slice(0, suggestion.path.lastIndexOf('/')), view.value === null ? [] : [view.value.root]).join(' › ');
-
-function setSelected(suggestion: LinkSuggestionView, value: boolean): void {
-    const next = new Set(selection.value);
-    if (value) {
-        next.add(suggestion.key);
-    } else {
-        next.delete(suggestion.key);
-    }
-    selection.value = next;
-}
-
-const allSelected = (group: SuggestionGroup): boolean => group.suggestions.every((suggestion) => selection.value.has(suggestion.key));
-
-function toggleGroup(group: SuggestionGroup): void {
-    const next = new Set(selection.value);
-    const select = !allSelected(group);
-    for (const suggestion of group.suggestions) {
-        if (select) {
-            next.add(suggestion.key);
-        } else {
-            next.delete(suggestion.key);
-        }
-    }
-    selection.value = next;
-}
-
-async function finalHint(songIds: readonly string[]): Promise<{ title: string; id: string; masters: number } | null> {
-    for (const id of songIds) {
-        try {
-            const song = await api.get('show-song', { id });
-            if (song.finalMasterId === null && song.masters.length > 1) {
-                return { title: song.title, id, masters: song.masters.length };
-            }
-        } catch {
-            continue;
-        }
-    }
-    return null;
-}
-
-async function submit(): Promise<void> {
-    const found = view.value;
-    if (found === null || chosen.value === 0 || saving.value) {
-        return;
-    }
-    saving.value = true;
-    try {
-        const report = await api.change('accept-link-suggestions', { items: acceptedItems(found.suggestions, selection.value) });
-        rememberFreshLinks(report.linked.map((link) => link.id));
-        const linked = t('suggestions.done', { n: report.linked.length }, report.linked.length);
-        const hint = await finalHint(songsGainingMasters(found.suggestions, selection.value));
-        dialog.state.open = false;
-        if (hint === null) {
-            toast.success(linked);
-        } else {
-            toast.success(`${linked} ${t('suggestions.chooseFinal', { song: hint.title, n: hint.masters })}`, {
-                label: t('suggestions.openSong', { song: hint.title }),
-                run: () => void router.push(`/songs/${hint.id}`),
-            });
-        }
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-    } finally {
-        saving.value = false;
-    }
-}
 </script>
 
 <template>

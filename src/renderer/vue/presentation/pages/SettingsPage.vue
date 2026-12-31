@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import type { Appearance, Language, LibraryView, SettingsView } from '../../../../contract/views';
+import type { Appearance, Language } from '../../../../contract/views';
 import AppearancePicker from '../components/settings/AppearancePicker.vue';
 import SettingsArtist from '../components/settings/SettingsArtist.vue';
 import SettingsPublishing from '../components/settings/SettingsPublishing.vue';
@@ -14,39 +14,31 @@ import PageHeader from '../components/ui/PageHeader.vue';
 import { localToday } from '../../domain/dates/days';
 import { fileSize } from '../../domain/files/size';
 import { pathCrumbs } from '../../domain/library/roots';
-import { useApi } from '../../application/useApi';
 import { useDataActions } from '../../application/useDataActions';
 import { useDayFormat } from '../../application/useDayFormat';
-import { rememberSession, useSession } from '../../application/useSession';
+import { useSession } from '../../application/useSession';
+import { useSettingsViews } from '../../application/useSettingsViews';
 import { useShortcuts } from '../../application/useShortcuts';
 import { useToast } from '../../application/useToast';
 import { useToday } from '../../application/useToday';
 import { backupErrorText } from '../../domain/settings/backupStatus';
-import { rememberLanguageChange, takeLanguageChange } from '../../domain/settings/languageNotice';
+import { takeLanguageChange } from '../../domain/settings/languageNotice';
 import { translatorOf } from '../../application/useTranslator';
 
 const i18n = useI18n();
 const { t } = i18n;
 const translator = translatorOf({ t: (key, params) => t(key, params), te: (key) => i18n.te(key) });
-const api = useApi();
 const router = useRouter();
 const toast = useToast();
 const session = useSession();
 const format = useDayFormat();
 const today = useToday();
 const data = useDataActions();
+const { openDataFolder: showDataFolder } = data;
 const shortcuts = useShortcuts();
 
-const settings = ref<SettingsView | null>(null);
-const library = ref<LibraryView | null>(null);
+const { settings, library, chooseLanguage, chooseAppearance } = useSettingsViews();
 const busy = ref<'backup' | 'export' | null>(null);
-
-const report = (error: unknown): void => {
-    toast.failure(error, t('common.unexpected'));
-};
-
-void api.load('show-settings', {}, settings, report).catch(report);
-void api.load('show-library', {}, library).catch(() => undefined);
 
 const languageName = (language: Language): string => t(`settings.language.${language}`);
 
@@ -135,24 +127,6 @@ const database = computed(() => {
     };
 });
 
-async function chooseLanguage(value: Language | null): Promise<void> {
-    try {
-        await api.change('choose-language', { language: value });
-        rememberLanguageChange();
-        window.location.reload();
-    } catch (error) {
-        report(error);
-    }
-}
-
-async function chooseAppearance(value: Appearance): Promise<void> {
-    try {
-        rememberSession(await api.change('choose-appearance', { appearance: value }));
-    } catch (error) {
-        report(error);
-    }
-}
-
 async function run(kind: 'backup' | 'export', action: () => Promise<void>): Promise<void> {
     if (busy.value !== null) {
         return;
@@ -163,10 +137,6 @@ async function run(kind: 'backup' | 'export', action: () => Promise<void>): Prom
     } finally {
         busy.value = null;
     }
-}
-
-function showDataFolder(): void {
-    api.act('open-data-folder', {}).catch(report);
 }
 
 onMounted(() => {

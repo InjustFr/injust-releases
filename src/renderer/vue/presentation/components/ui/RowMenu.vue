@@ -15,7 +15,7 @@ import {
 } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
 import { isAction, tidy, type MenuEntry, type MenuAction } from '../../../domain/ui/menu';
-import { setReturnFocus } from '../../composables/useReturnFocus';
+import { setReturnFocus } from '../../../application/useReturnFocus';
 
 const props = withDefaults(defineProps<{ items: readonly MenuEntry[]; label?: string | null }>(), { label: null });
 

@@ -35,10 +35,10 @@ Injust Release plans Louis's albums, EPs and singles from the first idea to the 
 | Publishing settings (every N days, release-week counts, platforms) | `PublishingSettings`, `PostPlatforms` | [preferences.md](preferences.md) |
 | File link, kind, missing, relink | `Library/Domain/FileLink`, `FileKindPolicy`, `CachedFileProbe` | [files.md](files.md) |
 | Files on a song page, attach, drops | `SongFiles`, `src/renderer/vue/domain/songs/files.ts`, `files/kinds.ts`, `useDropTarget` | [files.md](files.md) |
-| Player, A/B, match levels | `usePlayer`, `AppTransport`, `src/renderer/vue/domain/player/loudness.ts` | [files.md](files.md) |
+| Player, A/B, match levels | `usePlayer`, `infrastructure/player/audioDevice.ts`, `AppTransport`, `src/renderer/vue/domain/player/loudness.ts` | [files.md](files.md) |
 | Library folder (root) | `Library/Domain/LibraryRoot` | [files.md](files.md) |
 | Import song folders, undo import, link suggestions | `ImportSongFoldersHandler`, `UndoSongFolderImportHandler`, `SongFolderClassifier`, `LinkSuggester` | [files.md](files.md) |
-| Library page, root banner, import sheet, find files to link | `LibraryPage`, `LibraryBanner`, `ImportWizard`, `LinkSuggestionsDialog`, `src/renderer/vue/domain/library/*` | [files.md](files.md) |
+| Library page, root banner, import sheet, find files to link | `LibraryPage`, `LibraryBanner`, `ImportWizard`, `LinkSuggestionsDialog`, `useImportSteps`, `src/renderer/vue/domain/library/*` | [files.md](files.md) |
 | Stats file, snapshot, as of, unmatched row, remembered match, results, promotion review | `Stats/Domain/StatImport`, `StatFile`, `StatsImportPlanner`, `StatMatcher`, `StatAlias`, `StatFigures`, `Stats/Application/ResultsViews` | [stats.md](stats.md) |
 | Task sharing with Super Productivity, task file, journal, the plugin, Settings › Super Productivity | `Tasks/Domain/TaskSharing`, `Tasks/Application/TaskFeed`, `ApplyTaskJournalHandler`, `integrations/super-productivity/` | [tasks.md](tasks.md) |
 | Release sheet, field, to fill, check, copy, save as text | `Distribution/Domain/*` (`ReleaseSheet`, `SheetField`, `CopyText`, `SheetText`), `ShowReleaseSheetHandler`, `SaveReleaseSheetHandler` | [sheet.md](sheet.md) |

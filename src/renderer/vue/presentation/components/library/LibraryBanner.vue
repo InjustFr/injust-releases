@@ -2,22 +2,18 @@
 import { computed, ref } from 'vue';
 import { FolderSearch } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
-import type { LibraryView } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
-import { useLibraryRoots } from '../../../application/useLibraryRoots';
+import { useLibraryRoots, useLibraryView } from '../../../application/useLibraryRoots';
 import { missingRoots } from '../../../domain/library/roots';
 
 const hidden = ref(new Set<string>());
 
 const { t } = useI18n();
-const api = useApi();
 const format = useDayFormat();
 const roots = useLibraryRoots();
 
-const library = ref<LibraryView | null>(null);
-void api.load('show-library', {}, library).catch(() => undefined);
+const library = useLibraryView();
 
 const missing = computed(() => missingRoots(library.value?.roots ?? []).filter((root) => !hidden.value.has(root.id)));
 

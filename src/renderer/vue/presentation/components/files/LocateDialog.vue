@@ -1,29 +1,21 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { RadioGroupIndicator, RadioGroupItem, RadioGroupRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import type { FileLinkView, LocateView } from '../../../../../contract/views';
+import type { LocateView } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import { crumbs } from '../../../domain/files/fileActions';
-import { relinkSiblings } from '../../../domain/files/relinkSiblings';
 import { fileSize } from '../../../domain/files/size';
 import { localToday } from '../../../domain/dates/days';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
-import { useLocate } from '../../../application/useLocate';
-import { useToast } from '../../../application/useToast';
+import { useLocate, useLocateSearch } from '../../../application/useLocate';
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const format = useDayFormat();
 const locate = useLocate();
 
-const view = ref<LocateView | null>(null);
-const scanning = ref(false);
-const chosen = ref<string | null>(null);
-const saving = ref(false);
+const { view, scanning, chosen, saving, search, relink, chooseYourself } = useLocateSearch();
 
 const link = computed(() => locate.state.link);
 const open = computed({
@@ -38,25 +30,7 @@ const open = computed({
 const folder = computed(() => (link.value === null ? '' : crumbs(link.value).slice(0, -1).join(' › ')));
 const root = computed(() => link.value?.root?.name ?? folder.value);
 
-watch(link, async (current) => {
-    view.value = null;
-    chosen.value = null;
-    if (current === null) {
-        return;
-    }
-    scanning.value = true;
-    try {
-        const found = await api.get('locate-missing-file', { linkId: current.id });
-        if (locate.state.link?.id === current.id) {
-            view.value = found;
-            chosen.value = found.candidates.length === 1 ? (found.candidates[0]?.path ?? null) : null;
-        }
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-    } finally {
-        scanning.value = false;
-    }
-});
+watch(link, search);
 
 const sizeText = (bytes: number): string => {
     const size = fileSize(bytes);
@@ -68,64 +42,6 @@ const candidateMeta = (candidate: LocateView['candidates'][number]): string =>
         size: sizeText(candidate.sizeBytes),
         dayYear: format.value.dayYear(localToday(new Date(candidate.modifiedAt))),
     });
-
-function offerSiblings(fixed: FileLinkView, path: string, visible: readonly FileLinkView[]): void {
-    const siblings = relinkSiblings(fixed, path, visible);
-    if (siblings.length === 0) {
-        toast.success(t('files.locateDialog.fixed'));
-        return;
-    }
-    toast.success(`${t('files.locateDialog.fixed')} ${t('files.siblings.offer', { n: siblings.length }, siblings.length)}`, {
-        label: t('files.siblings.action', { n: siblings.length }, siblings.length),
-        run: async () => {
-            let relinked = 0;
-            let missed: string | null = null;
-            for (const sibling of siblings) {
-                try {
-                    await api.change('relink-file', { linkId: sibling.linkId, path: sibling.path });
-                    relinked += 1;
-                } catch {
-                    missed ??= sibling.name;
-                }
-            }
-            if (missed === null) {
-                toast.success(t('files.siblings.done', { n: relinked }, relinked));
-            } else {
-                toast.info(t('files.siblings.partial', { n: relinked, name: missed }));
-            }
-        },
-    });
-}
-
-async function relink(path: string): Promise<void> {
-    const current = link.value;
-    if (current === null || saving.value) {
-        return;
-    }
-    const visible = [...locate.state.visible];
-    saving.value = true;
-    try {
-        await api.change('relink-file', { linkId: current.id, path });
-        locate.close();
-        offerSiblings(current, path, visible);
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-    } finally {
-        saving.value = false;
-    }
-}
-
-async function chooseYourself(): Promise<void> {
-    try {
-        const picked = await api.act('choose-paths', { purpose: 'relink' });
-        const path = picked.paths[0];
-        if (!picked.canceled && path !== undefined) {
-            await relink(path);
-        }
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-    }
-}
 </script>
 
 <template>
