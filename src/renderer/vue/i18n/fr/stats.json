@@ -138,7 +138,7 @@
             "title": "Retirer cet import ?",
             "body": "Ses {n} lignes sont retirées ; les fichiers précédents comptent à nouveau. Le fichier sur ton disque reste où il est.",
             "confirm": "Retirer l’import",
-            "fetched": "Les chiffres relevés sont retirés et les fichiers comptent de nouveau. Tant que {platform} est connecté, la prochaine mise à jour les ramène."
+            "fetched": "Les chiffres relevés sont retirés et les fichiers comptent de nouveau. Tant que la connexion à {platform} est active, la prochaine mise à jour les ramène."
         }
     },
     "dialog": {

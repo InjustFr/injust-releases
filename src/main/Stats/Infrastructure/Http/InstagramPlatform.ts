@@ -6,6 +6,7 @@ import type { MetricKey, MetricValues } from '../../Domain/Metrics';
 import { StatsFailure } from '../../Domain/StatsFailure';
 import { STATS_ROWS_MAX } from '../../Domain/StatLimits';
 import { InstagramRequest } from './InstagramRequest';
+import { incomplete, isRecord, list, parsed, record, text } from './PlatformAnswer';
 
 const ANSWER_MAX_BYTES = 4 * 1024 * 1024;
 const PAGE = 50;
@@ -25,31 +26,6 @@ const METRICS: readonly (readonly [string, MetricKey])[] = [
 
 class NoFigures extends Error {}
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const incomplete = (): StatsPlatformFailed => new StatsPlatformFailed(StatsFailure.Incomplete);
-
-function record(value: unknown): Record<string, unknown> {
-    if (!isRecord(value)) {
-        throw incomplete();
-    }
-    return value;
-}
-
-function list(value: unknown): unknown[] {
-    if (!Array.isArray(value)) {
-        throw incomplete();
-    }
-    return value;
-}
-
-function text(value: unknown): string {
-    if (typeof value !== 'string' || value === '') {
-        throw incomplete();
-    }
-    return value;
-}
-
 function failureOf(status: number, code: unknown): StatsFailure {
     if (typeof code === 'number' && LIMIT_CODES.includes(code)) {
         return StatsFailure.Limit;
@@ -61,14 +37,6 @@ function failureOf(status: number, code: unknown): StatsFailure {
         return StatsFailure.Refused;
     }
     return StatsFailure.Incomplete;
-}
-
-function parsed(body: string): unknown {
-    try {
-        return JSON.parse(body) as unknown;
-    } catch {
-        return null;
-    }
 }
 
 export class InstagramPlatform implements TokenPlatform {

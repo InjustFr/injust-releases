@@ -115,7 +115,8 @@ export class FakeGoogle {
             columnHeaders: [{ name: 'video' }, ...names.map((name) => ({ name }))],
             rows: videos
                 .filter((video) => video.figures !== null)
-                .map((video) => [video.id, ...names.map((name) => video.figures?.[name] ?? null)]),
+                .map((video) => [video.id, ...names.map((name) => video.figures?.[name] ?? null)])
+                .slice(0, 200),
         });
     }
 }

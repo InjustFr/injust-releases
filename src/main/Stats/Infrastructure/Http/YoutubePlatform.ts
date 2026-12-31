@@ -9,6 +9,7 @@ import { SignInFailure } from '../../Domain/SignInFailure';
 import { StatsFailure } from '../../Domain/StatsFailure';
 import { STATS_ROWS_MAX } from '../../Domain/StatLimits';
 import { GoogleRequest } from './GoogleRequest';
+import { incomplete, isRecord, list, parsed, record, text } from './PlatformAnswer';
 
 export interface GoogleAddresses {
     readonly consent: string;
@@ -56,39 +57,6 @@ class ApiOff extends StatsPlatformFailed {}
 class PlaylistMissing extends StatsPlatformFailed {}
 
 class NoChannel extends StatsPlatformFailed {}
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const incomplete = (): StatsPlatformFailed => new StatsPlatformFailed(StatsFailure.Incomplete);
-
-function record(value: unknown): Record<string, unknown> {
-    if (!isRecord(value)) {
-        throw incomplete();
-    }
-    return value;
-}
-
-function list(value: unknown): unknown[] {
-    if (!Array.isArray(value)) {
-        throw incomplete();
-    }
-    return value;
-}
-
-function text(value: unknown): string {
-    if (typeof value !== 'string' || value === '') {
-        throw incomplete();
-    }
-    return value;
-}
-
-function parsed(body: string): unknown {
-    try {
-        return JSON.parse(body) as unknown;
-    } catch {
-        return null;
-    }
-}
 
 function secondsOf(duration: string): number {
     const match = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/u.exec(duration);
