@@ -1,7 +1,6 @@
 import { ChangeReleaseTypeHandler } from '../Planning/Application/ChangeReleaseType/ChangeReleaseTypeHandler';
 import { CreateReleaseHandler } from '../Planning/Application/CreateRelease/CreateReleaseHandler';
 import { PromoteTrackToSingleHandler } from '../Planning/Application/PromoteTrackToSingle/PromoteTrackToSingleHandler';
-import type { ShowReleaseHandler } from '../Overview/Application/ShowRelease/ShowReleaseHandler';
 import { AddPlanStepHandler } from '../Planning/Application/AddPlanStep/AddPlanStepHandler';
 import { CatchUpPlanHandler } from '../Planning/Application/CatchUpPlan/CatchUpPlanHandler';
 import { DeletePlanStepHandler } from '../Planning/Application/DeletePlanStep/DeletePlanStepHandler';
@@ -23,36 +22,39 @@ import { pinPlanStepChannel } from '../Planning/Presentation/Ipc/PinPlanStepChan
 import { restoreTemplateStepsChannel } from '../Planning/Presentation/Ipc/RestoreTemplateStepsChannel';
 import { setStepStatusChannel } from '../Planning/Presentation/Ipc/SetStepStatusChannel';
 import type { Adapters } from './Adapters';
+import type { overviewHandlers } from './Overview';
 
-export function planningHandlers(shared: Adapters, showRelease: ShowReleaseHandler) {
+export function planningHandlers(shared: Adapters) {
     const { transaction, today, songs, releases, plans, links, families } = shared;
     return {
         createRelease: new CreateReleaseHandler(releases, plans, transaction, today),
-        changeReleaseType: new ChangeReleaseTypeHandler(releases, plans, links, transaction, today, showRelease),
+        changeReleaseType: new ChangeReleaseTypeHandler(releases, plans, links, transaction, today),
         promoteTrackToSingle: new PromoteTrackToSingleHandler(releases, songs, plans, families, transaction, today),
-        setStepStatus: new SetStepStatusHandler(plans, transaction, today, showRelease),
-        addPlanStep: new AddPlanStepHandler(releases, plans, transaction, today, showRelease),
-        editPlanStep: new EditPlanStepHandler(plans, transaction, showRelease),
-        movePlanStep: new MovePlanStepHandler(releases, plans, transaction, showRelease),
-        pinPlanStep: new PinPlanStepHandler(releases, plans, transaction, showRelease),
-        deletePlanStep: new DeletePlanStepHandler(plans, transaction, showRelease),
-        restoreTemplateSteps: new RestoreTemplateStepsHandler(releases, plans, transaction, today, showRelease),
-        catchUpPlan: new CatchUpPlanHandler(releases, plans, transaction, today, showRelease),
+        setStepStatus: new SetStepStatusHandler(plans, transaction, today),
+        addPlanStep: new AddPlanStepHandler(releases, plans, transaction, today),
+        editPlanStep: new EditPlanStepHandler(plans, transaction),
+        movePlanStep: new MovePlanStepHandler(releases, plans, transaction),
+        pinPlanStep: new PinPlanStepHandler(releases, plans, transaction),
+        deletePlanStep: new DeletePlanStepHandler(plans, transaction),
+        restoreTemplateSteps: new RestoreTemplateStepsHandler(releases, plans, transaction, today),
+        catchUpPlan: new CatchUpPlanHandler(releases, plans, transaction, today),
     };
 }
 
-export function planningChannels(handlers: ReturnType<typeof planningHandlers>): AnyChannel[] {
+export function planningChannels(
+    handlers: ReturnType<typeof planningHandlers> & Pick<ReturnType<typeof overviewHandlers>, 'showRelease'>,
+): AnyChannel[] {
     return [
         createReleaseChannel(handlers.createRelease),
-        changeReleaseTypeChannel(handlers.changeReleaseType),
+        changeReleaseTypeChannel(handlers.changeReleaseType, handlers.showRelease),
         promoteTrackToSingleChannel(handlers.promoteTrackToSingle),
-        setStepStatusChannel(handlers.setStepStatus),
-        addPlanStepChannel(handlers.addPlanStep),
-        editPlanStepChannel(handlers.editPlanStep),
-        movePlanStepChannel(handlers.movePlanStep),
-        pinPlanStepChannel(handlers.pinPlanStep),
-        deletePlanStepChannel(handlers.deletePlanStep),
-        restoreTemplateStepsChannel(handlers.restoreTemplateSteps),
-        catchUpPlanChannel(handlers.catchUpPlan),
+        setStepStatusChannel(handlers.setStepStatus, handlers.showRelease),
+        addPlanStepChannel(handlers.addPlanStep, handlers.showRelease),
+        editPlanStepChannel(handlers.editPlanStep, handlers.showRelease),
+        movePlanStepChannel(handlers.movePlanStep, handlers.showRelease),
+        pinPlanStepChannel(handlers.pinPlanStep, handlers.showRelease),
+        deletePlanStepChannel(handlers.deletePlanStep, handlers.showRelease),
+        restoreTemplateStepsChannel(handlers.restoreTemplateSteps, handlers.showRelease),
+        catchUpPlanChannel(handlers.catchUpPlan, handlers.showRelease),
     ];
 }

@@ -42,14 +42,14 @@ function buildHandlers(shared: Adapters, notice: BootNoticeView | null, native: 
     const showSession = showSessionHandler(shared, notice);
     const distribution = distributionHandlers(shared, showSession);
     const overview = overviewHandlers(shared, showSession, distribution.showReleaseSheet, () => tasks.sharingView());
-    const { showSettings, showRelease, showSong } = overview;
+    const { showSettings, showSong } = overview;
     const earlier = {
         ...preferencesHandlers(shared, showSession, showSettings),
         ...creditsHandlers(shared),
         ...libraryHandlers(shared),
         ...studioHandlers(shared, showSong),
-        ...catalogHandlers(shared, showRelease, showSong),
-        ...planningHandlers(shared, showRelease),
+        ...catalogHandlers(shared),
+        ...planningHandlers(shared),
         ...publishingHandlers(shared),
         ...statsHandlers(shared),
         ...dataHandlers(shared, showSettings),
