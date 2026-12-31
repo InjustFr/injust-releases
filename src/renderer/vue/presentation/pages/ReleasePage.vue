@@ -194,7 +194,7 @@ const menu = computed<MenuEntry[]>(() => {
         id: 'delete-release',
         label: t('release.delete'),
         danger: true,
-        run: () => void actions.remove(current),
+        run: () => void actions.remove(current, true),
     });
     return entries;
 });
