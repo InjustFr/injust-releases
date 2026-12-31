@@ -6,6 +6,7 @@ export const StatFormat = {
     SpotifySongs: 's4a_songs',
     SpotifySongTimeline: 's4a_song_timeline',
     InstagramPosts: 'ig_posts',
+    InstagramFetched: 'ig_fetched',
     TikTokContent: 'tt_content',
     TikTokOverview: 'tt_overview',
     YoutubeTable: 'yt_table',
@@ -28,6 +29,7 @@ const SHAPES: Readonly<Record<StatFormat, { source: StatSource; grain: StatGrain
     [StatFormat.SpotifySongs]: { source: StatSource.Spotify, grain: StatGrain.SongPeriod },
     [StatFormat.SpotifySongTimeline]: { source: StatSource.Spotify, grain: StatGrain.SongDay },
     [StatFormat.InstagramPosts]: { source: StatSource.Instagram, grain: StatGrain.Post },
+    [StatFormat.InstagramFetched]: { source: StatSource.Instagram, grain: StatGrain.Post },
     [StatFormat.TikTokContent]: { source: StatSource.TikTok, grain: StatGrain.Post },
     [StatFormat.TikTokOverview]: { source: StatSource.TikTok, grain: StatGrain.ArtistDay },
     [StatFormat.YoutubeTable]: { source: StatSource.YoutubeShorts, grain: StatGrain.Post },
@@ -48,6 +50,10 @@ export const StatFormats = {
 
     grainOf(format: StatFormat): StatGrain {
         return SHAPES[format].grain;
+    },
+
+    isFetched(format: StatFormat): boolean {
+        return format === StatFormat.InstagramFetched;
     },
 
     hasPeriod(format: StatFormat): boolean {

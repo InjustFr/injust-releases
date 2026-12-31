@@ -1,4 +1,5 @@
 export const STATS_FILES_MAX = 20;
+export const STATS_TOKEN_MAX = 2000;
 export const STATS_FILE_BYTES_MAX = 20 * 1024 * 1024;
 export const STATS_ROWS_MAX = 50_000;
 export const STATS_COLUMNS_MAX = 500;

@@ -1,4 +1,4 @@
-import type { SettingsView, TaskSharingView } from '../../../../contract/views';
+import type { SettingsView, StatsConnectionView, TaskSharingView } from '../../../../contract/views';
 import { LibraryPath } from '../../../Library/Domain/LibraryPath';
 import type { PreferencesRepository } from '../../../Preferences/Domain/PreferencesRepository';
 import type { AppInfo } from '../../../Shared/Application/AppInfo';
@@ -18,6 +18,7 @@ export class ShowSettingsHandler {
         private readonly app: AppInfo,
         private readonly systemLanguages: SystemLanguages,
         private readonly taskSharing: () => TaskSharingView,
+        private readonly statsConnections: () => StatsConnectionView[],
     ) {}
 
     handle(): SettingsView {
@@ -43,6 +44,7 @@ export class ShowSettingsHandler {
             },
             publishing: settingsView(preferences.publishing()),
             taskSharing: this.taskSharing(),
+            statsConnections: this.statsConnections(),
             artist: { artistName: preferences.artist().name, labelName: preferences.artist().label },
             versions: { ...this.app.versions },
             dataFolder: this.app.userDataDir,

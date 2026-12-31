@@ -17,6 +17,7 @@ const file = (over: Partial<StatsImportPreviewFileView> = {}): StatsImportPrevie
     songGuess: null,
     counts: { rows: 5, new: 5, updated: 0, unchanged: 0, unmatched: 0, notVideo: 0 },
     alreadyImportedOn: null,
+    setAside: false,
     ...over,
 });
 

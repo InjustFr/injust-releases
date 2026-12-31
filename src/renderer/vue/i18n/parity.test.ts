@@ -19,12 +19,14 @@ const domainSources = import.meta.glob<string>(
     [
         '../../../main/*/Domain/**/Exception/*.ts',
         '../../../main/Stats/Domain/StatFormat.ts',
+        '../../../main/Stats/Domain/StatsFailure.ts',
         '!../../../main/Shared/Domain/Exception/DomainException.ts',
     ],
     { query: '?raw', import: 'default', eager: true },
 );
 
 const KEY_FAMILIES: Record<string, { prefix: string; values: string }> = {
+    '`stats.platform_${failure}`': { prefix: 'stats.platform_', values: 'StatsFailure' },
     '`shared.not_found.${subject}`': { prefix: 'shared.not_found.', values: 'NotFoundSubject' },
     '`stats.unreadable.${reason}`': { prefix: 'stats.unreadable.', values: 'UnreadableReason' },
     '`stats.not_imported.${reason}`': { prefix: 'stats.not_imported.', values: 'RefusedStatFile' },

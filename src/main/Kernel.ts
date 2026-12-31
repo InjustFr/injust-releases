@@ -14,7 +14,7 @@ import { Snapshots } from './Shared/Infrastructure/Persistence/Sqlite/Snapshots'
 import { SqliteDatabase } from './Shared/Infrastructure/Persistence/Sqlite/SqliteDatabase';
 import { JsonWindowStateStore } from './Shared/Infrastructure/System/JsonWindowStateStore';
 import type { AnyChannel } from './Shared/Presentation/Ipc/Channel';
-import { CommandQueue } from './Shared/Presentation/Ipc/CommandQueue';
+import type { CommandQueue } from './Shared/Presentation/Ipc/CommandQueue';
 import { Dispatcher } from './Shared/Presentation/Ipc/Dispatcher';
 import { ErrorMapper } from './Shared/Presentation/Ipc/ErrorMapper';
 import type { TrustPolicy } from './Shared/Presentation/Ipc/SenderGuard';
@@ -41,7 +41,14 @@ export const DATABASE_FILE = 'injust-releases.sqlite';
 function buildHandlers(shared: Adapters, notice: BootNoticeView | null, native: Native) {
     const showSession = showSessionHandler(shared, notice);
     const distribution = distributionHandlers(shared, showSession);
-    const overview = overviewHandlers(shared, showSession, distribution.showReleaseSheet, () => tasks.sharingView());
+    const stats = statsHandlers(shared, native);
+    const overview = overviewHandlers(
+        shared,
+        showSession,
+        distribution.showReleaseSheet,
+        () => tasks.sharingView(),
+        () => stats.connectionViews.all(),
+    );
     const { showSettings } = overview;
     const earlier = {
         ...preferencesHandlers(shared, showSession),
@@ -51,7 +58,7 @@ function buildHandlers(shared: Adapters, notice: BootNoticeView | null, native: 
         ...catalogHandlers(shared),
         ...planningHandlers(shared),
         ...publishingHandlers(shared),
-        ...statsHandlers(shared),
+        ...stats,
         ...dataHandlers(shared),
         ...distribution,
         ...overview,
@@ -126,7 +133,7 @@ export class Kernel {
             shared.backupScheduler,
             shared.taskScheduler,
             windowState,
-            new CommandQueue(),
+            shared.queue,
             shared.probe,
             shared.changes,
         );
@@ -167,6 +174,7 @@ export class Kernel {
     }
 
     close(): void {
+        this.handlers.refreshStats.stop();
         try {
             this.database.checkpoint();
         } finally {

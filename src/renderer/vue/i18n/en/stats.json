@@ -34,7 +34,8 @@
         "ig_posts": "Instagram posts",
         "tt_content": "TikTok content",
         "tt_overview": "TikTok overview",
-        "yt_table": "YouTube table"
+        "yt_table": "YouTube table",
+        "ig_fetched": "Instagram, fetched"
     },
     "period": {
         "7day": "7 days",
@@ -127,14 +128,16 @@
         "title": "Files",
         "line": "{format}, as of {day}, {n} row. | {format}, as of {day}, {n} rows.",
         "period": "{format}, {period}, as of {day}, {n} row. | {format}, {period}, as of {day}, {n} rows.",
-        "song": "{format} of {song}, as of {day}, {n} row. | {format} of {song}, as of {day}, {n} rows."
+        "song": "{format} of {song}, as of {day}, {n} row. | {format} of {song}, as of {day}, {n} rows.",
+        "fetched": "Instagram, fetched, as of {day}"
     },
     "remove": "Remove import…",
     "confirm": {
         "remove": {
             "title": "Remove this import?",
             "body": "Its {n} rows are removed; earlier files count again. The file on your disk stays where it is.",
-            "confirm": "Remove import"
+            "confirm": "Remove import",
+            "fetched": "The fetched figures are removed and the files count again. While Instagram is connected, the next update brings them back."
         }
     },
     "dialog": {
@@ -160,7 +163,8 @@
         "dayFirst": "Dates read as day/month.",
         "unreadable": "{n} unreadable value, counted as unknown. | {n} unreadable values, counted as unknown.",
         "submit": "Import {n} file | Import {n} files",
-        "nothing": "Nothing to import"
+        "nothing": "Nothing to import",
+        "setAside": "Its rows are kept but don’t count for now: the figures fetched from Instagram count instead."
     },
     "toast": {
         "imported": "Imported {files} files: {rows} rows, {unmatched} to match.",
@@ -319,5 +323,28 @@
         "more": "Show more"
     },
     "tableLabel": "{title}, {source}",
-    "engagementHelp": "Engagement: Instagram, comments, shares and saves ÷ views (the export has no likes); TikTok, likes, comments and shares ÷ views; YouTube Shorts, the average share of the video watched, watch hours ÷ (views × duration). A rate counts only the videos where every figure it needs is known; “—” is unknown."
+    "engagementHelp": "Engagement: Instagram, comments, shares and saves ÷ views (the export has no likes); TikTok, likes, comments and shares ÷ views; YouTube Shorts, the average share of the video watched, watch hours ÷ (views × duration). A rate counts only the videos where every figure it needs is known; “—” is unknown.",
+    "ledeConnected": "Figures from the files you download, and from Instagram, fetched once a day.",
+    "connection": {
+        "title": "Stats connections",
+        "off": "Not connected.",
+        "needsToken": "Instagram needs a new token: it refused the saved one. Paste a new one in Settings › Stats connections.",
+        "first": "Connected. The first update is under way.",
+        "waiting": "Connected. No update yet.",
+        "on": "Connected. Last update {when}.",
+        "noUpdate": "No update yet.",
+        "last": "Last update {when}, {n} reel. | Last update {when}, {n} reels.",
+        "steps": "You need a professional Instagram account. In Meta’s App Dashboard (developers.facebook.com), create an app, open Instagram › API setup with Instagram business login, add your account, then press Generate token and paste it here. It is valid for 60 days; Injust Release renews it. Read only: nothing is posted, edited or deleted.",
+        "token": "Access token",
+        "connect": "Connect",
+        "save": "Save token",
+        "update": "Update token",
+        "updateNow": "Update now",
+        "disconnect": {
+            "action": "Disconnect",
+            "title": "Disconnect Instagram?",
+            "body": "The token is deleted and nothing more is sent. The figures already fetched stay.",
+            "confirm": "Disconnect"
+        }
+    }
 }

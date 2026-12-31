@@ -29,7 +29,10 @@ interface InstallBackup {
 interface InstallTaskSharing {
     readonly row: TaskSharingRow | null;
     readonly links: readonly MossyDewLinkRow[];
+    readonly connections: readonly ConnectionRow[];
 }
+
+type ConnectionRow = Record<string, string | number | null>;
 
 const NO_BACKUP: InstallBackup = { enabled: 0, folder: null, lastBackupAt: null, lastBackupError: null };
 
@@ -106,7 +109,7 @@ export class SqliteRestorer {
     }
 
     private installTaskSharing(): InstallTaskSharing {
-        const none: InstallTaskSharing = { row: null, links: [] };
+        const none: InstallTaskSharing = { row: null, links: [], connections: [] };
         if (!existsSync(this.databasePath)) {
             return none;
         }
@@ -117,7 +120,11 @@ export class SqliteRestorer {
                     live.get('SELECT name FROM sqlite_master WHERE type = :type AND name = :table', { type: 'table', table }) === undefined
                         ? []
                         : live.all<T>(`SELECT * FROM ${table}`);
-                return { row: rows<TaskSharingRow>('task_sharing')[0] ?? null, links: rows<MossyDewLinkRow>('mossydew_links') };
+                return {
+                    row: rows<TaskSharingRow>('task_sharing')[0] ?? null,
+                    links: rows<MossyDewLinkRow>('mossydew_links'),
+                    connections: rows<ConnectionRow>('stats_connections'),
+                };
             } finally {
                 live.close();
             }
@@ -179,7 +186,7 @@ export class SqliteRestorer {
     private keepInstallTaskSharing(database: SqliteDatabase, sharing: InstallTaskSharing): void {
         database.exec('DELETE FROM task_sharing');
         database.exec('DELETE FROM mossydew_links');
-        const insert = (table: string, row: TaskSharingRow | MossyDewLinkRow): void => {
+        const insert = (table: string, row: TaskSharingRow | MossyDewLinkRow | ConnectionRow): void => {
             const columns = Object.keys(row);
             database.run(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((column) => `:${column}`).join(', ')})`, {
                 ...row,
@@ -190,6 +197,10 @@ export class SqliteRestorer {
         }
         for (const link of sharing.links) {
             insert('mossydew_links', link);
+        }
+        database.exec('DELETE FROM stats_connections');
+        for (const connection of sharing.connections) {
+            insert('stats_connections', { ...connection, last_good_at: null });
         }
     }
 

@@ -3,6 +3,9 @@ import type { Day } from '../../Shared/Domain/Day';
 import type { Instant } from '../../Shared/Domain/Instant';
 import { StatAliases } from '../Domain/StatAlias';
 import { StatGrain } from '../Domain/StatGrain';
+import { StatMatch } from '../Domain/StatMatch';
+import { StatSnapshots } from '../Domain/StatSnapshot';
+import type { StatSource } from '../Domain/StatSource';
 import { StatMatcher, type MatchableRow } from '../Domain/StatMatcher';
 import type { StatRow } from '../Domain/StatRow';
 import type { StatsRepository } from '../Domain/StatsRepository';
@@ -34,14 +37,22 @@ const matchable = (row: StatRow): MatchableRow => {
 };
 
 export const StatRematch = {
+    unmatched(source: StatSource, index: CatalogIndex, today: Day, stats: StatsRepository, posts: PostRepository, now: Instant): void {
+        const rows = stats.rowsMatched(StatMatch.None).filter((row) => row.source() === source);
+        StatRematch.run(rows, index, today, stats, posts, now);
+    },
+
     run(rows: readonly StatRow[], index: CatalogIndex, today: Day, stats: StatsRepository, posts: PostRepository, now: Instant): void {
-        if (rows.length === 0) {
+        const counting = StatSnapshots.counting(stats.snapshots());
+        const countingIds = new Set(counting.map((snapshot) => snapshot.id));
+        const visible = rows.filter((row) => countingIds.has(row.id()));
+        if (visible.length === 0) {
             return;
         }
-        const ids = new Set(rows.map((row) => row.id()));
-        const overlay = new ImportOverlay(stats.snapshots().filter((snapshot) => !ids.has(snapshot.id)));
+        const ids = new Set(visible.map((row) => row.id()));
+        const overlay = new ImportOverlay(counting.filter((snapshot) => !ids.has(snapshot.id)));
         const groups = new Map<string, StatRow[]>();
-        for (const row of rows) {
+        for (const row of visible) {
             groups.set(groupKey(row), [...(groups.get(groupKey(row)) ?? []), row]);
         }
         const leaders = [...groups.values()].flatMap((group) => group.slice(0, 1));
@@ -60,6 +71,6 @@ export const StatRematch = {
                 stats.saveRow(row);
             }
         });
-        keepMatchedPosts(rows, posts, now);
+        keepMatchedPosts(visible, posts, now);
     },
 };

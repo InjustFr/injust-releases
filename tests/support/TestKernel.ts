@@ -17,6 +17,7 @@ export interface TestKernelOptions {
     schemes?: readonly string[];
     pluginArchive?: string;
     spBridgeDir?: string;
+    instagramUrl?: string;
 }
 
 export const TRUSTED_EVENT: GuardedEvent = { sender: { mainFrame: null }, senderFrame: null };
@@ -51,6 +52,7 @@ export class TestKernel {
             logger,
             licences: { electron: dir.join('licenses', 'LICENSE'), chromium: dir.join('licenses', 'LICENSES.chromium.html') },
             spBridgeDir: options.spBridgeDir ?? dir.join('sp-bridge'),
+            instagramUrl: options.instagramUrl ?? 'http://127.0.0.1:9',
             pluginArchive: options.pluginArchive ?? dir.join('sp-plugin', 'injust-releases-sp.zip'),
         };
         const kernel = Kernel.boot(config, native);

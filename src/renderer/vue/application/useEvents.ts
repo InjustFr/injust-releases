@@ -34,6 +34,7 @@ export function installEvents(bridge: Pick<InjustBridge, 'on'>, router: Router, 
                 break;
             case 'backup-finished':
             case 'tasks-applied':
+            case 'stats-changed':
                 void api.refreshAll();
                 break;
         }
