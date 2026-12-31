@@ -61,14 +61,14 @@ export function useSeriesActions() {
     }
 
     async function save(series: SeriesView, request: RequestOf<'edit-series'>): Promise<void> {
-        await api.change('edit-series', request);
-        toast.success(t('series.toast.saved', { name: request.name.trim() }), undoAction(undoEdit(series, request)));
+        const { days } = await api.change('edit-series', request);
+        toast.success(t('series.toast.saved', { name: request.name.trim() }), undoAction(undoEdit(series, request, days)));
     }
 
     async function pause(series: SeriesView): Promise<void> {
         try {
-            await api.change('set-series-state', { seriesId: series.id, state: 'paused' });
-            toast.success(t('series.toast.paused', { name: series.name }), undoAction(undoState(series)));
+            const { days } = await api.change('set-series-state', { seriesId: series.id, state: 'paused' });
+            toast.success(t('series.toast.paused', { name: series.name }), undoAction(undoState(series, days)));
         } catch (error) {
             fail(error);
         }
@@ -85,22 +85,28 @@ export function useSeriesActions() {
             return;
         }
         try {
-            await api.change('set-series-state', { seriesId: series.id, state: 'ended' });
-            toast.success(t('series.toast.ended', { name: series.name }), undoAction(undoState(series)));
+            const { days } = await api.change('set-series-state', { seriesId: series.id, state: 'ended' });
+            toast.success(t('series.toast.ended', { name: series.name }), undoAction(undoState(series, days)));
         } catch (error) {
             fail(error);
         }
     }
 
     async function keep(series: SeriesView, firstOn: DayString, everyDays: number): Promise<void> {
-        await api.change('set-series-state', { seriesId: series.id, state: 'active', firstOn, everyDays });
-        toast.success(t('series.toast.kept', { name: series.name, day: format.value.dayYear(firstOn) }), undoAction(undoState(series)));
+        const { days } = await api.change('set-series-state', { seriesId: series.id, state: 'active', firstOn, everyDays });
+        toast.success(
+            t('series.toast.kept', { name: series.name, day: format.value.dayYear(firstOn) }),
+            undoAction(undoState(series, days)),
+        );
     }
 
     async function resume(series: SeriesView, firstOn: DayString, everyDays: number): Promise<void> {
         const state = series.pilot === null ? 'active' : 'pilot';
-        await api.change('set-series-state', { seriesId: series.id, state, firstOn, everyDays });
-        toast.success(t('series.toast.resumed', { name: series.name, day: format.value.dayYear(firstOn) }), undoAction(undoState(series)));
+        const { days } = await api.change('set-series-state', { seriesId: series.id, state, firstOn, everyDays });
+        toast.success(
+            t('series.toast.resumed', { name: series.name, day: format.value.dayYear(firstOn) }),
+            undoAction(undoState(series, days)),
+        );
     }
 
     async function feedRhythm(before: SeriesListView, seriesId: string | null): Promise<void> {

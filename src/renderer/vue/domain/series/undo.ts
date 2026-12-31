@@ -1,5 +1,5 @@
 import type { RequestOf } from '../../../../contract/channels';
-import type { DayString, SeriesListView, SeriesView } from '../../../../contract/views';
+import type { DayString, SeriesDayView, SeriesListView, SeriesView } from '../../../../contract/views';
 import { addDays } from '../dates/days';
 import { nextOnGrid } from './cadence';
 
@@ -15,15 +15,15 @@ const fieldsOf = (series: SeriesView) => ({
     videosPerShoot: series.videosPerShoot,
 });
 
-export function undoEdit(before: SeriesView, request: RequestOf<'edit-series'>): SeriesUndo {
+export function undoEdit(before: SeriesView, request: RequestOf<'edit-series'>, days: SeriesDayView[]): SeriesUndo {
     const moved = request.everyDays !== undefined || Math.min(...request.videos.map((video) => video.day)) > 1;
     const cadence = moved && before.firstOn !== null ? { everyDays: before.everyDays, firstOn: before.firstOn } : {};
-    return { channel: 'edit-series', request: { seriesId: before.id, ...fieldsOf(before), ...cadence } };
+    return { channel: 'edit-series', request: { seriesId: before.id, ...fieldsOf(before), ...cadence, days } };
 }
 
-export function undoState(before: SeriesView): SeriesUndo {
+export function undoState(before: SeriesView, days: SeriesDayView[]): SeriesUndo {
     const cadence = before.firstOn === null ? {} : { firstOn: before.firstOn, everyDays: before.everyDays };
-    return { channel: 'set-series-state', request: { seriesId: before.id, state: before.state, ...cadence } };
+    return { channel: 'set-series-state', request: { seriesId: before.id, state: before.state, ...cadence, days } };
 }
 
 export function createdId(after: SeriesListView, name: string): string | null {

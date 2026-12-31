@@ -214,6 +214,13 @@ export class Post {
         return this.data.coversDay?.equals(day) === true ? this : new Post({ ...this.data, coversDay: day, updatedAt: now });
     }
 
+    placed(coversDay: Day | null, episodeFrom: Day | null, now: Instant): Post {
+        const sameDay = (a: Day | null, b: Day | null): boolean => a?.toString() === b?.toString();
+        return sameDay(this.data.coversDay, coversDay) && sameDay(this.data.episodeFrom, episodeFrom)
+            ? this
+            : new Post({ ...this.data, coversDay, episodeFrom, updatedAt: now });
+    }
+
     episodeGroup(): string {
         const { episodeFrom, seriesId, slot, id } = this.data;
         return seriesId !== null && episodeFrom !== null && slot?.seriesId() === seriesId ? `${seriesId}:${episodeFrom.toString()}` : id;

@@ -35,6 +35,8 @@ import type {
     RestoreRequestView,
     SeriesEpisodesView,
     SeriesFirstDayView,
+    SeriesChangeView,
+    SeriesDayView,
     SeriesListView,
     SeriesState,
     SavedPluginView,
@@ -435,10 +437,13 @@ export interface ChannelMap {
         request: SeriesRequest & { everyDays: number; firstOn?: DayString; state: SeriesState };
         response: SeriesListView;
     };
-    'edit-series': { request: SeriesRequest & { seriesId: string; everyDays?: number; firstOn?: DayString }; response: SeriesListView };
+    'edit-series': {
+        request: SeriesRequest & { seriesId: string; everyDays?: number; firstOn?: DayString; days?: SeriesDayView[] };
+        response: SeriesChangeView;
+    };
     'set-series-state': {
-        request: { seriesId: string; state: SeriesState; firstOn?: DayString; everyDays?: number };
-        response: SeriesListView;
+        request: { seriesId: string; state: SeriesState; firstOn?: DayString; everyDays?: number; days?: SeriesDayView[] };
+        response: SeriesChangeView;
     };
     'delete-series': { request: { seriesId: string }; response: SeriesListView };
     'choose-rhythm-series': { request: { seriesId: string | null }; response: SeriesListView };

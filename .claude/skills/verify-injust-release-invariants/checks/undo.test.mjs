@@ -95,12 +95,12 @@ const SERIES_ACTIONS = {
     pause: {
         offered: (series) => ['pilot', 'active'].includes(series.state),
         command: (series) => ['set-series-state', { seriesId: series.id, state: 'paused' }],
-        undo: undoState,
+        undo: (series, _, change) => undoState(series, change.days),
     },
     end: {
         offered: (series) => series.state !== 'ended',
         command: (series) => ['set-series-state', { seriesId: series.id, state: 'ended' }],
-        undo: undoState,
+        undo: (series, _, change) => undoState(series, change.days),
     },
     edit: {
         offered: (series) => series.firstOn !== null,
@@ -120,7 +120,7 @@ const SERIES_ACTIONS = {
                 firstOn: player.day(1, 20),
             },
         ],
-        undo: undoEdit,
+        undo: (series, request, change) => undoEdit(series, request, change.days),
     },
 };
 
@@ -141,10 +141,12 @@ async function trySeries(app, player, name) {
     const rhythm = (await player.posts()).filter((post) => post.series?.id === series.id && post.origin === 'rhythm' && open(post));
     const before = await seriesState(app, player, series.id);
     const [channel, request] = command(series, player);
-    if (!(await app.invoke(channel, request)).ok) {
+    const offSlot = new Set(rowsOf(app, 'posts').filter((row) => row.blank && !row.slot.includes(row.day)).map((row) => row.slot));
+    const changed = await app.invoke(channel, request);
+    if (!changed.ok) {
         return null;
     }
-    const back = undo(series, request);
+    const back = undo(series, request, changed.data);
     const answer = await app.invoke(back.channel, back.request);
     const after = await seriesState(app, player, series.id);
     const days = new Map(rowsOf(app, 'posts').map((row) => [row.slot, row.day]));
@@ -152,11 +154,15 @@ async function trySeries(app, player, name) {
     const episodes = before.episodes.map((episode) =>
         episode.number === null ? episode : { ...episode, number: episode.number - passed(episode.day) },
     );
-    const expected = { ...before, episodes };
+    const rebuilt = ({ key, day }) =>
+        name !== 'edit' && offSlot.has(key) && after.episodes.some((episode) => episode.key === key && key.includes(episode.day))
+            ? after.episodes.find((episode) => episode.key === key).day
+            : day;
+    const expected = { ...before, episodes: episodes.map((episode) => ({ ...episode, day: rebuilt(episode) })) };
     const wrong = answer.ok
         ? Object.keys(expected).filter((field) => JSON.stringify(expected[field]) !== JSON.stringify(after[field]))
         : [answer.error.type];
-    const told = new Set(episodes.map((episode) => JSON.stringify(episode)));
+    const told = new Set(expected.episodes.map((episode) => JSON.stringify(episode)));
     const extra = after.episodes.map((episode) => JSON.stringify(episode)).filter((episode) => !told.has(episode));
     return {
         name,

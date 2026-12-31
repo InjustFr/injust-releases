@@ -1,4 +1,4 @@
-import type { SeriesListView } from '../../../../contract/views';
+import type { SeriesChangeView } from '../../../../contract/views';
 import { SeriesNameTaken } from '../../Domain/Exception/SeriesNameTaken';
 import { SeriesVideosFeedRhythm } from '../../Domain/Exception/SeriesVideosFeedRhythm';
 import type { PostRepository } from '../../Domain/PostRepository';
@@ -11,6 +11,7 @@ import type { Id } from '../../../Shared/Domain/Id';
 import type { Instant } from '../../../Shared/Domain/Instant';
 import type { Today } from '../../../Shared/Application/Today';
 import type { Transaction } from '../../../Shared/Application/Transaction';
+import type { SeriesShifts } from '../SeriesShifts';
 import type { ShowSeriesHandler } from '../ShowSeries/ShowSeriesHandler';
 import type { EditSeries } from './EditSeries';
 
@@ -75,76 +76,83 @@ export class EditSeriesHandler {
         private readonly transaction: Transaction,
         private readonly today: Today,
         private readonly show: ShowSeriesHandler,
+        private readonly shifts: SeriesShifts,
     ) {}
 
-    handle(command: EditSeries): SeriesListView {
-        this.transaction.run(() => {
-            const now = this.today.now();
-            const today = this.today.date();
-            const series = this.series.get(command.seriesId);
-            const feedsRhythm = this.preferences.get().rhythmSeriesId() === series.id();
-            if (feedsRhythm && command.fields.videos.length > 1) {
-                throw new SeriesVideosFeedRhythm();
-            }
-            const before = {
-                first: series.cadence()?.first,
-                everyDays: series.everyDays(),
-                several: series.hasSeveralVideos(),
-                videos: series.videos(),
-            };
-            let offset = series.describe(command.fields, now);
-            if (this.series.nameTaken(series.name(), series.id())) {
-                throw new SeriesNameTaken();
-            }
-            if (!feedsRhythm && (command.everyDays !== null || command.firstOn !== null)) {
-                series.reschedule(
-                    {
-                        everyDays: command.everyDays ?? series.everyDays(),
-                        first: command.firstOn?.plus(offset) ?? series.cadence()?.first ?? today.plus(1),
-                    },
-                    today,
-                    now,
-                );
-            }
-            series.checkVideosFit();
-            if (before.several || series.hasSeveralVideos()) {
-                const first = series.cadence()?.first;
-                const videos = series.videos();
-                const everyDays = series.everyDays();
-                let delta = 0;
-                let regrid: Regrid | null = null;
-                if (before.first !== undefined && first !== undefined) {
-                    const moved = before.first.daysUntil(first);
-                    const kept = everyDays === before.everyDays;
-                    if (
-                        (kept || offset === 0) &&
-                        !sameVideos(before.videos, videos) &&
-                        Math.abs(moved) < before.everyDays &&
-                        reframed(before.videos, videos, moved)
-                    ) {
-                        offset = moved;
-                    } else if (kept) {
-                        delta = nearest(moved - offset, everyDays);
-                    }
-                    if (!kept && (offset !== 0 || (before.several && series.hasSeveralVideos()))) {
-                        const yesterday = today.plus(-1);
-                        regrid = {
-                            from: SeriesCadence.nextAfter({ first: before.first, everyDays: before.everyDays }, yesterday),
-                            to: SeriesCadence.nextAfter({ first, everyDays }, yesterday),
-                            every: before.everyDays,
-                        };
-                    }
+    handle(command: EditSeries): SeriesChangeView {
+        const now = this.today.now();
+        const days = this.transaction.run(() =>
+            this.shifts.around(command.seriesId, command.days, now, () => {
+                this.edit(command, now);
+            }),
+        );
+        return { ...this.show.handle(), days };
+    }
+
+    private edit(command: EditSeries, now: Instant): void {
+        const today = this.today.date();
+        const series = this.series.get(command.seriesId);
+        const feedsRhythm = this.preferences.get().rhythmSeriesId() === series.id();
+        if (feedsRhythm && command.fields.videos.length > 1) {
+            throw new SeriesVideosFeedRhythm();
+        }
+        const before = {
+            first: series.cadence()?.first,
+            everyDays: series.everyDays(),
+            several: series.hasSeveralVideos(),
+            videos: series.videos(),
+        };
+        let offset = series.describe(command.fields, now);
+        if (this.series.nameTaken(series.name(), series.id())) {
+            throw new SeriesNameTaken();
+        }
+        if (!feedsRhythm && (command.everyDays !== null || command.firstOn !== null)) {
+            series.reschedule(
+                {
+                    everyDays: command.everyDays ?? series.everyDays(),
+                    first: command.firstOn?.plus(offset) ?? series.cadence()?.first ?? today.plus(1),
+                },
+                today,
+                now,
+            );
+        }
+        series.checkVideosFit();
+        if (before.several || series.hasSeveralVideos()) {
+            const first = series.cadence()?.first;
+            const videos = series.videos();
+            const everyDays = series.everyDays();
+            let delta = 0;
+            let regrid: Regrid | null = null;
+            if (before.first !== undefined && first !== undefined) {
+                const moved = before.first.daysUntil(first);
+                const kept = everyDays === before.everyDays;
+                if (
+                    (kept || offset === 0) &&
+                    !sameVideos(before.videos, videos) &&
+                    Math.abs(moved) < before.everyDays &&
+                    reframed(before.videos, videos, moved)
+                ) {
+                    offset = moved;
+                } else if (kept) {
+                    delta = nearest(moved - offset, everyDays);
                 }
-                const after = videos.map((video) => video.day);
-                const replaced = replacedDays(
-                    before.videos.map((video) => ({ ...video, day: video.day - offset })),
-                    videos,
-                );
-                this.moveEpisodes(series.id(), { everyDays, offset, delta, regrid, replaced, after }, today, now);
+                if (!kept && (offset !== 0 || (before.several && series.hasSeveralVideos()))) {
+                    const yesterday = today.plus(-1);
+                    regrid = {
+                        from: SeriesCadence.nextAfter({ first: before.first, everyDays: before.everyDays }, yesterday),
+                        to: SeriesCadence.nextAfter({ first, everyDays }, yesterday),
+                        every: before.everyDays,
+                    };
+                }
             }
-            this.series.save(series);
-        });
-        return this.show.handle();
+            const after = videos.map((video) => video.day);
+            const replaced = replacedDays(
+                before.videos.map((video) => ({ ...video, day: video.day - offset })),
+                videos,
+            );
+            this.moveEpisodes(series.id(), { everyDays, offset, delta, regrid, replaced, after }, today, now);
+        }
+        this.series.save(series);
     }
 
     private moveEpisodes(seriesId: Id<'Series'>, change: EpisodeChange, today: Day, now: Instant): void {
