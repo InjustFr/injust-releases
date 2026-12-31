@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChannelName, RequestOf, ResponseOf } from '../../../../src/contract/channels';
 import type { PostChangeView, PostView, PublishingView } from '../../../../src/contract/views';
 import { Studio } from '../../../support/Studio';
@@ -184,6 +184,36 @@ describe('Undo of a moved, added or deleted post leaves what changed since (V2, 
         expect(firstOn(id)).toEqual({ first_on: '2027-07-15' });
         await run('set-series-state', { seriesId: id, state: 'paused' });
         expect(await episodes(id)).toEqual(['2027-07-06', '2027-07-15']);
+    });
+
+    it('leaves the kept episodes the move slid when the moved video changed since', async () => {
+        const id = await series();
+        const key = `e:${id}:2027-07-06`;
+        const moved = await run('move-post', { key, day: '2027-07-22' });
+        const left = await episodes(id);
+        await run('set-post-status', { key, status: 'done' });
+        await undoMove(moved);
+        expect(moved.series?.kept.length).toBe(2);
+        expect(moved.series?.kept.every((entry) => entry.day !== entry.left.day)).toBe(true);
+        expect(await episodes(id)).toEqual(left);
+    });
+
+    it('gives a video slid by its own move back as blank when the clock runs', async () => {
+        const id = await series();
+        await run('set-post-status', { key: `e:${id}:2027-07-13`, status: 'done' });
+        const key = await keyOn('2027-07-03');
+        const read = app.clock.now.bind(app.clock);
+        vi.spyOn(app.clock, 'now').mockImplementation(() => {
+            app.clock.advance(1);
+            return read();
+        });
+        const moved = await run('move-post', { key, day: '2027-07-13' });
+        expect(moved.days[0]?.left.day).not.toBe('2027-07-13');
+        await undoMove(moved);
+        expect(app.kernel.database.get('SELECT day, blank FROM posts WHERE id = :id', { id: key.slice(2) })).toEqual({
+            day: '2027-07-03',
+            blank: 1,
+        });
     });
 
     it.each(['shot', 'clip'])('keeps a video worked on since the move (%s), on its old day', async (work) => {

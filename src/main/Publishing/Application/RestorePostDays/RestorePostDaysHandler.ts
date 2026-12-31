@@ -26,6 +26,8 @@ export class RestorePostDaysHandler {
             const [moved] = command.days;
             const series =
                 moved !== undefined && PostShifts.isAsLeft(this.posts, this.steps, moved.key, moved.left) ? command.series : null;
+            const stays = new Set(series === null ? command.series?.kept.map((entry) => entry.key.toString()) : []);
+            const days = command.days.filter((entry) => !stays.has(entry.key.toString()));
             const target = command.remove;
             if (target !== null && PostShifts.isAsLeft(this.posts, this.steps, target.key, target.left)) {
                 const removed = this.posts.all().find((post) => post.key().equals(target.key));
@@ -34,7 +36,7 @@ export class RestorePostDaysHandler {
                     this.clips.releasePicks(removed.key(), now);
                 }
             }
-            PostShifts.restore(this.posts, this.steps, this.clips, [...command.days, ...(series?.kept ?? [])], now);
+            PostShifts.restore(this.posts, this.steps, this.clips, [...days, ...(series?.kept ?? [])], now);
             if (series !== null) {
                 const restored = this.series.get(series.id);
                 restored.reanchor(series.firstOn, this.today.date(), now);

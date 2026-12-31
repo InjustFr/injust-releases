@@ -90,11 +90,12 @@ export class MovePostHandler {
             this.fill.handle();
             const others = rows.filter((row) => row.id() !== post.id());
             const after = new Map(this.posts.all().map((row) => [row.id(), row]));
-            days.push(
-                PostShifts.view(post, after.get(post.id()) ?? moved, post.isBlank() ? now : null),
-                ...PostShifts.changed(this.posts, others),
-            );
-            kept = restarted.earlier.map((row) => PostShifts.view(row, after.get(row.id()) ?? row, now));
+            const left = after.get(post.id()) ?? moved;
+            days.push(PostShifts.view(post, left, post.isBlank() ? left.updatedAt() : null), ...PostShifts.changed(this.posts, others));
+            kept = restarted.earlier.map((row) => {
+                const leftRow = after.get(row.id()) ?? row;
+                return PostShifts.view(row, leftRow, leftRow.updatedAt());
+            });
         });
         const series = restarted.of === null ? null : { ...restarted.of, kept };
         return { ...this.show.handle(), key: null, left: null, days, series };
