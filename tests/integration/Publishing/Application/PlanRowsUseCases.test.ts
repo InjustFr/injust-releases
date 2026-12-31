@@ -75,14 +75,14 @@ describe('The plan stored as rows (V2, V3)', () => {
         expect(Object.keys(episodes)).toEqual(['2027-07-06', '2027-07-13', '2027-07-20']);
         const second = episodes['2027-07-13'] ?? '';
         const moved = await app.data('move-post', { key: second, day: '2027-07-15' });
-        expect(moved.series).toEqual({ id: hour, firstOn: '2027-07-06' });
+        expect(moved.series).toMatchObject({ id: hour, firstOn: '2027-07-06' });
         const upcoming = (await app.data('show-series-episodes', { seriesId: hour })).upcoming.map((episode) => episode.day);
         expect(upcoming).toEqual(['2027-07-06', '2027-07-15', '2027-07-22']);
         expect(app.kernel.database.get('SELECT first_on FROM series WHERE id = :hour', { hour })).toEqual({ first_on: '2027-07-15' });
         expect(app.kernel.database.get('SELECT blank FROM posts WHERE slot = :slot', { slot: `e:${hour}:2027-07-06` })).toEqual({
             blank: 0,
         });
-        await app.data('restore-post-days', { days: moved.days, remove: moved.key, series: moved.series });
+        await app.data('restore-post-days', { days: moved.days, remove: null, series: moved.series });
         expect(Object.keys(await byDay('episode'))).toEqual(['2027-07-06', '2027-07-13', '2027-07-20']);
         expect(app.kernel.database.get('SELECT first_on FROM series WHERE id = :hour', { hour })).toEqual({ first_on: '2027-07-06' });
     });
@@ -93,6 +93,11 @@ describe('The plan stored as rows (V2, V3)', () => {
     };
     const shot = async (): Promise<Record<string, string>> =>
         Object.fromEntries((await view()).posts.filter((post) => post.progress === 'shot').map((post) => [post.key, post.day]));
+    const moveBack = async (key: string, day: string): Promise<void> => {
+        const current = (await view()).posts.find((post) => post.key === key)?.day ?? '';
+        const entry = { key, day, left: { day: current, status: 'todo' as const }, blankAsOf: null };
+        await app.data('restore-post-days', { days: [entry], remove: null, series: null });
+    };
     const bonus = (day: string) => ({ day, songId: null, kind: null, title: 'Bonus', notes: null });
 
     it('puts every worked-on video back when the Undo of a move follows a slide off an episode day', async () => {
@@ -121,11 +126,15 @@ describe('The plan stored as rows (V2, V3)', () => {
         await app.data('create-series', { ...HOUR, state: 'active' });
         await worked('2027-07-15', '2027-07-17', '2027-07-19');
         const second = (await byDay('rhythm'))['2027-07-17'] ?? '';
-        await app.data('restore-post-days', { days: [{ key: second, day: '2027-07-15' }], remove: null, series: null });
+        await moveBack(second, '2027-07-15');
         const before = await shot();
         const added = await app.data('add-post', bonus('2027-07-13'));
         expect(await shot()).not.toEqual(before);
-        await app.data('restore-post-days', { days: added.days, remove: added.key, series: null });
+        await app.data('restore-post-days', {
+            days: added.days,
+            remove: { key: added.key ?? '', left: added.left ?? { day: '', status: 'todo' } },
+            series: null,
+        });
         expect(await shot()).toEqual(before);
     });
 
@@ -193,7 +202,7 @@ describe('The plan stored as rows (V2, V3)', () => {
         app.walkTo('2026-12-09T09:00:00+01:00');
         const moved = await app.data('move-post', { key: first, day: '2026-12-10' });
         await app.data('set-post-status', { key: first, status: 'done' });
-        expect(moved.series).toEqual({ id: hour, firstOn: '2026-12-09' });
+        expect(moved.series).toMatchObject({ id: hour, firstOn: '2026-12-09' });
         app.walkTo('2026-12-16T09:00:00+01:00');
         const episodes = await byDay('episode');
         expect(Object.keys(episodes)).toEqual(['2026-12-17', '2026-12-24']);

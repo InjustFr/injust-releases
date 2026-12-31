@@ -17,6 +17,12 @@ export class StepVideos {
         private readonly plans: PlanRepository,
     ) {}
 
+    state(stepId: Id<'PlanStep'>): { day: Day | null; status: WorkStatus } {
+        const plan = this.plans.getByStep(stepId);
+        const step = plan.stepById(stepId);
+        return { day: step.deadline(this.releases.get(plan.releaseId()).releaseOn()), status: step.status() };
+    }
+
     change(stepId: Id<'PlanStep'>, plannedDay: Day | null, change: StepVideoChange, now: Instant): void {
         const plan = this.plans.getByStep(stepId);
         if (change.text !== undefined) {

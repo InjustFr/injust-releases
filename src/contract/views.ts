@@ -515,7 +515,7 @@ export interface SeriesListView {
     series: SeriesView[];
 }
 
-export interface SeriesDayView extends Omit<PostDayView, 'day'> {
+export interface SeriesDayView extends Pick<PostDayView, 'key'> {
     day: DayString | null;
     covers: DayString | null;
     from: DayString | null;
@@ -555,18 +555,27 @@ export interface ShootView {
     clips: ClipCountView | null;
 }
 
+export interface PostStateView {
+    day: DayString;
+    status: WorkStatus;
+}
+
 export interface PostDayView {
     key: string;
     day: DayString;
+    left: PostStateView;
+    blankAsOf: string | null;
 }
 
 export interface SeriesFirstDayView {
     id: string;
     firstOn: DayString | null;
+    kept: PostDayView[];
 }
 
 export interface PostChangeView extends PublishingView {
     key: string | null;
+    left: PostStateView | null;
     days: PostDayView[];
     series: SeriesFirstDayView | null;
 }

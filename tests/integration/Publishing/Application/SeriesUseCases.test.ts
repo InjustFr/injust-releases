@@ -435,7 +435,13 @@ describe('Series use cases (Y1–Y12)', () => {
         };
         await check();
 
-        await app.data('restore-post-days', { days: [{ key: shot[1], day: '2027-07-04' }], remove: null, series: null });
+        const current = (await app.data('show-publishing', {})).posts.find((entry) => entry.key === shot[1])?.day ?? '';
+        const left = { day: current, status: 'todo' as const };
+        await app.data('restore-post-days', {
+            days: [{ key: shot[1] ?? '', day: '2027-07-04', left, blankAsOf: null }],
+            remove: null,
+            series: null,
+        });
         await check();
     });
     const shootRhythm = async (): Promise<void> => {

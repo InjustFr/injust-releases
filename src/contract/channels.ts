@@ -25,6 +25,7 @@ import type {
     PlanPhase,
     PostChangeView,
     PostDayView,
+    PostStateView,
     PostKind,
     PromotionReviewView,
     PublishingView,
@@ -367,7 +368,11 @@ export interface ChannelMap {
     };
     'delete-post': { request: { key: string }; response: PostChangeView };
     'restore-post-days': {
-        request: { days: PostDayView[]; remove: string | null; series: SeriesFirstDayView | null };
+        request: {
+            days: PostDayView[];
+            remove: { key: string; left: PostStateView } | null;
+            series: SeriesFirstDayView | null;
+        };
         response: PublishingView;
     };
     'configure-publishing': {

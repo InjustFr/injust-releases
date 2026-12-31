@@ -37,6 +37,7 @@ export class AddPostHandler {
         const today = this.today.date();
         let days: PostChangeView['days'] = [];
         let key = '';
+        let left: PostChangeView['left'] = null;
         this.transaction.run(() => {
             if (command.songId !== null) {
                 this.songs.get(command.songId);
@@ -56,7 +57,7 @@ export class AddPostHandler {
             }
             this.posts.add(post);
             if (command.days !== undefined) {
-                PostShifts.restore(this.posts, this.steps, command.days, now);
+                PostShifts.restore(this.posts, this.steps, this.clips, command.days, now);
             }
             if (command.clipIds.length > 0) {
                 const index = new CatalogIndex(this.reader.snapshot());
@@ -73,8 +74,9 @@ export class AddPostHandler {
             if (command.days === undefined) {
                 this.fill.handle();
                 days = PostShifts.changed(this.posts, rows);
+                left = PostShifts.state(this.posts.get(post.id()));
             }
         });
-        return { ...this.show.handle(), key, days, series: null };
+        return { ...this.show.handle(), key, left, days, series: null };
     }
 }

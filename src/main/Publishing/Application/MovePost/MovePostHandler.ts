@@ -31,14 +31,21 @@ export class MovePostHandler {
         const now = this.today.now();
         const today = this.today.date();
         const days: PostDayView[] = [];
-        let first: PostChangeView['series'] = null;
+        const restarted: { of: { id: string; firstOn: string } | null; earlier: readonly Post[] } = { of: null, earlier: [] };
+        let kept: PostDayView[] = [];
         this.transaction.run(() => {
             const index = new CatalogIndex(this.reader.snapshot());
             const resolved = PostRows.resolve(command.key, index.publishing(today), this.posts);
             const stepId = command.key.stepId();
             if (stepId !== null) {
-                days.push({ key: command.key.toString(), day: (resolved.planned?.day ?? command.day).toString() });
                 this.steps.change(stepId, resolved.planned?.day ?? null, { day: command.day }, now);
+                const state = this.steps.state(stepId);
+                days.push({
+                    key: command.key.toString(),
+                    day: (resolved.planned?.day ?? command.day).toString(),
+                    left: { day: (state.day ?? command.day).toString(), status: state.status },
+                    blankAsOf: null,
+                });
                 return;
             }
             const { post } = PostRows.rowOf(resolved, () => newId<'Post'>(), now);
@@ -62,29 +69,34 @@ export class MovePostHandler {
                 series.reanchor(command.day, today, now);
                 if (before !== null && !before.equals(series.cadence()?.first ?? before)) {
                     this.series.save(series);
-                    const earlier = new Set(
-                        rows
-                            .filter(
-                                (row) =>
-                                    row.isBlank() &&
-                                    row.slot()?.seriesId() === episodeOf &&
-                                    !row.day().isBefore(today) &&
-                                    row.day().isBefore(command.day),
-                            )
-                            .map((row) => row.id()),
+                    const earlier = rows.filter(
+                        (row) =>
+                            row.id() !== post.id() &&
+                            row.isBlank() &&
+                            row.slot()?.seriesId() === episodeOf &&
+                            !row.day().isBefore(today) &&
+                            row.day().isBefore(command.day),
                     );
+                    const ids = new Set(earlier.map((row) => row.id()));
                     for (const row of this.posts.all()) {
-                        if (earlier.has(row.id())) {
+                        if (ids.has(row.id())) {
                             this.posts.save(row.kept(now));
                         }
                     }
-                    first = { id: series.id(), firstOn: before.toString() };
+                    restarted.of = { id: series.id(), firstOn: before.toString() };
+                    restarted.earlier = earlier;
                 }
             }
             this.fill.handle();
             const others = rows.filter((row) => row.id() !== post.id());
-            days.push({ key: post.key().toString(), day: post.day().toString() }, ...PostShifts.changed(this.posts, others));
+            const after = new Map(this.posts.all().map((row) => [row.id(), row]));
+            days.push(
+                PostShifts.view(post, after.get(post.id()) ?? moved, post.isBlank() ? now : null),
+                ...PostShifts.changed(this.posts, others),
+            );
+            kept = restarted.earlier.map((row) => PostShifts.view(row, after.get(row.id()) ?? row, now));
         });
-        return { ...this.show.handle(), key: null, days, series: first };
+        const series = restarted.of === null ? null : { ...restarted.of, kept };
+        return { ...this.show.handle(), key: null, left: null, days, series };
     }
 }

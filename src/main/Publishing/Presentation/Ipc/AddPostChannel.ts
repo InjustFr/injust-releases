@@ -8,8 +8,7 @@ import type { Channel } from '../../../Shared/Presentation/Ipc/Channel';
 import { DayParameter } from '../../../Shared/Presentation/Ipc/DayParameter';
 import { defineChannel } from '../../../Shared/Presentation/Ipc/defineChannel';
 import { choice, day, id, list, object, text } from '../../../Shared/Presentation/Ipc/Payload';
-import { PostKey } from '../../Domain/PostKey';
-import { postDays } from './RestorePostDaysChannel';
+import { dayOfPost, postDays } from './RestorePostDaysChannel';
 
 export const addPostChannel = (handler: AddPostHandler): Channel<'add-post'> =>
     defineChannel({
@@ -35,8 +34,6 @@ export const addPostChannel = (handler: AddPostHandler): Channel<'add-post'> =>
                 status: input.status,
                 clipIds: input.clipIds.map((clipId) => idOf<'FileLink'>(clipId)),
                 seriesId: input.seriesId === null ? null : idOf<'Series'>(input.seriesId),
-                ...(input.days === undefined
-                    ? {}
-                    : { days: input.days.map((entry) => ({ key: PostKey.parse(entry.key), day: DayParameter.of(entry.day) })) }),
+                ...(input.days === undefined ? {} : { days: input.days.map(dayOfPost) }),
             }),
     });

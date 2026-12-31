@@ -39,8 +39,8 @@ export function undoMove(change: Pick<PostChangeView, 'days' | 'series'>): UndoC
     return { channel: 'restore-post-days', request: { days: change.days, remove: null, series: change.series } };
 }
 
-export function undoAdd(change: Pick<PostChangeView, 'key' | 'days'>): UndoCommand | null {
-    return change.key === null ? null : { channel: 'restore-post-days', request: { days: change.days, remove: change.key, series: null } };
+export function undoAdd({ key, left, days }: Pick<PostChangeView, 'key' | 'left' | 'days'>): UndoCommand | null {
+    return key === null || left === null ? null : { channel: 'restore-post-days', request: { days, remove: { key, left }, series: null } };
 }
 
 export function undoDelete(deleted: PostView, change: Pick<PostChangeView, 'days'>): UndoCommand {
