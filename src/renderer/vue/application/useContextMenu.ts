@@ -1,7 +1,7 @@
 import { useI18n } from 'vue-i18n';
 import { chosenAction, contextMenuRequest, type MenuEntry } from '../domain/ui/menu';
 import { useApi } from './useApi';
-import { setReturnFocus } from '../presentation/composables/useReturnFocus';
+import { setReturnFocus } from './useReturnFocus';
 import { useToast } from './useToast';
 
 export function useContextMenu() {

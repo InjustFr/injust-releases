@@ -82,5 +82,9 @@ export function useDataActions() {
         }
     }
 
-    return { backUpNow, chooseBackupFolder, configureBackup, exportData, restore };
+    function openDataFolder(): void {
+        api.act('open-data-folder', {}).catch(fail);
+    }
+
+    return { openDataFolder, backUpNow, chooseBackupFolder, configureBackup, exportData, restore };
 }
