@@ -25,13 +25,6 @@ const LINKS = {
     },
     Tasks: { Domain: ['Publishing'], Application: ['Catalog', 'Data', 'Overview', 'Planning', 'Preferences', 'Publishing', 'Studio'] },
 };
-const WRONG_LINKS = {};
-const wrongTargets = (source) =>
-    Object.values(WRONG_LINKS)
-        .flat()
-        .map((link) => link.split(' -> '))
-        .filter(([from]) => from === source)
-        .map(([, to]) => `^src/main/${to}/`);
 const contextRules = Object.entries(LINKS).flatMap(([context, links]) =>
     Object.entries(links).map(([layer, allowed]) => {
         const used = layer === 'Domain' ? 'Domain' : '(Domain|Application)';
@@ -41,7 +34,7 @@ const contextRules = Object.entries(LINKS).flatMap(([context, links]) =>
             from: { path: `^src/main/${context}/${layer}/` },
             to: {
                 path: main(used),
-                pathNot: [inContexts([context, 'Shared', ...allowed], used), ...wrongTargets(`${context}/${layer}`)],
+                pathNot: inContexts([context, 'Shared', ...allowed], used),
             },
         };
     }),

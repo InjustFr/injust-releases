@@ -105,7 +105,7 @@ export function useReleaseActions() {
         }
     }
 
-    async function remove(release: ReleaseSummaryView): Promise<void> {
+    async function remove(release: ReleaseSummaryView, leave: boolean): Promise<void> {
         const single = release.type === 'single' && release.parent !== null;
         const confirmed = await confirm.ask(
             single
@@ -130,6 +130,9 @@ export function useReleaseActions() {
             return;
         }
         try {
+            if (leave) {
+                await router.replace('/releases');
+            }
             await api.change('delete-release', { id: release.id });
             toast.success(t('release.deleted', { title: release.title }));
         } catch (error) {
@@ -183,7 +186,7 @@ export function useReleaseActions() {
             label: t('release.delete'),
             danger: true,
             run: () => {
-                void remove(release);
+                void remove(release, false);
             },
         });
         return entries;
