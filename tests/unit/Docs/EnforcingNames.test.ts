@@ -14,8 +14,8 @@ const pages = readdirSync(DOCS)
     .map((name) => ({ name, text: readFileSync(join(DOCS, name), 'utf8') }));
 
 const declared = (name: string): { path: string; text: string } | undefined =>
-    sources.find((source) => basename(source.path).replace(/\.(ts|vue)$/u, '') === name) ??
-    sources.find((source) => new RegExp(`\\b(class|const|interface|type|function)\\s+${name}\\b`, 'u').test(source.text));
+    sources.find((source) => new RegExp(`\\b(class|const|interface|type|function)\\s+${name}\\b`, 'u').test(source.text)) ??
+    sources.find((source) => basename(source.path).replace(/\.(ts|vue)$/u, '') === name);
 
 function enforcingNames(text: string): string[] {
     return text.split('\n').flatMap((line) => {
