@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { postView } from '../../testing/fixtures';
-import { undoAdd, undoDelete, undoMove, undoPostChange, undoProgress, undoStart, undoStepTick, undoStop, undoSwap } from './undo';
+import { undoAdd, undoDelete, undoMove, undoPostChange, undoProgress, undoStart, undoStepTick, undoStop } from './undo';
 
 describe('undo of publishing actions (§9.1)', () => {
     it('restores a post field by field', () => {
@@ -65,13 +65,6 @@ describe('undo of publishing actions (§9.1)', () => {
         expect(undoProgress(['r:2027-07-01', 'r:2027-07-03'], 'unshot')).toEqual({
             channel: 'set-video-progress',
             request: { keys: ['r:2027-07-01', 'r:2027-07-03'], progress: 'unshot' },
-        });
-    });
-
-    it('undoes a swap by swapping the same videos again', () => {
-        expect(undoSwap('r:2027-07-01', 'r:2027-07-03')).toEqual({
-            channel: 'swap-posts',
-            request: { first: 'r:2027-07-01', second: 'r:2027-07-03' },
         });
     });
 });

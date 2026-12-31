@@ -351,7 +351,7 @@ export interface ChannelMap {
         response: PublishingView;
     };
     'move-post': { request: { key: string; day: DayString }; response: PostChangeView };
-    'swap-posts': { request: { first: string; second: string }; response: PublishingView };
+    'swap-posts': { request: { first: string; second: string }; response: PostChangeView };
     'replace-post-series': { request: { key: string; seriesId: string; songId?: string | null }; response: PublishingView };
     'add-post': {
         request: {

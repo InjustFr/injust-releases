@@ -106,7 +106,7 @@ export function publishingHandlers(shared: Adapters) {
         previewShoot: new PreviewShootHandler(catalog, today),
         editPost: new EditPostHandler(catalog, posts, shoots, transaction, today, showPublishing, stepVideos),
         movePost: new MovePostHandler(catalog, posts, seriesRepository, transaction, today, showPublishing, stepVideos, fillPlan),
-        swapPosts: new SwapPostsHandler(catalog, posts, transaction, today, showPublishing, stepVideos),
+        swapPosts: new SwapPostsHandler(catalog, posts, transaction, today, showPublishing, stepVideos, fillPlan),
         replacePostSeries: new ReplacePostSeriesHandler(catalog, posts, shoots, transaction, today, showPublishing),
         addPost: new AddPostHandler(
             songs,

@@ -39,13 +39,8 @@ export class MovePostHandler {
             const stepId = command.key.stepId();
             if (stepId !== null) {
                 this.steps.change(stepId, resolved.planned?.day ?? null, { day: command.day }, now);
-                const state = this.steps.state(stepId);
-                days.push({
-                    key: command.key.toString(),
-                    day: (resolved.planned?.day ?? command.day).toString(),
-                    left: { day: (state.day ?? command.day).toString(), status: state.status },
-                    blankAsOf: null,
-                });
+                const before = resolved.planned?.day ?? command.day;
+                days.push(PostShifts.stepView(this.steps, command.key, stepId, before, command.day));
                 return;
             }
             const { post } = PostRows.rowOf(resolved, () => newId<'Post'>(), now);
