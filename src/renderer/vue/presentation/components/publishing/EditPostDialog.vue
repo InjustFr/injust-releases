@@ -8,13 +8,11 @@ import PostChecklist from './PostChecklist.vue';
 import PostFields from './PostFields.vue';
 import PostSeriesField from '../series/PostSeriesField.vue';
 import { postFootage } from '../../../domain/publishing/rows';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { usePostActions } from '../../../application/usePostActions';
 import { usePublishingDialogs } from '../../../application/usePublishingDialogs';
 
 const { t } = useI18n();
-const api = useApi();
 const format = useDayFormat();
 const actions = usePostActions();
 const dialogs = usePublishingDialogs();
@@ -50,15 +48,15 @@ watch(post, (current) => {
     seriesId.value = current.series?.id ?? null;
     title.value = current.title ?? '';
     notes.value = current.notes ?? '';
-    void api
-        .get('list-songs', {})
+    void actions
+        .songList()
         .then((view) => {
             songs.value = view.songs;
             songId.value = current.song?.id ?? null;
         })
         .catch(() => undefined);
-    void api
-        .get('show-publishing', {})
+    void actions
+        .publishing()
         .then((view) => {
             platforms.value = view.settings.platforms;
         })

@@ -9,17 +9,15 @@ import { daysBetween, localToday, relativeDay } from '../../../domain/dates/days
 import { clipCount, shootNotes } from '../../../domain/plan/gateNote';
 import type { MenuEntry } from '../../../domain/ui/menu';
 import { useClipImport } from '../../../application/useClipImport';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
-import { useToast } from '../../../application/useToast';
+import { usePostActions } from '../../../application/usePostActions';
 
 const props = defineProps<{ shoots: readonly ShootView[]; today: DayString; covers: ReadonlyMap<string, string | null> }>();
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const format = useDayFormat();
 const clipImport = useClipImport();
+const actions = usePostActions();
 
 const titleOf = (entry: { title: string | null; templateKey: string | null }): string =>
     entry.title ?? t(`steps.${entry.templateKey ?? ''}.title`);
@@ -78,24 +76,7 @@ const menuOf = (shoot: ShootView): MenuEntry[] => [
 const planLink = (shoot: ShootView) => ({ path: `/releases/${shoot.release.id}`, query: { tab: 'plan' }, hash: `#step-${shoot.step.id}` });
 
 async function toggle(shoot: ShootView, status: WorkStatus): Promise<void> {
-    const previous = shoot.step.status;
-    try {
-        await api.change('set-step-status', { stepId: shoot.step.id, status });
-        if (status === 'done') {
-            toast.success(t('next.ticked', { title: titleOf(shoot.step) }), {
-                label: t('common.undo'),
-                run: async () => {
-                    try {
-                        await api.change('set-step-status', { stepId: shoot.step.id, status: previous });
-                    } catch (error) {
-                        toast.failure(error, t('common.unexpected'));
-                    }
-                },
-            });
-        }
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-    }
+    await actions.setStepStatus(shoot.step, status, titleOf(shoot.step));
 }
 </script>
 

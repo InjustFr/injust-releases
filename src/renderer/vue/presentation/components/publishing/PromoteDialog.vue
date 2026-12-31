@@ -7,14 +7,12 @@ import BaseCombobox, { type ComboOption } from '../ui/BaseCombobox.vue';
 import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { usePostActions } from '../../../application/usePostActions';
 import { usePublishingDialogs } from '../../../application/usePublishingDialogs';
 import { useToday } from '../../../application/useToday';
 
 const { t } = useI18n();
-const api = useApi();
 const format = useDayFormat();
 const actions = usePostActions();
 const dialogs = usePublishingDialogs();
@@ -43,15 +41,15 @@ watch(open, (value) => {
     songId.value = null;
     day.value = today.value;
     const preset = dialogs.state.promoteSongId;
-    void api
-        .get('list-songs', {})
+    void actions
+        .songList()
         .then((view) => {
             songs.value = view.songs;
             songId.value = preset;
         })
         .catch(() => undefined);
-    void api
-        .get('show-publishing', {})
+    void actions
+        .publishing()
         .then((view) => {
             promoted.value = [...view.songs, ...view.stopped];
         })

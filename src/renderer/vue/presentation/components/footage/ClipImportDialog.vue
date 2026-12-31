@@ -2,49 +2,49 @@
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import type { ClipImportPreviewView, ClipImportReportView, ClipImportRowView, PostKind } from '../../../../../contract/views';
+import type { ClipImportRowView, PostKind } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import BaseCheckbox from '../ui/BaseCheckbox.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import BaseSelect, { type SelectOption } from '../ui/BaseSelect.vue';
 import ClipFacts from './ClipFacts.vue';
 import { common, KEEP, type Keep } from '../../../domain/footage/bulk';
-import { importFiles, initialChoice, libraryRows, newRows, tagTicked, type ImportChoice } from '../../../domain/footage/importRows';
+import { tagTicked } from '../../../domain/footage/importRows';
 import { selectKey } from '../../../domain/ui/selection';
 import { clipKindOptions } from '../../../domain/footage/kindOptions';
-import { undoImport } from '../../../domain/footage/undo';
 import { moveBetweenChecks } from '../../ui/roving';
-import { rememberFreshLinks } from '../../../application/useLinkFiles';
-import { useApi } from '../../../application/useApi';
-import { useClipActions } from '../../../application/useClipActions';
+import { useClipImportSheet } from '../../../application/useClipImportSheet';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useFootageDialogs } from '../../../application/useFootageDialogs';
-import { useToast } from '../../../application/useToast';
-
-type Phase = 'choose' | 'scanning' | 'preview' | 'failed' | 'importing' | 'report';
 
 const { t } = useI18n();
-const api = useApi();
 const router = useRouter();
-const toast = useToast();
 const format = useDayFormat();
 const dialogs = useFootageDialogs();
-const actions = useClipActions();
+const sheet = useClipImportSheet();
+const {
+    request,
+    phase,
+    folder,
+    preview,
+    choice,
+    linkFolder,
+    report,
+    failure,
+    fresh,
+    known,
+    offerFolderLink,
+    files,
+    undone,
+    chooseFolder,
+    submit,
+    undo,
+} = sheet;
 
-const phase = ref<Phase>('choose');
-const folder = ref<string | null>(null);
-const preview = ref<ClipImportPreviewView | null>(null);
-const choice = ref<ImportChoice>({ selected: new Set(), tags: new Map() });
-const linkFolder = ref(true);
 const showLibrary = ref(false);
-const report = ref<ClipImportReportView | null>(null);
-const failure = ref<string | null>(null);
-const undone = ref(false);
-let run = 0;
 let anchor: string | null = null;
 let range = false;
 
-const request = computed(() => dialogs.state.importing);
 const open = computed({
     get: () => request.value !== null,
     set: (value: boolean) => {
@@ -54,76 +54,15 @@ const open = computed({
     },
 });
 
-const fail = (error: unknown): string => (error instanceof Error && error.message !== '' ? error.message : t('common.unexpected'));
-
 watch(
     () => request.value?.opened,
     async () => {
-        const current = request.value;
-        run += 1;
-        phase.value = 'choose';
-        preview.value = null;
-        report.value = null;
-        failure.value = null;
-        undone.value = false;
         showLibrary.value = false;
-        linkFolder.value = true;
-        folder.value = current?.folder ?? null;
-        if (current === null) {
-            return;
-        }
-        if (folder.value === null) {
-            await chooseFolder();
-        } else {
-            await scan(folder.value);
-        }
+        await sheet.start();
     },
 );
 
-async function scan(path: string): Promise<void> {
-    const current = request.value;
-    if (current === null) {
-        return;
-    }
-    run += 1;
-    const mine = run;
-    phase.value = 'scanning';
-    failure.value = null;
-    try {
-        const found = await api.get('preview-clip-import', { target: current.target, folder: path });
-        if (mine !== run) {
-            return;
-        }
-        preview.value = found;
-        choice.value = initialChoice(found.rows);
-        phase.value = 'preview';
-    } catch (error) {
-        if (mine === run) {
-            failure.value = fail(error);
-            phase.value = 'failed';
-        }
-    }
-}
-
-async function chooseFolder(): Promise<void> {
-    try {
-        const picked = await api.act('choose-paths', { purpose: 'footage-folder' });
-        const path = picked.paths[0];
-        if (picked.canceled || path === undefined) {
-            return;
-        }
-        folder.value = path;
-        await scan(path);
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-    }
-}
-
-const fresh = computed(() => newRows(preview.value?.rows ?? []));
-const known = computed(() => libraryRows(preview.value?.rows ?? []));
-const files = computed(() => importFiles(preview.value?.rows ?? [], choice.value));
 const allSelected = computed(() => fresh.value.length > 0 && fresh.value.every((row) => choice.value.selected.has(row.path)));
-const offerFolderLink = computed(() => preview.value !== null && preview.value.target.type !== 'song' && !preview.value.folderLinked);
 
 const songChoices = (): { value: string | null; label: string }[] => [
     { value: null, label: t('footage.tag.noSong') },
@@ -196,51 +135,6 @@ function setKind(row: ClipImportRowView, kind: PostKind | null): void {
     const tags = new Map(choice.value.tags);
     tags.set(row.path, { ...tagsOf(row), kind });
     choice.value = { ...choice.value, tags };
-}
-
-async function submit(): Promise<void> {
-    const current = request.value;
-    const path = preview.value?.folder ?? null;
-    if (current === null || path === null || files.value.length === 0 || phase.value !== 'preview') {
-        return;
-    }
-    phase.value = 'importing';
-    try {
-        const done = await api.change('import-clips', {
-            target: current.target,
-            folder: path,
-            files: files.value,
-            linkFolder: offerFolderLink.value && linkFolder.value,
-        });
-        report.value = done;
-        rememberFreshLinks(done.linkIds);
-        phase.value = 'report';
-        const undo = undoImport(done);
-        toast.success(
-            t('footage.import.toast', { n: done.imported }, done.imported),
-            undo === null ? null : { label: t('common.undo'), run: undoNow },
-        );
-    } catch (error) {
-        toast.failure(error, t('common.unexpected'));
-        phase.value = 'preview';
-    }
-}
-
-async function undoNow(): Promise<void> {
-    const done = report.value;
-    const undo = done === null ? null : undoImport(done);
-    if (undo === null || undone.value) {
-        return;
-    }
-    undone.value = true;
-    try {
-        await actions.run(undo);
-        dialogs.state.importing = null;
-        toast.success(t('footage.import.undone'));
-    } catch (error) {
-        undone.value = false;
-        toast.failure(error, t('common.unexpected'));
-    }
 }
 
 function showClips(): void {
@@ -403,7 +297,7 @@ const reportItems = computed(() => {
                 v-if="phase === 'report' && report !== null && report.linkIds.length > 0"
                 variant="ghost"
                 :disabled="undone"
-                @click="undoNow"
+                @click="undo"
                 >{{ t('footage.import.undo') }}</BaseButton
             >
             <span v-else-if="phase !== 'report'" class="clip-import__safe">{{ t('footage.import.safe') }}</span>

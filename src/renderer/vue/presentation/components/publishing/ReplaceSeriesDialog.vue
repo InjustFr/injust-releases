@@ -8,16 +8,16 @@ import BaseModal from '../ui/BaseModal.vue';
 import BaseSelect, { type SelectOption } from '../ui/BaseSelect.vue';
 import FormField from '../ui/FormField.vue';
 import { rhythmChoices } from '../../../domain/series/list';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { usePostActions } from '../../../application/usePostActions';
 import { usePublishingDialogs } from '../../../application/usePublishingDialogs';
+import { useSeriesActions } from '../../../application/useSeriesActions';
 
 const ROTATION = 'rotation';
 
 const { t } = useI18n();
-const api = useApi();
 const actions = usePostActions();
+const seriesActions = useSeriesActions();
 const dialogs = usePublishingDialogs();
 const format = useDayFormat();
 const formId = useId();
@@ -48,7 +48,7 @@ watch(post, async (current) => {
         return;
     }
     try {
-        const [view, list] = await Promise.all([api.get('show-series', {}), api.get('list-songs', {})]);
+        const [view, list] = await Promise.all([seriesActions.list(), actions.songList()]);
         if (dialogs.state.replacing !== current) {
             return;
         }

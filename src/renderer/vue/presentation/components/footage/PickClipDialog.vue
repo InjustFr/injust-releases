@@ -8,7 +8,6 @@ import BaseModal from '../ui/BaseModal.vue';
 import ClipFacts from './ClipFacts.vue';
 import { initialPicks, pickedElsewhere, pickGroups } from '../../../domain/footage/pick';
 import { moveBetweenChecks } from '../../ui/roving';
-import { useApi } from '../../../application/useApi';
 import { useClipActions } from '../../../application/useClipActions';
 import { useClipSource } from '../../../application/useClipSource';
 import { useDayFormat } from '../../../application/useDayFormat';
@@ -18,7 +17,6 @@ import { kindNameKey } from '../../../domain/publishing/kinds';
 type Fold = 'other' | 'any' | 'unsorted';
 
 const { t } = useI18n();
-const api = useApi();
 const actions = useClipActions();
 const dialogs = useFootageDialogs();
 const format = useDayFormat();
@@ -49,7 +47,7 @@ watch(picking, async (current) => {
         return;
     }
     try {
-        const view = await api.get('show-footage', {});
+        const view = await actions.footage();
         if (dialogs.state.picking !== current) {
             return;
         }

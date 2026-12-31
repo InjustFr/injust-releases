@@ -9,12 +9,10 @@ import BaseSelect, { type SelectOption } from '../ui/BaseSelect.vue';
 import FormField from '../ui/FormField.vue';
 import { common, KEEP, type Keep } from '../../../domain/footage/bulk';
 import { clipKindOptions } from '../../../domain/footage/kindOptions';
-import { useApi } from '../../../application/useApi';
 import { useClipActions } from '../../../application/useClipActions';
 import { useFootageDialogs } from '../../../application/useFootageDialogs';
 
 const { t } = useI18n();
-const api = useApi();
 const actions = useClipActions();
 const dialogs = useFootageDialogs();
 const formId = useId();
@@ -42,8 +40,8 @@ watch(clips, (current) => {
     }
     kind.value = common(current.map((clip) => clip.kind));
     songId.value = common(current.map((clip) => clip.song?.id ?? null));
-    void api
-        .get('list-songs', {})
+    void actions
+        .songList()
         .then((view) => {
             songs.value = view.songs;
         })

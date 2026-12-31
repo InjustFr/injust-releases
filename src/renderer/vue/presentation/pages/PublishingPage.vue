@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router';
 import { TabsContent, TabsRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import type { FootageView, Platform, PromotionPhase, PublishingView, ReleasesView, SongsView, StatsView } from '../../../../contract/views';
+import type { Platform, PromotionPhase } from '../../../../contract/views';
 import FootageTab from '../components/footage/FootageTab.vue';
 import PostChecklist from '../components/publishing/PostChecklist.vue';
 import PostList from '../components/publishing/PostList.vue';
@@ -25,37 +25,20 @@ import { publishingTabAt, publishingTabOf, type PublishingTab } from '../../doma
 import { inkOf, type Ink } from '../../domain/songs/ink';
 import { isTyping } from '../ui/roving';
 import type { MenuEntry } from '../../domain/ui/menu';
-import { useApi } from '../../application/useApi';
 import { useDayFormat } from '../../application/useDayFormat';
 import { usePublishingDialogs } from '../../application/usePublishingDialogs';
+import { usePublishingPage } from '../../application/usePublishingPage';
 import { useSeriesDialogs } from '../../application/useSeriesDialogs';
-import { useToast } from '../../application/useToast';
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const route = useRoute();
 const router = useRouter();
 const format = useDayFormat();
 const dialogs = usePublishingDialogs();
 const seriesDialogs = useSeriesDialogs();
 
-const view = ref<PublishingView | null>(null);
-const songs = ref<SongsView | null>(null);
-const releases = ref<ReleasesView | null>(null);
-const footage = ref<FootageView | null>(null);
+const { view, songs, releases, footage, stats } = usePublishingPage();
 const list = ref<InstanceType<typeof PostList> | null>(null);
-const stats = ref<StatsView | null>(null);
-
-void api
-    .load('show-publishing', {}, view, (error) => {
-        toast.failure(error, t('common.unexpected'));
-    })
-    .catch(() => undefined);
-void api.load('list-songs', {}, songs).catch(() => undefined);
-void api.load('list-releases', {}, releases).catch(() => undefined);
-void api.load('show-stats', {}, stats).catch(() => undefined);
-void api.load('show-footage', {}, footage).catch(() => undefined);
 
 const tab = computed<PublishingTab>({
     get: () => publishingTabOf(route.query['tab']),

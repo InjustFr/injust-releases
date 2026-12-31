@@ -36,27 +36,6 @@ const NO_DYNAMIC_WRITE_API = [
 ];
 const WRITE_ALLOWED = ['src/main/*/Infrastructure/{Persistence,Backup,System}/**'];
 const ELECTRON_SHELL = 'src/main/Shared/Presentation/Native/ElectronShell.ts';
-const USE_API_UNTIL_43 = [
-    'src/renderer/vue/presentation/components/publishing/AddPostDialog.vue',
-    'src/renderer/vue/presentation/components/publishing/EditPostDialog.vue',
-    'src/renderer/vue/presentation/components/publishing/MarkShootDialog.vue',
-    'src/renderer/vue/presentation/components/publishing/PromoteDialog.vue',
-    'src/renderer/vue/presentation/components/publishing/ReplaceSeriesDialog.vue',
-    'src/renderer/vue/presentation/components/publishing/ShootList.vue',
-    'src/renderer/vue/presentation/components/publishing/SwapPostDialog.vue',
-    'src/renderer/vue/presentation/components/series/PostSeriesField.vue',
-    'src/renderer/vue/presentation/components/series/SeriesEpisodes.vue',
-    'src/renderer/vue/presentation/components/series/SeriesTab.vue',
-    'src/renderer/vue/presentation/components/footage/ClipImportDialog.vue',
-    'src/renderer/vue/presentation/components/footage/ClipTargetDialog.vue',
-    'src/renderer/vue/presentation/components/footage/PickClipDialog.vue',
-    'src/renderer/vue/presentation/components/footage/PickPostDialog.vue',
-    'src/renderer/vue/presentation/components/footage/TagClipDialog.vue',
-    'src/renderer/vue/presentation/components/stats/PromotionReviewDialog.vue',
-    'src/renderer/vue/presentation/components/stats/StatsImportDialog.vue',
-    'src/renderer/vue/presentation/components/stats/StatsTab.vue',
-    'src/renderer/vue/presentation/pages/PublishingPage.vue',
-];
 const RENDERER_BAN = ['electron', 'node:*', 'fs', 'fs/*', 'original-fs', 'child_process', '**/main/**', '**/preload/**'];
 const importGuard = (...regexes) => ['error', { patterns: [{ group: RENDERER_BAN }, ...regexes.map((regex) => ({ regex }))] }];
 const NO_INFRASTRUCTURE = '/infrastructure(/|$)';
@@ -67,7 +46,6 @@ const layer = (name, ...regexes) => ({
     ignores: ['**/*.test.ts'],
     rules: { 'no-restricted-imports': importGuard(...regexes) },
 });
-const exception = (files, ...regexes) => ({ files, rules: { 'no-restricted-imports': importGuard(...regexes) } });
 
 export default defineConfig(
     { ignores: ['out/**', 'dist/**', 'build/**', 'tests/e2e/report/**', 'test-results/**', '.claude/**', '.verify/**'] },
@@ -112,7 +90,6 @@ export default defineConfig(
     layer('application', NO_PRESENTATION),
     layer('i18n', '/(application|infrastructure|presentation)(/|$)'),
     layer('presentation', NO_INFRASTRUCTURE, NO_USE_API),
-    exception(USE_API_UNTIL_43, NO_INFRASTRUCTURE),
     {
         files: ['src/main/**/*.ts'],
         ignores: WRITE_ALLOWED,

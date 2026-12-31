@@ -5,19 +5,18 @@ import type { PostSeriesView, SeriesView } from '../../../../../contract/views';
 import BaseSelect, { type SelectOption } from '../ui/BaseSelect.vue';
 import FormField from '../ui/FormField.vue';
 import { seriesOptions } from '../../../domain/series/list';
-import { useApi } from '../../../application/useApi';
+import { useSeriesActions } from '../../../application/useSeriesActions';
 
 const props = defineProps<{ own: PostSeriesView | null }>();
 
 const seriesId = defineModel<string | null>({ required: true });
 
 const { t } = useI18n();
-const api = useApi();
 
 const series = ref<SeriesView[]>([]);
 
-void api
-    .get('show-series', {})
+void useSeriesActions()
+    .list()
     .then((view) => {
         series.value = view.series;
     })

@@ -3,7 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { TabsContent, TabsRoot } from 'reka-ui';
 import { useI18n } from 'vue-i18n';
-import type { SongsView, StatGroupRowView, StatImportView, StatRowView, StatsView } from '../../../../../contract/views';
+import type { StatGroupRowView, StatImportView, StatRowView } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import RowMenu from '../ui/RowMenu.vue';
@@ -27,43 +27,31 @@ import { statsTabOf, statsTabs, type StatsTabId } from '../../../domain/stats/ta
 import { inkOf, type Ink } from '../../../domain/songs/ink';
 import { rovingTarget } from '../../ui/roving';
 import type { MenuEntry } from '../../../domain/ui/menu';
-import { useApi } from '../../../application/useApi';
 import { useContextMenu } from '../../../application/useContextMenu';
 import { useDayFormat } from '../../../application/useDayFormat';
 import { useDropTarget } from '../../composables/useDropTarget';
 import { usePostActions } from '../../../application/usePostActions';
-import { useStatActions } from '../../../application/useStatActions';
+import { useStatActions, useStatsViews } from '../../../application/useStatActions';
 import { useStatsImport } from '../../../application/useStatsImport';
 import { useStatText } from '../../../application/useStatText';
-import { useToast } from '../../../application/useToast';
 
 const { t } = useI18n();
-const api = useApi();
 const route = useRoute();
 const router = useRouter();
-const toast = useToast();
 const format = useDayFormat();
 const text = useStatText();
 const statsImport = useStatsImport();
 const actions = useStatActions();
 const postActions = usePostActions();
 const contextMenu = useContextMenu();
+const { view, songs } = useStatsViews();
 
-const view = ref<StatsView | null>(null);
-const songs = ref<SongsView | null>(null);
 const matchingSong = ref<StatRowView | null>(null);
 const matchingPost = ref<StatRowView | null>(null);
 const howTo = ref(false);
 const focused = ref(0);
 const list = ref<HTMLElement | null>(null);
 const root = ref<HTMLElement | null>(null);
-
-void api
-    .load('show-stats', {}, view, (error) => {
-        toast.failure(error, t('common.unexpected'));
-    })
-    .catch(() => undefined);
-void api.load('list-songs', {}, songs).catch(() => undefined);
 
 const today = computed(() => view.value?.today ?? '');
 const empty = computed(() => view.value !== null && view.value.imports.length === 0);

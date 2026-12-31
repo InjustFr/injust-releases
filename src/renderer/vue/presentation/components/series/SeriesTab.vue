@@ -2,32 +2,22 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import type { SeriesListView } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
 import EmptyState from '../ui/EmptyState.vue';
 import SeriesRow from './SeriesRow.vue';
 import { seriesSections } from '../../../domain/series/list';
 import type { Ink } from '../../../domain/songs/ink';
-import { useApi } from '../../../application/useApi';
 import { useSeriesDialogs } from '../../../application/useSeriesDialogs';
-import { useToast } from '../../../application/useToast';
+import { useSeriesList } from '../../../application/useSeriesActions';
 
 defineProps<{ inks: ReadonlyMap<string, Ink>; covers: ReadonlyMap<string, string | null> }>();
 
 const { t } = useI18n();
-const api = useApi();
-const toast = useToast();
 const route = useRoute();
 const dialogs = useSeriesDialogs();
 
-const view = ref<SeriesListView | null>(null);
+const { view } = useSeriesList();
 const showEnded = ref(false);
-
-void api
-    .load('show-series', {}, view, (error) => {
-        toast.failure(error, t('common.unexpected'));
-    })
-    .catch(() => undefined);
 
 const sections = computed(() => seriesSections(view.value?.series ?? []));
 const lede = computed(() => {

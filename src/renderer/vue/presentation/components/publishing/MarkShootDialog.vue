@@ -8,15 +8,13 @@ import BaseDatePicker from '../ui/BaseDatePicker.vue';
 import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
 import { initialShoot, shootCounts } from '../../../domain/publishing/shoot';
-import { useApi } from '../../../application/useApi';
 import { useDayFormat } from '../../../application/useDayFormat';
-import { usePostActions } from '../../../application/usePostActions';
+import { usePostActions, useShootPreview } from '../../../application/usePostActions';
 import { usePublishingDialogs } from '../../../application/usePublishingDialogs';
 import { useSelection } from '../../composables/useSelection';
 import { useToday } from '../../../application/useToday';
 
 const { t } = useI18n();
-const api = useApi();
 const format = useDayFormat();
 const today = useToday();
 const actions = usePostActions();
@@ -24,10 +22,9 @@ const dialogs = usePublishingDialogs();
 const formId = useId();
 
 const day = ref<DayString | null>(null);
-const preview = ref<ShootPreviewView | null>(null);
+const shoot = useShootPreview();
+const { preview, error, message } = shoot;
 const saving = ref(false);
-const error = ref<string | null>(null);
-let run = 0;
 
 const videos = computed(() => preview.value?.videos ?? []);
 const ticked = useSelection(() => videos.value.map((video) => video.key));
@@ -50,9 +47,6 @@ const title = computed(() => {
         : t('publishing.shoot.dialogTitleSeries', { series: series.name });
 });
 
-const message = (failure: unknown): string =>
-    failure instanceof Error && failure.message !== '' ? failure.message : t('common.unexpected');
-
 watch(open, (value) => {
     if (value) {
         error.value = null;
@@ -68,25 +62,10 @@ watch(day, (chosen, before) => {
 });
 
 async function load(chosen: DayString | null): Promise<void> {
-    run += 1;
-    const mine = run;
-    preview.value = null;
     ticked.clear();
-    if (chosen === null) {
-        return;
-    }
-    error.value = null;
-    try {
-        const found = await api.get('preview-shoot', { day: chosen, seriesId: seriesId.value });
-        if (mine === run) {
-            preview.value = found;
-            ticked.replace([...initialShoot(found.videos, found.size)]);
-        }
-    } catch (failure) {
-        if (mine === run) {
-            error.value = message(failure);
-        }
-    }
+    await shoot.load(chosen, seriesId.value, (found) => {
+        ticked.replace([...initialShoot(found.videos, found.size)]);
+    });
 }
 
 const label = (video: ShootPreviewView['videos'][number]): string =>

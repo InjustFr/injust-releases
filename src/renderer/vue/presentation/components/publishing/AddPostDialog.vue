@@ -8,13 +8,11 @@ import BaseModal from '../ui/BaseModal.vue';
 import FormField from '../ui/FormField.vue';
 import PostFields from './PostFields.vue';
 import PostSeriesField from '../series/PostSeriesField.vue';
-import { useApi } from '../../../application/useApi';
 import { usePostActions } from '../../../application/usePostActions';
 import { usePublishingDialogs } from '../../../application/usePublishingDialogs';
 import { useToday } from '../../../application/useToday';
 
 const { t } = useI18n();
-const api = useApi();
 const actions = usePostActions();
 const dialogs = usePublishingDialogs();
 const today = useToday();
@@ -48,8 +46,8 @@ watch(open, (value) => {
     seriesId.value = dialogs.state.addingSeriesId;
     title.value = '';
     notes.value = '';
-    void api
-        .get('list-songs', {})
+    void actions
+        .songList()
         .then((view) => {
             songs.value = view.songs.filter((song) => song.state !== 'shelved');
         })

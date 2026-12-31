@@ -103,5 +103,30 @@ export function useClipActions() {
         }
     }
 
-    return { nameOf, open, reveal, quickLook, tag, pick, unpick, unpickLink, setPostClips, markUsed, markUnused, run, undoAction, fail };
+    const songList = () => api.get('list-songs', {});
+    const footage = () => api.get('show-footage', {});
+    const publishing = () => api.get('show-publishing', {});
+    const importTargets = () =>
+        Promise.all([footage().catch(() => null), songList().catch(() => null), api.get('show-series', {}).catch(() => null)]);
+
+    return {
+        songList,
+        footage,
+        publishing,
+        importTargets,
+        nameOf,
+        open,
+        reveal,
+        quickLook,
+        tag,
+        pick,
+        unpick,
+        unpickLink,
+        setPostClips,
+        markUsed,
+        markUnused,
+        run,
+        undoAction,
+        fail,
+    };
 }
