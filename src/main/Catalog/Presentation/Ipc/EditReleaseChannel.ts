@@ -1,5 +1,6 @@
 import * as v from 'valibot';
 import type { EditReleaseHandler } from '../../Application/EditRelease/EditReleaseHandler';
+import type { ShowReleaseHandler } from '../../../Overview/Application/ShowRelease/ShowReleaseHandler';
 import { RELEASE_NOTES_MAX, RELEASE_TITLE_MAX } from '../../Domain/Release';
 import { RELEASE_TONES } from '../../Domain/ReleaseTone';
 import { idOf } from '../../../Shared/Domain/Id';
@@ -9,7 +10,7 @@ import { choice, id, object, text, title } from '../../../Shared/Presentation/Ip
 
 const UPC_MAX = 32;
 
-export const editReleaseChannel = (handler: EditReleaseHandler): Channel<'edit-release'> =>
+export const editReleaseChannel = (handler: EditReleaseHandler, show: ShowReleaseHandler): Channel<'edit-release'> =>
     defineChannel({
         name: 'edit-release',
         schema: object({
@@ -19,5 +20,8 @@ export const editReleaseChannel = (handler: EditReleaseHandler): Channel<'edit-r
             notes: v.nullable(text(RELEASE_NOTES_MAX)),
             tone: choice(RELEASE_TONES),
         }),
-        run: (input) => handler.handle({ ...input, id: idOf(input.id) }),
+        run: (input) => {
+            handler.handle({ ...input, id: idOf(input.id) });
+            return show.handle(idOf(input.id));
+        },
     });

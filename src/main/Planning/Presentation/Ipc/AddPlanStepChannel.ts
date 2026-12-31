@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import type { StepTiming } from '../../Application/AddPlanStep/AddPlanStep';
 import type { AddPlanStepHandler } from '../../Application/AddPlanStep/AddPlanStepHandler';
+import type { ShowReleaseHandler } from '../../../Overview/Application/ShowRelease/ShowReleaseHandler';
 import { PLAN_PHASES } from '../../Domain/PlanPhase';
 import { STEP_NOTES_MAX, STEP_TITLE_MAX } from '../../Domain/PlanStep';
 import { idOf } from '../../../Shared/Domain/Id';
@@ -13,7 +14,7 @@ import { choice, day, id, integer, object, text, title, ValidationKey } from '..
 const timing = (offsetDays: number | null, deadline: string | null): StepTiming =>
     deadline === null ? { offsetDays: offsetDays ?? 0, deadline: null } : { offsetDays: null, deadline: DayParameter.of(deadline) };
 
-export const addPlanStepChannel = (handler: AddPlanStepHandler): Channel<'add-plan-step'> =>
+export const addPlanStepChannel = (handler: AddPlanStepHandler, show: ShowReleaseHandler): Channel<'add-plan-step'> =>
     defineChannel({
         name: 'add-plan-step',
         schema: v.pipe(
@@ -32,7 +33,7 @@ export const addPlanStepChannel = (handler: AddPlanStepHandler): Channel<'add-pl
                 ['deadline'],
             ),
         ),
-        run: (input) =>
+        run: (input) => {
             handler.handle({
                 releaseId: idOf(input.releaseId),
                 title: input.title,
@@ -41,5 +42,7 @@ export const addPlanStepChannel = (handler: AddPlanStepHandler): Channel<'add-pl
                 pinnedOn: input.pinnedOn === null ? null : DayParameter.of(input.pinnedOn),
                 notes: input.notes,
                 status: input.status,
-            }),
+            });
+            return show.handle(idOf(input.releaseId));
+        },
     });

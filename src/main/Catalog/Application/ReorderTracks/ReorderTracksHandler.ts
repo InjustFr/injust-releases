@@ -1,8 +1,6 @@
-import type { ReleaseDetailView } from '../../../../contract/views';
 import type { ReleaseRepository } from '../../Domain/ReleaseRepository';
 import type { Today } from '../../../Shared/Application/Today';
 import type { Transaction } from '../../../Shared/Application/Transaction';
-import type { ShowReleaseHandler } from '../../../Overview/Application/ShowRelease/ShowReleaseHandler';
 import type { SingleFamilies } from '../SingleFamilies';
 import type { ReorderTracks } from './ReorderTracks';
 
@@ -12,10 +10,9 @@ export class ReorderTracksHandler {
         private readonly families: SingleFamilies,
         private readonly transaction: Transaction,
         private readonly today: Today,
-        private readonly show: ShowReleaseHandler,
     ) {}
 
-    handle(command: ReorderTracks): Promise<ReleaseDetailView> {
+    handle(command: ReorderTracks): void {
         const now = this.today.now();
         this.transaction.run(() => {
             const release = this.releases.get(command.releaseId);
@@ -24,6 +21,5 @@ export class ReorderTracksHandler {
             });
             this.releases.save(release);
         });
-        return this.show.handle(command.releaseId);
     }
 }

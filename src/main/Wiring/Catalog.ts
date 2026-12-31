@@ -11,7 +11,6 @@ import { EditReleaseHandler } from '../Catalog/Application/EditRelease/EditRelea
 import { RemoveTrackHandler } from '../Catalog/Application/RemoveTrack/RemoveTrackHandler';
 import { ReorderTracksHandler } from '../Catalog/Application/ReorderTracks/ReorderTracksHandler';
 import { RescheduleReleaseHandler } from '../Catalog/Application/RescheduleRelease/RescheduleReleaseHandler';
-import type { ShowReleaseHandler } from '../Overview/Application/ShowRelease/ShowReleaseHandler';
 import { ImportSongFoldersHandler } from '../Catalog/Application/ImportSongFolders/ImportSongFoldersHandler';
 import { UndoSongFolderImportHandler } from '../Catalog/Application/UndoSongFolderImport/UndoSongFolderImportHandler';
 import { PreviewSongFolderImportHandler } from '../Catalog/Application/PreviewSongFolderImport/PreviewSongFolderImportHandler';
@@ -20,7 +19,6 @@ import { SongFolderImportPlanner } from '../Catalog/Application/SongFolderImport
 import { SongFolderScanner } from '../Catalog/Application/SongFolderScanner';
 import { DeleteSongHandler } from '../Catalog/Application/DeleteSong/DeleteSongHandler';
 import { ShelveSongHandler } from '../Catalog/Application/ShelveSong/ShelveSongHandler';
-import type { ShowSongHandler } from '../Overview/Application/ShowSong/ShowSongHandler';
 import { acknowledgeReleaseDayChannel } from '../Catalog/Presentation/Ipc/AcknowledgeReleaseDayChannel';
 import { addNewSongToReleaseChannel } from '../Catalog/Presentation/Ipc/AddNewSongToReleaseChannel';
 import { addTrackChannel } from '../Catalog/Presentation/Ipc/AddTrackChannel';
@@ -39,52 +37,55 @@ import { previewSongFolderImportChannel } from '../Catalog/Presentation/Ipc/Prev
 import { deleteSongChannel } from '../Catalog/Presentation/Ipc/DeleteSongChannel';
 import { shelveSongChannel } from '../Catalog/Presentation/Ipc/ShelveSongChannel';
 import type { Adapters } from './Adapters';
+import type { overviewHandlers } from './Overview';
 
-export function catalogHandlers(shared: Adapters, showRelease: ShowReleaseHandler, showSong: ShowSongHandler) {
-    const { config, transaction, preferences, today, songs, releases, links, catalog, fileSystem, probe, families, releaseLinks, writer } =
+export function catalogHandlers(shared: Adapters) {
+    const { config, transaction, preferences, today, songs, releases, links, fileSystem, probe, families, releaseLinks, writer, roots } =
         shared;
     const removal = new SongRemoval(songs, releases);
-    const importPlanner = new SongFolderImportPlanner(new SongFolderScanner(fileSystem, probe), catalog, preferences);
+    const importPlanner = new SongFolderImportPlanner(new SongFolderScanner(fileSystem, probe), songs, links, roots, preferences);
     const previewSongFolderImport = new PreviewSongFolderImportHandler(importPlanner, config.home);
     return {
-        editRelease: new EditReleaseHandler(releases, transaction, today, showRelease),
-        rescheduleRelease: new RescheduleReleaseHandler(releases, transaction, today, showRelease),
+        editRelease: new EditReleaseHandler(releases, transaction, today),
+        rescheduleRelease: new RescheduleReleaseHandler(releases, transaction, today),
         deleteRelease: new DeleteReleaseHandler(releases, transaction),
-        addTrack: new AddTrackHandler(releases, songs, families, transaction, today, showRelease),
-        addNewSongToRelease: new AddNewSongToReleaseHandler(releases, songs, families, transaction, today, showRelease),
-        removeTrack: new RemoveTrackHandler(releases, songs, families, transaction, today, showRelease),
-        reorderTracks: new ReorderTracksHandler(releases, families, transaction, today, showRelease),
-        attachSingle: new AttachSingleHandler(releases, families, transaction, today, showRelease),
-        detachSingle: new DetachSingleHandler(releases, transaction, today, showRelease),
-        chooseCover: new ChooseCoverHandler(releases, releaseLinks, transaction, today, showRelease),
-        acknowledgeReleaseDay: new AcknowledgeReleaseDayHandler(releases, transaction, today, showRelease),
+        addTrack: new AddTrackHandler(releases, songs, families, transaction, today),
+        addNewSongToRelease: new AddNewSongToReleaseHandler(releases, songs, families, transaction, today),
+        removeTrack: new RemoveTrackHandler(releases, songs, families, transaction, today),
+        reorderTracks: new ReorderTracksHandler(releases, families, transaction, today),
+        attachSingle: new AttachSingleHandler(releases, families, transaction, today),
+        detachSingle: new DetachSingleHandler(releases, transaction, today),
+        chooseCover: new ChooseCoverHandler(releases, releaseLinks, transaction, today),
+        acknowledgeReleaseDay: new AcknowledgeReleaseDayHandler(releases, transaction, today),
         deleteSong: new DeleteSongHandler(songs, removal, transaction, today),
-        shelveSong: new ShelveSongHandler(songs, releases, transaction, today, showSong),
+        shelveSong: new ShelveSongHandler(songs, releases, transaction, today),
         previewSongFolderImport,
         importSongFolders: new ImportSongFoldersHandler(importPlanner, songs, writer, probe, transaction, today),
         undoSongFolderImport: new UndoSongFolderImportHandler(songs, removal, links, probe, transaction, today),
-        editReleaseGenres: new EditReleaseGenresHandler(releases, transaction, today, showRelease),
+        editReleaseGenres: new EditReleaseGenresHandler(releases, transaction, today),
     };
 }
 
-export function catalogChannels(handlers: ReturnType<typeof catalogHandlers>): AnyChannel[] {
+export function catalogChannels(
+    handlers: ReturnType<typeof catalogHandlers> & Pick<ReturnType<typeof overviewHandlers>, 'showRelease' | 'showSong'>,
+): AnyChannel[] {
     return [
-        editReleaseChannel(handlers.editRelease),
-        rescheduleReleaseChannel(handlers.rescheduleRelease),
+        editReleaseChannel(handlers.editRelease, handlers.showRelease),
+        rescheduleReleaseChannel(handlers.rescheduleRelease, handlers.showRelease),
         deleteReleaseChannel(handlers.deleteRelease),
-        addTrackChannel(handlers.addTrack),
-        addNewSongToReleaseChannel(handlers.addNewSongToRelease),
-        removeTrackChannel(handlers.removeTrack),
-        reorderTracksChannel(handlers.reorderTracks),
-        attachSingleChannel(handlers.attachSingle),
-        detachSingleChannel(handlers.detachSingle),
-        chooseCoverChannel(handlers.chooseCover),
-        acknowledgeReleaseDayChannel(handlers.acknowledgeReleaseDay),
+        addTrackChannel(handlers.addTrack, handlers.showRelease),
+        addNewSongToReleaseChannel(handlers.addNewSongToRelease, handlers.showRelease),
+        removeTrackChannel(handlers.removeTrack, handlers.showRelease),
+        reorderTracksChannel(handlers.reorderTracks, handlers.showRelease),
+        attachSingleChannel(handlers.attachSingle, handlers.showRelease),
+        detachSingleChannel(handlers.detachSingle, handlers.showRelease),
+        chooseCoverChannel(handlers.chooseCover, handlers.showRelease),
+        acknowledgeReleaseDayChannel(handlers.acknowledgeReleaseDay, handlers.showRelease),
         deleteSongChannel(handlers.deleteSong),
-        shelveSongChannel(handlers.shelveSong),
+        shelveSongChannel(handlers.shelveSong, handlers.showSong),
         previewSongFolderImportChannel(handlers.previewSongFolderImport),
         importSongFoldersChannel(handlers.importSongFolders),
         undoSongFolderImportChannel(handlers.undoSongFolderImport),
-        editReleaseGenresChannel(handlers.editReleaseGenres),
+        editReleaseGenresChannel(handlers.editReleaseGenres, handlers.showRelease),
     ];
 }
