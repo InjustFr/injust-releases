@@ -438,6 +438,43 @@ describe('Series use cases (Y1–Y12)', () => {
         await app.data('restore-post-days', { days: [{ key: shot[1], day: '2027-07-04' }], remove: null, series: null });
         await check();
     });
+    const shootRhythm = async (): Promise<void> => {
+        for (const video of (await app.data('show-publishing', {})).posts) {
+            if (video.origin === 'rhythm' && video.day <= '2027-07-31') {
+                await app.data('set-video-progress', { keys: [video.key], progress: 'shot' });
+            }
+        }
+    };
+
+    const plannedDays = async (): Promise<string[]> =>
+        (await app.data('show-publishing', {})).posts
+            .filter((entry) => entry.origin !== 'rhythm' || entry.progress === 'shot')
+            .map((entry) => `${entry.key} ${entry.day}`)
+            .sort();
+
+    it('Undo of a series edit pulls back the worked-on videos its new episodes slid (V2)', async () => {
+        await shootRhythm();
+        const before = await plannedDays();
+        const fields = { seriesId: hour, ...FIELDS };
+        const { days } = await app.data('edit-series', { ...fields, everyDays: 2, firstOn: '2027-07-03' });
+        expect(await plannedDays()).not.toEqual(before);
+
+        await app.data('edit-series', { ...fields, everyDays: 7, firstOn: '2027-07-06', days });
+        expect(await plannedDays()).toEqual(before);
+    });
+
+    it.each([{ state: 'paused' as const }, { state: 'ended' as const }, { state: 'active' as const, firstOn: '2027-07-08', everyDays: 2 }])(
+        'Undo of $state, with an episode off its slot day, leaves every video on its day (V2)',
+        async (change) => {
+            await app.data('add-post', { day: '2027-07-06', songId: null, kind: null, title: 'Bonus', notes: null });
+            await shootRhythm();
+            const before = await plannedDays();
+            const { days } = await app.data('set-series-state', { seriesId: hour, ...change });
+
+            await app.data('set-series-state', { seriesId: hour, state: 'pilot', firstOn: '2027-07-06', everyDays: 7, days });
+            expect(await plannedDays()).toEqual(before);
+        },
+    );
 });
 
 describe('A series with several videos (Y1, Y4–Y8)', () => {

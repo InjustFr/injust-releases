@@ -39,6 +39,7 @@ import { EditPostHandler } from '../Publishing/Application/EditPost/EditPostHand
 import { MovePostHandler } from '../Publishing/Application/MovePost/MovePostHandler';
 import { SwapPostsHandler } from '../Publishing/Application/SwapPosts/SwapPostsHandler';
 import { ReplacePostSeriesHandler } from '../Publishing/Application/ReplacePostSeries/ReplacePostSeriesHandler';
+import { SeriesShifts } from '../Publishing/Application/SeriesShifts';
 import { StepVideos } from '../Publishing/Application/StepVideos';
 import { RestorePostDaysHandler } from '../Publishing/Application/RestorePostDays/RestorePostDaysHandler';
 import { FillPlanHandler } from '../Publishing/Application/FillPlan/FillPlanHandler';
@@ -91,6 +92,7 @@ export function publishingHandlers(shared: Adapters) {
     const showSeries = new ShowSeriesHandler(catalog, today);
     const fillPlan = new FillPlanHandler(catalog, posts, transaction, today);
     const stepVideos = new StepVideos(releases, plans);
+    const seriesShifts = new SeriesShifts(posts, fillPlan);
     const videoHeaders = new CachedVideoHeaders(new NodeVideoHeaders(), fileSystem);
     const clipScanner = new ClipFolderScanner(fileSystem);
     const showFootage = new ShowFootageHandler(catalog, reader, videoHeaders, today);
@@ -133,8 +135,8 @@ export function publishingHandlers(shared: Adapters) {
         showSeries,
         showSeriesEpisodes: new ShowSeriesEpisodesHandler(catalog, today),
         createSeries: new CreateSeriesHandler(seriesRepository, posts, transaction, today, showSeries),
-        editSeries: new EditSeriesHandler(seriesRepository, posts, preferences, transaction, today, showSeries),
-        setSeriesState: new SetSeriesStateHandler(seriesRepository, preferences, transaction, today, showSeries),
+        editSeries: new EditSeriesHandler(seriesRepository, posts, preferences, transaction, today, showSeries, seriesShifts),
+        setSeriesState: new SetSeriesStateHandler(seriesRepository, preferences, transaction, today, showSeries, seriesShifts),
         deleteSeries: new DeleteSeriesHandler(seriesRepository, preferences, posts, transaction, showSeries, clips, shoots),
         chooseRhythmSeries: new ChooseRhythmSeriesHandler(seriesRepository, preferences, transaction, today, showSeries),
     };

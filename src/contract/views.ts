@@ -515,6 +515,15 @@ export interface SeriesListView {
     series: SeriesView[];
 }
 
+export interface SeriesDayView extends PostDayView {
+    covers: DayString | null;
+    from: DayString | null;
+}
+
+export interface SeriesChangeView extends SeriesListView {
+    days: SeriesDayView[];
+}
+
 export interface SeriesEpisodesView {
     series: SeriesView;
     upcoming: PostView[];

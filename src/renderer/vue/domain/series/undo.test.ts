@@ -19,24 +19,25 @@ describe('series undo is one command', () => {
             videos: [{ day: 1, kind: 'blooper' as const }],
             videosPerShoot: 1,
         };
-        expect(undoEdit(series, { seriesId: series.id, ...fields, name: 'New' })).toEqual({
+        expect(undoEdit(series, { seriesId: series.id, ...fields, name: 'New' }, [])).toEqual({
             channel: 'edit-series',
-            request: { seriesId: series.id, ...fields },
+            request: { seriesId: series.id, ...fields, days: [] },
         });
-        expect(undoEdit(series, { seriesId: series.id, ...fields, everyDays: 3, firstOn: '2027-07-06' })).toEqual({
+        expect(undoEdit(series, { seriesId: series.id, ...fields, everyDays: 3, firstOn: '2027-07-06' }, [])).toEqual({
             channel: 'edit-series',
-            request: { seriesId: series.id, ...fields, everyDays: 7, firstOn: '2027-06-01' },
+            request: { seriesId: series.id, ...fields, everyDays: 7, firstOn: '2027-06-01', days: [] },
         });
     });
 
     it('moves the state back with the previous cadence, which rejoins it (Y4)', () => {
-        expect(undoState(series)).toEqual({
+        const days = [{ key: 'r:a', day: '2027-06-02', covers: null, from: null }];
+        expect(undoState(series, days)).toEqual({
             channel: 'set-series-state',
-            request: { seriesId: series.id, state: 'active', firstOn: '2027-06-01', everyDays: 7 },
+            request: { seriesId: series.id, state: 'active', firstOn: '2027-06-01', everyDays: 7, days },
         });
-        expect(undoState(seriesView({ state: 'paused', firstOn: null }))).toEqual({
+        expect(undoState(seriesView({ state: 'paused', firstOn: null }), [])).toEqual({
             channel: 'set-series-state',
-            request: { seriesId: series.id, state: 'paused' },
+            request: { seriesId: series.id, state: 'paused', days: [] },
         });
     });
 
