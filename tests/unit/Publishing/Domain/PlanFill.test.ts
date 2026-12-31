@@ -97,6 +97,31 @@ describe('PlanFill (V2, V3)', () => {
         expect(rows.filter((row) => row.day().toString() === '2027-07-14')).toHaveLength(1);
     });
 
+    it('holds one slot per video worked on: that of its own week, or its day when it has no week', () => {
+        const shot = (on: string, covers: string, from?: string): RecordSpec => ({
+            name: on,
+            slot: { episode: 'Two', on },
+            ...(from === undefined ? {} : { from }),
+            covers,
+            day: on,
+            song: null,
+            kind: PostKind.Performance,
+            status: WorkStatus.Done,
+        });
+        const planned = (record: RecordSpec): string[] =>
+            days(
+                refill({
+                    until: '2027-07-14',
+                    series: [{ name: 'Two', first: '2027-07-07', everyDays: 8, others: [{ day: 4, kind: PostKind.Performance }] }],
+                    records: [record],
+                }).rows.filter((row) => row.isBlank()),
+                PostOrigin.Episode,
+            );
+        expect(planned(shot('2027-07-09', '2027-07-07', '2027-07-04'))).toEqual(['2027-07-07', '2027-07-10']);
+        expect(planned(shot('2027-07-09', '2027-07-10', '2027-07-07'))).toEqual(['2027-07-07']);
+        expect(planned(shot('2027-07-09', '2027-07-07'))).toEqual(['2027-07-10']);
+    });
+
     it('plans a pilot only while fewer than three episodes are not skipped', () => {
         const options: WorldOptions = {
             ...OPTIONS,

@@ -816,6 +816,50 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         expect(await rows(id)).toEqual(before);
     });
 
+    it('plans the blooper on a day a shot video of an earlier week covers, and keeps it through Undo and a shoot', async () => {
+        const id = await create();
+        await shoot(id, '2027-07-09');
+        await edit(id, { firstOn: '2027-07-11' });
+        const before = await plan(id);
+        const second = { firstOn: '2027-07-07', everyDays: 8 };
+        const { days } = await edit(id, second);
+        const after = await rows(id);
+        expect(after.slice(0, 4).map(([, on, kind, n, progress]) => [on, kind, n, progress])).toEqual([
+            ['2027-07-07', 'blooper', 2, 'unshot'],
+            ['2027-07-09', 'performance', 1, 'shot'],
+            ['2027-07-10', 'performance', 2, 'unshot'],
+            ['2027-07-15', 'blooper', 3, 'unshot'],
+        ]);
+        app.kernel.fillPlan();
+        expect(await rows(id)).toEqual(after);
+
+        await app.data('edit-series', { ...TWO, seriesId: id, firstOn: '2027-07-11', everyDays: 7, days });
+        expect(await plan(id)).toEqual(before);
+        await edit(id, second);
+        expect(await rows(id)).toEqual(after);
+
+        await shoot(id, '2027-07-07');
+        app.kernel.fillPlan();
+        expect(
+            (await rows(id)).filter(([, on]) => on === '2027-07-07' || on === '2027-07-09').map(([key, , , , progress]) => [key, progress]),
+        ).toEqual([
+            [slot(id, '2027-07-07'), 'shot'],
+            [slot(id, '2027-07-09'), 'shot'],
+        ]);
+        expect((await rows(id)).length).toBe(after.length);
+    });
+
+    it('plans the missing blooper of a database already in that state at the next fill', async () => {
+        const id = await create();
+        await shoot(id, '2027-07-09');
+        await edit(id, { firstOn: '2027-07-11' });
+        await edit(id, { firstOn: '2027-07-07', everyDays: 8 });
+        const whole = await rows(id);
+        app.kernel.database.run('DELETE FROM posts WHERE blank = 1 AND series_id = :id AND day = :day', { id, day: '2027-07-07' });
+        app.kernel.fillPlan();
+        expect(await rows(id)).toEqual(whole);
+    });
+
     it.each([
         { to: '2027-07-07', blooper: '2027-07-07' },
         { to: '2027-07-08', blooper: '2027-07-08' },

@@ -74,6 +74,7 @@ const isWeek = (post: Post): boolean => post.slot()?.origin === PostOrigin.Week;
 const isStep = (post: Post): boolean => post.slot()?.isStep() === true;
 const seriesOfEpisode = (post: Post): Id<'Series'> | null => post.slot()?.seriesId() ?? null;
 const slotFilled = (post: Post): string | null => (post.coversDay() ?? post.slot()?.episodeDay())?.toString() ?? null;
+const heldSlot = (from: Day | null, day: string | null): string => `${from?.toString() ?? ''}:${day ?? ''}`;
 
 function freeKey(rows: Rows, seriesId: Id<'Series'>, day: Day): PostKey {
     const taken = new Set(rows.all().map((post) => post.key().toString()));
@@ -138,7 +139,7 @@ export const PlanFill = {
             const several = series.hasSeveralVideos();
             const episodes = rows.all().filter((post) => seriesOfEpisode(post) === series.id());
             const settled = episodes.filter((post) => !upcoming(post));
-            const settledSlots = new Set(settled.map(slotFilled));
+            const settledSlots = new Set(settled.map((post) => heldSlot(several ? post.episodeFrom() : null, slotFilled(post))));
             const settledDays = new Set(several ? [] : settled.map((post) => post.day().epochDays()));
             const counted = new Set(
                 settled
@@ -158,8 +159,10 @@ export const PlanFill = {
                 .sort((a, b) => b.from.daysUntil(a.from) || b.slot.daysUntil(a.slot));
             const wanted = new Map<string, (typeof slots)[number]>();
             for (const planned of slots) {
-                if (!settledSlots.has(planned.slot.toString()) && !settledDays.has(planned.slot.epochDays())) {
-                    wanted.set(planned.slot.toString(), planned);
+                const day = planned.slot.toString();
+                const held = settledSlots.has(heldSlot(null, day)) || settledSlots.has(heldSlot(planned.from, day));
+                if (!held && !settledDays.has(planned.slot.epochDays())) {
+                    wanted.set(day, planned);
                 }
             }
             let missing = series.state() === SeriesState.Pilot ? PILOT_EPISODES - counted.size : Infinity;
