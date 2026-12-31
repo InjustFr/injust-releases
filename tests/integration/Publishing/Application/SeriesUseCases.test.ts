@@ -517,6 +517,18 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
         expect(await numbers(id, 20)).toEqual(before);
     });
 
+    it('Undo of an edit keeps the numbers of a pilot whose first episode is shot', async () => {
+        const one = { ...TWO, videos: [{ day: 1, kind: null }] };
+        const created = await app.data('create-series', { ...one, everyDays: 1, firstOn: '2027-07-06', state: 'pilot' });
+        const id = created.series.find((series) => series.name === TWO.name)?.id ?? '';
+        await app.data('set-video-progress', { keys: [`e:${id}:2027-07-06`], progress: 'shot' });
+        const before = await numbers(id, 20);
+        const { days } = await app.data('edit-series', { ...TWO, seriesId: id, everyDays: 12, firstOn: '2027-07-03' });
+
+        await app.data('edit-series', { ...one, seriesId: id, everyDays: 1, firstOn: '2027-07-06', days });
+        expect(await numbers(id, 20)).toEqual(before);
+    });
+
     it('Undo of an edit keeps the numbers right when an episode is shot meanwhile', async () => {
         const id = await create();
         const before = await numbers(id, 20);

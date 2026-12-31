@@ -40,7 +40,10 @@ export class SeriesShifts {
         return rows.flatMap((row) => {
             const kept = after.get(row.id());
             const ofSeries = row.slot()?.seriesId() === seriesId;
-            const changed = kept === undefined ? row.isBlank() && ofSeries : (ofSeries || !row.isBlank()) && !same(row, kept);
+            const changed =
+                kept === undefined
+                    ? row.isBlank() && ofSeries
+                    : (ofSeries && !row.isBlank()) || ((ofSeries || !row.isBlank()) && !same(row, kept));
             return changed ? [{ ...viewOf(row), day: kept?.day().equals(row.day()) === true ? null : row.day().toString() }] : [];
         });
     }
