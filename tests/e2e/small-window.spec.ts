@@ -21,6 +21,7 @@ const datesOutOfColumn = (page: Page): Promise<string[]> =>
 
 test('long titles and dates of another year stay inside the smallest window', async ({ app, page }) => {
     const { id } = await call(page, 'create-release', { title: 'Winter', type: 'ep', releaseOn: '2027-01-15', tone: null });
+    await call(page, 'add-plan-step', { releaseId: id, title: 'Old', phase: 'production', offsetDays: null, deadline: '2025-09-26' });
     const { plan } = await call(page, 'show-release', { id });
     for (const step of plan.steps) {
         if (step.deadline !== null && step.deadline < '2026-10-01') {
@@ -36,6 +37,8 @@ test('long titles and dates of another year stay inside the smallest window', as
     }, id);
     await page.getByRole('tab', { name: /^Plan/ }).click();
     await expect(page.locator('.plan-gutter__date').filter({ hasText: '2027' }).first()).toBeVisible();
+    const foldedDate = page.locator('.collapsed-weeks__line .plan-gutter__date').first();
+    await expect(foldedDate).toBeVisible();
     await expect.poll(() => datesOutOfColumn(page)).toEqual([]);
     await expect.poll(() => page.evaluate(measureLayout)).toEqual([]);
 
@@ -82,6 +85,7 @@ test('long titles and dates of another year stay inside the smallest window', as
             [width, height] as const,
         );
         await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width);
+        await expect(foldedDate).toBeVisible();
         await expect.poll(() => datesOutOfColumn(page)).toEqual([]);
         await expect.poll(() => page.evaluate(measureLayout)).toEqual([]);
     }
