@@ -5,7 +5,7 @@ import { PostOrigin } from './PostOrigin';
 const RHYTHM = /^r:([0-9A-HJKMNP-TV-Z]{26}|\d{4}-\d{2}-\d{2})$/;
 const WEEK = /^w:([0-9A-HJKMNP-TV-Z]{26}):(-1|0|1):([0-2])$/;
 const STEP = /^s:([0-9A-HJKMNP-TV-Z]{26})$/;
-const EPISODE = /^e:([0-9A-HJKMNP-TV-Z]{26}):(\d{4}-\d{2}-\d{2})$/;
+const EPISODE = /^e:([0-9A-HJKMNP-TV-Z]{26}):(\d{4}-\d{2}-\d{2})([a-z]?)$/;
 
 export type WeekOffset = -1 | 0 | 1;
 
@@ -30,8 +30,8 @@ export class PostKey {
         return new PostKey(PostOrigin.Step, `s:${stepId}`);
     }
 
-    static episode(seriesId: Id<'Series'>, day: Day): PostKey {
-        return new PostKey(PostOrigin.Episode, `e:${seriesId}:${day.toString()}`);
+    static episode(seriesId: Id<'Series'>, day: Day, suffix = ''): PostKey {
+        return new PostKey(PostOrigin.Episode, `e:${seriesId}:${day.toString()}${suffix}`);
     }
 
     static added(postId: Id<'Post'>): PostKey {
@@ -56,7 +56,7 @@ export class PostKey {
         }
         const episode = EPISODE.exec(raw);
         if (episode !== null && isId(episode[1] ?? '')) {
-            return PostKey.episode(episode[1] as Id<'Series'>, Day.of(episode[2] ?? ''));
+            return PostKey.episode(episode[1] as Id<'Series'>, Day.of(episode[2] ?? ''), episode[3]);
         }
         if (isId(raw)) {
             return new PostKey(PostOrigin.Added, raw);
@@ -77,7 +77,7 @@ export class PostKey {
     }
 
     episodeDay(): Day | null {
-        return this.origin === PostOrigin.Episode ? Day.of(this.raw.slice(-10)) : null;
+        return this.origin === PostOrigin.Episode ? Day.of((this.raw.split(':')[2] ?? '').slice(0, 10)) : null;
     }
 
     rhythmDay(): Day | null {

@@ -42,4 +42,5 @@ Preconditions: `seedDemo`; one series already exists (the rhythm's `Performance`
 - Episodes appear in Publishing as posts: check the plan after Keep, Pause or Resume.
 - A new series with a cadence gets blank episodes from its `From` day, planned on their own days (the blank rhythm video of that day goes; a rhythm video already worked on, e.g. shot, slides to the next slot, and a done or skipped one stays); with `Fed by your rhythm` it takes the rhythm's days.
 - Moving an episode to today or later makes its day the series' first day, only for a series with one video; with several, the video moves alone.
+- With several videos, a shot video whose week moved (`From` or `Every` changed) keeps its date and counts as the video of its new week only: every other video is planned, also on its old day.
 - `Feed the rhythm with it` and `The rhythm feeds…` do not offer a series with several videos.

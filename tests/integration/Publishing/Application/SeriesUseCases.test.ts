@@ -843,9 +843,10 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
                 { day: 6, kind: 'studio_bts' },
             ],
         });
-        expect((await plan(id)).slice(0, 5)).toEqual([
+        expect((await plan(id)).slice(0, 6)).toEqual([
             ['2027-07-07', 'blooper', 1],
             ['2027-07-11', 'studio_bts', 1],
+            ['2027-07-11', 'performance', 1],
             ['2027-07-14', 'blooper', 2],
             ['2027-07-18', 'performance', 2],
             ['2027-07-19', 'studio_bts', 2],
@@ -871,9 +872,9 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
     });
 
     it.each([
-        { shot: '2027-07-06', first: ['2027-07-06', 'blooper'] },
-        { shot: '2027-07-09', first: ['2027-07-09', 'performance'] },
-    ])('plans the worked-on video once when two swap days, $shot shot', async ({ shot, first }) => {
+        { shot: '2027-07-06', first: ['2027-07-06', 'blooper'], other: ['2027-07-06', 'performance'] },
+        { shot: '2027-07-09', first: ['2027-07-09', 'performance'], other: ['2027-07-09', 'blooper'] },
+    ])('plans the worked-on video once when two swap days, $shot shot', async ({ shot, first, other }) => {
         const id = await create();
         await shoot(id, shot);
         await edit(id, {
@@ -882,11 +883,7 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
                 { day: 4, kind: 'blooper' },
             ],
         });
-        expect((await plan(id)).slice(0, 3).map(([on, kind]) => [on, kind])).toEqual([
-            first,
-            ['2027-07-13', 'performance'],
-            ['2027-07-16', 'blooper'],
-        ]);
+        expect((await plan(id)).slice(0, 3).map(([on, kind]) => [on, kind])).toEqual([first, other, ['2027-07-13', 'performance']]);
     });
 
     it('plans no second video when a shot one had its kind changed by hand and its day changes', async () => {
@@ -901,6 +898,52 @@ describe('A series with several videos (Y1, Y4–Y8)', () => {
             ['2027-07-13', 2],
         ]);
     });
+
+    it.each([
+        ['From moves', { firstOn: '2027-07-09' }, ['2027-07-09', '2027-07-12'], ['2027-07-23', '2027-07-26']],
+        ['N changes', { firstOn: '2027-07-06', everyDays: 10 }, ['2027-07-06', '2027-07-09'], ['2027-07-26', '2027-07-29']],
+    ])('plans the video on the old day of a shot one when %s, apart from it', async (_, fields, first, third) => {
+        const id = await create();
+        await shoot(id, '2027-07-16');
+        await edit(id, fields);
+        const planned = [
+            [first[0], 'blooper', 1, 'unshot'],
+            [first[1], 'performance', 1, 'unshot'],
+            ['2027-07-16', 'performance', 2, 'shot'],
+            ['2027-07-16', 'blooper', 2, 'unshot'],
+            [third[0], 'blooper', 3, 'unshot'],
+            [third[1], 'performance', 3, 'unshot'],
+        ];
+        const sorted = async () => (await state(id)).map((row) => row.join()).sort();
+        expect(await sorted()).toEqual(planned.map((row) => row.join()).sort());
+        const filled = await rows(id);
+        app.kernel.fillPlan();
+        expect(await rows(id)).toEqual(filled);
+
+        await shoot(id, '2027-07-16a');
+        app.kernel.fillPlan();
+        expect((await state(id)).filter(([on]) => on === '2027-07-16').map((row) => row[3])).toEqual(['shot', 'shot']);
+        await edit(id, { firstOn: '2027-07-06', everyDays: 7 });
+        expect((await numbers(id, 6)).slice(2, 4)).toEqual([
+            ['2027-07-16', 2],
+            ['2027-07-16', 2],
+        ]);
+        expect((await state(id)).filter(([, , n]) => n === 2).map((row) => row[3])).toEqual(['shot', 'shot']);
+        await edit(id, fields);
+        expect(await sorted()).toHaveLength(6);
+    });
+
+    it.each([{ firstOn: '2027-07-09' }, { firstOn: '2027-07-06', everyDays: 10 }])(
+        'gives the plan back when the save %o is undone',
+        async (fields) => {
+            const id = await create();
+            await shoot(id, '2027-07-16');
+            const before = await state(id);
+            await edit(id, fields);
+            await edit(id, { firstOn: '2027-07-06', everyDays: 7 });
+            expect(await state(id)).toEqual(before);
+        },
+    );
 
     const state = async (id: string) => (await rows(id)).slice(0, 6).map(([, ...row]) => row);
 
