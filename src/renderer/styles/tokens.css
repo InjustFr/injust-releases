@@ -79,8 +79,8 @@
     --page-max: 84rem;
     --measure: 36rem;
     --gutter-number: 2rem;
-    --gutter-week: 5rem;
-    --gutter-week-narrow: 4.25rem;
+    --gutter-week: 6.5rem;
+    --gutter-week-narrow: 6.25rem;
     --sleeve: clamp(16rem, 36vh, 21rem);
     --sleeve-compact: 11rem;
     --spine: 2.25rem;

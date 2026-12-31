@@ -1,0 +1,88 @@
+import type { Page } from '@playwright/test';
+import { expect, test } from './support/app';
+import { call, toast } from './support/helpers';
+import { measureLayout } from './support/measure';
+
+const LONG = 'W'.repeat(120);
+const ADDED = 'M'.repeat(120);
+
+const datesOutOfColumn = (page: Page): Promise<string[]> =>
+    page.locator('.plan-gutter__date').evaluateAll((dates) =>
+        dates
+            .filter((date) => {
+                const column = date.parentElement?.getBoundingClientRect();
+                const range = document.createRange();
+                range.selectNodeContents(date);
+                const lines = [...range.getClientRects()];
+                return column === undefined || lines.some((line) => line.left < column.left - 0.5 || line.right > column.right + 0.5);
+            })
+            .map((date) => date.textContent),
+    );
+
+test('long titles and dates of another year stay inside the smallest window', async ({ app, page }) => {
+    const { id } = await call(page, 'create-release', { title: 'Winter', type: 'ep', releaseOn: '2027-01-15', tone: null });
+    const { plan } = await call(page, 'show-release', { id });
+    for (const step of plan.steps) {
+        if (step.deadline !== null && step.deadline < '2026-10-01') {
+            await call(page, 'set-step-status', { stepId: step.id, status: 'skipped' });
+        }
+    }
+    await app.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()[0]?.setContentSize(720, 560);
+    });
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(720);
+    await page.evaluate((release) => {
+        window.location.hash = `#/releases/${release}`;
+    }, id);
+    await page.getByRole('tab', { name: /^Plan/ }).click();
+    await expect(page.locator('.plan-gutter__date').filter({ hasText: '2027' }).first()).toBeVisible();
+    await expect.poll(() => datesOutOfColumn(page)).toEqual([]);
+    await expect.poll(() => page.evaluate(measureLayout)).toEqual([]);
+
+    const today = page.getByRole('separator', { name: /^Today/ });
+    const next = /Next: (.+), [^,]+\.$/.exec((await today.getAttribute('aria-label')) ?? '')?.[1] ?? '';
+    await page.getByRole('group', { name: next, exact: true }).getByRole('button', { name: next, exact: true }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Title' }).fill(LONG);
+    await dialog.getByRole('textbox', { name: 'Title' }).press('Enter');
+    await expect(today).toContainText(LONG);
+    const saved = toast(page, 'Saved');
+    const dismiss = saved.getByRole('button', { name: 'Dismiss' });
+    await expect(dismiss).toBeInViewport({ ratio: 1 });
+    await dismiss.click();
+    await expect(saved).toBeHidden();
+    await expect.poll(() => page.evaluate(measureLayout)).toEqual([]);
+
+    await call(page, 'add-plan-step', { releaseId: id, title: ADDED, phase: 'production', offsetDays: null, deadline: '2026-10-08' });
+    await page.evaluate(() => {
+        window.location.hash = '#/next';
+    });
+    await page.getByRole('checkbox', { name: ADDED }).click();
+    const ticked = toast(page, ADDED);
+    await expect(ticked.getByRole('button', { name: 'Undo' })).toBeInViewport({ ratio: 1 });
+    await expect(ticked.getByRole('button', { name: 'Dismiss' })).toBeInViewport({ ratio: 1 });
+    await ticked.getByRole('button', { name: 'Undo' }).click();
+    await expect(ticked).toBeHidden();
+    await page.evaluate((release) => {
+        window.location.hash = `#/releases/${release}`;
+    }, id);
+
+    await call(page, 'choose-language', { language: 'fr' });
+    await page.reload();
+    await page.getByRole('tab', { name: /^Plan/ }).click();
+    await expect(page.locator('.plan-gutter__date').filter({ hasText: 'janv.' }).first()).toBeVisible();
+    for (const [width, height] of [
+        [720, 560],
+        [1280, 820],
+    ] as const) {
+        await app.evaluate(
+            ({ BrowserWindow }, [w, h]) => {
+                BrowserWindow.getAllWindows()[0]?.setContentSize(w, h);
+            },
+            [width, height] as const,
+        );
+        await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width);
+        await expect.poll(() => datesOutOfColumn(page)).toEqual([]);
+        await expect.poll(() => page.evaluate(measureLayout)).toEqual([]);
+    }
+});

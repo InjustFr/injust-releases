@@ -11,5 +11,6 @@ defineProps<{ text: string }>();
     padding: 0.375rem 0;
     border-top: var(--rule-today) solid var(--color-ink);
     font: 600 var(--text-meta) / 1.35 var(--font-sleeve);
+    overflow-wrap: anywhere;
 }
 </style>
