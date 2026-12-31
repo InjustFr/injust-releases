@@ -115,3 +115,15 @@ describe('PlanFill with several videos (Y4, Y6)', () => {
         expect(run({ until, records: both }, pilot).videos).toHaveLength(8);
     });
 });
+
+describe('PlanFill when a worked video covers another day than its key (Y5)', () => {
+    it('plans the video of its old day under a key of its own, once', () => {
+        const moved = { ...worked('moved', '2027-07-16', WorkStatus.Done, '2027-07-16'), covers: '2027-07-19' };
+        const { rows, again, videos } = run({ records: [moved] }, { ...SERIES, first: '2027-07-09' });
+        const there = rows.filter((row) => row.day().toString() === '2027-07-16').map((row) => row.key().toString());
+        expect(there).toHaveLength(2);
+        expect(there.filter((key) => key.endsWith('2027-07-16a'))).toHaveLength(1);
+        expect(videos.map(([on]) => on)).not.toContain('2027-07-19');
+        expect(again).toEqual({ create: [], save: [], remove: [] });
+    });
+});
