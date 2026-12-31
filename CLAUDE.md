@@ -12,9 +12,13 @@ Business rules live in [`docs/business/`](docs/business/README.md): read the rel
 
 No Docker: tests run on the host, on Electron's own Node (`ELECTRON_RUN_AS_NODE`), so integration tests hit the exact SQLite (`node:sqlite`) that production uses.
 
+- **Linux**: `npm ci`, then `xvfb-run -a npm run qa` runs the whole gate (`xvfb-run` hides the e2e window there; without a `DISPLAY`, `npm run e2e` starts it itself). The macOS `gate` still decides: only macOS proves the accessory start, the tests Linux skips and the app as it ships.
+  - A test skips itself only when a condition it needs is missing, found by trying it (`tests/support/FileSystemConditions.ts`): file names that match whatever their case, or whatever their Unicode form (NFC or NFD), and folder permissions that apply to the user running the tests (not to root). `FileSystemConditions.test.ts` fails on macOS when one is missing, so no such test is ever skipped there. A test about something only macOS has skips on the platform.
+  - `npm test -- --reporter=verbose` shows why a test was skipped; for e2e, the HTML report (`tests/e2e/report`).
+  - As root on Linux, the e2e app starts without `app.enableSandbox()` (Chromium refuses it); every other start is sandboxed.
 - Unit and integration tests use temp dirs only (`tests/support/TempDir`, `TestKernel` with `FrozenClock` and `FakeNative`). Never point a test at `~/Music` or `~/Nextcloud`.
 - e2e (`tests/e2e`, Playwright `_electron`) launches the built app with a temp `HOME` and userData. The env overrides below are honoured **only when unpackaged**:
-  - `INJUST_E2E=1` (window invisible: transparent, click-through, hidden from Mission Control, not throttled, so Playwright and screenshots work without ever showing a window on Louis's screen; accessory activation policy, saved bounds ignored, restore exits instead of relaunching);
+  - `INJUST_E2E=1` (window invisible: transparent, click-through, hidden from Mission Control, not throttled, so Playwright and screenshots work without ever showing a window on Louis's screen; accessory activation policy on macOS, saved bounds ignored, restore exits instead of relaunching);
   - `INJUST_E2E_VISIBLE=1` shows the e2e window (inactive) for local debugging only. Agents and scripts never set it, and never launch the app any other way (`npm run dev`, `npm start`, plain `electron .`): every launch goes through Playwright `_electron` with `INJUST_E2E=1`;
   - `INJUST_USER_DATA_DIR`, `INJUST_NOW` (an `OffsetClock`), `INJUST_SYSTEM_LANGUAGES` (comma-separated, replaces `app.getPreferredSystemLanguages()`, which ignores `LANG` on macOS);
   - `ELECTRON_RENDERER_URL` (set by `electron-vite dev`);

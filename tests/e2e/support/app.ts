@@ -38,7 +38,12 @@ export async function launch(sandbox: Sandbox, options: { now?: string } = {}): 
         }
     }
     const app = await electron.launch({
-        args: ['--disable-audio-output', '--use-mock-keychain', PROJECT_ROOT],
+        args: [
+            '--disable-audio-output',
+            '--use-mock-keychain',
+            ...(process.platform === 'linux' ? ['--disable-frame-rate-limit'] : []),
+            PROJECT_ROOT,
+        ],
         cwd: PROJECT_ROOT,
         colorScheme: null,
         env: {

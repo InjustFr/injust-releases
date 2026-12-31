@@ -2,6 +2,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync,
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BACKUP_QUIET_MS } from '../../../../src/main/Data/Application/BackupScheduler';
+import { missing } from '../../../support/FileSystemConditions';
 import { Studio } from '../../../support/Studio';
 import { TestKernel } from '../../../support/TestKernel';
 import { LATEST_SCHEMA_VERSION } from '../../../../src/main/Shared/Infrastructure/Persistence/Sqlite/SchemaMigrations';
@@ -37,7 +38,8 @@ describe('Backups, export and restore', () => {
     });
 
     describe('choose-backup-folder and configure-backup', () => {
-        it('stores the folder chosen in the dialog main opens, and enables backups (B2)', async () => {
+        it('stores the folder chosen in the dialog main opens, and enables backups (B2)', async ({ skip }) => {
+            skip(...missing.ignoredCase);
             const settings = await chooseFolder(join(app.dir.join('home'), 'nextcloud', 'INJUST', 'injust-releases-backup'));
             expect(app.native.dialogs.opened).toEqual(['backup-folder']);
             expect(settings.backup).toEqual({
@@ -54,7 +56,8 @@ describe('Backups, export and restore', () => {
             expect((await chooseFolder(null)).backup).toMatchObject({ enabled: false, folder: null });
         });
 
-        it('refuses a folder it cannot write to', async () => {
+        it('refuses a folder it cannot write to', async ({ skip }) => {
+            skip(...missing.permissions);
             chmodSync(folder, 0o555);
             app.native.dialogs.answerOpen([folder]);
             expect(await app.invoke('choose-backup-folder', {})).toEqual({
@@ -67,7 +70,8 @@ describe('Backups, export and restore', () => {
             });
         });
 
-        it('turns backups on only with a writable folder, and off at any time', async () => {
+        it('turns backups on only with a writable folder, and off at any time', async ({ skip }) => {
+            skip(...missing.permissions);
             expect(await app.invoke('configure-backup', { enabled: true })).toMatchObject({
                 error: { type: 'data.backup_not_configured' },
             });
@@ -156,7 +160,8 @@ describe('Backups, export and restore', () => {
             expect(names).not.toContain('injust-releases-2026-08-02.json');
         });
 
-        it('records a failure, which a manual backup reports and a scheduled one only records (B3)', async () => {
+        it('records a failure, which a manual backup reports and a scheduled one only records (B3)', async ({ skip }) => {
+            skip(...missing.permissions);
             expect(await app.invoke('back-up-now', {})).toMatchObject({ error: { type: 'data.backup_not_configured' } });
             await chooseFolder();
             chmodSync(folder, 0o555);
