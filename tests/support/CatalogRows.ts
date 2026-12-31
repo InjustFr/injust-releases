@@ -1,5 +1,5 @@
-import { newId } from '../../src/main/Domain/Shared/Id';
-import type { SqliteDatabase } from '../../src/main/Infrastructure/Persistence/Sqlite/SqliteDatabase';
+import { newId } from '../../src/main/Shared/Domain/Id';
+import type { SqliteDatabase } from '../../src/main/Shared/Infrastructure/Persistence/Sqlite/SqliteDatabase';
 
 const CREATED_AT = '2026-10-01T08:00:00.000Z';
 

@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect } from 'vitest';
 import { TestKernel } from '../../../../tests/support/TestKernel';
 import { everyTable } from './tables.mjs';
-import { ExportTables } from '../../../../src/main/Infrastructure/Persistence/Sqlite/ExportTables';
+import { ExportTables } from '../../../../src/main/Data/Infrastructure/Persistence/Sqlite/ExportTables';
 
 export function stillBroken(finding, cases) {
     expect(cases.length, `${finding} no longer happens: if the code was fixed, move it out of the known findings`).toBeGreaterThan(0);

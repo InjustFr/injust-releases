@@ -1,15 +1,15 @@
-import { Release } from '../../src/main/Domain/Catalog/Release';
-import { ReleaseTone } from '../../src/main/Domain/Catalog/ReleaseTone';
-import type { ReleaseType } from '../../src/main/Domain/Catalog/ReleaseType';
-import { Plan } from '../../src/main/Domain/Planning/Plan';
-import type { PlanTemplate, TemplateStep } from '../../src/main/Domain/Planning/Template/PlanTemplate';
-import { PlanTemplates } from '../../src/main/Domain/Planning/Template/PlanTemplates';
-import { StepCatalogue } from '../../src/main/Domain/Planning/Template/StepCatalogue';
-import type { StepKey } from '../../src/main/Domain/Planning/Template/StepKey';
-import type { PlanStep, PlanStepData } from '../../src/main/Domain/Planning/PlanStep';
-import { Day } from '../../src/main/Domain/Shared/Day';
-import { newId } from '../../src/main/Domain/Shared/Id';
-import type { Instant } from '../../src/main/Domain/Shared/Instant';
+import { Release } from '../../src/main/Catalog/Domain/Release';
+import { ReleaseTone } from '../../src/main/Catalog/Domain/ReleaseTone';
+import type { ReleaseType } from '../../src/main/Catalog/Domain/ReleaseType';
+import { Plan } from '../../src/main/Planning/Domain/Plan';
+import type { PlanTemplate, TemplateStep } from '../../src/main/Planning/Domain/Template/PlanTemplate';
+import { PlanTemplates } from '../../src/main/Planning/Domain/Template/PlanTemplates';
+import { StepCatalogue } from '../../src/main/Planning/Domain/Template/StepCatalogue';
+import type { StepKey } from '../../src/main/Planning/Domain/Template/StepKey';
+import type { PlanStep, PlanStepData } from '../../src/main/Planning/Domain/PlanStep';
+import { Day } from '../../src/main/Shared/Domain/Day';
+import { newId } from '../../src/main/Shared/Domain/Id';
+import type { Instant } from '../../src/main/Shared/Domain/Instant';
 import { LEGACY_VIDEO_STEPS } from './LegacyVideoSteps';
 import { NOW } from './SongFixtures';
 

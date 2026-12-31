@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'electron-vite';
 import vue from '@vitejs/plugin-vue';
-import { devCsp, productionCsp } from './src/main/Presentation/Protocol/ContentSecurityPolicy';
+import { devCsp, productionCsp } from './src/main/Shared/Presentation/Protocol/ContentSecurityPolicy';
 
 export default defineConfig({
     main: { build: { rollupOptions: { input: { index: resolve('src/main/index.ts') } } } },

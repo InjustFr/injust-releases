@@ -17,9 +17,9 @@ const forms = (message: string): number => message.split('|').length;
 
 const domainSources = import.meta.glob<string>(
     [
-        '../../../main/Domain/**/Exception/*.ts',
-        '../../../main/Domain/Stats/StatFormat.ts',
-        '!../../../main/Domain/Shared/Exception/DomainException.ts',
+        '../../../main/*/Domain/**/Exception/*.ts',
+        '../../../main/Stats/Domain/StatFormat.ts',
+        '!../../../main/Shared/Domain/Exception/DomainException.ts',
     ],
     { query: '?raw', import: 'default', eager: true },
 );

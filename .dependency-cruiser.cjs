@@ -1,5 +1,74 @@
-const main = (layer) => `^src/main/${layer}/`;
+const main = (layer) => `^src/main/[^/]+/${layer}/`;
+const inContexts = (contexts, layer) => `^src/main/(${contexts.join('|')})/${layer}/`;
 const ELECTRON = ['^electron$', '(^|/)node_modules/electron/'];
+const LINKS = {
+    Shared: { Domain: [], Application: [] },
+    Preferences: { Domain: [], Application: [] },
+    Credits: { Domain: [], Application: [] },
+    Library: { Domain: [], Application: ['Preferences'] },
+    Studio: { Domain: ['Library'], Application: ['Credits', 'Library'] },
+    Catalog: { Domain: ['Library'], Application: ['Library', 'Preferences', 'Studio'] },
+    Planning: { Domain: ['Catalog', 'Studio'], Application: ['Catalog', 'Library', 'Studio'] },
+    Publishing: {
+        Domain: ['Catalog', 'Library', 'Planning', 'Preferences', 'Studio'],
+        Application: ['Catalog', 'Credits', 'Library', 'Planning', 'Preferences', 'Studio'],
+    },
+    Stats: { Domain: [], Application: ['Catalog', 'Planning', 'Publishing'] },
+    Data: { Domain: [], Application: ['Library', 'Preferences'] },
+    Distribution: {
+        Domain: ['Catalog', 'Credits', 'Library', 'Planning', 'Preferences', 'Studio'],
+        Application: ['Catalog', 'Data', 'Library', 'Preferences', 'Publishing', 'Studio'],
+    },
+    Overview: {
+        Domain: [],
+        Application: ['Catalog', 'Credits', 'Data', 'Distribution', 'Library', 'Planning', 'Preferences', 'Publishing', 'Stats', 'Studio'],
+    },
+    Tasks: { Domain: ['Publishing'], Application: ['Catalog', 'Data', 'Overview', 'Planning', 'Preferences', 'Publishing', 'Studio'] },
+};
+const WRONG_LINKS = {
+    '#35': [
+        'Catalog/Application -> Overview/Application',
+        'Catalog/Application -> Publishing/Application',
+        'Planning/Application -> Overview/Application',
+    ],
+    '#36': [
+        'Studio/Application -> Overview/Application',
+        'Data/Application -> Overview/Application',
+        'Preferences/Application -> Overview/Application',
+    ],
+    '#37': [
+        'Library/Application -> Studio/Domain',
+        'Library/Application -> Catalog/Domain',
+        'Library/Application -> Catalog/Application',
+        'Library/Application -> Planning/Domain',
+        'Library/Application -> Publishing/Domain',
+    ],
+    '#38': [
+        'Catalog/Domain -> Planning/Domain',
+        'Planning/Application -> Publishing/Domain',
+        'Publishing/Application -> Overview/Application',
+    ],
+};
+const wrongTargets = (source) =>
+    Object.values(WRONG_LINKS)
+        .flat()
+        .map((link) => link.split(' -> '))
+        .filter(([from]) => from === source)
+        .map(([, to]) => `^src/main/${to}/`);
+const contextRules = Object.entries(LINKS).flatMap(([context, links]) =>
+    Object.entries(links).map(([layer, allowed]) => {
+        const used = layer === 'Domain' ? 'Domain' : '(Domain|Application)';
+        return {
+            name: `${context.toLowerCase()}-${layer.toLowerCase()}-links`,
+            severity: 'error',
+            from: { path: `^src/main/${context}/${layer}/` },
+            to: {
+                path: main(used),
+                pathNot: [inContexts([context, 'Shared', ...allowed], used), ...wrongTargets(`${context}/${layer}`)],
+            },
+        };
+    }),
+);
 
 module.exports = {
     forbidden: [
@@ -9,35 +78,12 @@ module.exports = {
             from: { path: main('Domain') },
             to: { pathNot: [main('Domain'), '(^|/)node_modules/ulid/'] },
         },
+        ...contextRules,
         {
-            name: 'publishing-is-downstream',
+            name: 'context-missing-from-the-table',
             severity: 'error',
-            from: { path: main('Domain/(Catalog|Studio|Planning|Library|Preferences|Data|Shared)') },
-            to: { path: main('Domain/Publishing') },
-        },
-        {
-            name: 'stats-is-downstream',
-            severity: 'error',
-            from: { path: main('Domain'), pathNot: main('Domain/Stats') },
-            to: { path: main('Domain/Stats') },
-        },
-        {
-            name: 'distribution-is-downstream',
-            severity: 'error',
-            from: { path: main('Domain'), pathNot: main('Domain/Distribution') },
-            to: { path: main('Domain/Distribution') },
-        },
-        {
-            name: 'credits-is-downstream',
-            severity: 'error',
-            from: { path: main('Domain/(Catalog|Studio|Planning|Library|Preferences|Publishing|Data|Shared|Stats)') },
-            to: { path: main('Domain/Credits') },
-        },
-        {
-            name: 'tasks-is-downstream',
-            severity: 'error',
-            from: { path: main('(Domain|Application)/(Catalog|Studio|Planning|Library|Preferences|Data|Shared|Publishing)') },
-            to: { path: main('(Domain|Application)/Tasks') },
+            from: { path: '^src/main/([^/]+)/(Domain|Application)/', pathNot: inContexts(Object.keys(LINKS), '(Domain|Application)') },
+            to: { path: main('(Domain|Application)'), pathNot: ['^src/main/$1/', '^src/main/Shared/'] },
         },
         {
             name: 'application-depends-on-domain-and-contract',
@@ -67,7 +113,10 @@ module.exports = {
         {
             name: 'electron-runtime-only-in-native-window-protocol',
             severity: 'error',
-            from: { path: main('Presentation'), pathNot: '^src/main/Presentation/(Native/Electron[A-Za-z]*\\.ts$|Window/|Protocol/)' },
+            from: {
+                path: main('Presentation'),
+                pathNot: '^src/main/Shared/Presentation/(Native/Electron[A-Za-z]*\\.ts$|Window/|Protocol/)',
+            },
             to: { path: ELECTRON, dependencyTypesNot: ['type-only'] },
         },
         {

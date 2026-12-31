@@ -1,14 +1,14 @@
-import type { Appearance } from '../../src/main/Domain/Preferences/Appearance';
-import type { Language } from '../../src/main/Domain/Preferences/Language';
-import type { AppearanceControl } from '../../src/main/Presentation/Native/AppearanceControl';
+import type { Appearance } from '../../src/main/Preferences/Domain/Appearance';
+import type { Language } from '../../src/main/Preferences/Domain/Language';
+import type { AppearanceControl } from '../../src/main/Shared/Presentation/Native/AppearanceControl';
 import type { RowMenuId } from '../../src/contract/channels';
-import type { AppLifecycle } from '../../src/main/Presentation/Native/AppLifecycle';
-import type { ContextMenu, ContextMenuItem } from '../../src/main/Presentation/Native/ContextMenu';
-import type { Dialogs, OpenPurpose, SavePurpose } from '../../src/main/Presentation/Native/Dialogs';
-import type { MenuControl } from '../../src/main/Presentation/Native/MenuControl';
-import type { Native } from '../../src/main/Presentation/Native/Native';
-import type { SecretBox } from '../../src/main/Presentation/Native/SecretBox';
-import { OPENABLE_URL, type Shell } from '../../src/main/Presentation/Native/Shell';
+import type { AppLifecycle } from '../../src/main/Shared/Presentation/Native/AppLifecycle';
+import type { ContextMenu, ContextMenuItem } from '../../src/main/Shared/Presentation/Native/ContextMenu';
+import type { Dialogs, OpenPurpose, SavePurpose } from '../../src/main/Shared/Presentation/Native/Dialogs';
+import type { MenuControl } from '../../src/main/Shared/Presentation/Native/MenuControl';
+import type { Native } from '../../src/main/Shared/Presentation/Native/Native';
+import type { SecretBox } from '../../src/main/Shared/Presentation/Native/SecretBox';
+import { OPENABLE_URL, type Shell } from '../../src/main/Shared/Presentation/Native/Shell';
 
 export class FakeDialogs implements Dialogs {
     readonly opened: OpenPurpose[] = [];

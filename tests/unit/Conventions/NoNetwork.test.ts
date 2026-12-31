@@ -15,8 +15,8 @@ const NETWORK_CODE = [
 const URL_PATTERNS = [/\bhttps?:\/\//u, /["'`(=]\s*\/\/[\w.-]/u];
 const ALLOWED_FETCH: Readonly<Record<string, string>> = {
     'src/renderer/vue/infrastructure/player/audioDevice.ts': 'level matching reads linked files through injust-media://',
-    'src/main/Presentation/Protocol/AppProtocol.ts': 'the app:// protocol serves the renderer bundle from disk',
-    'src/main/Infrastructure/Http/MossyDewRequest.ts':
+    'src/main/Shared/Presentation/Protocol/AppProtocol.ts': 'the app:// protocol serves the renderer bundle from disk',
+    'src/main/Tasks/Infrastructure/Http/MossyDewRequest.ts':
         'the MossyDew target (T14) talks only to the address Louis entered, only while it is on',
 };
 
