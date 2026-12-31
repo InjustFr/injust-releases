@@ -330,6 +330,7 @@
         "off": "Non connecté.",
         "needsToken": "Instagram a besoin d’un nouveau jeton : il a refusé celui enregistré. Colles-en un nouveau dans Réglages › Connexions des stats.",
         "first": "Connecté. La première mise à jour est en cours.",
+        "waiting": "Connecté. Aucune mise à jour pour l’instant.",
         "on": "Connecté. Dernière mise à jour {when}.",
         "noUpdate": "Aucune mise à jour pour l’instant.",
         "last": "Dernière mise à jour {when}, {n} reel. | Dernière mise à jour {when}, {n} reels.",

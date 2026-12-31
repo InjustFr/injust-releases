@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { SettingsView } from '../../../../../contract/views';
 import { useStatsConnection } from '../../../application/useStatsConnection';
@@ -16,6 +16,13 @@ const { connecting, failure, when, connect, disconnect } = useStatsConnection();
 const connection = computed(() => props.settings.statsConnections[0]);
 const token = ref('');
 const replacing = ref(false);
+const field = ref<InstanceType<typeof TextInput> | null>(null);
+
+async function replace(): Promise<void> {
+    replacing.value = true;
+    await nextTick();
+    field.value?.focus();
+}
 
 const state = computed(() => connection.value?.state ?? 'disconnected');
 const asksToken = computed(() => state.value !== 'connected' || replacing.value);
@@ -27,7 +34,14 @@ const status = computed(() => {
     if (current.state === 'needs_token') {
         return t('stats.connection.needsToken');
     }
-    return current.lastUpdateAt === null ? t('stats.connection.first') : t('stats.connection.on', { when: when(current.lastUpdateAt) });
+    if (current.lastUpdateAt !== null) {
+        return t('stats.connection.on', { when: when(current.lastUpdateAt) });
+    }
+    if (current.running) {
+        return t('stats.connection.first');
+    }
+    const waiting = t('stats.connection.waiting');
+    return current.error === null ? waiting : `${waiting} ${t(`errors.stats.platform_${current.error}`)}`;
 });
 
 async function save(): Promise<void> {
@@ -50,6 +64,7 @@ async function save(): Promise<void> {
                 <FormField v-slot="{ id, describedBy, invalid }" :label="t('stats.connection.token')" :error="failure">
                     <TextInput
                         :id="id"
+                        ref="field"
                         v-model="token"
                         secret
                         :maxlength="STATS_TOKEN_MAX"
@@ -62,10 +77,10 @@ async function save(): Promise<void> {
                 }}</BaseButton>
             </form>
             <div v-if="state !== 'disconnected'" class="stats-connections__actions">
-                <BaseButton v-if="state === 'connected' && !replacing" size="compact" @click="replacing = true">{{
+                <BaseButton v-if="state === 'connected' && !replacing" key="update" size="compact" @click="replace">{{
                     t('stats.connection.update')
                 }}</BaseButton>
-                <BaseButton size="compact" @click="disconnect">{{ t('stats.connection.disconnect.action') }}</BaseButton>
+                <BaseButton key="disconnect" size="compact" @click="disconnect">{{ t('stats.connection.disconnect.action') }}</BaseButton>
             </div>
         </div>
     </section>

@@ -330,6 +330,7 @@
         "off": "Not connected.",
         "needsToken": "Instagram needs a new token: it refused the saved one. Paste a new one in Settings › Stats connections.",
         "first": "Connected. The first update is under way.",
+        "waiting": "Connected. No update yet.",
         "on": "Connected. Last update {when}.",
         "noUpdate": "No update yet.",
         "last": "Last update {when}, {n} reel. | Last update {when}, {n} reels.",

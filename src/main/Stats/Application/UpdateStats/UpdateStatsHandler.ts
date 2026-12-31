@@ -1,15 +1,10 @@
-import type { StatsConnectionView } from '../../../../contract/views';
 import type { RefreshStatsHandler } from '../RefreshStats/RefreshStatsHandler';
-import type { StatsConnectionViews } from '../StatsConnectionViews';
 
 export class UpdateStatsHandler {
-    constructor(
-        private readonly refresh: RefreshStatsHandler,
-        private readonly views: StatsConnectionViews,
-    ) {}
+    constructor(private readonly refresh: RefreshStatsHandler) {}
 
-    async handle(): Promise<StatsConnectionView[]> {
+    async handle(): Promise<null> {
         await this.refresh.handle();
-        return this.views.all();
+        return null;
     }
 }

@@ -27,7 +27,7 @@ Language, appearance, the artist identity, the people credited, library folders,
 
 Preconditions: empty sandbox; folders and export paths under `sandbox`; `answerDialogs(app, [path])` for every native chooser.
 
-- **Sections.** level-2 headings `Language`, `Appearance`, `Artist`, `People you credit`, `Library folders`, `Publishing`, `Backups`, `Tasks`, `Data`, `About`.
+- **Sections.** level-2 headings `Language`, `Appearance`, `Artist`, `People you credit`, `Library folders`, `Publishing`, `Backups`, `Tasks`, `Stats connections`, `Data`, `About`.
 - **Appearance.** `getByRole('radio', { name: 'Dark' })`; `Match macOS` restores.
 - **Language.** `getByRole('combobox', { name: 'Language' })` › option `Français`: heading `Réglages`.
 - **Backups.** folder `join(sandbox.home, 'Nextcloud', 'Injust', 'injust-releases-backup')` (a fake path inside the sandbox): `getByRole('region', { name: 'Backups' })` says `No folder chosen yet.`; stub the dialog, click the `Back up automatically` switch (`aria-checked=true`), click `Back up now`: toast `Backed up to Nextcloud › Injust › injust-releases-backup.`; the folder holds `injust-releases-2026-10-08.json` with the song titles.

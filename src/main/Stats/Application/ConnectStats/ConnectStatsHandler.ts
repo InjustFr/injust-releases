@@ -21,9 +21,13 @@ export class ConnectStatsHandler {
     ) {}
 
     async handle(command: ConnectStats): Promise<StatsConnectionView[]> {
+        const platform = StatSource.Instagram;
+        const before = this.connections.find(platform)?.id();
         await this.platform.check(command.token);
-        await this.queue.enqueue(() => {
-            const platform = StatSource.Instagram;
+        const saved = await this.queue.enqueue(() => {
+            if (this.connections.find(platform)?.id() !== before) {
+                return false;
+            }
             this.connections.save(
                 StatsConnection.open(
                     platform,
@@ -33,8 +37,12 @@ export class ConnectStatsHandler {
                     this.connections.find(platform),
                 ),
             );
+            return true;
         });
-        void this.refresh.handle();
+        if (saved) {
+            this.refresh.cancel();
+            void this.refresh.handle();
+        }
         return this.views.all();
     }
 }

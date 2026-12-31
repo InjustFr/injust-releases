@@ -10,7 +10,7 @@ import { StatGrain } from '../Domain/StatGrain';
 import { STAT_POST_WINDOW_DAYS, STAT_SUGGESTIONS_MAX, STAT_UNMATCHED_SHOWN } from '../Domain/StatLimits';
 import { StatMatch } from '../Domain/StatMatch';
 import type { StatImportSummary } from '../Domain/StatsRepository';
-import type { StatSnapshot } from '../Domain/StatSnapshot';
+import { StatSnapshots, type StatSnapshot } from '../Domain/StatSnapshot';
 import { STAT_SOURCES, type StatSource } from '../Domain/StatSource';
 import { StatValues } from '../Domain/StatValues';
 import type { CatalogIndex } from '../../Publishing/Application/CatalogIndex';
@@ -54,10 +54,7 @@ export class StatsViews {
                 .sort((a, b) => b.importedAt.epochMs() - a.importedAt.epochMs() || b.id.localeCompare(a.id))
                 .map((summary) => ({
                     ...this.importView(summary),
-                    setAside:
-                        !StatFormats.isFetched(summary.format) &&
-                        StatFormats.grainOf(summary.format) === StatGrain.Post &&
-                        fetched.has(StatFormats.sourceOf(summary.format)),
+                    setAside: StatSnapshots.setAside(summary.format, fetched),
                 })),
             connections,
             unmatched: unmatched.slice(0, STAT_UNMATCHED_SHOWN).map((row) => this.row(row)),

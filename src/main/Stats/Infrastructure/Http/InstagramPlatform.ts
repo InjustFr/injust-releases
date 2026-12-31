@@ -78,19 +78,20 @@ export class InstagramPlatform implements StatsPlatform {
         await this.call('/me?fields=user_id', token);
     }
 
-    async renew(token: string): Promise<{ token: string; endsAt: Instant }> {
+    async renew(token: string, signal: AbortSignal): Promise<{ token: string; lastsMs: number }> {
         const answer = await this.call(
             `/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`,
             token,
+            signal,
         );
         const seconds = answer['expires_in'];
         if (typeof seconds !== 'number' || !(seconds > 0)) {
             throw incomplete();
         }
-        return { token: text(answer['access_token']), endsAt: Instant.ofEpochMs(Date.now() + seconds * 1000) };
+        return { token: text(answer['access_token']), lastsMs: seconds * 1000 };
     }
 
-    async posts(token: string): Promise<FetchedPost[]> {
+    async posts(token: string, signal: AbortSignal): Promise<FetchedPost[]> {
         const posts: FetchedPost[] = [];
         const cursors = new Set<string>();
         let after: string | null = null;
@@ -99,10 +100,11 @@ export class InstagramPlatform implements StatsPlatform {
             const answer: Record<string, unknown> = await this.call(
                 `/me/media?fields=id,media_type,media_product_type,caption,timestamp&limit=${String(PAGE)}${query}`,
                 token,
+                signal,
             );
             const media = list(answer['data']).map(record);
             for (let start = 0; start < media.length; start += AT_ONCE) {
-                posts.push(...(await Promise.all(media.slice(start, start + AT_ONCE).map((entry) => this.post(entry, token)))));
+                posts.push(...(await Promise.all(media.slice(start, start + AT_ONCE).map((entry) => this.post(entry, token, signal)))));
             }
             const paging = isRecord(answer['paging']) ? answer['paging'] : null;
             after = paging?.['next'] === undefined ? null : text(record(paging['cursors'])['after']);
@@ -116,7 +118,7 @@ export class InstagramPlatform implements StatsPlatform {
         return posts;
     }
 
-    private async post(media: Record<string, unknown>, token: string): Promise<FetchedPost> {
+    private async post(media: Record<string, unknown>, token: string, signal: AbortSignal): Promise<FetchedPost> {
         const id = text(media['id']);
         const isVideo = media['media_product_type'] === 'REELS' || media['media_type'] === 'VIDEO';
         const at = Date.parse(text(media['timestamp']));
@@ -128,11 +130,11 @@ export class InstagramPlatform implements StatsPlatform {
             publishedAt: Instant.ofEpochMs(at),
             caption: typeof media['caption'] === 'string' ? media['caption'] : null,
             isVideo,
-            metrics: isVideo ? await this.figures(id, token) : {},
+            metrics: isVideo ? await this.figures(id, token, signal) : {},
         };
     }
 
-    private async figures(id: string, token: string): Promise<MetricValues> {
+    private async figures(id: string, token: string, signal: AbortSignal): Promise<MetricValues> {
         const values: MetricValues = { follows: null };
         for (const [, key] of METRICS) {
             values[key] = null;
@@ -140,7 +142,7 @@ export class InstagramPlatform implements StatsPlatform {
         const names = METRICS.map(([name]) => name).join(',');
         let answer: Record<string, unknown>;
         try {
-            answer = await this.call(`/${encodeURIComponent(id)}/insights?metric=${names}`, token);
+            answer = await this.call(`/${encodeURIComponent(id)}/insights?metric=${names}`, token, signal);
         } catch (error) {
             if (error instanceof NoFigures) {
                 return values;
@@ -158,11 +160,11 @@ export class InstagramPlatform implements StatsPlatform {
         return values;
     }
 
-    private async call(path: string, token: string): Promise<Record<string, unknown>> {
+    private async call(path: string, token: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
         let status: number;
         let body: string | null;
         try {
-            const response = await InstagramRequest.get(`${this.base}${path}`, token);
+            const response = await InstagramRequest.get(`${this.base}${path}`, token, signal);
             status = response.status;
             body = await boundedAnswer(response, ANSWER_MAX_BYTES);
         } catch {

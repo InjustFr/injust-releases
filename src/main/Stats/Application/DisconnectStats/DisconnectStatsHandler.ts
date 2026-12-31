@@ -13,6 +13,7 @@ export class DisconnectStatsHandler {
 
     handle(): StatsConnectionView[] {
         this.connections.remove(StatSource.Instagram);
+        this.refresh.cancel();
         this.refresh.notify();
         return this.views.all();
     }

@@ -239,6 +239,7 @@ watch(
 <template>
     <div ref="root" :class="['stats', { 'stats--drop': drop.active.value }]" v-on="drop.on">
         <p class="stats__lede">{{ t(connections.length === 0 ? 'stats.lede' : 'stats.ledeConnected') }}</p>
+        <StatsConnectionLine v-for="connection in connections" :key="connection.platform" :connection="connection" />
         <EmptyState v-if="empty" :text="t('stats.empty')">
             <BaseButton variant="primary" @click="statsImport.choose()">{{ t('stats.import') }}</BaseButton>
         </EmptyState>
@@ -247,7 +248,6 @@ watch(
                 <BaseButton variant="primary" @click="statsImport.choose()">{{ t('stats.import') }}</BaseButton>
             </div>
             <StatsHowTo v-model:open="howTo" />
-            <StatsConnectionLine v-for="connection in connections" :key="connection.platform" :connection="connection" />
             <p v-if="!empty && coverageText !== ''" class="stats__coverage tnum">{{ coverageText }}</p>
         </div>
 

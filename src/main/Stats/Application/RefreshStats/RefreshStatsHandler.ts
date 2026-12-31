@@ -40,6 +40,7 @@ const localStamp = (instant: Instant, zone: string): string =>
 export class RefreshStatsHandler {
     private readonly running = new Map<StatSource, string>();
     private readonly failedAt = new Map<string, Instant>();
+    private readonly aborts = new Set<AbortController>();
     private changed: () => void = () => undefined;
     private stopped = false;
 
@@ -68,6 +69,13 @@ export class RefreshStatsHandler {
 
     stop(): void {
         this.stopped = true;
+        this.cancel();
+    }
+
+    cancel(): void {
+        for (const abort of this.aborts) {
+            abort.abort();
+        }
     }
 
     isRunning(platform: StatSource): boolean {
@@ -95,8 +103,10 @@ export class RefreshStatsHandler {
         const id = connection.id();
         this.running.set(platform, id);
         this.changed();
+        const abort = new AbortController();
+        this.aborts.add(abort);
         try {
-            const posts = await this.platform.posts(await this.token(connection));
+            const posts = await this.platform.posts(await this.token(connection, abort.signal), abort.signal);
             await this.whileCurrent(id, (current) => {
                 this.replace(posts);
                 current.succeeded(this.clock.now(), posts.filter((post) => post.isVideo).length);
@@ -107,6 +117,7 @@ export class RefreshStatsHandler {
         } catch (error) {
             await this.fail(id, error);
         } finally {
+            this.aborts.delete(abort);
             if (this.running.get(platform) === id) {
                 this.running.delete(platform);
             }
@@ -142,7 +153,7 @@ export class RefreshStatsHandler {
         });
     }
 
-    private async token(connection: StatsConnection): Promise<string> {
+    private async token(connection: StatsConnection, signal: AbortSignal): Promise<string> {
         const token = this.vault.open(connection.toState().sealedToken);
         if (token === null) {
             throw new StatsPlatformFailed(StatsFailure.Refused);
@@ -151,9 +162,9 @@ export class RefreshStatsHandler {
             return token;
         }
         try {
-            const renewed = await this.platform.renew(token);
+            const renewed = await this.platform.renew(token, signal);
             await this.whileCurrent(connection.id(), (current) => {
-                current.renewed(this.vault.seal(renewed.token), renewed.endsAt);
+                current.renewed(this.vault.seal(renewed.token), this.clock.now().plusMs(renewed.lastsMs));
                 this.connections.save(current);
             });
             return renewed.token;

@@ -4,9 +4,9 @@ import { useI18n } from 'vue-i18n';
 import type { SettingsView, TaskTargetName } from '../../../../../contract/views';
 import { useDataActions } from '../../../application/useDataActions';
 import { useDayFormat } from '../../../application/useDayFormat';
-import { useSession } from '../../../application/useSession';
 import { useTaskSharing } from '../../../application/useTaskSharing';
 import { useToday } from '../../../application/useToday';
+import { useWhen } from '../../../application/useWhen';
 import { translatorOf } from '../../../application/useTranslator';
 import { localToday } from '../../../domain/dates/days';
 import { MOSSYDEW_TOKEN_MAX, MOSSYDEW_URL_MAX } from '../../../domain/forms/limits';
@@ -24,7 +24,6 @@ const { t } = i18n;
 const sharingActions = useTaskSharing();
 const { saving, savePlugin } = sharingActions;
 const { openDataFolder: showDataFolder } = useDataActions();
-const session = useSession();
 const format = useDayFormat();
 const today = useToday();
 
@@ -33,20 +32,12 @@ const translator = translatorOf({
     te: (key) => i18n.te(key),
 });
 
-const timeFormat = computed(
-    () => new Intl.DateTimeFormat(session.value?.language === 'fr' ? 'fr-FR' : 'en-GB', { hour: '2-digit', minute: '2-digit' }),
-);
+const { time, when } = useWhen();
 
 const clock = {
     day: (instant: string): string => format.value.day(localToday(new Date(instant)), today.value),
-    time: (instant: string): string => timeFormat.value.format(new Date(instant)),
-    when: (instant: string): string => {
-        const day = localToday(new Date(instant));
-        const time = timeFormat.value.format(new Date(instant));
-        return day === today.value
-            ? t('settings.when.today', { time })
-            : t('settings.when.on', { day: format.value.day(day, today.value), time });
-    },
+    time,
+    when,
 };
 
 const sharing = computed(() => props.settings.taskSharing);

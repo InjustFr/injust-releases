@@ -52,7 +52,7 @@ export function statsHandlers(shared: Adapters, native: Native) {
         refreshStats,
         connectionViews,
         connectStats: new ConnectStatsHandler(statsConnections, platform, native.secrets, queue, today, refreshStats, connectionViews),
-        updateStats: new UpdateStatsHandler(refreshStats, connectionViews),
+        updateStats: new UpdateStatsHandler(refreshStats),
         disconnectStats: new DisconnectStatsHandler(statsConnections, refreshStats, connectionViews),
         previewStatsImport: new PreviewStatsImportHandler(statsFiles, catalog, stats, today),
         importStats: new ImportStatsHandler(statsFiles, catalog, stats, posts, transaction, today),

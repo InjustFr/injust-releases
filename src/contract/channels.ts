@@ -383,7 +383,7 @@ export interface ChannelMap {
     'preview-stats-import': { request: { paths: string[] }; response: StatsImportPreviewView };
     'import-stats': { request: { files: StatsImportFileRequest[] }; response: StatsImportReportView };
     'connect-stats': { request: { token: string }; response: StatsConnectionView[] };
-    'update-stats': { request: Record<string, never>; response: StatsConnectionView[] };
+    'update-stats': { request: Record<string, never>; response: null };
     'disconnect-stats': { request: Record<string, never>; response: StatsConnectionView[] };
     'delete-stat-import': { request: { importIds: string[] }; response: StatsView };
     'show-stats': { request: Record<string, never>; response: StatsView };

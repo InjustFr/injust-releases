@@ -17,7 +17,7 @@ Read it before touching the main process: contexts, errors, snapshots, file prob
 
 ## Stats connections
 
-`connect-stats` and `update-stats` are `action` channels: they wait for Instagram outside the `CommandQueue` and enqueue only their write (`RefreshStatsHandler` checks there that the connection is still the one it started with). `disconnect-stats` is a command. The platform is the `StatsPlatform` port (`InstagramPlatform`); its address is `KernelConfig.instagramUrl` (`INJUST_INSTAGRAM_URL` when unpackaged; e2e and tests point it at a dead or fake address). `index.ts` checks every minute whether a refresh is due, and the `stats-changed` event makes the window re-query.
+`connect-stats` and `update-stats` are `action` channels: they wait for Instagram outside the `CommandQueue` and enqueue only their write (`RefreshStatsHandler` checks there that the connection is still the one it started with). Disconnecting, saving another token and quitting also abort the requests of a running refresh. `disconnect-stats` is a command. The platform is the `StatsPlatform` port (`InstagramPlatform`); its address is `KernelConfig.instagramUrl` (`INJUST_INSTAGRAM_URL` when unpackaged; e2e and tests point it at a dead or fake address). `index.ts` checks every minute whether a refresh is due, and the `stats-changed` event makes the window re-query.
 
 ## Files and library
 

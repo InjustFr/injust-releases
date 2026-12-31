@@ -142,10 +142,7 @@ export const StatsImportPlanner = {
                 songHint: record.songHint,
                 songId: record.grain === StatGrain.SongDay ? entry.songId : null,
             }));
-            const setAside =
-                !StatFormats.isFetched(file.format) &&
-                StatFormats.grainOf(file.format) === StatGrain.Post &&
-                fetched.has(StatFormats.sourceOf(file.format));
+            const setAside = StatSnapshots.setAside(file.format, fetched);
             const matches = setAside
                 ? rows.map((row) => ({ match: row.isVideo ? StatMatch.None : StatMatch.NotVideo, songId: null, postKey: null }))
                 : StatMatcher.matchAll(rows, context, {

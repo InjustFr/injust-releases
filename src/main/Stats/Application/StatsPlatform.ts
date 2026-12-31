@@ -11,8 +11,8 @@ export interface FetchedPost {
 
 export interface StatsPlatform {
     check(token: string): Promise<void>;
-    renew(token: string): Promise<{ token: string; endsAt: Instant }>;
-    posts(token: string): Promise<FetchedPost[]>;
+    renew(token: string, signal: AbortSignal): Promise<{ token: string; lastsMs: number }>;
+    posts(token: string, signal: AbortSignal): Promise<FetchedPost[]>;
 }
 
 export interface TokenVault {

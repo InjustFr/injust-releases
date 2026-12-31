@@ -27,7 +27,7 @@ const problem = computed(() => {
 <template>
     <div class="stats-connection" data-test="stats-connection">
         <p class="stats-connection__status tnum">{{ status }}</p>
-        <BaseButton v-if="connection.state === 'connected'" size="compact" :loading="connection.running" @click="update">{{
+        <BaseButton size="compact" :disabled="connection.state === 'needs_token'" :loading="connection.running" @click="update">{{
             t('stats.connection.updateNow')
         }}</BaseButton>
         <p class="stats-connection__problem" role="status">{{ problem }}</p>

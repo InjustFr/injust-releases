@@ -32,3 +32,28 @@ test('connects Instagram with the keyboard and shows the fetched reels in Stats'
         await fake.stop();
     }
 });
+
+test('says no update is under way after a failed first refresh, and focuses the new token field', async () => {
+    const fake = new FakeInstagram();
+    fake.faults.set('/me/media', { status: 500 });
+    const sandbox = createSandbox();
+    const app = await launch(sandbox, { instagramUrl: await fake.start() });
+    try {
+        await app.evaluate(({ safeStorage }) => {
+            if (process.platform === 'linux') {
+                safeStorage.setUsePlainTextEncryption(true);
+            }
+        });
+        const page = await mainWindow(app);
+        await page.getByRole('link', { name: 'Settings' }).click();
+        const section = page.getByTestId('settings-stats');
+        await section.getByLabel('Access token').fill('good-token');
+        await page.keyboard.press('Enter');
+        await expect(section.getByTestId('stats-connection-status')).toContainText('Connected. No update yet.');
+        await section.getByRole('button', { name: 'Update token' }).press('Enter');
+        await expect(section.getByLabel('Access token')).toBeFocused();
+    } finally {
+        await app.close();
+        await fake.stop();
+    }
+});

@@ -32,13 +32,15 @@ export const StatSnapshots = {
         return new Set(snapshots.filter((entry) => StatFormats.isFetched(entry.format) && entry.isVideo).map((entry) => entry.source));
     },
 
+    setAside(format: StatFormat, fetched: ReadonlySet<StatSource>): boolean {
+        return (
+            !StatFormats.isFetched(format) && StatFormats.grainOf(format) === StatGrain.Post && fetched.has(StatFormats.sourceOf(format))
+        );
+    },
+
     counting(snapshots: readonly StatSnapshot[]): readonly StatSnapshot[] {
         const fetched = StatSnapshots.fetchedSources(snapshots);
-        return fetched.size === 0
-            ? snapshots
-            : snapshots.filter(
-                  (entry) => entry.grain !== StatGrain.Post || StatFormats.isFetched(entry.format) || !fetched.has(entry.source),
-              );
+        return fetched.size === 0 ? snapshots : snapshots.filter((entry) => !StatSnapshots.setAside(entry.format, fetched));
     },
 
     current(snapshots: readonly StatSnapshot[]): StatSnapshot[] {
