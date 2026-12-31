@@ -92,7 +92,13 @@ module.exports = {
             from: { path: main('Infrastructure') },
             to: { path: main('Presentation') },
         },
-        { name: 'kernel-without-electron', severity: 'error', from: { path: '^src/main/Kernel\\.ts$' }, to: { path: ELECTRON } },
+        { name: 'kernel-without-electron', severity: 'error', from: { path: '^src/main/(Kernel\\.ts$|Wiring/)' }, to: { path: ELECTRON } },
+        {
+            name: 'wiring-only-from-kernel',
+            severity: 'error',
+            from: { path: '^src/main/', pathNot: '^src/main/(Kernel\\.ts$|Wiring/)' },
+            to: { path: '^src/main/Wiring/' },
+        },
         {
             name: 'presentation-not-infrastructure',
             severity: 'error',
