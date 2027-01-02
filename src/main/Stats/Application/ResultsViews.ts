@@ -6,6 +6,7 @@ import type {
     SpotifySongFiguresView,
     StatMetricKey,
     StatMetricsView,
+    VideoViewsView,
 } from '../../../contract/views';
 import type { Release } from '../../Catalog/Domain/Release';
 import { StepKey } from '../../Planning/Domain/Template/StepKey';
@@ -101,12 +102,21 @@ export class ResultsViews {
             .sort(bySourceOrder);
     }
 
+    mostViewedBySong(): Map<string, VideoViewsView[]> {
+        const groups = this.figures.groups<Id<'Song'>>((row) => StatFigures.songOf(row, this.songOfPost) ?? undefined);
+        const bySong = new Map<string, VideoViewsView[]>();
+        for (const { key, source, best } of groups) {
+            const views = best?.metrics.get('views') ?? null;
+            if (views !== null) {
+                bySong.set(key, [...(bySong.get(key) ?? []), { source, views }]);
+            }
+        }
+        return bySong;
+    }
+
     song(songId: Id<'Song'>, from: Day | null = null): SongResultsView | null {
         const rows = this.figures
-            .songRows(songId, (key) => {
-                const planned = this.planned(key);
-                return planned === null ? undefined : planned.songId;
-            })
+            .songRows(songId, this.songOfPost)
             .filter((row) => from === null || (row.day !== null && !row.day.isBefore(from)));
         const spotify = this.figures
             .spotifySong([songId])
@@ -204,6 +214,11 @@ export class ResultsViews {
             }),
         };
     }
+
+    private readonly songOfPost = (key: string): Id<'Song'> | null | undefined => {
+        const planned = this.planned(key);
+        return planned === null ? undefined : planned.songId;
+    };
 
     private releasePosts(release: Release): PlannedPost[] {
         const releaseOn = release.releaseOn();

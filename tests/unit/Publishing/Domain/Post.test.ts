@@ -41,6 +41,23 @@ describe('Post shot and cut (V14)', () => {
         expect(cut.withProgress(VideoProgress.Cut, NOW)).toBe(cut);
     });
 
+    it('V14 a first song keeps an open video shot and cut in its shoot; removing it later does not', () => {
+        const SHOOT = '01J9ZQ3W4X5Y6Z7A8B9C0F0001' as Id<'Shoot'>;
+        const bare = { songId: null, kind: null, title: 'Take', notes: null };
+        const cut = countdown().edited(bare, NOW).shotIn(SHOOT, NOW).withProgress(VideoProgress.Cut, NOW);
+        const named = cut.edited({ songId: SONG, kind: null, title: null, notes: null }, LATER);
+        expect([named.progress(), named.shotAt(), named.cutAt(), named.shootId()]).toEqual([
+            VideoProgress.Cut,
+            cut.shotAt(),
+            cut.cutAt(),
+            SHOOT,
+        ]);
+        const undone = named.edited(bare, LATER, true, true);
+        expect([undone.progress(), undone.shootId()]).toEqual([VideoProgress.Cut, SHOOT]);
+        const removed = named.edited(bare, LATER);
+        expect([removed.progress(), removed.shootId()]).toEqual([VideoProgress.Unshot, null]);
+    });
+
     it('a new song on an open video makes it not shot again; a posted one keeps its shoot', () => {
         const shot = countdown()
             .shotIn('01J9ZQ3W4X5Y6Z7A8B9C0F0001' as Id<'Shoot'>, NOW)

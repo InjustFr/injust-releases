@@ -89,6 +89,7 @@ describe('Song use cases', () => {
                 closeness: null,
                 notesStart: null,
                 createdAt: '2026-10-08T07:01:00.000Z',
+                videoViews: null,
             });
             expect(list.songs[1]?.state).toBe('shelved');
         });

@@ -345,6 +345,36 @@ describe('Publishing use cases', () => {
             expect((await app.invoke('delete-post', { key })).ok).toBe(false);
         });
 
+        it('keeps a step’s video shot, cut and in its shoot when it gets its first song, and on Undo (V14)', async () => {
+            const step = (await studio.planStep(single, 'cover_reveal')).id;
+            const key = `s:${step}`;
+            const text = { key, kind: 'cover_reveal' as const, title: 'Sleeve reveal', notes: null };
+            const row = (): unknown => app.kernel.database.get("SELECT shot_at, cut_at, shoot_id FROM posts WHERE slot LIKE 's:%'");
+            await app.data('edit-post', { ...text, songId: null });
+            await app.data('mark-shoot', { day: '2027-07-01', keys: [key] });
+            const cut = post(await app.data('set-video-progress', { keys: [key], progress: 'cut' }), key);
+            const before = row();
+            expect(before).toMatchObject({
+                shot_at: expect.any(String) as unknown,
+                cut_at: expect.any(String) as unknown,
+                shoot_id: expect.any(String) as unknown,
+            });
+            const named = await app.data('edit-post', { ...text, songId: lsfu });
+            expect(post(named, key).song?.id).toBe(lsfu);
+            expect(row()).toEqual(before);
+            const { day, status, series } = cut;
+            const undone = await app.data('edit-post', {
+                ...text,
+                songId: null,
+                day,
+                status,
+                progress: 'cut',
+                seriesId: series?.id ?? null,
+            });
+            expect(post(undone, key).song).toBeNull();
+            expect(row()).toEqual(before);
+        });
+
         it('refuses a post the plan does not generate', async () => {
             expect(await app.invoke('set-video-progress', { keys: ['r:2027-07-02'], progress: 'shot' })).toEqual(
                 failure('shared.not_found.post', { id: 'r:2027-07-02' }),

@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Search } from '@lucide/vue';
 import { ToggleGroupItem, ToggleGroupRoot } from 'reka-ui';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import type { SongSummaryView, SongsView } from '../../../../contract/views';
+import type { ListedSongView, SongSummaryView, SongsView } from '../../../../contract/views';
 import BaseButton from '../components/ui/BaseButton.vue';
 import BaseSelect from '../components/ui/BaseSelect.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -23,8 +23,10 @@ import {
     songOn,
     sortParam,
     sortSongs,
+    VIEWS_SOURCES,
     type SongFilter,
     type SortColumn,
+    type ViewsSource,
 } from '../../domain/songs/list';
 import {
     SONG_CLOSENESSES,
@@ -64,7 +66,8 @@ const active = ref(0);
 const filter = computed<SongFilter>({
     get: () => parseFilter(route.query['state']),
     set: (value) => {
-        const dropped = value === 'idea' ? {} : { take: undefined, close: undefined };
+        const byViews = sort.value?.column === 'views' ? { sort: undefined } : {};
+        const dropped = value === 'idea' ? {} : { take: undefined, close: undefined, ...byViews };
         void router.replace({ query: { ...route.query, ...dropped, state: value === 'all' ? undefined : value } });
     },
 });
@@ -101,7 +104,22 @@ const closeOptions = computed(() => [
 ]);
 const opinionFiltered = computed(() => filter.value === 'idea' && (takeFilter.value !== null || closeFilter.value !== null));
 
-const sort = computed(() => parseSort(route.query['sort']));
+const sort = computed(() => {
+    const parsed = parseSort(route.query['sort']);
+    return parsed?.column === 'views' && filter.value !== 'idea' ? null : parsed;
+});
+
+const viewsSort = computed<ViewsSource | null>({
+    get: () => (sort.value?.column === 'views' ? sort.value.source : null),
+    set: (source) => {
+        const value = source === null ? undefined : sortParam({ column: 'views', source });
+        void router.replace({ query: { ...route.query, sort: value } });
+    },
+});
+const viewsOptions = computed(() => [
+    { value: null, label: t('songs.views.noSort') },
+    ...VIEWS_SOURCES.map((value) => ({ value, label: t(`stats.source.${value}`) })),
+]);
 
 const collator = computed(() => new Intl.Collator(session.value?.language === 'fr' ? 'fr' : 'en', { numeric: true, sensitivity: 'base' }));
 
@@ -116,8 +134,16 @@ const shown = computed(() =>
     ),
 );
 
-watch(shown, (list) => {
+watch(shown, async (list) => {
     active.value = Math.min(active.value, Math.max(0, list.length - 1));
+    const focused = rows().find((row) => row === document.activeElement);
+    if (focused === undefined) {
+        return;
+    }
+    await nextTick();
+    if (focused.isConnected && document.activeElement === document.body) {
+        focused.focus();
+    }
 });
 
 const lede = computed(() => {
@@ -181,8 +207,18 @@ function opinionsOf(song: SongSummaryView): { field: string; value: string }[] {
     ];
 }
 
-function rowLabel(song: SongSummaryView): string {
+function viewsText(song: ListedSongView, separator: string): string {
+    const figures = (song.videoViews ?? []).map(
+        (figure) => `${t(`stats.source.${figure.source}`)}\u00a0${format.value.number(figure.views)}`,
+    );
+    return t('songs.views.line', { figures: figures.length === 0 ? '—' : figures.join(separator) });
+}
+
+function rowLabel(song: ListedSongView): string {
     const named = filter.value === 'idea' ? opinionsOf(song).map((opinion) => t('songs.menu.choice', opinion)) : [];
+    if (filter.value === 'idea' && song.videoViews !== null) {
+        named.push(song.videoViews.length === 0 ? t('songs.views.none') : viewsText(song, ', '));
+    }
     return t('songs.rowAria', { title: song.title, line: [narrowLine(song), ...named].join(', ') });
 }
 
@@ -195,7 +231,7 @@ const COLUMNS: readonly { key: SortColumn | 'stage' | 'on'; label: string; sorta
 ];
 
 function ariaSort(column: string): 'ascending' | 'descending' | undefined {
-    return sort.value?.column === column ? sort.value.direction : undefined;
+    return sort.value !== null && sort.value.column !== 'views' && sort.value.column === column ? sort.value.direction : undefined;
 }
 
 function sortBy(column: SortColumn): void {
@@ -390,6 +426,10 @@ onBeforeUnmount(() => {
                     <span aria-hidden="true">{{ t('songs.closeness.label') }}</span>
                     <BaseSelect v-model="closeFilter" :options="closeOptions" :label="t('songs.closeness.label')" />
                 </div>
+                <div class="songs-page__opinion">
+                    <span aria-hidden="true">{{ t('songs.views.sort') }}</span>
+                    <BaseSelect v-model="viewsSort" :options="viewsOptions" :label="t('songs.views.sort')" />
+                </div>
                 <BaseButton v-if="counts.idea > 0" size="compact" @click="router.push('/songs/review')">{{
                     t('songs.review.open')
                 }}</BaseButton>
@@ -451,6 +491,7 @@ onBeforeUnmount(() => {
                                         .map((opinion) => opinion.value)
                                         .join(' · ')
                                 }}</span>
+                                <span v-if="song.videoViews !== null" class="song-table__views tnum">{{ viewsText(song, ' · ') }}</span>
                                 <span v-if="song.notesStart" class="song-table__notes">{{ song.notesStart }}</span>
                             </template>
                         </td>
@@ -673,6 +714,7 @@ onBeforeUnmount(() => {
 }
 
 .song-table__opinion,
+.song-table__views,
 .song-table__notes {
     display: block;
     font: 400 var(--text-meta) / 1.35 var(--font-sleeve);

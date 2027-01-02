@@ -43,7 +43,7 @@ export class EditPostHandler {
                 return;
             }
             const { post, isNew } = PostRows.rowOf(resolved, () => newId<'Post'>(), now);
-            let edited = post.edited(command, now);
+            let edited = post.edited(command, now, undefined, command.progress !== null);
             if (command.progress !== null) {
                 edited = edited.withProgress(command.progress, now);
             }
@@ -83,7 +83,8 @@ export class EditPostHandler {
             notes: null,
             ...(command.seriesId === undefined ? {} : { seriesId: command.seriesId }),
         };
-        const edited = post.edited(video, now, planned === null ? undefined : WorkStatuses.isOpen(planned.status));
+        const open = planned === null ? undefined : WorkStatuses.isOpen(planned.status);
+        const edited = post.edited(video, now, open, command.progress !== null);
         const restored = command.progress === null ? edited : edited.withProgress(command.progress, now);
         PostRows.store(this.posts, restored, isNew);
     }

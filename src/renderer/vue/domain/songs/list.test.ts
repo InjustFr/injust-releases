@@ -83,6 +83,31 @@ describe('songs list', () => {
         ]);
     });
 
+    it('sorts by the views of one platform, highest first, every other idea in the default order', () => {
+        const idea = (id: string, createdAt: string, youtube: number | null, instagram = 5000) =>
+            songSummary({
+                id,
+                state: 'idea',
+                createdAt,
+                videoViews: [
+                    { source: 'instagram', views: instagram },
+                    ...(youtube === null ? [] : [{ source: 'youtube_shorts' as const, views: youtube }]),
+                ],
+            });
+        const ideas = [
+            idea('low', '2026-04-01', 200),
+            idea('other', '2026-05-01', null, 9000),
+            idea('high', '2026-01-01', 1000),
+            idea('tie', '2026-03-01', 200),
+            songSummary({ id: 'none', state: 'idea', createdAt: '2026-06-01' }),
+        ];
+        const sort = { column: 'views', source: 'youtube_shorts' } as const;
+        expect(sortSongs(ideas, sort, collator).map((song) => song.id)).toEqual(['high', 'low', 'tie', 'none', 'other']);
+        expect(parseSort(sortParam(sort))).toEqual(sort);
+        expect([parseSort('views.spotify'), parseSort('views')]).toEqual([null, null]);
+        expect(nextSort(sort, 'title')).toEqual({ column: 'title', direction: 'ascending' });
+    });
+
     it('sorts by a column in either direction, keeping songs without a needed-by day last', () => {
         expect(sortSongs(library, { column: 'title', direction: 'ascending' }, collator).map((song) => song.title)[0]).toBe('Break Me');
         expect(

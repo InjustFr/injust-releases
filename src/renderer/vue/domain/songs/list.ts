@@ -1,4 +1,4 @@
-import type { ReleaseRefView, SongState, SongSummaryView } from '../../../../contract/views';
+import type { ListedSongView, ReleaseRefView, SongState, SongSummaryView } from '../../../../contract/views';
 import { searchable } from '../releases/addSongs';
 import { matchesOpinions, NO_OPINION_FILTERS, type OpinionFilters } from './opinions';
 
@@ -6,10 +6,10 @@ export type SongFilter = 'all' | SongState;
 export type SortColumn = 'title' | 'progress' | 'neededBy';
 export type SortDirection = 'ascending' | 'descending';
 
-export interface SongSort {
-    column: SortColumn;
-    direction: SortDirection;
-}
+export const VIEWS_SOURCES = ['instagram', 'tiktok', 'youtube_shorts'] as const;
+export type ViewsSource = (typeof VIEWS_SOURCES)[number];
+
+export type SongSort = { column: SortColumn; direction: SortDirection } | { column: 'views'; source: ViewsSource };
 
 export type SongCounts = Record<SongFilter, number>;
 
@@ -68,7 +68,10 @@ function byNeededDay(a: Pick<SongSummaryView, 'neededBy'>, b: Pick<SongSummaryVi
     return right === null ? -1 : left.localeCompare(right);
 }
 
-type Sortable = Pick<SongSummaryView, 'state' | 'title' | 'progress' | 'neededBy' | 'createdAt'>;
+type Sortable = Pick<SongSummaryView, 'state' | 'title' | 'progress' | 'neededBy' | 'createdAt'> &
+    Partial<Pick<ListedSongView, 'videoViews'>>;
+
+const viewsOn = (song: Sortable, source: ViewsSource): number => song.videoViews?.find((figure) => figure.source === source)?.views ?? -1;
 
 export function defaultOrder<S extends Sortable>(songs: readonly S[]): S[] {
     return [...songs].sort((a, b) => {
@@ -87,8 +90,11 @@ export function sortSongs<S extends Sortable>(songs: readonly S[], sort: SongSor
     if (sort === null) {
         return defaultOrder(songs);
     }
-    const sign = sort.direction === 'ascending' ? 1 : -1;
     const ordered = defaultOrder(songs);
+    if (sort.column === 'views') {
+        return ordered.sort((a, b) => viewsOn(b, sort.source) - viewsOn(a, sort.source));
+    }
+    const sign = sort.direction === 'ascending' ? 1 : -1;
     return ordered
         .map((song, index) => ({ song, index }))
         .sort((a, b) => {
@@ -123,6 +129,10 @@ export function parseSort(value: unknown): SongSort | null {
         return null;
     }
     const [column, direction] = value.split('.');
+    if (column === 'views') {
+        const source = VIEWS_SOURCES.find((candidate) => candidate === direction);
+        return source === undefined ? null : { column, source };
+    }
     const columns: readonly string[] = ['title', 'progress', 'neededBy'];
     if (column === undefined || !columns.includes(column) || (direction !== 'ascending' && direction !== 'descending')) {
         return null;
@@ -130,7 +140,12 @@ export function parseSort(value: unknown): SongSort | null {
     return { column: column as SortColumn, direction };
 }
 
-export const sortParam = (sort: SongSort | null): string | undefined => (sort === null ? undefined : `${sort.column}.${sort.direction}`);
+export function sortParam(sort: SongSort | null): string | undefined {
+    if (sort === null) {
+        return undefined;
+    }
+    return `${sort.column}.${sort.column === 'views' ? sort.source : sort.direction}`;
+}
 
 export type SongNow =
     | { kind: 'stage'; key: string | null; title: string | null }
