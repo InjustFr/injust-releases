@@ -25,7 +25,8 @@
         "idea": "Ideas {n}",
         "in_progress": "In progress {n}",
         "finished": "Finished {n}",
-        "shelved": "Shelved {n}"
+        "shelved": "Shelved {n}",
+        "any": "Any"
     },
     "search": "Find a song",
     "col": {
@@ -55,7 +56,8 @@
         "showFolder": "Show song folder in Finder",
         "shelve": "Shelve song",
         "unshelve": "Unshelve song",
-        "delete": "Delete song…"
+        "delete": "Delete song…",
+        "choice": "{field}: {value}"
     },
     "addTo": {
         "title": "Add {title} to a release",
@@ -66,5 +68,26 @@
         "submit": "Add to release",
         "option": "{title}, {type}"
     },
-    "rowAria": "{title}, {line}"
+    "rowAria": "{title}, {line}",
+    "noIdeaMatch": "No idea matches these filters.",
+    "take": {
+        "label": "My take",
+        "empty": "No take yet",
+        "like": "Like",
+        "unsure": "Not sure",
+        "dislike": "Don’t like",
+        "clear": "Clear my take",
+        "chosen": "{title}, my take: {value}.",
+        "cleared": "Cleared my take on {title}."
+    },
+    "closeness": {
+        "label": "How close it feels",
+        "empty": "Not set",
+        "rough": "Rough",
+        "getting_there": "Getting there",
+        "nearly_there": "Nearly there",
+        "clear": "Clear how close it feels",
+        "chosen": "{title}, how close it feels: {value}.",
+        "cleared": "Cleared how close {title} feels."
+    }
 }

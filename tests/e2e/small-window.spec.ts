@@ -90,3 +90,38 @@ test('long titles and dates of another year stay inside the smallest window', as
         await expect.poll(() => page.evaluate(measureLayout)).toEqual([]);
     }
 });
+
+for (const language of ['en', 'fr'] as const) {
+    test(`an idea with a long title and long notes fits the smallest window in ${language}`, async ({ app, page }) => {
+        await call(page, 'choose-language', { language });
+        const { id } = await call(page, 'create-song', { title: LONG });
+        await call(page, 'edit-song', {
+            id,
+            title: LONG,
+            bpm: null,
+            key: null,
+            tuning: null,
+            durationSeconds: null,
+            isrc: null,
+            notes: `${ADDED}\n${'Try it a tone up. '.repeat(30)}`,
+        });
+        await call(page, 'choose-song-take', { songId: id, take: 'dislike' });
+        await call(page, 'choose-song-closeness', { songId: id, closeness: 'getting_there' });
+        await app.evaluate(({ BrowserWindow }) => {
+            BrowserWindow.getAllWindows()[0]?.setContentSize(720, 560);
+        });
+        await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(720);
+        await page.evaluate(() => {
+            window.location.hash = '#/songs?state=idea';
+        });
+        await page.reload();
+        await expect(page.locator('.song-table__opinion')).toBeVisible();
+        await expect(page.locator('.song-table__notes')).toBeVisible();
+        const sideways = (): Promise<number> =>
+            page.evaluate(() => Math.max(...[...document.querySelectorAll('html, main')].map((el) => el.scrollWidth - el.clientWidth)));
+        await expect.poll(sideways).toBe(0);
+        await page.locator('[data-song-row] a').click();
+        await expect(page.getByRole('combobox').first()).toBeVisible();
+        await expect.poll(sideways).toBe(0);
+    });
+}

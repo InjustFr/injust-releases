@@ -55,6 +55,9 @@ export const songSummary = (over: Partial<SongSummaryView> = {}): SongSummaryVie
     releases: [],
     neededBy: null,
     hasFinalMaster: false,
+    take: null,
+    closeness: null,
+    notesStart: null,
     createdAt: '2026-10-08T07:00:00.000Z',
     ...over,
 });

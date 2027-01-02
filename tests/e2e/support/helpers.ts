@@ -56,3 +56,19 @@ export async function clickMenuItem(app: ElectronApplication, accelerator: strin
 }
 
 export const toast = (page: Page, text: string): Locator => page.getByTestId('toast').filter({ hasText: text });
+
+export async function chooseFromNativeMenu(app: ElectronApplication, label: string): Promise<void> {
+    await app.evaluate(({ Menu }, wanted) => {
+        const original = Menu.buildFromTemplate.bind(Menu);
+        Menu.buildFromTemplate = (template) => {
+            const menu = original(template);
+            const item = template.find((candidate) => candidate.label === wanted);
+            menu.popup = (options) => {
+                const click = item?.click as (() => void) | undefined;
+                click?.();
+                options?.callback?.();
+            };
+            return menu;
+        };
+    }, label);
+}

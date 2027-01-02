@@ -74,6 +74,8 @@ export interface ShootRow {
 
 export interface SongRow {
     id: string;
+    take: string | null;
+    closeness: string | null;
     title: string;
     bpm: number | null;
     musical_key: string | null;

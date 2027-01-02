@@ -119,6 +119,21 @@ describe('Song', () => {
         expect(song.finalMasterLinkId()).toBeNull();
     });
 
+    it('records a take and a closeness that stay apart from stages and progress', () => {
+        const song = newSong();
+        expect([song.take(), song.closeness()]).toEqual([null, null]);
+        const stages = song.toState().stages;
+        expect(song.judge('dislike', LATER)).toBe(true);
+        expect(song.gauge('nearly_there', LATER)).toBe(true);
+        expect(song.judge('dislike', LATER)).toBe(false);
+        song.completeAllStages(LATER);
+        song.shelve(LATER);
+        expect([song.take(), song.closeness()]).toEqual(['dislike', 'nearly_there']);
+        expect(stages.every((stage) => stage.status === 'todo')).toBe(true);
+        song.gauge(null, LATER);
+        expect([song.take(), song.closeness()]).toEqual(['dislike', null]);
+    });
+
     it('restores its state, stages sorted by position, and hands out copies', () => {
         const song = newSong();
         const state = song.toState();

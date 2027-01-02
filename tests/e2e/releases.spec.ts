@@ -1,21 +1,6 @@
-import type { ElectronApplication, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from './support/app';
-
-async function chooseFromNativeMenu(app: ElectronApplication, label: string): Promise<void> {
-    await app.evaluate(({ Menu }, wanted) => {
-        const original = Menu.buildFromTemplate.bind(Menu);
-        Menu.buildFromTemplate = (template) => {
-            const menu = original(template);
-            const item = template.find((candidate) => candidate.label === wanted);
-            menu.popup = (options) => {
-                const click = item?.click as (() => void) | undefined;
-                click?.();
-                options?.callback?.();
-            };
-            return menu;
-        };
-    }, label);
-}
+import { chooseFromNativeMenu } from './support/helpers';
 
 async function createEp(page: Page): Promise<void> {
     await page.getByRole('navigation', { name: 'Navigation' }).getByRole('button', { name: 'New release' }).first().click();

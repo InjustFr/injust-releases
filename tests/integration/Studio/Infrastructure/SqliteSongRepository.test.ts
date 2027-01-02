@@ -47,6 +47,8 @@ describe('Studio persistence', () => {
         song.characterize(SongTraits.of({ bpm: 142.5, key: MusicalKey.of('C#:minor'), tuning: 'Drop C', durationSeconds: 252 }), LATER);
         song.assignIsrc(Isrc.of('FRX202612345'), LATER);
         song.describe('Try it a tone up.', LATER);
+        song.judge('like', LATER);
+        song.gauge('getting_there', LATER);
         song.chooseFinalMaster(
             { id: () => master as Id<'FileLink'>, kind: () => 'master', target: () => ({ type: 'song', id: song.id() }) },
             LATER,

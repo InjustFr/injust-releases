@@ -4,12 +4,14 @@ import { RouterLink } from 'vue-router';
 import { I18nT, useI18n } from 'vue-i18n';
 import type { SongDetailView } from '../../../../../contract/views';
 import BaseButton from '../ui/BaseButton.vue';
+import BaseSelect from '../ui/BaseSelect.vue';
 import SongFootage from './SongFootage.vue';
 import SongPromotion from './SongPromotion.vue';
 import SongReleaseInfo from '../sheet/SongReleaseInfo.vue';
 import { mediaUrl } from '../../../domain/files/mediaUrl';
 import { formatDuration } from '../../../domain/releases/durations';
 import { songOn } from '../../../domain/songs/list';
+import { SONG_CLOSENESSES, SONG_TAKES } from '../../../domain/songs/opinions';
 import { songStatus } from '../../../domain/songs/stages';
 import { keyParts } from '../../../domain/songs/traits';
 import { useDayFormat } from '../../../application/useDayFormat';
@@ -132,6 +134,15 @@ async function useMasterDuration(): Promise<void> {
     await actions.saveDuration(song, value.seconds);
 }
 
+const takeOptions = computed(() => [
+    { value: null, label: t('songs.take.empty') },
+    ...SONG_TAKES.map((value) => ({ value, label: t(`songs.take.${value}`) })),
+]);
+const closenessOptions = computed(() => [
+    { value: null, label: t('songs.closeness.empty') },
+    ...SONG_CLOSENESSES.map((value) => ({ value, label: t(`songs.closeness.${value}`) })),
+]);
+
 const on = computed(() => {
     const grouped = songOn(props.song.releases);
     const items = [
@@ -175,6 +186,26 @@ const on = computed(() => {
                 </dd>
             </div>
         </dl>
+        <div class="song-facts__opinions">
+            <div class="song-facts__opinion">
+                <span class="song-facts__label" aria-hidden="true">{{ t('songs.take.label') }}</span>
+                <BaseSelect
+                    :model-value="song.take"
+                    :options="takeOptions"
+                    :label="t('songs.take.label')"
+                    @update:model-value="actions.choose(song, song.take, { field: 'take', value: $event })"
+                />
+            </div>
+            <div class="song-facts__opinion">
+                <span class="song-facts__label" aria-hidden="true">{{ t('songs.closeness.label') }}</span>
+                <BaseSelect
+                    :model-value="song.closeness"
+                    :options="closenessOptions"
+                    :label="t('songs.closeness.label')"
+                    @update:model-value="actions.choose(song, song.closeness, { field: 'closeness', value: $event })"
+                />
+            </div>
+        </div>
         <SongReleaseInfo :song="song" />
         <SongFootage :song="song" />
         <I18nT v-if="on.items.length > 0" keypath="song.on" tag="p" class="song-facts__on song-facts__on--releases">
@@ -266,6 +297,19 @@ const on = computed(() => {
     text-decoration: underline;
     text-decoration-color: var(--color-subtle);
     text-underline-offset: 0.1875rem;
+}
+
+.song-facts__opinions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+}
+
+.song-facts__opinion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
 }
 
 .song-facts__on {

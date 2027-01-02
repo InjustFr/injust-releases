@@ -8,6 +8,8 @@ import { MusicalKey } from '../../../Domain/MusicalKey';
 import { Song, type SongData } from '../../../Domain/Song';
 import type { SongRepository } from '../../../Domain/SongRepository';
 import { SongLanguage } from '../../../Domain/SongLanguage';
+import { SONG_CLOSENESSES } from '../../../Domain/SongCloseness';
+import { SONG_TAKES } from '../../../Domain/SongTake';
 import { SongMetadata } from '../../../Domain/SongMetadata';
 import { SongTraits } from '../../../Domain/SongTraits';
 import type { StageData } from '../../../Domain/Stage';
@@ -17,7 +19,7 @@ import { RowValues } from '../../../../Shared/Infrastructure/Persistence/Sqlite/
 import type { SqliteDatabase, SqlParams } from '../../../../Shared/Infrastructure/Persistence/Sqlite/SqliteDatabase';
 
 const SONG_SELECT = `SELECT id, title, bpm, musical_key, tuning, duration_seconds, isrc, notes, final_master_link_id, shelved_at, created_at, updated_at,
-    version_label, language, explicit, instrumental, lyrics, preview_start_seconds, iswc, publisher, sacem_follow_phono, sacem_declared_on FROM songs`;
+    version_label, language, explicit, instrumental, lyrics, preview_start_seconds, iswc, publisher, sacem_follow_phono, sacem_declared_on, take, closeness FROM songs`;
 const STAGE_SELECT = 'SELECT id, song_id, template_key, title, position, status, notes, started_at, completed_at FROM stages';
 
 function stageKey(raw: string): StageKey {
@@ -52,6 +54,8 @@ function songOf(row: SongRow, stages: readonly StageRow[]): Song {
         }),
         isrc: row.isrc === null ? null : Isrc.of(row.isrc),
         notes: row.notes,
+        take: row.take === null ? null : RowValues.oneOf(row.take, SONG_TAKES, 'take'),
+        closeness: row.closeness === null ? null : RowValues.oneOf(row.closeness, SONG_CLOSENESSES, 'closeness'),
         finalMasterLinkId: row.final_master_link_id as Id<'FileLink'> | null,
         metadata: SongMetadata.restore({
             versionLabel: row.version_label,
@@ -82,6 +86,8 @@ function songParams(song: SongData): SqlParams {
         durationSeconds: song.traits.durationSeconds,
         isrc: song.isrc?.toString() ?? null,
         notes: song.notes,
+        take: song.take,
+        closeness: song.closeness,
         finalMasterLinkId: song.finalMasterLinkId,
         versionLabel: song.metadata.versionLabel(),
         language: song.metadata.language()?.toString() ?? null,
@@ -106,9 +112,9 @@ export class SqliteSongRepository implements SongRepository {
         const data = song.toState();
         this.database.run(
             `INSERT INTO songs (id, title, bpm, musical_key, tuning, duration_seconds, isrc, notes, final_master_link_id, shelved_at, created_at, updated_at,
-                version_label, language, explicit, instrumental, lyrics, preview_start_seconds, iswc, publisher, sacem_follow_phono, sacem_declared_on)
+                version_label, language, explicit, instrumental, lyrics, preview_start_seconds, iswc, publisher, sacem_follow_phono, sacem_declared_on, take, closeness)
                 VALUES (:id, :title, :bpm, :musicalKey, :tuning, :durationSeconds, :isrc, :notes, :finalMasterLinkId, :shelvedAt, :createdAt, :updatedAt,
-                :versionLabel, :language, :explicit, :instrumental, :lyrics, :previewStart, :iswc, :publisher, :followPhono, :sacemDeclaredOn)`,
+                :versionLabel, :language, :explicit, :instrumental, :lyrics, :previewStart, :iswc, :publisher, :followPhono, :sacemDeclaredOn, :take, :closeness)`,
             songParams(data),
         );
         for (const stage of data.stages) {
@@ -123,7 +129,7 @@ export class SqliteSongRepository implements SongRepository {
                 isrc = :isrc, notes = :notes, final_master_link_id = :finalMasterLinkId, shelved_at = :shelvedAt, created_at = :createdAt,
                 updated_at = :updatedAt, version_label = :versionLabel, language = :language, explicit = :explicit, instrumental = :instrumental,
                 lyrics = :lyrics, preview_start_seconds = :previewStart, iswc = :iswc, publisher = :publisher, sacem_follow_phono = :followPhono,
-                sacem_declared_on = :sacemDeclaredOn WHERE id = :id`,
+                sacem_declared_on = :sacemDeclaredOn, take = :take, closeness = :closeness WHERE id = :id`,
             songParams(data),
         );
         if (changed === 0) {

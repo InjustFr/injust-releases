@@ -1,5 +1,6 @@
 import type { ReleaseRefView, SongState, SongSummaryView } from '../../../../contract/views';
 import { searchable } from '../releases/addSongs';
+import { matchesOpinions, NO_OPINION_FILTERS, type OpinionFilters } from './opinions';
 
 export type SongFilter = 'all' | SongState;
 export type SortColumn = 'title' | 'progress' | 'neededBy';
@@ -36,12 +37,18 @@ export function matchesQuery(title: string, query: string): boolean {
     return wanted === '' || searchable(title).includes(wanted);
 }
 
-export function filterSongs<S extends Pick<SongSummaryView, 'state' | 'title'>>(
+export function filterSongs<S extends Pick<SongSummaryView, 'state' | 'title' | 'take' | 'closeness'>>(
     songs: readonly S[],
     filter: SongFilter,
     query: string,
+    opinions: OpinionFilters = NO_OPINION_FILTERS,
 ): S[] {
-    return songs.filter((song) => (filter === 'all' ? song.state !== 'shelved' : song.state === filter) && matchesQuery(song.title, query));
+    return songs.filter(
+        (song) =>
+            (filter === 'all' ? song.state !== 'shelved' : song.state === filter) &&
+            matchesQuery(song.title, query) &&
+            (filter !== 'idea' || matchesOpinions(song, opinions)),
+    );
 }
 
 const newestFirst = (a: Pick<SongSummaryView, 'createdAt'>, b: Pick<SongSummaryView, 'createdAt'>): number =>

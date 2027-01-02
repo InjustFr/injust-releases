@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import type { ElectronApplication, Locator, Page } from '@playwright/test';
 import type { ChannelName, RequestOf, ResponseOf } from '../../src/contract/channels';
 import { AudioFixtures } from '../support/AudioFixtures';
-import { expect, test } from './support/app';
+import { expect, launch, mainWindow, test } from './support/app';
+import { chooseFromNativeMenu } from './support/helpers';
 
 async function call<C extends ChannelName>(page: Page, channel: C, request: RequestOf<C>): Promise<ResponseOf<C>> {
     return page.evaluate(
@@ -234,4 +235,53 @@ test('a master is linked, played, compared with the mix, and relinked after it m
             }),
         ).toBe(true);
     }
+});
+
+test('ideas are judged from the row menu and the song page, filtered, undone and kept after a restart', async ({ sandbox }) => {
+    let app = await launch(sandbox);
+    let page = await mainWindow(app);
+    const liked = await call(page, 'create-song', { title: 'Dark Anger' });
+    await call(page, 'create-song', { title: 'Red Flames' });
+    await page.evaluate(() => {
+        window.location.hash = '#/songs?state=idea';
+    });
+    const rows = page.getByRole('table', { name: 'Songs' }).locator('[data-song-row]');
+    const row = rows.filter({ hasText: 'Dark Anger' });
+    await expect(rows).toHaveCount(2);
+    await chooseFromNativeMenu(app, 'My take: Like');
+    await row.click({ button: 'right' });
+    await expect(row).toContainText('Like');
+
+    await row.getByRole('link').click();
+    const closeness = page.getByRole('combobox', { name: 'How close it feels' });
+    await closeness.focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('option', { name: 'Nearly there' }).press('Enter');
+    await expect(toast(page, 'Dark Anger, how close it feels: Nearly there.')).toBeVisible();
+    await expect(page.getByText('Ideation, stage 1 of 13, 0%.')).toBeVisible();
+    await toast(page, 'Nearly there').getByRole('button', { name: 'Undo' }).click();
+    await expect(closeness).toHaveText('Not set');
+    await closeness.click();
+    await page.getByRole('option', { name: 'Nearly there' }).click();
+    await page.goBack();
+    await expect(row).toContainText('Like · Nearly there');
+
+    const take = page.getByRole('combobox', { name: 'My take' });
+    await take.click();
+    await page.getByRole('option', { name: 'No take yet' }).click();
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText('Red Flames');
+    expect(page.url()).toContain('take=none');
+    await closeness.click();
+    await page.getByRole('option', { name: 'Rough' }).click();
+    await expect(page.getByText('No idea matches these filters.')).toBeVisible();
+    await page.getByRole('button', { name: 'All 2' }).click();
+    await expect(rows).toHaveCount(2);
+    expect(page.url()).not.toMatch(/take=|close=/);
+
+    await app.close();
+    app = await launch(sandbox);
+    page = await mainWindow(app);
+    expect(await call(page, 'show-song', { id: liked.id })).toMatchObject({ take: 'like', closeness: 'nearly_there', progress: 0 });
+    await app.close();
 });

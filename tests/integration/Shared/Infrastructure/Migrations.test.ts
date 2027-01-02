@@ -15,6 +15,7 @@ import {
     RELEASE_SHEET_SCHEMA_VERSION,
     RHYTHM_HISTORY_SCHEMA_VERSION,
     SERIES_SCHEMA_VERSION,
+    SONG_OPINIONS_SCHEMA_VERSION,
     SERIES_VIDEOS_SCHEMA_VERSION,
     SHOOT_SERIES_SCHEMA_VERSION,
     SHOOTS_SCHEMA_VERSION,
@@ -145,6 +146,7 @@ describe('Migrator', () => {
             { version: 17, name: 'mossydew links', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 18, name: 'series videos', applied_at: '2026-10-08T07:00:00.000Z' },
             { version: 19, name: 'stats connections', applied_at: '2026-10-08T07:00:00.000Z' },
+            { version: 20, name: 'song opinions', applied_at: '2026-10-08T07:00:00.000Z' },
         ]);
         expect(database.get('SELECT language, appearance, backup_enabled FROM preferences WHERE id = 1')).toEqual({
             language: null,
@@ -390,6 +392,7 @@ const withDefaults = (table: string, before: Record<string, Record<string, unkno
         ...(version < SHOOT_SERIES_SCHEMA_VERSION ? shootSeriesDefaults(table, row, before, version) : {}),
         ...(version < SERIES_VIDEOS_SCHEMA_VERSION ? SERIES_VIDEOS_DEFAULTS[table] : {}),
         ...(version < SERIES_VIDEOS_SCHEMA_VERSION ? episodeDayDefaults(table, row) : {}),
+        ...(version < SONG_OPINIONS_SCHEMA_VERSION && table === 'songs' ? { take: null, closeness: null } : {}),
     }));
 
 const stepRows = (rows: Record<string, Record<string, unknown>[]>): StepRow[] => (rows['plan_steps'] ?? []) as unknown as StepRow[];
@@ -456,6 +459,7 @@ describe('Migrator on populated databases (B6, P10)', () => {
         ['v16.json', 0],
         ['v17.json', 0],
         ['v18.json', 0],
+        ['v19.json', 0],
     ])(
         'migrates %s to the latest version: every row kept, template steps at their catalogue positions, custom steps %i places up and still after them',
         (name, shift) => {
