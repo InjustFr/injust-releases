@@ -163,6 +163,7 @@ test('tour 2: seeded catalogue, What’s next, releases, songs, publishing, seri
         const loose = await call(page, 'create-song', { title: 'Loose Idea' });
         await visit(page, `#/songs/${loose.id}`, 'Loose Idea', 'song-loose');
         await dialog(page, 'Add Loose Idea to a release', () => page.getByRole('button', { name: 'Add to a release…' }).click(), 'dialog-add-to-release');
+        await dialog(page, 'Make a single from Loose Idea', async () => { await page.locator('#strip-actions').getByRole('button', { name: 'More actions' }).click(); await page.getByRole('menuitem', { name: 'Make a single…' }).click(); }, 'dialog-make-single');
         await menu(page, page.locator('#strip-actions').getByRole('button', { name: 'More actions' }), ['Shelve song'], 'song-menu-shelve');
 
         await visit(page, '#/publishing', 'Publishing', 'publishing');

@@ -136,6 +136,7 @@ export const ROW_MENU_IDS = [
     'mark-single',
     'remove-track',
     'add-to-release',
+    'make-single',
     'take-like',
     'take-unsure',
     'take-dislike',
@@ -255,6 +256,7 @@ export interface ChannelMap {
     'remove-track': { request: { releaseId: string; songId: string }; response: ReleaseDetailView };
     'reorder-tracks': { request: { releaseId: string; songIds: string[] }; response: ReleaseDetailView };
     'promote-track-to-single': { request: { releaseId: string; songId: string; releaseOn: DayString | null }; response: CreatedView };
+    'make-single-from-song': { request: { songId: string; title: string; releaseOn: DayString | null }; response: CreatedView };
     'attach-single': { request: { id: string; parentId: string }; response: ReleaseDetailView };
     'detach-single': { request: { id: string }; response: ReleaseDetailView };
     'choose-cover': { request: { releaseId: string; linkId: string | null }; response: ReleaseDetailView };
@@ -517,6 +519,7 @@ export const CHANNELS = {
     'remove-track': 'command',
     'reorder-tracks': 'command',
     'promote-track-to-single': 'command',
+    'make-single-from-song': 'command',
     'attach-single': 'command',
     'detach-single': 'command',
     'choose-cover': 'command',

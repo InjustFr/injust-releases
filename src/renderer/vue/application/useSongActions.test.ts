@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { ReleaseRefView } from '../../../contract/views';
 import { fakeBridge } from '../testing/fakeBridge';
 import { songDetail, songSummary } from '../testing/fixtures';
 import { inSetup } from '../testing/inSetup';
@@ -8,6 +9,23 @@ import { useToast } from './useToast';
 
 beforeEach(() => {
     useToast().toasts.splice(0);
+});
+
+describe('make a single', () => {
+    const release = (type: 'ep' | 'single') => ({ id: type, title: type, type }) as ReleaseRefView;
+
+    it('is offered only while the song is on no single', async () => {
+        fakeBridge({});
+        const actions = await inSetup(useSongActions);
+        const offered = (releases: ReleaseRefView[]) =>
+            actions
+                .singleMenu(songSummary({ releases }))
+                .filter(isAction)
+                .map((entry) => entry.id);
+        expect(offered([])).toEqual(['make-single']);
+        expect(offered([release('ep')])).toEqual(['make-single']);
+        expect(offered([release('ep'), release('single')])).toEqual([]);
+    });
 });
 
 describe('song opinions', () => {

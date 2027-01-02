@@ -10,10 +10,11 @@ The Songs page lists every song with its stage and what it is needed for; Louis 
 - `songs-review` the `Review ideas` button under `?state=idea` with at least one idea, opening `#/songs/review`: title, `<n> of <total>`, play/pause and the bounce name (or `No bounce is linked to this idea.`, `The app can’t play <file>.`, `Its bounces are no longer where they were.` with `Open in default app` and `Open in Logic Pro`), the groups `My take` and `How close it feels`, `Notes`, `Previous`, `Next`, `Close`; at the end `You have been through all <n> ideas.`; with no idea `There is no idea to review.` and `Back to Ideas`. Keys `n`, `p`, Space, `1`–`6`, Esc (Esc in the notes only leaves the field).
 - `songs-search` the `Find a song` searchbox; `/` or ⌘F focuses it; `No song matches "<q>". Check the spelling, or add it as a new song.` with `Add "<q>"`.
 - `songs-table` the `Songs` table: `Title`, `Stage`, `Progress`, `On`, `Needed by` (sortable column buttons, `Sort by <column>`), a `New` tag for fresh imports, `<parent>, single` in `On`.
-- `songs-row` a row: Enter opens the song, Up and Down move, `/` search; its right-click menu: `Open song`, `Add to a release…`, `Show song folder in Finder`, `My take: <value>`, `Clear my take`, `How close it feels: <value>`, `Clear how close it feels` (toast with `Undo`), `Shelve song`/`Unshelve song`, `Delete song…`.
+- `songs-row` a row: Enter opens the song, Up and Down move, `/` search; its right-click menu: `Open song`, `Add to a release…`, `Make a single…` (only for a song on no single), `Show song folder in Finder`, `My take: <value>`, `Clear my take`, `How close it feels: <value>`, `Clear how close it feels` (toast with `Undo`), `Shelve song`/`Unshelve song`, `Delete song…`.
 - `songs-empty` `Bring in your song folders from Music › Injust, or start with one idea.` and `No song here yet.` for an empty filter.
 - `add-song` the `Add song` dialog: `Title`, `Start from a recording` (`Choose a recording…`), `Add to a release` (`No release`), `Add song`; toasts `Added <title>.` or `Added <title> to <release>.`
 - `add-to-release` `Add <title> to a release`: `Release` combobox, `Add to release`; `There is no release to add it to yet. Create one first.`
+- `make-single` `Make a single from <title>`: `Title` (the song's), `Release date (optional)` with the New release hints, `Make single`; opens the new single with the toast `Created <title>.`
 - `delete-song` alert `Delete <title>?` with `Delete song` (removes it from every release, stages and links; no file touched).
 - `import-entry` the `Import song folders` button (see Library).
 
@@ -23,6 +24,7 @@ The Songs page lists every song with its stage and what it is needed for; Louis 
 - Add song: the page and title-strip `Add song` buttons, File › Add Song, ⌘N, the key `n` on this page, What's next's `Add song`, the combobox `Add "<title>" as a new song` on a release.
 - Review ideas: Songs › `Ideas N` › `Review ideas`, or `#/songs/review`.
 - Add to a release: the row menu, the song page `Add to a release…`.
+- Make a single: the row menu, the song page title strip `More actions` › `Make a single…`.
 
 ## Driving it with Playwright
 

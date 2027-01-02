@@ -53,6 +53,7 @@
     "menu": {
         "open": "Ouvrir le morceau",
         "addToRelease": "Ajouter à une sortie…",
+        "makeSingle": "En faire un single…",
         "showFolder": "Afficher le dossier du morceau dans le Finder",
         "shelve": "Mettre de côté",
         "unshelve": "Reprendre le morceau",
@@ -67,6 +68,10 @@
         "none": "Il n’y a encore aucune sortie où l’ajouter. Crées-en une d’abord.",
         "submit": "Ajouter à la sortie",
         "option": "{title}, {type}"
+    },
+    "single": {
+        "title": "Faire un single de {title}",
+        "submit": "Créer le single"
     },
     "rowAria": "{title}, {line}",
     "noIdeaMatch": "Aucune idée ne correspond à ces filtres.",
