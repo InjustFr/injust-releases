@@ -118,5 +118,11 @@
             "closeness": "Rough, Getting there, Nearly there",
             "close": "Close the review"
         }
+    },
+    "views": {
+        "line": "Most viewed video: {figures}",
+        "none": "No view figures yet",
+        "sort": "Sort by views",
+        "noSort": "No sort"
     }
 }

@@ -63,6 +63,49 @@ describe('Stats use cases', () => {
         expect(samplesFingerprint()).toEqual(BEFORE);
     });
 
+    it('N10 list-songs gives a liked idea, per platform, the views of its most viewed video, never a sum', async () => {
+        const idea = await studio.createSong('Idea');
+        await studio.createSong('Silent');
+        await app.data('choose-song-take', { songId: idea, take: 'like' });
+        const silent = (await app.data('list-songs', {})).songs.find((song) => song.title === 'Silent')?.id ?? '';
+        await app.data('choose-song-take', { songId: silent, take: 'like' });
+        for (const day of ['2026-10-02', '2026-10-03']) {
+            await app.data('add-post', { day, songId: idea, kind: 'blooper', title: null, notes: null });
+        }
+        const [first, second] = (await app.data('show-publishing', {})).posts
+            .filter((post) => post.song?.id === idea)
+            .map((post) => post.key);
+        const reels = app.dir.join('Oct-01-2026_Oct-01-2026_2.csv');
+        writeFileSync(reels, '"Post ID","Publish time","Post type",Views\n901,10/02/2026 12:00,IG reel,0\n');
+        const shorts = app.dir.join('Table data.csv');
+        writeFileSync(
+            shorts,
+            'Content,Video title,Video publish time,Duration,Views\nTotal,,,,1200\nidea0000001,One,"Oct 2, 2026",20,1000\nidea0000002,Two,"Oct 3, 2026",20,200\n',
+        );
+        await importFiles(reels, shorts);
+        for (const [external, key] of [
+            ['901', first],
+            ['idea0000001', first],
+            ['idea0000002', second],
+        ]) {
+            const row = app.kernel.database.get<{ id: string }>('SELECT id FROM stat_rows WHERE external_key = :external', {
+                external: external ?? '',
+            });
+            await app.data('match-stat-row', { rowId: row?.id ?? '', to: { type: 'post', key: key ?? '' } });
+        }
+        const figures = async () =>
+            Object.fromEntries((await app.data('list-songs', {})).songs.map((song) => [song.title, song.videoViews]));
+        const expected = [
+            { source: 'instagram', views: 0 },
+            { source: 'youtube_shorts', views: 1000 },
+        ];
+        expect(await figures()).toMatchObject({ Idea: expected, Silent: [], 'Rouge Néon': null });
+        await app.data('choose-song-take', { songId: idea, take: 'unsure' });
+        expect(await figures()).toMatchObject({ Idea: null });
+        await app.data('choose-song-take', { songId: idea, take: 'like' });
+        expect(await figures()).toMatchObject({ Idea: expected });
+    });
+
     describe('preview-stats-import', () => {
         it('previews every sample: formats, as-of days, periods, refusals, counts; nothing is written', async () => {
             const view = await preview(...Object.values(SAMPLE).map(samplePath));

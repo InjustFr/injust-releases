@@ -45,7 +45,7 @@ export function overviewHandlers(
         showSettings,
         listReleases: new ListReleasesHandler(catalog, reader, today),
         showRelease,
-        listSongs: new ListSongsHandler(catalog, today),
+        listSongs: new ListSongsHandler(catalog, today, stats),
         showSong,
         showNext: new ShowNextHandler(catalog, reader, today),
         scanLinkSuggestions: new ScanLinkSuggestionsHandler(roots, catalog, walker, reader, probe, preferences),

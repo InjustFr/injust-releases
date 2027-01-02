@@ -257,9 +257,18 @@ export interface SongSummaryView {
     createdAt: InstantString;
 }
 
+export interface VideoViewsView {
+    source: StatSource;
+    views: number;
+}
+
+export interface ListedSongView extends SongSummaryView {
+    videoViews: VideoViewsView[] | null;
+}
+
 export interface SongsView {
     today: DayString;
-    songs: SongSummaryView[];
+    songs: ListedSongView[];
 }
 
 export interface StageView {

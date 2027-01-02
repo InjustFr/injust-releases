@@ -6,7 +6,7 @@ The Songs page lists every song with its stage and what it is needed for; Louis 
 
 - `songs-lede` `6 songs: 0 in progress, 6 ideas, 0 finished.`
 - `songs-filters` `All N`, `Ideas N`, `In progress N`, `Finished N`, `Shelved N` (`?state=idea|in_progress|finished|shelved`).
-- `songs-opinions` under `?state=idea` only: comboboxes `My take` (`Any`, `Like`, `Not sure`, `Don’t like`, `No take yet`; `?take=`) and `How close it feels` (`Any`, `Rough`, `Getting there`, `Nearly there`; `?close=`), the values and the start of the notes on each row, `No idea matches these filters.`
+- `songs-opinions` under `?state=idea` only: comboboxes `My take` (`Any`, `Like`, `Not sure`, `Don’t like`, `No take yet`; `?take=`) and `How close it feels` (`Any`, `Rough`, `Getting there`, `Nearly there`; `?close=`), the values and the start of the notes on each row, `No idea matches these filters.`; the `Sort by views` combobox (`No sort`, `Instagram`, `TikTok`, `YouTube Shorts`; `?sort=views.<platform>`) and, on a liked idea's row only, `Most viewed video: Instagram 3,400 · YouTube Shorts 1,000` or `Most viewed video: —`
 - `songs-review` the `Review ideas` button under `?state=idea` with at least one idea, opening `#/songs/review`: title, `<n> of <total>`, play/pause and the bounce name (or `No bounce is linked to this idea.`, `The app can’t play <file>.`, `Its bounces are no longer where they were.` with `Open in default app` and `Open in Logic Pro`), the groups `My take` and `How close it feels`, `Notes`, `Previous`, `Next`, `Close`; at the end `You have been through all <n> ideas.`; with no idea `There is no idea to review.` and `Back to Ideas`. Keys `n`, `p`, Space, `1`–`6`, Esc (Esc in the notes only leaves the field).
 - `songs-search` the `Find a song` searchbox; `/` or ⌘F focuses it; `No song matches "<q>". Check the spelling, or add it as a new song.` with `Add "<q>"`.
 - `songs-table` the `Songs` table: `Title`, `Stage`, `Progress`, `On`, `Needed by` (sortable column buttons, `Sort by <column>`), a `New` tag for fresh imports, `<parent>, single` in `On`.
@@ -34,7 +34,7 @@ Preconditions: empty sandbox (or `seedDemo` for six songs).
 - **Find.** `getByRole('searchbox', { name: 'Find a song' })`.fill(`needs`); `getByRole('table', { name: 'Songs' }).locator('[data-song-row]')` has one row; click opens the song.
 - **Review.** `Review ideas`; `getByRole('group', { name: 'My take' })` › button `Like`; `Next`; the player is `getByTestId('player')`.
 - **Filters.** `getByRole('button', { name: /^Finished/ })` etc.; the URL gets `state=`.
-- **Sort.** `getByRole('button', { name: 'Progress', exact: true })`, `'Needed by'`.
+- **Sort.** `getByRole('button', { name: 'Progress', exact: true })`, `'Needed by'`. By views, under `Ideas`: `getByRole('combobox', { name: 'Sort by views' })`; figures need a stats import and its rows matched (`features/stats.md`).
 - **Stored result.** `SELECT title FROM songs`; each new song also has 13 `stages` rows.
 - **Proven example.** `scripts/songs-stages.verify.ts` (add, find, open, tick Ideation, read the database).
 

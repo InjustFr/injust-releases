@@ -13,7 +13,7 @@ import type {
     SeriesView,
     ReleaseSummaryView,
     SongDetailView,
-    SongSummaryView,
+    ListedSongView,
     StageView,
     WorkStatus,
 } from '../../../contract/views';
@@ -43,7 +43,8 @@ export const releaseSummary = (over: Partial<ReleaseSummaryView> = {}): ReleaseS
     ...over,
 });
 
-export const songSummary = (over: Partial<SongSummaryView> = {}): SongSummaryView => ({
+export const songSummary = (over: Partial<ListedSongView> = {}): ListedSongView => ({
+    videoViews: null,
     id: 'song',
     title: 'She Needs Help',
     state: 'in_progress',

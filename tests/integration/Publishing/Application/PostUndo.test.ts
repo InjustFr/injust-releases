@@ -78,6 +78,25 @@ describe('Undo of a moved, swapped, added or deleted post leaves what changed si
         app.close();
     });
 
+    it('V14 naming a filmed video keeps it in its shoot, Undo too; another song takes it out', async () => {
+        await run('add-post', { day: '2027-07-08', songId: null, kind: null, title: 'Take', notes: null });
+        const key = (await view()).posts.find((one) => one.title === 'Take')?.key ?? '';
+        await run('mark-shoot', { day: '2027-07-01', keys: [key] });
+        await run('set-video-progress', { keys: [key], progress: 'cut' });
+        const row = (): unknown => app.kernel.database.all('SELECT shot_at, cut_at, shoot_id FROM posts WHERE shoot_id IS NOT NULL');
+        const filmed = row();
+        expect(filmed).toHaveLength(1);
+        const edit = { key, kind: null, notes: null };
+        await run('edit-post', { ...edit, songId: dm, title: null });
+        expect(row()).toEqual(filmed);
+        const before = { day: '2027-07-08', status: 'todo' as const, progress: 'cut' as const };
+        await run('edit-post', { ...edit, ...before, songId: null, title: 'Take' });
+        expect(row()).toEqual(filmed);
+        await run('edit-post', { ...edit, songId: dm, title: null });
+        await run('edit-post', { ...edit, songId: await studio.createSong('Other'), title: null });
+        expect([(await post(key)).progress, row()]).toEqual(['unshot', []]);
+    });
+
     it('leaves a pushed video where it was moved by hand since', async () => {
         const first = await keyOn('2027-07-03');
         const second = await keyOn('2027-07-05');

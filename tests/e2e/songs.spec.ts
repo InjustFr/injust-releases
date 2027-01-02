@@ -279,6 +279,19 @@ test('ideas are judged from the row menu and the song page, filtered, undone and
     await expect(rows).toHaveCount(2);
     expect(page.url()).not.toMatch(/take=|close=/);
 
+    await page.getByRole('button', { name: 'Ideas 2' }).click();
+    await expect(row).toContainText('Most viewed video: —');
+    await expect(row).toHaveAccessibleName(/No view figures yet/);
+    await expect(rows.filter({ hasText: 'Red Flames' })).not.toContainText('Most viewed video');
+    const byViews = page.getByRole('combobox', { name: 'Sort by views' });
+    await byViews.focus();
+    await page.keyboard.press('Enter');
+    await page.getByRole('option', { name: 'YouTube Shorts' }).press('Enter');
+    await expect(rows.first()).toContainText('Red Flames');
+    expect(page.url()).toContain('sort=views.youtube_shorts');
+    await page.getByRole('button', { name: 'All 2' }).click();
+    expect(page.url()).not.toContain('sort=');
+
     await app.close();
     app = await launch(sandbox);
     page = await mainWindow(app);

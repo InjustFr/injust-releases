@@ -118,5 +118,11 @@
             "closeness": "Brut, Ça avance, Presque fini",
             "close": "Fermer la revue"
         }
+    },
+    "views": {
+        "line": "Vidéo la plus vue : {figures}",
+        "none": "Pas encore de vues",
+        "sort": "Trier par vues",
+        "noSort": "Aucun tri"
     }
 }
