@@ -1,6 +1,7 @@
 import { ChangeReleaseTypeHandler } from '../Planning/Application/ChangeReleaseType/ChangeReleaseTypeHandler';
 import { CreateReleaseHandler } from '../Planning/Application/CreateRelease/CreateReleaseHandler';
 import { PromoteTrackToSingleHandler } from '../Planning/Application/PromoteTrackToSingle/PromoteTrackToSingleHandler';
+import { MakeSingleFromSongHandler } from '../Planning/Application/MakeSingleFromSong/MakeSingleFromSongHandler';
 import { AddPlanStepHandler } from '../Planning/Application/AddPlanStep/AddPlanStepHandler';
 import { CatchUpPlanHandler } from '../Planning/Application/CatchUpPlan/CatchUpPlanHandler';
 import { DeletePlanStepHandler } from '../Planning/Application/DeletePlanStep/DeletePlanStepHandler';
@@ -13,6 +14,7 @@ import { changeReleaseTypeChannel } from '../Planning/Presentation/Ipc/ChangeRel
 import { createReleaseChannel } from '../Planning/Presentation/Ipc/CreateReleaseChannel';
 import { promoteTrackToSingleChannel } from '../Planning/Presentation/Ipc/PromoteTrackToSingleChannel';
 import type { AnyChannel } from '../Shared/Presentation/Ipc/Channel';
+import { makeSingleFromSongChannel } from '../Planning/Presentation/Ipc/MakeSingleFromSongChannel';
 import { addPlanStepChannel } from '../Planning/Presentation/Ipc/AddPlanStepChannel';
 import { catchUpPlanChannel } from '../Planning/Presentation/Ipc/CatchUpPlanChannel';
 import { deletePlanStepChannel } from '../Planning/Presentation/Ipc/DeletePlanStepChannel';
@@ -30,6 +32,7 @@ export function planningHandlers(shared: Adapters) {
         createRelease: new CreateReleaseHandler(releases, plans, transaction, today),
         changeReleaseType: new ChangeReleaseTypeHandler(releases, plans, links, transaction, today),
         promoteTrackToSingle: new PromoteTrackToSingleHandler(releases, songs, plans, families, transaction, today),
+        makeSingleFromSong: new MakeSingleFromSongHandler(releases, songs, plans, transaction, today),
         setStepStatus: new SetStepStatusHandler(plans, transaction, today),
         addPlanStep: new AddPlanStepHandler(releases, plans, transaction, today),
         editPlanStep: new EditPlanStepHandler(plans, transaction),
@@ -48,6 +51,7 @@ export function planningChannels(
         createReleaseChannel(handlers.createRelease),
         changeReleaseTypeChannel(handlers.changeReleaseType, handlers.showRelease),
         promoteTrackToSingleChannel(handlers.promoteTrackToSingle),
+        makeSingleFromSongChannel(handlers.makeSingleFromSong),
         setStepStatusChannel(handlers.setStepStatus, handlers.showRelease),
         addPlanStepChannel(handlers.addPlanStep, handlers.showRelease),
         editPlanStepChannel(handlers.editPlanStep, handlers.showRelease),

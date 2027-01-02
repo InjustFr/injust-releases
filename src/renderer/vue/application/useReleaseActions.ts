@@ -50,6 +50,15 @@ export function useReleaseActions() {
         return id;
     }
 
+    async function makeSingle(values: RequestOf<'make-single-from-song'>, capture: Capture): Promise<string | null> {
+        let id: string | null = null;
+        await submit(capture, async () => {
+            id = (await api.change('make-single-from-song', values)).id;
+            toast.success(t('release.new.created', { title: values.title.trim() }));
+        });
+        return id;
+    }
+
     const edit = (change: RequestOf<'edit-release'>, capture: Capture): Promise<boolean> =>
         submit(capture, async () => {
             const updated = await api.change('edit-release', change);
@@ -192,5 +201,5 @@ export function useReleaseActions() {
         return entries;
     }
 
-    return { menu, remove, detailOf, create, edit, saveNotes, reschedule, moveTo, changeType, showFolder, openFile };
+    return { menu, remove, detailOf, create, makeSingle, edit, saveNotes, reschedule, moveTo, changeType, showFolder, openFile };
 }

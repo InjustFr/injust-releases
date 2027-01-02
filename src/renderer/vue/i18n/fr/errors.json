@@ -28,6 +28,7 @@
         "has_singles": "Cette sortie a des singles, elle ne peut pas devenir un single.",
         "single_not_before_parent": "« {single} » doit sortir avant « {parent} » ({day}).",
         "song_already_single": "« {song} » est déjà un single de cette sortie.",
+        "song_on_single": "« {song} » est déjà sur un single.",
         "single_shifted_into_past": "Déplacer aussi les singles mettrait « {single} » au {day}, qui n’est pas après aujourd’hui. Déplace d’abord ce single toi-même.",
         "single_has_no_tracks": "« {single} » n’a pas encore de titre. Ajoute son morceau avant de le rattacher.",
         "cover_not_image": "La pochette doit être une image PNG, JPEG, WebP ou GIF.",

@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import AddSongDialog from './AddSongDialog.vue';
 import AddToReleaseDialog from './AddToReleaseDialog.vue';
+import MakeSingleDialog from './MakeSingleDialog.vue';
 import SongEditor from './SongEditor.vue';
 import { useSongDialogs } from '../../../application/useSongDialogs';
 
@@ -18,5 +19,6 @@ const adding = computed({
 <template>
     <AddSongDialog v-model:open="adding" :initial-title="state.title" />
     <AddToReleaseDialog />
+    <MakeSingleDialog />
     <SongEditor />
 </template>

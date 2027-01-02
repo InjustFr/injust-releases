@@ -28,6 +28,7 @@
         "has_singles": "This release has singles, so it cannot become a single.",
         "single_not_before_parent": "“{single}” must come out before “{parent}” ({day}).",
         "song_already_single": "“{song}” is already a single of this release.",
+        "song_on_single": "“{song}” is already on a single.",
         "single_shifted_into_past": "Moving the singles too would put “{single}” on {day}, which is not after today. Move that single yourself first.",
         "single_has_no_tracks": "“{single}” has no track yet. Add its song before attaching it.",
         "cover_not_image": "The cover must be a PNG, JPEG, WebP or GIF image.",

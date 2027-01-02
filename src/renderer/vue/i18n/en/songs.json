@@ -53,6 +53,7 @@
     "menu": {
         "open": "Open song",
         "addToRelease": "Add to a release…",
+        "makeSingle": "Make a single…",
         "showFolder": "Show song folder in Finder",
         "shelve": "Shelve song",
         "unshelve": "Unshelve song",
@@ -67,6 +68,10 @@
         "none": "There is no release to add it to yet. Create one first.",
         "submit": "Add to release",
         "option": "{title}, {type}"
+    },
+    "single": {
+        "title": "Make a single from {title}",
+        "submit": "Make single"
     },
     "rowAria": "{title}, {line}",
     "noIdeaMatch": "No idea matches these filters.",
