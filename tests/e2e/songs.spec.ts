@@ -357,4 +357,39 @@ test('ideas are reviewed one by one by ear, with the keyboard, and what is writt
     await expect(player).toBeHidden();
     await page.keyboard.press('Escape');
     await expect(title('Songs')).toBeVisible();
+
+    const reopen = async (): Promise<void> => {
+        await page.getByRole('button', { name: 'Review ideas' }).click();
+        await expect(title('Red Flames')).toBeVisible();
+    };
+    const stored = async (): Promise<string | null> => (await call(page, 'show-song', { id: silent.id })).notes;
+    await reopen();
+    await notes.fill('Left by the menu');
+    await page.evaluate(() => {
+        window.location.hash = '#/next';
+    });
+    await expect.poll(stored).toBe('Left by the menu');
+
+    await page.evaluate(() => {
+        window.location.hash = '#/songs?state=idea';
+    });
+    await reopen();
+    await app.evaluate(({ ipcMain }) => {
+        const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, unknown> })._invokeHandlers;
+        const original = handlers.get('edit-song');
+        Object.assign(globalThis, { restoreInTest: () => handlers.set('edit-song', original) });
+        handlers.set('edit-song', () => ({ ok: false, error: { type: 'shared.unexpected', params: {}, violations: [] } }));
+    });
+    await notes.fill('Refused for now');
+    await review.getByRole('button', { name: 'Next' }).click();
+    await page.keyboard.press('Escape');
+    await expect(toast(page, 'Something went wrong').first()).toBeVisible();
+    await expect(title('Red Flames')).toBeVisible();
+    await expect(notes).toHaveValue('Refused for now');
+    await app.evaluate(() => {
+        (globalThis as unknown as { restoreInTest: () => void }).restoreInTest();
+    });
+    await review.getByRole('button', { name: 'Next' }).click();
+    await expect(title('Dark Anger')).toBeVisible();
+    expect(await stored()).toBe('Refused for now');
 });

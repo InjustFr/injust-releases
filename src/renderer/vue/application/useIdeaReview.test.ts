@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { installApi } from './useApi';
+import { effectScope, ref } from 'vue';
+import { installApi, useApi } from './useApi';
 import { inSetup } from '../testing/inSetup';
 import { useIdeaReview } from './useIdeaReview';
+import { useSongActions } from './useSongActions';
 
 const songs = [
     { id: 'a', state: 'idea', take: null, createdAt: '2026-10-02' },
@@ -36,5 +38,16 @@ describe('useIdeaReview', () => {
 
         await review.previous();
         expect(review.index.value).toBe(1);
+    });
+
+    it('stops following its idea once it is closed, even when followed after setup', async () => {
+        const scope = effectScope();
+        const actions = await inSetup(() => scope.run(useSongActions));
+
+        actions?.followSong('a', ref(null));
+        expect(useApi().followedKeys()).toHaveLength(1);
+
+        scope.stop();
+        expect(useApi().followedKeys()).toEqual([]);
     });
 });

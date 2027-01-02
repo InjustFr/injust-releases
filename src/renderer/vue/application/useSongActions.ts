@@ -1,4 +1,4 @@
-import type { Ref } from 'vue';
+import { getCurrentScope, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { RequestOf } from '../../../contract/channels';
@@ -48,6 +48,7 @@ export function useSongActions() {
     const confirm = useConfirm();
     const { t } = useI18n();
     const { fail, submit } = useSubmit();
+    const scope = getCurrentScope();
 
     async function shelve(song: SongRefView): Promise<void> {
         try {
@@ -196,7 +197,7 @@ export function useSongActions() {
                 void router.replace('/songs');
             }
         };
-        void api.load('show-song', { id }, into, failed).catch(() => undefined);
+        scope?.run(() => void api.load('show-song', { id }, into, failed).catch(() => undefined));
     }
 
     async function folderOf(songId: string): Promise<string | null> {

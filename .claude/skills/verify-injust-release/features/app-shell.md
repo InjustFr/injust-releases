@@ -16,7 +16,7 @@ The frame around every page: the sidebar, the title strip, the application menus
 - `view-menu` What's next, Releases, Songs, Publishing, Library, Actual Size, Zoom In, Zoom Out, Full Screen.
 - `window-menu` Minimize, Zoom, Bring All to Front.
 - `help-menu` Keyboard Shortcuts, Credits and licences, Open Data Folder, Show Log File.
-- `shortcuts-sheet` the `Keyboard shortcuts` dialog: groups Everywhere, Player, Focused stage, step or post row, Tracklist, Lists, and the Footage, Stats, Series and Release sheet groups.
+- `shortcuts-sheet` the `Keyboard shortcuts` dialog: groups Everywhere, Player, Focused stage, step or post row, Tracklist, Lists, and the Footage, Stats, Series, Release sheet and Idea review groups.
 - `shortcuts-global` ⌘1 to ⌘5 pages, ⌘, Settings, ⌘N Add song, ⇧⌘N New release, ⇧⌘I Import song folders, ⌘L Link files, ⇧⌘B Back up now, ⌘[ Back, ⌘] Forward, ⌃⌘S hide or show the sidebar, ⌘F or / find on this page, n add to this page, ? or ⌘/ shortcuts, Esc close the open dialog or menu, ⌘⌥1 to ⌘⌥4 release or Publishing tabs.
 - `shortcuts-rows` on a focused row: Up and Down move, Space done or to do, p in progress, s skip or reopen, Enter open details, r rename, l link files, m move a post, Backspace remove a custom step or stage, ⌥Up and ⌥Down reorder.
 - `toast` the notifications region: a message with an optional `Undo` and a dismiss button; every command has one.

@@ -166,7 +166,7 @@ onBeforeUnmount(() => {
         <template v-else-if="atEnd">
             <PageHeader :title="t('songs.review.title')">
                 <template #title>
-                    <span ref="heading" tabindex="-1">{{ t('songs.review.done', { n: total }, total) }}</span>
+                    <span ref="heading" class="review__heading" tabindex="-1">{{ t('songs.review.done', { n: total }, total) }}</span>
                 </template>
             </PageHeader>
             <div class="review__row">
@@ -182,7 +182,7 @@ onBeforeUnmount(() => {
         <template v-else-if="song !== null">
             <PageHeader :title="song.title" :lede="t('songs.review.position', { n: index + 1, total })">
                 <template #title>
-                    <span ref="heading" tabindex="-1">{{ song.title }}</span>
+                    <span ref="heading" class="review__heading" tabindex="-1">{{ song.title }}</span>
                 </template>
             </PageHeader>
 
@@ -254,6 +254,10 @@ onBeforeUnmount(() => {
     gap: var(--space-5);
     max-width: var(--measure);
     outline: none;
+}
+
+.review__heading {
+    display: inline-block;
 }
 
 .review__row {
