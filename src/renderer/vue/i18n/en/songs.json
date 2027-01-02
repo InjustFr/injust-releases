@@ -94,5 +94,29 @@
         "clear": "Clear how close it feels",
         "chosen": "{title}, how close it feels: {value}.",
         "cleared": "Cleared how close {title} feels."
+    },
+    "review": {
+        "open": "Review ideas",
+        "title": "Idea review",
+        "position": "{n} of {total}",
+        "next": "Next",
+        "previous": "Previous",
+        "close": "Close",
+        "back": "Back to Ideas",
+        "empty": "There is no idea to review.",
+        "done": "You have been through all {n} idea. | You have been through all {n} ideas.",
+        "sound": {
+            "none": "No bounce is linked to this idea.",
+            "unplayable": "The app can’t play {name}.",
+            "missing": "Its bounces are no longer where they were."
+        },
+        "shortcuts": {
+            "group": "Idea review",
+            "next": "Next idea",
+            "previous": "Previous idea",
+            "take": "Like, Not sure, Don’t like",
+            "closeness": "Rough, Getting there, Nearly there",
+            "close": "Close the review"
+        }
     }
 }

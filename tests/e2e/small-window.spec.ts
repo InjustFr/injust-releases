@@ -1,4 +1,6 @@
+import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+import { AudioFixtures } from '../support/AudioFixtures';
 import { expect, test } from './support/app';
 import { call, toast } from './support/helpers';
 import { measureLayout } from './support/measure';
@@ -125,6 +127,32 @@ for (const language of ['en', 'fr'] as const) {
         await expect.poll(sideways).toBe(0);
     });
 }
+
+test('the idea review keeps a long title, long notes and the docked player inside the smallest window', async ({ app, page, sandbox }) => {
+    const bounce = AudioFixtures.toneWav(join(sandbox.root, 'library', 'Long.wav'), { seconds: 30 });
+    const { id } = await call(page, 'create-song', { title: LONG });
+    await call(page, 'link-files', { target: { type: 'song', id }, paths: [bounce], kind: 'mix' });
+    const song = await call(page, 'show-song', { id });
+    const { bpm, key, tuning, durationSeconds, isrc } = song;
+    await call(page, 'edit-song', { id, title: LONG, bpm, key, tuning, durationSeconds, isrc, notes: 'Long notes. '.repeat(200) });
+    await app.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()[0]?.setContentSize(720, 560);
+    });
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(720);
+    await page.evaluate(() => {
+        window.location.hash = '#/songs/review';
+    });
+    await expect(page.getByTestId('player')).toBeVisible();
+    await expect.poll(() => page.evaluate(measureLayout)).toEqual([]);
+    expect(
+        await page.evaluate(() => {
+            const main = document.getElementById('main');
+            return main !== null && main.scrollWidth <= main.clientWidth;
+        }),
+    ).toBe(true);
+    await page.getByRole('main').getByRole('button', { name: 'Close' }).scrollIntoViewIfNeeded();
+    await expect(page.getByRole('main').getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
+});
 
 test('the Make a single dialog stays inside the smallest window', async ({ app, page }) => {
     const { id } = await call(page, 'create-song', { title: LONG });

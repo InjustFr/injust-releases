@@ -12,6 +12,7 @@ const PAGES = [
     '#/next',
     '#/releases',
     '#/songs',
+    '#/songs/review',
     '#/publishing',
     '#/publishing?tab=footage',
     '#/publishing?tab=stats',
