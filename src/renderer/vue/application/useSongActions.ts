@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import type { RequestOf } from '../../../contract/channels';
 import type {
     LibraryView,
+    ReleaseRefView,
     ReleaseSummaryView,
     SongCloseness,
     SongDetailView,
@@ -15,9 +16,11 @@ import type {
 import type { RowMenuId } from '../../../contract/channels';
 import type { MenuEntry } from '../domain/ui/menu';
 import { SONG_CLOSENESSES, SONG_TAKES } from '../domain/songs/opinions';
+import { songOn } from '../domain/songs/list';
 import { ApiError } from '../domain/errors/ApiError';
 import { useApi } from './useApi';
 import { useConfirm } from './useConfirm';
+import { useSongDialogs } from './useSongDialogs';
 import { useToast } from './useToast';
 import { useSubmit, type Capture } from './useSubmit';
 
@@ -46,6 +49,7 @@ export function useSongActions() {
     const router = useRouter();
     const toast = useToast();
     const confirm = useConfirm();
+    const dialogs = useSongDialogs();
     const { t } = useI18n();
     const { fail, submit } = useSubmit();
 
@@ -131,6 +135,21 @@ export function useSongActions() {
                 SONG_CLOSENESSES.map((value) => ({ id: CLOSENESS_IDS[value], opinion: { field: 'closeness', value } })),
                 'closeness-clear',
             ),
+        ];
+    }
+
+    function singleMenu(song: SongRefView & { releases: readonly ReleaseRefView[] }): MenuEntry[] {
+        if (songOn(song.releases).singles.length > 0) {
+            return [];
+        }
+        return [
+            {
+                id: 'make-single',
+                label: t('songs.menu.makeSingle'),
+                run: () => {
+                    dialogs.makeSingle(song);
+                },
+            },
         ];
     }
 
@@ -261,6 +280,7 @@ export function useSongActions() {
         unshelve,
         choose,
         opinionMenu,
+        singleMenu,
         remove,
         complete,
         showFolder,

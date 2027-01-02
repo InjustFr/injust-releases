@@ -11,11 +11,19 @@ interface SongDialogsState {
     adding: boolean;
     title: string;
     addingToRelease: AddingToRelease | null;
+    makingSingle: SongRefView | null;
     editing: SongDetailView | null;
     field: SongField;
 }
 
-const state = reactive<SongDialogsState>({ adding: false, title: '', addingToRelease: null, editing: null, field: 'title' });
+const state = reactive<SongDialogsState>({
+    adding: false,
+    title: '',
+    addingToRelease: null,
+    makingSingle: null,
+    editing: null,
+    field: 'title',
+});
 
 export function useSongDialogs() {
     return {
@@ -26,6 +34,9 @@ export function useSongDialogs() {
         },
         addToRelease: (song: SongRefView & { releases: readonly Pick<ReleaseRefView, 'id'>[] }): void => {
             state.addingToRelease = { id: song.id, title: song.title, on: song.releases.map((release) => release.id) };
+        },
+        makeSingle: (song: SongRefView): void => {
+            state.makingSingle = { id: song.id, title: song.title };
         },
         edit: (song: SongDetailView, field: SongField = 'title'): void => {
             state.field = field;

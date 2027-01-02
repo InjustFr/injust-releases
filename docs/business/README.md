@@ -7,7 +7,7 @@ Injust Release plans Louis's albums, EPs and singles from the first idea to the 
 | Release: Album, EP, Single | `Catalog/Domain/Release` (`ReleaseType`) | [releases.md](releases.md) |
 | Release date (D), out, countdown | `Release.releaseOn`, `Release::isOut()`, `Release::daysToGo()` | [releases.md](releases.md) |
 | Tracklist, track | `Catalog/Domain/Track` | [releases.md](releases.md) |
-| Single of an album or EP, promote, detach | `Release.parentId`, `PromoteTrackToSingleHandler`, `DetachSingleHandler` | [releases.md](releases.md) |
+| Single of an album or EP, promote, detach; single made from a song | `Release.parentId`, `PromoteTrackToSingleHandler`, `DetachSingleHandler`, `MakeSingleFromSongHandler` | [releases.md](releases.md) |
 | Warning | `Planning/Domain/Check/ReleaseChecks` (`*Check`) | [releases.md](releases.md) |
 | Song, shelved, finished | `Studio/Domain/Song`, `SongState` | [songs.md](songs.md) |
 | Stage (Ideation … Mastering) | `Studio/Domain/Stage`, `DefaultStageTemplate` | [songs.md](songs.md) |

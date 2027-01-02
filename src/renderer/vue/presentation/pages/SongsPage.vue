@@ -260,6 +260,7 @@ async function menuOf(song: SongSummaryView): Promise<MenuEntry[]> {
                 dialogs.addToRelease(song);
             },
         },
+        ...actions.singleMenu(song),
     ];
     if (folder !== null) {
         const linkId = folder;

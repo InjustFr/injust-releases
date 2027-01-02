@@ -109,6 +109,7 @@ const menu = computed<MenuEntry[]>(() => {
                 dialogs.addToRelease(current);
             },
         },
+        ...actions.singleMenu(current),
         {
             id: 'edit-release-info',
             label: t('sheet.info.menu'),

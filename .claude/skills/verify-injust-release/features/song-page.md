@@ -17,7 +17,7 @@ One song: its 13 production stages, its facts, the files linked to it, its relea
 - `stage-menu` a stage's `More actions`: `Mark as in progress`, `Skip stage`, `Reopen stage`, `Rename`, `Link files…`, `Remove stage…` (alert `Remove <stage>?`, files move to the song; toast with Undo).
 - `stage-edit` `Edit stages` / `Done`: `Add a stage` textbox, rename in place, Alt+Up and Alt+Down reorder; toast `Added <stage>.`
 - `stage-masters` in `Mastering`: `No master yet`, `N masters, none final`, `Mark master N as final`, `Final master N`, `Final master missing`.
-- `song-more` the title strip `More actions`: `Edit details…`, `Link a Logic project…`, `Link a folder…`, `Complete all stages…` (alert `Mark every open stage of <title> as done?`), `Shelve song` / `Unshelve`, `Delete song…`.
+- `song-more` the title strip `More actions`: `Edit details…`, `Make a single…` (only for a song on no single, see Songs), `Link a Logic project…`, `Link a folder…`, `Complete all stages…` (alert `Mark every open stage of <title> as done?`), `Shelve song` / `Unshelve`, `Delete song…`.
 - `song-shelve` the banner `Shelved. It's hidden from Songs and What's next.` with `Unshelve`.
 - `song-files` the `Files` panel (see Files and player).
 - `song-lyrics` the `Lyrics` section (see Release sheet).

@@ -285,3 +285,28 @@ test('ideas are judged from the row menu and the song page, filtered, undone and
     expect(await call(page, 'show-song', { id: liked.id })).toMatchObject({ take: 'like', closeness: 'nearly_there', progress: 0 });
     await app.close();
 });
+
+test('an idea becomes a single from its row menu, and the action goes away', async ({ app, page }) => {
+    await call(page, 'create-song', { title: 'Break Me' });
+    await windowRefocused(app);
+    await page.getByRole('navigation', { name: 'Navigation' }).getByRole('link', { name: 'Songs', exact: true }).click();
+    const row = page.getByRole('table', { name: 'Songs' }).locator('[data-song-row]').filter({ hasText: 'Break Me' });
+    await chooseFromNativeMenu(app, 'Make a single…');
+    await row.click({ button: 'right' });
+    const dialog = page.getByRole('dialog', { name: 'Make a single from Break Me' });
+    const title = dialog.getByRole('textbox', { name: 'Title' });
+    await expect(title).toHaveValue('Break Me');
+    await title.fill(' ');
+    await title.press('Enter');
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await title.fill('Break Me');
+    await title.press('Enter');
+    await expect(toast(page, 'Created Break Me.')).toBeVisible();
+    await expect(page).toHaveURL(/#\/releases\//);
+
+    await page.getByRole('navigation', { name: 'Navigation' }).getByRole('link', { name: 'Songs', exact: true }).click();
+    await row.getByRole('link').first().click();
+    await page.locator('#strip-actions').getByRole('button', { name: 'More actions' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Edit details…' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Make a single…' })).toHaveCount(0);
+});

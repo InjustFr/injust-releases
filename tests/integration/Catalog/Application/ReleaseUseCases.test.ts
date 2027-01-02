@@ -627,6 +627,59 @@ describe('Release use cases', () => {
         });
     });
 
+    describe('make-single-from-song', () => {
+        const make = (songId: string, releaseOn: string | null = null, title = 'Break Me') =>
+            app.invoke('make-single-from-song', { songId, title, releaseOn });
+
+        const made = async (songId: string, releaseOn: string | null = null, title = 'Break Me') =>
+            studio.release((await app.data('make-single-from-song', { songId, title, releaseOn })).id);
+
+        it('K13 creates a standalone single with the next tone, and leaves the song and its EP alone', async () => {
+            const ep = await studio.createRelease('Untitled EP', 'ep', '2027-09-17');
+            const [song = ''] = await studio.addSongs(ep, ['Break Me']);
+            const single = await made(song, null, 'Break Me (radio)');
+            expect(single).toMatchObject({ title: 'Break Me (radio)', type: 'single', tone: 'honey', releaseOn: null, parent: null });
+            expect(single.tracks.map((track) => track.song.id)).toEqual([song]);
+            expect([single.plan.scheduled, single.plan.steps.length]).toEqual([false, 29]);
+            const shown = await studio.song(song);
+            expect([shown.title, shown.releases.length]).toEqual(['Break Me', 2]);
+            expect((await studio.attach(single.id, ep)).parent?.id).toBe(ep);
+        });
+
+        it.each(['2026-10-08', '2027-01-15', '2023-05-12'])('plans a single dated %s as New release does', async (day) => {
+            const expected = await studio.release(await studio.createRelease('Other', 'single', day));
+            const single = await made(await studio.createSong('Break Me'), day);
+            const steps = (release: typeof single) => release.plan.steps.map((step) => [step.templateKey, step.deadline]);
+            expect(steps(single)).toEqual(steps(expected));
+            expect(single.celebratedAt).toBe(expected.celebratedAt);
+        });
+
+        it('K4 unshelves a shelved song', async () => {
+            const song = await studio.createSong('Break Me');
+            await app.data('shelve-song', { id: song });
+            await made(song);
+            expect((await studio.song(song)).shelvedAt).toBeNull();
+        });
+
+        it('changes nothing when refused', async () => {
+            const song = await studio.createSong('Break Me');
+            await app.data('shelve-song', { id: song });
+            expect(await make(song, null, ' ')).toMatchObject({ ok: false });
+            expect(await make(song, null, 'a'.repeat(121))).toMatchObject({ ok: false });
+            expect(await make(song, '2027-02-30')).toMatchObject({ ok: false });
+            expect(await make(UNKNOWN_ID)).toMatchObject({ ok: false });
+            expect([rows.count('releases'), rows.count('tracks'), rows.count('plan_steps')]).toEqual([0, 0, 0]);
+            expect((await studio.song(song)).shelvedAt).not.toBeNull();
+        });
+
+        it('refuses a song already on a single', async () => {
+            const song = await studio.createSong('Break Me');
+            await studio.addTrack(await studio.createRelease('Other', 'single'), song);
+            expect(await make(song)).toEqual(failure('release.song_on_single', { song: 'Break Me' }));
+            expect(rows.count('releases')).toBe(1);
+        });
+    });
+
     describe('promote-track-to-single', () => {
         it('K7 creates a single from a track, on the lead single slot by default', async () => {
             const ep = await studio.createRelease('Untitled EP', 'ep', '2027-09-17');

@@ -125,3 +125,23 @@ for (const language of ['en', 'fr'] as const) {
         await expect.poll(sideways).toBe(0);
     });
 }
+
+test('the Make a single dialog stays inside the smallest window', async ({ app, page }) => {
+    const { id } = await call(page, 'create-song', { title: LONG });
+    await app.evaluate(({ BrowserWindow }) => {
+        BrowserWindow.getAllWindows()[0]?.setContentSize(720, 560);
+    });
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(720);
+    await page.evaluate((song) => {
+        window.location.hash = `#/songs/${song}`;
+    }, id);
+    await page.locator('#strip-actions').getByRole('button', { name: 'More actions' }).click();
+    await page.getByRole('menuitem', { name: 'Make a single…' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('textbox', { name: 'Title' })).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole('button', { name: 'Make single' })).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => page.evaluate(measureLayout)).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+});
