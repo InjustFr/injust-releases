@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync } from 'node:fs';
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ElectronApplication, Locator, Page } from '@playwright/test';
 import type { ChannelName, RequestOf, ResponseOf } from '../../src/contract/channels';
@@ -289,6 +289,28 @@ test('ideas are judged from the row menu and the song page, filtered, undone and
     await page.getByRole('option', { name: 'YouTube Shorts' }).press('Enter');
     await expect(rows.first()).toContainText('Red Flames');
     expect(page.url()).toContain('sort=views.youtube_shorts');
+
+    const shorts = join(sandbox.root, 'Table data.csv');
+    writeFileSync(shorts, 'Content,Video title,Video publish time,Duration,Views\nTotal,,,,1000\nidea0000001,One,"Oct 2, 2025",20,1000\n');
+    const preview = await call(page, 'preview-stats-import', { paths: [shorts] });
+    await call(page, 'import-stats', {
+        files: preview.files.map(({ path, entry, asOf, period }) => ({ path, entry, asOf, period, songId: null })),
+    });
+    const unmatched = (await call(page, 'show-stats', {})).unmatched[0];
+    await call(page, 'match-stat-row', { rowId: unmatched?.id ?? '', to: { type: 'song', songId: liked.id } });
+    await page.reload();
+    await expect(rows.first()).toContainText('Dark Anger');
+    for (const [choice, first] of [
+        ['My take: Not sure', 'Red Flames'],
+        ['My take: Like', 'Dark Anger'],
+    ] as const) {
+        await chooseFromNativeMenu(app, choice);
+        await row.focus();
+        await row.click({ button: 'right' });
+        await expect(rows.first()).toContainText(first);
+        await expect(row).toBeFocused();
+    }
+
     await page.getByRole('button', { name: 'All 2' }).click();
     expect(page.url()).not.toContain('sort=');
 

@@ -134,8 +134,16 @@ const shown = computed(() =>
     ),
 );
 
-watch(shown, (list) => {
+watch(shown, async (list) => {
     active.value = Math.min(active.value, Math.max(0, list.length - 1));
+    const focused = rows().find((row) => row === document.activeElement);
+    if (focused === undefined) {
+        return;
+    }
+    await nextTick();
+    if (focused.isConnected && document.activeElement === document.body) {
+        focused.focus();
+    }
 });
 
 const lede = computed(() => {
