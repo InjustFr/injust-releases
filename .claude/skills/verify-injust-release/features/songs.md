@@ -6,9 +6,10 @@ The Songs page lists every song with its stage and what it is needed for; Louis 
 
 - `songs-lede` `6 songs: 0 in progress, 6 ideas, 0 finished.`
 - `songs-filters` `All N`, `Ideas N`, `In progress N`, `Finished N`, `Shelved N` (`?state=idea|in_progress|finished|shelved`).
+- `songs-opinions` under `?state=idea` only: comboboxes `My take` (`Any`, `Like`, `Not sure`, `Don’t like`, `No take yet`; `?take=`) and `How close it feels` (`Any`, `Rough`, `Getting there`, `Nearly there`; `?close=`), the values and the start of the notes on each row, `No idea matches these filters.`
 - `songs-search` the `Find a song` searchbox; `/` or ⌘F focuses it; `No song matches "<q>". Check the spelling, or add it as a new song.` with `Add "<q>"`.
 - `songs-table` the `Songs` table: `Title`, `Stage`, `Progress`, `On`, `Needed by` (sortable column buttons, `Sort by <column>`), a `New` tag for fresh imports, `<parent>, single` in `On`.
-- `songs-row` a row: Enter opens the song, Up and Down move, `/` search; its right-click menu: `Open song`, `Add to a release…`, `Show song folder in Finder`, `Shelve song`/`Unshelve song`, `Delete song…`.
+- `songs-row` a row: Enter opens the song, Up and Down move, `/` search; its right-click menu: `Open song`, `Add to a release…`, `Show song folder in Finder`, `My take: <value>`, `Clear my take`, `How close it feels: <value>`, `Clear how close it feels` (toast with `Undo`), `Shelve song`/`Unshelve song`, `Delete song…`.
 - `songs-empty` `Bring in your song folders from Music › Injust, or start with one idea.` and `No song here yet.` for an empty filter.
 - `add-song` the `Add song` dialog: `Title`, `Start from a recording` (`Choose a recording…`), `Add to a release` (`No release`), `Add song`; toasts `Added <title>.` or `Added <title> to <release>.`
 - `add-to-release` `Add <title> to a release`: `Release` combobox, `Add to release`; `There is no release to add it to yet. Create one first.`

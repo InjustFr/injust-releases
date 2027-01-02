@@ -33,6 +33,33 @@ describe('Song use cases', () => {
         app.close();
     });
 
+    describe('choose-song-take and choose-song-closeness', () => {
+        it('set and clear one field without touching anything else', async () => {
+            const id = await studio.createSong();
+            await app.data('edit-song', { ...editRequest(id), notes: `Keep\n\nthe  riff ${'x'.repeat(300)}` });
+            const before = await app.data('show-song', { id });
+            await app.data('choose-song-take', { songId: id, take: 'like' });
+            const after = await app.data('choose-song-closeness', { songId: id, closeness: 'nearly_there' });
+            expect(after).toEqual({ ...before, take: 'like', closeness: 'nearly_there' });
+            expect(after.notesStart).toHaveLength(200);
+            expect(after.notesStart?.startsWith('Keep the riff x')).toBe(true);
+            await app.data('shelve-song', { id });
+            const cleared = await app.data('choose-song-take', { songId: id, take: null });
+            expect(cleared).toMatchObject({ take: null, closeness: 'nearly_there', state: 'shelved' });
+        });
+
+        it('writes nothing for the value already stored, and refuses unknown values and songs', async () => {
+            const id = await studio.createSong();
+            const before = await app.data('show-song', { id });
+            app.clock.advance(60_000);
+            expect(await app.data('choose-song-take', { songId: id, take: null })).toEqual(before);
+            expect((await app.invoke('choose-song-take', { songId: id, take: 'love' })).ok).toBe(false);
+            expect((await app.invoke('choose-song-closeness', { songId: id, closeness: 'done' })).ok).toBe(false);
+            expect((await app.invoke('choose-song-take', { songId: UNKNOWN_ID, take: 'like' })).ok).toBe(false);
+            expect(await app.data('show-song', { id })).toEqual(before);
+        });
+    });
+
     describe('list-songs', () => {
         it('lists nothing at first, with today', async () => {
             expect(await app.data('list-songs', {})).toEqual({ today: '2026-10-08', songs: [] });
@@ -58,6 +85,9 @@ describe('Song use cases', () => {
                 releases: [],
                 neededBy: null,
                 hasFinalMaster: false,
+                take: null,
+                closeness: null,
+                notesStart: null,
                 createdAt: '2026-10-08T07:01:00.000Z',
             });
             expect(list.songs[1]?.state).toBe('shelved');

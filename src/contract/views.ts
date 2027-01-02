@@ -14,6 +14,8 @@ export type FileType =
     'folder' | 'logic_project' | 'audio' | 'image' | 'image_other' | 'video' | 'markdown' | 'document' | 'spreadsheet' | 'midi' | 'other';
 export type LinkTargetType = 'song' | 'stage' | 'release' | 'plan_step' | 'shoot';
 export type SongState = 'idea' | 'in_progress' | 'finished' | 'shelved';
+export type SongTake = 'like' | 'unsure' | 'dislike';
+export type SongCloseness = 'rough' | 'getting_there' | 'nearly_there';
 export type GatedStage = 'mixing' | 'mastering';
 export type StageLock = 'lyrics_before_melody' | 'lyrics_done_before_melody';
 export type PlanPhase = 'production' | 'visuals' | 'distribution' | 'pitching' | 'promotion' | 'release' | 'review';
@@ -249,6 +251,9 @@ export interface SongSummaryView {
     releases: ReleaseRefView[];
     neededBy: NeededByView | null;
     hasFinalMaster: boolean;
+    take: SongTake | null;
+    closeness: SongCloseness | null;
+    notesStart: string | null;
     createdAt: InstantString;
 }
 

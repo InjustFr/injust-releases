@@ -36,6 +36,12 @@ export interface SongFiles {
     readonly home: string;
 }
 
+const NOTES_START_MAX = 200;
+
+function notesStart(notes: string | null): string | null {
+    return notes === null ? null : Array.from(notes.replace(/\s+/g, ' ').trim()).slice(0, NOTES_START_MAX).join('');
+}
+
 const NO_FILES: SongFiles = { links: [], readings: new Map(), home: '/' };
 
 const linksOn = (files: SongFiles, type: LinkTargetType, id: string): FileLink[] =>
@@ -96,6 +102,9 @@ export const SongViews = {
             releases: releases.map((release) => releaseRef(release, today)),
             neededBy: open === null ? null : neededByView(open, song, today),
             hasFinalMaster: song.finalMasterLinkId() !== null,
+            take: song.take(),
+            closeness: song.closeness(),
+            notesStart: notesStart(song.notes()),
             createdAt: song.createdAt().toString(),
         };
     },

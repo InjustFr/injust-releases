@@ -1,6 +1,10 @@
 import { SetSongCreditsHandler } from '../Studio/Application/SetSongCredits/SetSongCreditsHandler';
 import { EditSongLyricsHandler } from '../Studio/Application/EditSongLyrics/EditSongLyricsHandler';
 import { EditSongMetadataHandler } from '../Studio/Application/EditSongMetadata/EditSongMetadataHandler';
+import { ChooseSongTakeHandler } from '../Studio/Application/ChooseSongTake/ChooseSongTakeHandler';
+import { chooseSongTakeChannel } from '../Studio/Presentation/Ipc/ChooseSongTakeChannel';
+import { ChooseSongClosenessHandler } from '../Studio/Application/ChooseSongCloseness/ChooseSongClosenessHandler';
+import { chooseSongClosenessChannel } from '../Studio/Presentation/Ipc/ChooseSongClosenessChannel';
 import { RecordSacemDeclarationHandler } from '../Studio/Application/RecordSacemDeclaration/RecordSacemDeclarationHandler';
 import { setSongCreditsChannel } from '../Studio/Presentation/Ipc/SetSongCreditsChannel';
 import { editSongLyricsChannel } from '../Studio/Presentation/Ipc/EditSongLyricsChannel';
@@ -54,6 +58,8 @@ export function studioHandlers(shared: Adapters) {
         editSongMetadata: new EditSongMetadataHandler(songs, credits, transaction, today),
         editSongLyrics: new EditSongLyricsHandler(songs, transaction, today),
         recordSacemDeclaration: new RecordSacemDeclarationHandler(songs, transaction, today),
+        chooseSongTake: new ChooseSongTakeHandler(songs, transaction, today),
+        chooseSongCloseness: new ChooseSongClosenessHandler(songs, transaction, today),
         setSongCredits: new SetSongCreditsHandler(songs, contributors, credits, transaction),
     };
 }
@@ -77,6 +83,8 @@ export function studioChannels(
         editSongMetadataChannel(handlers.editSongMetadata, handlers.showSong),
         editSongLyricsChannel(handlers.editSongLyrics, handlers.showSong),
         recordSacemDeclarationChannel(handlers.recordSacemDeclaration, handlers.showSong),
+        chooseSongTakeChannel(handlers.chooseSongTake, handlers.showSong),
+        chooseSongClosenessChannel(handlers.chooseSongCloseness, handlers.showSong),
         setSongCreditsChannel(handlers.setSongCredits, handlers.showSong),
     ];
 }

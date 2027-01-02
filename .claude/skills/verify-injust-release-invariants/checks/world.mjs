@@ -147,6 +147,11 @@ export class Player {
             () => ['edit-song-lyrics', { songId: song, lyrics: text }],
             () => ['delete-song', { id: song }],
             () => ['shelve-song', { id: song }],
+            () => ['choose-song-take', { songId: song, take: random.pick([null, 'like', 'unsure', 'dislike']) }],
+            () => [
+                'choose-song-closeness',
+                { songId: song, closeness: random.pick([null, 'rough', 'getting_there', 'nearly_there']) },
+            ],
             () => ['unshelve-song', { id: song }],
             () => ['record-sacem-declaration', { songId: song, on: random.chance(0.5) ? this.day(-30, 0) : null }],
             () => ['complete-song-stages', { songId: song }],

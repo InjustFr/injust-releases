@@ -45,7 +45,9 @@ import type {
     SessionView,
     SettingsView,
     ShootPreviewView,
+    SongCloseness,
     SongDetailView,
+    SongTake,
     SongsView,
     StatPeriod,
     SignInPlatform,
@@ -134,6 +136,14 @@ export const ROW_MENU_IDS = [
     'mark-single',
     'remove-track',
     'add-to-release',
+    'take-like',
+    'take-unsure',
+    'take-dislike',
+    'take-clear',
+    'closeness-rough',
+    'closeness-getting-there',
+    'closeness-nearly-there',
+    'closeness-clear',
     'shelve-song',
     'unshelve-song',
     'delete-song',
@@ -422,6 +432,8 @@ export interface ChannelMap {
         response: SongDetailView;
     };
     'edit-song-lyrics': { request: { songId: string; lyrics: string | null }; response: SongDetailView };
+    'choose-song-take': { request: { songId: string; take: SongTake | null }; response: SongDetailView };
+    'choose-song-closeness': { request: { songId: string; closeness: SongCloseness | null }; response: SongDetailView };
     'record-sacem-declaration': { request: { songId: string; on: DayString | null }; response: SongDetailView };
     'list-contributors': { request: Record<string, never>; response: ContributorsView };
     'create-contributor': { request: ContributorRequest & { id?: string }; response: ContributorsView };
@@ -600,6 +612,8 @@ export const CHANNELS = {
     'edit-release-genres': 'command',
     'edit-song-metadata': 'command',
     'edit-song-lyrics': 'command',
+    'choose-song-take': 'command',
+    'choose-song-closeness': 'command',
     'record-sacem-declaration': 'command',
     'list-contributors': 'query',
     'create-contributor': 'command',

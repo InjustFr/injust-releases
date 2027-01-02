@@ -6,6 +6,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { SongSummaryView, SongsView } from '../../../../contract/views';
 import BaseButton from '../components/ui/BaseButton.vue';
+import BaseSelect from '../components/ui/BaseSelect.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 import InkedTitle from '../components/ui/InkedTitle.vue';
 import PageHeader from '../components/ui/PageHeader.vue';
@@ -25,6 +26,14 @@ import {
     type SongFilter,
     type SortColumn,
 } from '../../domain/songs/list';
+import {
+    SONG_CLOSENESSES,
+    SONG_TAKES,
+    parseCloseness,
+    parseTake,
+    type ClosenessFilter,
+    type TakeFilter,
+} from '../../domain/songs/opinions';
 import { isTyping, rovingTarget } from '../ui/roving';
 import { SEPARATOR, type MenuEntry } from '../../domain/ui/menu';
 import { useContextMenu } from '../../application/useContextMenu';
@@ -55,7 +64,8 @@ const active = ref(0);
 const filter = computed<SongFilter>({
     get: () => parseFilter(route.query['state']),
     set: (value) => {
-        void router.replace({ query: { ...route.query, state: value === 'all' ? undefined : value } });
+        const dropped = value === 'idea' ? {} : { take: undefined, close: undefined };
+        void router.replace({ query: { ...route.query, ...dropped, state: value === 'all' ? undefined : value } });
     },
 });
 
@@ -66,6 +76,31 @@ const query = computed<string>({
     },
 });
 
+const takeFilter = computed<TakeFilter>({
+    get: () => parseTake(route.query['take']),
+    set: (value) => {
+        void router.replace({ query: { ...route.query, take: value ?? undefined } });
+    },
+});
+
+const closeFilter = computed<ClosenessFilter>({
+    get: () => parseCloseness(route.query['close']),
+    set: (value) => {
+        void router.replace({ query: { ...route.query, close: value ?? undefined } });
+    },
+});
+
+const takeOptions = computed(() => [
+    { value: null, label: t('songs.filter.any') },
+    ...SONG_TAKES.map((value) => ({ value, label: t(`songs.take.${value}`) })),
+    { value: 'none' as const, label: t('songs.take.empty') },
+]);
+const closeOptions = computed(() => [
+    { value: null, label: t('songs.filter.any') },
+    ...SONG_CLOSENESSES.map((value) => ({ value, label: t(`songs.closeness.${value}`) })),
+]);
+const opinionFiltered = computed(() => filter.value === 'idea' && (takeFilter.value !== null || closeFilter.value !== null));
+
 const sort = computed(() => parseSort(route.query['sort']));
 
 const collator = computed(() => new Intl.Collator(session.value?.language === 'fr' ? 'fr' : 'en', { numeric: true, sensitivity: 'base' }));
@@ -73,7 +108,13 @@ const collator = computed(() => new Intl.Collator(session.value?.language === 'f
 const songs = computed(() => view.value?.songs ?? []);
 const today = computed(() => view.value?.today ?? '');
 const counts = computed(() => songCounts(songs.value));
-const shown = computed(() => sortSongs(filterSongs(songs.value, filter.value, query.value), sort.value, collator.value));
+const shown = computed(() =>
+    sortSongs(
+        filterSongs(songs.value, filter.value, query.value, { take: takeFilter.value, close: closeFilter.value }),
+        sort.value,
+        collator.value,
+    ),
+);
 
 watch(shown, (list) => {
     active.value = Math.min(active.value, Math.max(0, list.length - 1));
@@ -133,7 +174,17 @@ function narrowLine(song: SongSummaryView): string {
         : t('songs.rowNarrow', { stage, progress, day: format.value.day(song.neededBy.day, today.value) });
 }
 
-const rowLabel = (song: SongSummaryView): string => t('songs.rowAria', { title: song.title, line: narrowLine(song) });
+function opinionsOf(song: SongSummaryView): { field: string; value: string }[] {
+    return [
+        ...(song.take === null ? [] : [{ field: t('songs.take.label'), value: t(`songs.take.${song.take}`) }]),
+        ...(song.closeness === null ? [] : [{ field: t('songs.closeness.label'), value: t(`songs.closeness.${song.closeness}`) }]),
+    ];
+}
+
+function rowLabel(song: SongSummaryView): string {
+    const named = filter.value === 'idea' ? opinionsOf(song).map((opinion) => t('songs.menu.choice', opinion)) : [];
+    return t('songs.rowAria', { title: song.title, line: [narrowLine(song), ...named].join(', ') });
+}
 
 const COLUMNS: readonly { key: SortColumn | 'stage' | 'on'; label: string; sortable: boolean; numeric: boolean }[] = [
     { key: 'title', label: 'songs.col.title', sortable: true, numeric: false },
@@ -215,6 +266,9 @@ async function menuOf(song: SongSummaryView): Promise<MenuEntry[]> {
         entries.push({ id: 'show-folder', label: t('songs.menu.showFolder'), run: () => void actions.showFolder(linkId) });
     }
     entries.push(
+        SEPARATOR,
+        ...actions.opinionMenu(song),
+        SEPARATOR,
         song.state === 'shelved'
             ? { id: 'unshelve-song', label: t('songs.menu.unshelve'), run: () => void actions.unshelve(song) }
             : { id: 'shelve-song', label: t('songs.menu.shelve'), run: () => void actions.shelve(song) },
@@ -326,7 +380,19 @@ onBeforeUnmount(() => {
                 </label>
             </div>
 
-            <p v-if="shown.length === 0 && query.trim() !== ''" class="songs-page__no-match">
+            <div v-if="filter === 'idea'" class="songs-page__opinions">
+                <div class="songs-page__opinion">
+                    <span aria-hidden="true">{{ t('songs.take.label') }}</span>
+                    <BaseSelect v-model="takeFilter" :options="takeOptions" :label="t('songs.take.label')" />
+                </div>
+                <div class="songs-page__opinion">
+                    <span aria-hidden="true">{{ t('songs.closeness.label') }}</span>
+                    <BaseSelect v-model="closeFilter" :options="closeOptions" :label="t('songs.closeness.label')" />
+                </div>
+            </div>
+
+            <p v-if="shown.length === 0 && opinionFiltered" class="songs-page__none">{{ t('songs.noIdeaMatch') }}</p>
+            <p v-else-if="shown.length === 0 && query.trim() !== ''" class="songs-page__no-match">
                 <span>{{ t('songs.noMatch', { q: query.trim() }) }}</span>
                 <BaseButton size="compact" @click="dialogs.add(query.trim())">{{ t('songs.addNamed', { q: query.trim() }) }}</BaseButton>
             </p>
@@ -375,6 +441,14 @@ onBeforeUnmount(() => {
                             </RouterLink>
                             <span v-if="isFreshSong(song.id)" class="song-table__new">{{ t('ui.tagNew') }}</span>
                             <span class="song-table__line">{{ narrowLine(song) }}</span>
+                            <template v-if="filter === 'idea'">
+                                <span v-if="opinionsOf(song).length > 0" class="song-table__opinion">{{
+                                    opinionsOf(song)
+                                        .map((opinion) => opinion.value)
+                                        .join(' · ')
+                                }}</span>
+                                <span v-if="song.notesStart" class="song-table__notes">{{ song.notesStart }}</span>
+                            </template>
                         </td>
                         <td class="song-table__stage">{{ nowText(song) }}</td>
                         <td class="song-table__num song-table__progress tnum">{{ format.percent(song.progress) }}</td>
@@ -474,6 +548,20 @@ onBeforeUnmount(() => {
     color: var(--color-muted);
 }
 
+.songs-page__opinions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+}
+
+.songs-page__opinion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font: 400 var(--text-meta) / 1.4 var(--font-sleeve);
+}
+
 .songs-page__no-match,
 .songs-page__none {
     display: flex;
@@ -556,6 +644,7 @@ onBeforeUnmount(() => {
 
 .song-table__title {
     width: 34%;
+    overflow-wrap: anywhere;
 }
 
 .song-table__link {
@@ -577,6 +666,20 @@ onBeforeUnmount(() => {
 
 .song-table__line {
     display: none;
+}
+
+.song-table__opinion,
+.song-table__notes {
+    display: block;
+    font: 400 var(--text-meta) / 1.35 var(--font-sleeve);
+}
+
+.song-table__notes {
+    contain: inline-size;
+    overflow: hidden;
+    color: var(--color-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .song-table__stage,

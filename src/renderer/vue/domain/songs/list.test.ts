@@ -14,6 +14,7 @@ import {
     sortParam,
     sortSongs,
 } from './list';
+import { parseCloseness, parseTake } from './opinions';
 
 const needed = (day: string, overdue = false): NeededByView => ({ stage: 'mixing', day, release: releaseRef(), overdue });
 
@@ -51,6 +52,21 @@ describe('songs list', () => {
         expect(matchesQuery('Été indien', 'ete')).toBe(true);
         expect(matchesQuery('Dark Anger', 'dark angr')).toBe(false);
         expect(matchesQuery('Dark Anger', '  ')).toBe(true);
+    });
+
+    it('filters ideas by take and closeness, and ignores both under other states', () => {
+        const ideas = [
+            songSummary({ id: 'liked', state: 'idea', take: 'like', closeness: 'rough' }),
+            songSummary({ id: 'close', state: 'idea', take: 'like', closeness: 'nearly_there' }),
+            songSummary({ id: 'unjudged', state: 'idea' }),
+        ];
+        const ids = (take: unknown, close: unknown) =>
+            filterSongs(ideas, 'idea', '', { take: parseTake(take), close: parseCloseness(close) }).map((song) => song.id);
+        expect(ids('like', undefined)).toEqual(['liked', 'close']);
+        expect(ids('like', 'nearly_there')).toEqual(['close']);
+        expect(ids('none', undefined)).toEqual(['unjudged']);
+        expect(ids('love', ['rough'])).toEqual(['liked', 'close', 'unjudged']);
+        expect(filterSongs(ideas, 'all', '', { take: 'dislike', close: null })).toHaveLength(3);
     });
 
     it('orders in-progress songs by needed-by day then progress, then ideas and finished songs newest first', () => {

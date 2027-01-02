@@ -17,8 +17,10 @@ import { StageOrderMismatch } from './Exception/StageOrderMismatch';
 import type { Isrc } from './Isrc';
 import type { Lyrics } from './Lyrics';
 import type { MasterCandidate } from './MasterCandidate';
+import type { SongCloseness } from './SongCloseness';
 import { SongMetadata } from './SongMetadata';
 import { SongProgress } from './SongProgress';
+import type { SongTake } from './SongTake';
 import { SongTraits } from './SongTraits';
 import { Stage, type StageData } from './Stage';
 import { StageKey } from './StageKey';
@@ -36,6 +38,8 @@ export interface SongData {
     traits: SongTraits;
     isrc: Isrc | null;
     notes: string | null;
+    take: SongTake | null;
+    closeness: SongCloseness | null;
     finalMasterLinkId: Id<'FileLink'> | null;
     metadata: SongMetadata;
     lyrics: Lyrics | null;
@@ -75,6 +79,8 @@ export class Song {
                 traits: SongTraits.none(),
                 isrc: null,
                 notes: null,
+                take: null,
+                closeness: null,
                 finalMasterLinkId: null,
                 metadata: SongMetadata.empty(),
                 lyrics: null,
@@ -115,6 +121,14 @@ export class Song {
 
     notes(): string | null {
         return this.fields.notes;
+    }
+
+    take(): SongTake | null {
+        return this.fields.take;
+    }
+
+    closeness(): SongCloseness | null {
+        return this.fields.closeness;
     }
 
     finalMasterLinkId(): Id<'FileLink'> | null {
@@ -182,6 +196,22 @@ export class Song {
 
     describe(notes: string | null, now: Instant): void {
         this.fields = { ...this.fields, notes: OptionalText.of(notes, SONG_NOTES_MAX), updatedAt: now };
+    }
+
+    judge(take: SongTake | null, now: Instant): boolean {
+        if (this.fields.take === take) {
+            return false;
+        }
+        this.fields = { ...this.fields, take, updatedAt: now };
+        return true;
+    }
+
+    gauge(closeness: SongCloseness | null, now: Instant): boolean {
+        if (this.fields.closeness === closeness) {
+            return false;
+        }
+        this.fields = { ...this.fields, closeness, updatedAt: now };
+        return true;
     }
 
     characterize(traits: SongTraits, now: Instant): void {

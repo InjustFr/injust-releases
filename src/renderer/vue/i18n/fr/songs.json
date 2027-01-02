@@ -25,7 +25,8 @@
         "idea": "Idées {n}",
         "in_progress": "En cours {n}",
         "finished": "Terminés {n}",
-        "shelved": "De côté {n}"
+        "shelved": "De côté {n}",
+        "any": "Peu importe"
     },
     "search": "Chercher un morceau",
     "col": {
@@ -55,7 +56,8 @@
         "showFolder": "Afficher le dossier du morceau dans le Finder",
         "shelve": "Mettre de côté",
         "unshelve": "Reprendre le morceau",
-        "delete": "Supprimer le morceau…"
+        "delete": "Supprimer le morceau…",
+        "choice": "{field} : {value}"
     },
     "addTo": {
         "title": "Ajouter {title} à une sortie",
@@ -66,5 +68,26 @@
         "submit": "Ajouter à la sortie",
         "option": "{title}, {type}"
     },
-    "rowAria": "{title}, {line}"
+    "rowAria": "{title}, {line}",
+    "noIdeaMatch": "Aucune idée ne correspond à ces filtres.",
+    "take": {
+        "label": "Mon avis",
+        "empty": "Pas encore d’avis",
+        "like": "J’aime",
+        "unsure": "Pas sûr",
+        "dislike": "Je n’aime pas",
+        "clear": "Effacer mon avis",
+        "chosen": "{title}, mon avis : {value}.",
+        "cleared": "Avis sur {title} effacé."
+    },
+    "closeness": {
+        "label": "Avancement ressenti",
+        "empty": "Non renseigné",
+        "rough": "Brut",
+        "getting_there": "Ça avance",
+        "nearly_there": "Presque fini",
+        "clear": "Effacer l’avancement ressenti",
+        "chosen": "{title}, avancement ressenti : {value}.",
+        "cleared": "Avancement ressenti de {title} effacé."
+    }
 }

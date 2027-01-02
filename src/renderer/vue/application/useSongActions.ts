@@ -2,12 +2,33 @@ import type { Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import type { RequestOf } from '../../../contract/channels';
-import type { LibraryView, ReleaseSummaryView, SongDetailView, SongRefView, SongsView } from '../../../contract/views';
+import type {
+    LibraryView,
+    ReleaseSummaryView,
+    SongCloseness,
+    SongDetailView,
+    SongRefView,
+    SongSummaryView,
+    SongsView,
+    SongTake,
+} from '../../../contract/views';
+import type { RowMenuId } from '../../../contract/channels';
+import type { MenuEntry } from '../domain/ui/menu';
+import { SONG_CLOSENESSES, SONG_TAKES } from '../domain/songs/opinions';
 import { ApiError } from '../domain/errors/ApiError';
 import { useApi } from './useApi';
 import { useConfirm } from './useConfirm';
 import { useToast } from './useToast';
 import { useSubmit, type Capture } from './useSubmit';
+
+export type Opinion = { field: 'take'; value: SongTake | null } | { field: 'closeness'; value: SongCloseness | null };
+
+const TAKE_IDS: Record<SongTake, RowMenuId> = { like: 'take-like', unsure: 'take-unsure', dislike: 'take-dislike' };
+const CLOSENESS_IDS: Record<SongCloseness, RowMenuId> = {
+    rough: 'closeness-rough',
+    getting_there: 'closeness-getting-there',
+    nearly_there: 'closeness-nearly-there',
+};
 
 const detailsOf = (song: SongDetailView) => ({
     id: song.id,
@@ -49,6 +70,68 @@ export function useSongActions() {
         } catch (error) {
             fail(error);
         }
+    }
+
+    async function change(songId: string, opinion: Opinion): Promise<void> {
+        if (opinion.field === 'take') {
+            await api.change('choose-song-take', { songId, take: opinion.value });
+        } else {
+            await api.change('choose-song-closeness', { songId, closeness: opinion.value });
+        }
+    }
+
+    async function choose(song: SongRefView, previous: Opinion['value'], next: Opinion): Promise<void> {
+        if (next.value === previous) {
+            return;
+        }
+        try {
+            await change(song.id, next);
+            const message =
+                next.value === null
+                    ? t(`songs.${next.field}.cleared`, { title: song.title })
+                    : t(`songs.${next.field}.chosen`, { title: song.title, value: t(`songs.${next.field}.${next.value}`) });
+            toast.success(message, {
+                label: t('common.undo'),
+                run: async () => {
+                    try {
+                        await change(song.id, { ...next, value: previous } as Opinion);
+                    } catch (error) {
+                        fail(error);
+                    }
+                },
+            });
+        } catch (error) {
+            fail(error);
+        }
+    }
+
+    function opinionMenu(song: SongSummaryView): MenuEntry[] {
+        const entries = (current: Opinion['value'], options: { id: RowMenuId; opinion: Opinion }[], clearId: RowMenuId): MenuEntry[] =>
+            [...options, { id: clearId, opinion: { ...options[0]?.opinion, value: null } as Opinion }]
+                .filter(({ opinion }) => opinion.value !== current)
+                .map(({ id, opinion }) => ({
+                    id,
+                    label:
+                        opinion.value === null
+                            ? t(`songs.${opinion.field}.clear`)
+                            : t('songs.menu.choice', {
+                                  field: t(`songs.${opinion.field}.label`),
+                                  value: t(`songs.${opinion.field}.${opinion.value}`),
+                              }),
+                    run: () => void choose(song, current, opinion),
+                }));
+        return [
+            ...entries(
+                song.take,
+                SONG_TAKES.map((value) => ({ id: TAKE_IDS[value], opinion: { field: 'take', value } })),
+                'take-clear',
+            ),
+            ...entries(
+                song.closeness,
+                SONG_CLOSENESSES.map((value) => ({ id: CLOSENESS_IDS[value], opinion: { field: 'closeness', value } })),
+                'closeness-clear',
+            ),
+        ];
     }
 
     async function remove(song: SongRefView, leave: boolean): Promise<void> {
@@ -176,6 +259,8 @@ export function useSongActions() {
     return {
         shelve,
         unshelve,
+        choose,
+        opinionMenu,
         remove,
         complete,
         showFolder,

@@ -283,6 +283,21 @@ describe('restore at the next start (B5)', () => {
         expect((await restored.data('show-footage', {})).batchShoots.map((shoot) => shoot.series?.name ?? null)).toContain('Performance');
     });
 
+    it('B7 exports and restores a song’s take and closeness, and leaves both empty from an older export', async () => {
+        const first = boot();
+        const id = await new Studio(first).createSong('Dark Anger');
+        await first.data('choose-song-take', { songId: id, take: 'like' });
+        await first.data('choose-song-closeness', { songId: id, closeness: 'rough' });
+        const path = await exportNow(first, 'opinions.json');
+        await first.data('choose-song-take', { songId: id, take: null });
+        pointTo(path);
+        expect(await boot().data('show-song', { id })).toMatchObject({ take: 'like', closeness: 'rough' });
+        pointTo(join(EXPORT_FIXTURES, 'v19.json'));
+        const { songs } = await boot().data('list-songs', {});
+        expect(songs.length).toBeGreaterThan(0);
+        expect(songs.filter((song) => song.take !== null || song.closeness !== null)).toEqual([]);
+    });
+
     it('B7 round-trips an export with promotion marks, posts and publishing settings', async () => {
         mkdirSync(userData, { recursive: true });
         pointTo(join(EXPORT_FIXTURES, 'v3.json'));

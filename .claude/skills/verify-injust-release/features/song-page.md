@@ -5,6 +5,7 @@ One song: its 13 production stages, its facts, the files linked to it, its relea
 ## Sub-features
 
 - `song-status` the line under the title (`Composition, stage 2 of 13, 7%.`, `Finished, final master 2.`, `Finished, no final master yet.`, `Shelved.`) and `Needed <day> for <release>.`
+- `song-opinions` comboboxes `My take` (`No take yet`, `Like`, `Not sure`, `Don’t like`) and `How close it feels` (`Not set`, `Rough`, `Getting there`, `Nearly there`); toast with `Undo`.
 - `song-facts` `Tempo`, `Key`, `Tuning`, `Duration`, `ISRC` (`Add tempo`, `Add key`, `Add tuning`, `Add duration`, `Not recorded`), `Use <duration> from master N`; each opens `Song details`.
 - `song-details` the `Song details` dialog: `Title`, tempo (`Decrease the tempo`, `Increase the tempo`), `Choose a key`, tunings (E standard, Half-step down, Drop D, D standard, Drop C♯, Drop C, B standard, custom), duration `m:ss`, ISRC; toast `Saved <title>.`
 - `song-release-info` the `Release info` line and `Edit release info…` (see Release sheet).
