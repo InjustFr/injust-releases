@@ -430,7 +430,7 @@ onBeforeUnmount(() => {
                     <span aria-hidden="true">{{ t('songs.views.sort') }}</span>
                     <BaseSelect v-model="viewsSort" :options="viewsOptions" :label="t('songs.views.sort')" />
                 </div>
-                <BaseButton v-if="counts.idea > 0" size="compact" @click="router.push('/songs/review')">{{
+                <BaseButton v-if="counts.idea > 0" class="songs-page__review" size="compact" @click="router.push('/songs/review')">{{
                     t('songs.review.open')
                 }}</BaseButton>
             </div>
@@ -594,17 +594,33 @@ onBeforeUnmount(() => {
 }
 
 .songs-page__opinions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
+    display: grid;
+    grid-template-columns: max-content max-content;
+    align-items: center;
+    gap: var(--space-2);
 }
 
 .songs-page__opinion {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
+    display: contents;
     font: 400 var(--text-meta) / 1.4 var(--font-sleeve);
+}
+
+.songs-page__review {
+    grid-column: 1 / -1;
+    justify-self: start;
+}
+
+@container main (min-width: 80rem) {
+    .songs-page__opinions {
+        display: flex;
+        gap: var(--space-5);
+    }
+
+    .songs-page__opinion {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+    }
 }
 
 .songs-page__no-match,

@@ -300,16 +300,14 @@ const on = computed(() => {
 }
 
 .song-facts__opinions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-5);
+    display: grid;
+    grid-template-columns: max-content max-content;
+    align-items: center;
+    gap: var(--space-2);
 }
 
 .song-facts__opinion {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
+    display: contents;
 }
 
 .song-facts__on {
