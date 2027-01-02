@@ -389,6 +389,9 @@ onBeforeUnmount(() => {
                     <span aria-hidden="true">{{ t('songs.closeness.label') }}</span>
                     <BaseSelect v-model="closeFilter" :options="closeOptions" :label="t('songs.closeness.label')" />
                 </div>
+                <BaseButton v-if="counts.idea > 0" size="compact" @click="router.push('/songs/review')">{{
+                    t('songs.review.open')
+                }}</BaseButton>
             </div>
 
             <p v-if="shown.length === 0 && opinionFiltered" class="songs-page__none">{{ t('songs.noIdeaMatch') }}</p>

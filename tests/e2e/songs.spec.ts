@@ -285,3 +285,76 @@ test('ideas are judged from the row menu and the song page, filtered, undone and
     expect(await call(page, 'show-song', { id: liked.id })).toMatchObject({ take: 'like', closeness: 'nearly_there', progress: 0 });
     await app.close();
 });
+
+test('ideas are reviewed one by one by ear, with the keyboard, and what is written is kept', async ({ app, page, sandbox }) => {
+    const bounce = AudioFixtures.toneWav(join(sandbox.root, 'library', 'Break Me.wav'), { seconds: 30 });
+    const project = join(sandbox.root, 'library', 'Red Flames.logicx');
+    mkdirSync(project, { recursive: true });
+    await call(page, 'create-song', { title: 'Dark Anger' });
+    const silent = await call(page, 'create-song', { title: 'Red Flames' });
+    const first = await call(page, 'create-song', { title: 'Break Me' });
+    await call(page, 'link-files', { target: { type: 'song', id: first.id }, paths: [bounce], kind: 'mix' });
+    await call(page, 'link-files', { target: { type: 'song', id: silent.id }, paths: [project], kind: null });
+    await app.evaluate(({ shell }) => {
+        const opened: string[] = [];
+        Object.assign(globalThis, { openedInTest: opened });
+        shell.openPath = (path: string) => {
+            opened.push(path);
+            return Promise.resolve('');
+        };
+    });
+    await page.evaluate(() => {
+        window.location.hash = '#/songs?state=idea';
+    });
+    await page.getByRole('button', { name: 'Review ideas' }).press('Enter');
+
+    const title = (name: string): Locator => page.getByRole('heading', { level: 1, name });
+    const review = page.getByRole('main');
+    const player = page.getByTestId('player');
+    await expect(title('Break Me')).toBeVisible();
+    await expect(review.getByText('1 of 3')).toBeVisible();
+    await expect(player).toContainText('Break Me');
+    await expect(review.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(review.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+
+    await page.keyboard.press('Digit1');
+    await expect(toast(page, 'Break Me, my take: Like.')).toBeVisible();
+    await page.keyboard.press('Digit6');
+    await expect(toast(page, 'Break Me, how close it feels: Nearly there.')).toBeVisible();
+    const notes = page.getByRole('textbox', { name: 'Notes' });
+    await notes.focus();
+    await page.keyboard.type('Keep the riff, n 1');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('n');
+
+    await expect(title('Red Flames')).toBeVisible();
+    await expect(player).toBeHidden();
+    await expect(review.getByText('No bounce is linked to this idea.')).toBeVisible();
+    await review.getByRole('button', { name: 'Open in Logic Pro' }).press('Space');
+    await expect.poll(() => app.evaluate(() => (globalThis as unknown as { openedInTest: string[] }).openedInTest.length)).toBe(1);
+    expect(await call(page, 'show-song', { id: first.id })).toMatchObject({
+        take: 'like',
+        closeness: 'nearly_there',
+        notes: 'Keep the riff, n 1',
+    });
+
+    await notes.fill('Needs drums');
+    await review.getByRole('button', { name: 'Close' }).click();
+    await expect.poll(async () => (await call(page, 'show-song', { id: silent.id })).notes).toBe('Needs drums');
+    await page.getByRole('button', { name: 'Review ideas' }).click();
+    await expect(title('Red Flames')).toBeVisible();
+    await expect(review.getByText('1 of 3')).toBeVisible();
+    await page.keyboard.press('n');
+    await expect(title('Dark Anger')).toBeVisible();
+    await page.keyboard.press('n');
+    await expect(title('Break Me').locator('span')).toBeFocused();
+    await expect(review.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(review.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    await page.keyboard.press('n');
+    await expect(title('You have been through all 3 ideas.').locator('span')).toBeFocused();
+    await expect(player).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(title('Songs')).toBeVisible();
+});

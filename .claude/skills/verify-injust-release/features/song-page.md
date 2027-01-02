@@ -21,7 +21,7 @@ One song: its 13 production stages, its facts, the files linked to it, its relea
 - `song-shelve` the banner `Shelved. It's hidden from Songs and What's next.` with `Unshelve`.
 - `song-files` the `Files` panel (see Files and player).
 - `song-lyrics` the `Lyrics` section (see Release sheet).
-- `song-notes` the `Notes` textarea (`What to fix, what to try next.`), saved as you type.
+- `song-notes` the `Notes` textarea (`What to fix, what to try next.`), saved a moment after you stop typing, on leaving the field and on leaving the page.
 
 ## How to get to it (user POV)
 

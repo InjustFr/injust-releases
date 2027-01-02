@@ -7,7 +7,18 @@ const lookup = (language: string, key: string): unknown =>
 
 describe('keyboard shortcuts sheet', () => {
     it('lists the groups of the design, each with a translated title', () => {
-        expect(SHORTCUT_GROUPS).toEqual(['everywhere', 'player', 'rows', 'tracklist', 'lists', 'footage', 'stats', 'series', 'sheet']);
+        expect(SHORTCUT_GROUPS).toEqual([
+            'everywhere',
+            'player',
+            'rows',
+            'tracklist',
+            'lists',
+            'footage',
+            'stats',
+            'series',
+            'sheet',
+            'review',
+        ]);
         for (const language of ['en', 'fr']) {
             for (const group of SHORTCUT_GROUPS) {
                 expect(typeof lookup(language, groupTitle(group)), `${language} ${group}`).toBe('string');

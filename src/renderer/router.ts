@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router';
 import CreditsPage from './vue/presentation/pages/CreditsPage.vue';
+import IdeaReviewPage from './vue/presentation/pages/IdeaReviewPage.vue';
 import LibraryPage from './vue/presentation/pages/LibraryPage.vue';
 import NextPage from './vue/presentation/pages/NextPage.vue';
 import NotFoundPage from './vue/presentation/pages/NotFoundPage.vue';
@@ -21,6 +22,7 @@ export const router = createRouter({
         { path: '/releases', name: 'releases', component: ReleasesPage },
         { path: '/releases/:id', name: 'release', component: ReleasePage },
         { path: '/songs', name: 'songs', component: SongsPage },
+        { path: '/songs/review', name: 'idea-review', component: IdeaReviewPage },
         { path: '/songs/:id', name: 'song', component: SongPage },
         { path: '/publishing', name: 'publishing', component: PublishingPage },
         { path: '/library', name: 'library', component: LibraryPage },

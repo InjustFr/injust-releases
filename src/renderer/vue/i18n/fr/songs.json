@@ -89,5 +89,29 @@
         "clear": "Effacer l’avancement ressenti",
         "chosen": "{title}, avancement ressenti : {value}.",
         "cleared": "Avancement ressenti de {title} effacé."
+    },
+    "review": {
+        "open": "Passer les idées en revue",
+        "title": "Revue des idées",
+        "position": "{n} sur {total}",
+        "next": "Suivante",
+        "previous": "Précédente",
+        "close": "Fermer",
+        "back": "Retour aux idées",
+        "empty": "Il n’y a aucune idée à passer en revue.",
+        "done": "Tu as passé en revue {n} idée. | Tu as passé en revue les {n} idées.",
+        "sound": {
+            "none": "Aucun bounce n’est lié à cette idée.",
+            "unplayable": "L’application ne peut pas lire {name}.",
+            "missing": "Ses bounces ne sont plus à leur place."
+        },
+        "shortcuts": {
+            "group": "Revue des idées",
+            "next": "Idée suivante",
+            "previous": "Idée précédente",
+            "take": "J’aime, Pas sûr, Je n’aime pas",
+            "closeness": "Brut, Ça avance, Presque fini",
+            "close": "Fermer la revue"
+        }
     }
 }

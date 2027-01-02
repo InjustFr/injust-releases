@@ -210,7 +210,7 @@ onBeforeUnmount(() => {
             <div class="transport__bar">
                 <PlayDisc class="transport__disc" :state="disc" :label="discLabel" size="transport" @press="press" />
                 <p class="transport__info">
-                    <span class="transport__title">{{ current?.title ?? '' }}</span>
+                    <span class="transport__title" :title="current?.title">{{ current?.title ?? '' }}</span>
                     <span v-if="!comparing" class="transport__label">{{ label(current) }}</span>
                 </p>
                 <ToggleGroupRoot
