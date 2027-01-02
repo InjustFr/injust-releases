@@ -93,6 +93,17 @@ test('long titles and dates of another year stay inside the smallest window', as
     }
 });
 
+const selectsOutOfColumn = (page: Page): Promise<string[]> =>
+    page.getByRole('main').evaluate((main) => {
+        const boxes = [...main.querySelectorAll('[class*="__opinions"] [role="combobox"]')].map((el) => el.getBoundingClientRect());
+        return boxes.slice(1).flatMap((box, index) => {
+            const above = boxes[index];
+            const sameRow = above !== undefined && Math.abs(box.top - above.top) < 1;
+            const aligned = above !== undefined && Math.abs(box.left - above.left) < 1 && Math.abs(box.width - above.width) < 1;
+            return sameRow || aligned ? [] : [`${String(box.left)}+${String(box.width)}`];
+        });
+    });
+
 for (const language of ['en', 'fr'] as const) {
     test(`an idea with a long title and long notes fits the smallest window in ${language}`, async ({ app, page }) => {
         await call(page, 'choose-language', { language });
@@ -122,8 +133,19 @@ for (const language of ['en', 'fr'] as const) {
         const sideways = (): Promise<number> =>
             page.evaluate(() => Math.max(...[...document.querySelectorAll('html, main')].map((el) => el.scrollWidth - el.clientWidth)));
         await expect.poll(sideways).toBe(0);
+        await expect(page.getByRole('main').getByRole('combobox')).toHaveCount(3);
+        await expect.poll(() => selectsOutOfColumn(page)).toEqual([]);
+        for (const width of [1200, 720]) {
+            await app.evaluate(({ BrowserWindow }, w) => {
+                BrowserWindow.getAllWindows()[0]?.setContentSize(w, w === 720 ? 560 : 800);
+            }, width);
+            await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width);
+            await expect.poll(() => selectsOutOfColumn(page)).toEqual([]);
+            await expect.poll(sideways).toBe(0);
+        }
         await page.locator('[data-song-row] a').click();
-        await expect(page.getByRole('combobox').first()).toBeVisible();
+        await expect(page.getByRole('main').getByRole('combobox')).toHaveCount(2);
+        await expect.poll(() => selectsOutOfColumn(page)).toEqual([]);
         await expect.poll(sideways).toBe(0);
     });
 }
