@@ -165,6 +165,7 @@ test('Louis plans two videos a week under one number, changes the day of one and
             await dialog.getByLabel('Every').fill('10');
             await page.keyboard.press('Tab');
             await expect(second).toHaveText('day 5 of 10');
+            await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
             await dialog.getByLabel('Every').fill('7');
             await page.keyboard.press('Tab');
             await expect(second).toHaveText('Tuesday');
